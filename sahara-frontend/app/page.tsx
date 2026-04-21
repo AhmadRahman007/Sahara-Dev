@@ -7,7 +7,7 @@ export default function HomePage() {
     <main className="flex flex-col items-center justify-center min-h-screen bg-gray-50">
       <h1 className="text-3xl font-bold mb-4">Welcome to SAHARA</h1>
       <p className="mb-6 text-gray-700 text-center max-w-md">
-        Your AI‑powered tax consultant and advisor.
+        Your AI-powered tax consultant and advisor.
       </p>
       <div className="flex gap-4">
         <Link
