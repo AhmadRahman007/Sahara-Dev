@@ -134,3 +134,20 @@ dist
 .yarn/build-state.yml
 .yarn/install-state.gz
 .pnp.*
+
+# Python
+__pycache__/
+*.pyc
+.Python
+venv/
+env/
+
+# AI / vector DB
+chroma_db/
+
+# IDE
+.vscode/
+.idea/
+
+# Uploads/temp files
+uploads/
