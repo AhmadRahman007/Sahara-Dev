@@ -1,72 +1,92 @@
-"use client"
+'use client';
 
-import { useState } from "react"
-import { useRouter } from "next/navigation"
-import { supabase } from "@/lib/supabaseClient"
+import { useState } from 'react';
+import { supabase } from '@/lib/supabaseClient';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 
 export default function LoginPage() {
-  const router = useRouter()
-
-  const [email, setEmail] = useState("")
-  const [password, setPassword] = useState("")
-  const [loading, setLoading] = useState(false)
-  const [errorMessage, setErrorMessage] = useState("")
+  const router = useRouter();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
   const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault()
+    e.preventDefault();
+    setLoading(true);
+    setError('');
 
-    setLoading(true)
-    setErrorMessage("")
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
 
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    })
+      if (error) throw error;
 
-    setLoading(false)
-
-    if (error) {
-      setErrorMessage(error.message)
-      return
+      if (data.user) {
+        router.push('/dashboard');
+      }
+    } catch (error: any) {
+      setError(error.message);
+    } finally {
+      setLoading(false);
     }
-
-    // redirect after login
-    router.push("/dashboard")
-  }
+  };
 
   return (
-    <div style={{ maxWidth: "400px", margin: "50px auto" }}>
+    <div style={{ maxWidth: '400px', margin: '50px auto', padding: '20px' }}>
       <h1>Login</h1>
 
+      {error && (
+        <div style={{ color: 'red', marginBottom: '10px', padding: '10px', border: '1px solid red' }}>
+          {error}
+        </div>
+      )}
+
       <form onSubmit={handleLogin}>
-        <input
-          type="email"
-          placeholder="Email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          style={{ display: "block", width: "100%", marginBottom: "10px", padding: "10px" }}
-          required
-        />
+        <div style={{ marginBottom: '15px' }}>
+          <label>Email:</label>
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            style={{ width: '100%', padding: '8px', marginTop: '5px' }}
+          />
+        </div>
 
-        <input
-          type="password"
-          placeholder="Password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          style={{ display: "block", width: "100%", marginBottom: "10px", padding: "10px" }}
-          required
-        />
+        <div style={{ marginBottom: '15px' }}>
+          <label>Password:</label>
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            style={{ width: '100%', padding: '8px', marginTop: '5px' }}
+          />
+        </div>
 
-        <button type="submit" disabled={loading} style={{ padding: "10px 16px" }}>
-          {loading ? "Logging in..." : "Login"}
+        <button
+          type="submit"
+          disabled={loading}
+          style={{
+            width: '100%',
+            padding: '10px',
+            backgroundColor: loading ? '#ccc' : '#0070f3',
+            color: 'white',
+            border: 'none',
+            cursor: loading ? 'not-allowed' : 'pointer',
+          }}
+        >
+          {loading ? 'Logging in...' : 'Login'}
         </button>
       </form>
 
-      {errorMessage && (
-        <p style={{ color: "red", marginTop: "12px" }}>
-          {errorMessage}
-        </p>
-      )}
+      <p style={{ marginTop: '20px', textAlign: 'center' }}>
+        Don't have an account? <Link href="/auth/signup">Sign Up</Link>
+      </p>
     </div>
-  )
+  );
 }
