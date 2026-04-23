@@ -19,7 +19,7 @@ export default function Dashboard() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<{ id: string } | null>(null);
 
   useEffect(() => {
     checkUser();
@@ -148,9 +148,24 @@ export default function Dashboard() {
       </div>
 
       <div style={{ marginTop: '30px', padding: '20px', backgroundColor: '#eff6ff', borderRadius: '8px', border: '1px solid #0070f3' }}>
-        <h3 style={{ marginTop: 0, color: '#0070f3' }}>🚀 Coming Soon</h3>
-        <p>OCR Document Upload feature will appear here</p>
-      </div>
+  <h3 style={{ marginTop: 0, color: '#0070f3' }}>📄 Document Processing</h3>
+  <p>Upload your salary slip or document and extract data instantly.</p>
+
+  <a
+    href="/dashboard/upload"
+    style={{
+      display: "inline-block",
+      marginTop: 20,
+      padding: "10px 20px",
+      background: "#0070f3",
+      color: "#fff",
+      borderRadius: 6,
+      textDecoration: "none"
+    }}
+  >
+    📄 Upload & Extract Document
+  </a>
+</div>
     </div>
   );
 }
