@@ -1,0 +1,375 @@
+/* ── Layout ── */
+.page {
+  min-height: 100vh;
+  background-color: #f5f6f8;
+  font-family: 'Segoe UI', sans-serif;
+}
+
+.topbar {
+  background-color: #ffffff;
+  border-bottom: 1px solid #e9eaec;
+  padding: 0 40px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.topbarBrand {
+  font-size: 17px;
+  font-weight: 700;
+  color: #1a2e4a;
+  letter-spacing: 0.4px;
+}
+
+.topbarRight {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.topbarUser {
+  font-size: 14px;
+  color: #4b5563;
+}
+
+.logoutBtn {
+  padding: 7px 16px;
+  background: none;
+  border: 1px solid #e2e6ea;
+  border-radius: 7px;
+  font-size: 13px;
+  color: #4b5563;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.logoutBtn:hover {
+  border-color: #dc2626;
+  color: #dc2626;
+}
+
+/* ── Main content ── */
+.main {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 40px 24px;
+}
+
+/* ── Greeting ── */
+.greeting {
+  margin-bottom: 32px;
+}
+
+.greetingTitle {
+  font-size: 26px;
+  font-weight: 700;
+  color: #1a2e4a;
+  margin: 0 0 6px 0;
+}
+
+.greetingSubtitle {
+  font-size: 14px;
+  color: #8a94a6;
+  margin: 0;
+}
+
+/* ── Cards ── */
+.card {
+  background: #ffffff;
+  border-radius: 14px;
+  padding: 28px;
+  box-shadow: 0 1px 8px rgba(0, 0, 0, 0.06);
+  margin-bottom: 24px;
+}
+
+/* ── Tax filing status card ── */
+.filingCardHeader {
+  margin-bottom: 20px;
+}
+
+.filingCardTitle {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1a2e4a;
+  margin: 0 0 4px 0;
+}
+
+.filingCardSubtitle {
+  font-size: 13px;
+  color: #8a94a6;
+  margin: 0;
+}
+
+.progressRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.progressLabel {
+  font-size: 13px;
+  color: #374151;
+  font-weight: 500;
+}
+
+.progressPercent {
+  font-size: 13px;
+  color: #8a94a6;
+}
+
+.progressTrack {
+  background-color: #e9eaec;
+  border-radius: 99px;
+  height: 8px;
+  width: 100%;
+  margin-bottom: 28px;
+}
+
+.progressFill {
+  background-color: #22c55e;
+  border-radius: 99px;
+  height: 8px;
+  width: 30%;
+  transition: width 0.4s ease;
+}
+
+/* Step indicators */
+.steps {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 28px;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+}
+
+.stepDot {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid #e2e6ea;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stepDotActive {
+  border-color: #22c55e;
+  background-color: #22c55e;
+}
+
+.stepDotInner {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: #e2e6ea;
+}
+
+.stepDotInnerActive {
+  background-color: #ffffff;
+}
+
+.stepLabel {
+  font-size: 12px;
+  color: #8a94a6;
+}
+
+.stepLabelActive {
+  color: #1a2e4a;
+  font-weight: 600;
+}
+
+.startBtn {
+  display: block;
+  width: fit-content;
+  margin: 0 auto;
+  padding: 12px 32px;
+  background-color: #22c55e;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.2s;
+}
+
+.startBtn:hover {
+  background-color: #16a34a;
+}
+
+/* ── Recent uploads ── */
+.sectionHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 18px;
+}
+
+.sectionTitle {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1a2e4a;
+  margin: 0 0 4px 0;
+}
+
+.sectionSubtitle {
+  font-size: 13px;
+  color: #8a94a6;
+  margin: 0;
+}
+
+.uploadNewBtn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  background: none;
+  border: 1px solid #e2e6ea;
+  border-radius: 7px;
+  font-size: 13px;
+  color: #374151;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.uploadNewBtn:hover {
+  border-color: #22c55e;
+  color: #16a34a;
+}
+
+.docsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 16px;
+}
+
+.docCard {
+  border: 1px solid #e9eaec;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+  cursor: pointer;
+  transition: box-shadow 0.2s;
+}
+
+.docCard:hover {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+}
+
+.docThumb {
+  background-color: #f0f4f8;
+  height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.docThumbIcon {
+  font-size: 36px;
+  opacity: 0.4;
+}
+
+.docBadge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: #1a2e4a;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 4px;
+  letter-spacing: 0.4px;
+}
+
+.docInfo {
+  padding: 10px 12px;
+}
+
+.docName {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1a2e4a;
+  margin: 0 0 4px 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.docDate {
+  font-size: 12px;
+  color: #8a94a6;
+  margin: 0;
+}
+
+/* Empty state */
+.emptyDocs {
+  text-align: center;
+  padding: 40px 20px;
+  color: #8a94a6;
+  font-size: 14px;
+  border: 2px dashed #e2e6ea;
+  border-radius: 10px;
+}
+
+/* ── Profile card ── */
+.profileGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.profileField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.profileFieldLabel {
+  font-size: 12px;
+  color: #8a94a6;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.profileFieldValue {
+  font-size: 14px;
+  color: #1a2e4a;
+  font-weight: 500;
+}
+
+/* ── Loading / error states ── */
+.centered {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Segoe UI', sans-serif;
+  color: #8a94a6;
+  gap: 16px;
+}
+
+.centeredBtn {
+  padding: 10px 24px;
+  background-color: #22c55e;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+}

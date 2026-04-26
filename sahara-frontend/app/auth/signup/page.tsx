@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import styles from './signup.module.css';
 
 export default function SignupPage() {
   const router = useRouter();
@@ -21,10 +22,7 @@ export default function SignupPage() {
   });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
+    setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
   const handleSignup = async (e: React.FormEvent) => {
@@ -49,11 +47,9 @@ export default function SignupPage() {
 
       if (error) throw error;
 
-      // Check if email confirmation is required
       if (data?.user && !data.session) {
         alert('Please check your email to confirm your account!');
       } else {
-        // If no email confirmation needed, redirect to dashboard
         router.push('/dashboard');
       }
     } catch (error: any) {
@@ -64,121 +60,142 @@ export default function SignupPage() {
   };
 
   return (
-    <div style={{ maxWidth: '400px', margin: '50px auto', padding: '20px' }}>
-      <h1>Sign Up</h1>
+    <div className={styles.page}>
+      <div className={styles.card}>
 
-      {error && (
-        <div style={{ color: 'red', marginBottom: '10px', padding: '10px', border: '1px solid red' }}>
-          {error}
-        </div>
-      )}
-
-      <form onSubmit={handleSignup}>
-        <div style={{ marginBottom: '15px' }}>
-          <label>Email:</label>
-          <input
-            type="email"
-            name="email"
-            value={formData.email}
-            onChange={handleChange}
-            required
-            style={{ width: '100%', padding: '8px', marginTop: '5px' }}
-          />
+        {/* Brand */}
+        <div className={styles.brand}>
+          <div className={styles.brandName}>SAHARA Tax AI</div>
+          <div className={styles.brandTagline}>Your personal tax consultant</div>
         </div>
 
-        <div style={{ marginBottom: '15px' }}>
-          <label>Password:</label>
-          <input
-            type="password"
-            name="password"
-            value={formData.password}
-            onChange={handleChange}
-            required
-            style={{ width: '100%', padding: '8px', marginTop: '5px' }}
-          />
-        </div>
+        <hr className={styles.divider} />
 
-        <div style={{ marginBottom: '15px' }}>
-          <label>First Name:</label>
-          <input
-            type="text"
-            name="firstName"
-            value={formData.firstName}
-            onChange={handleChange}
-            required
-            style={{ width: '100%', padding: '8px', marginTop: '5px' }}
-          />
-        </div>
+        <h1 className={styles.heading}>Create your account</h1>
+        <p className={styles.subheading}>Fill in your details to get started</p>
 
-        <div style={{ marginBottom: '15px' }}>
-          <label>Last Name:</label>
-          <input
-            type="text"
-            name="lastName"
-            value={formData.lastName}
-            onChange={handleChange}
-            required
-            style={{ width: '100%', padding: '8px', marginTop: '5px' }}
-          />
-        </div>
+        {error && <div className={styles.error}>{error}</div>}
 
-        <div style={{ marginBottom: '15px' }}>
-          <label>Full Name on CNIC:</label>
-          <input
-            type="text"
-            name="fullNameOnCnic"
-            value={formData.fullNameOnCnic}
-            onChange={handleChange}
-            required
-            style={{ width: '100%', padding: '8px', marginTop: '5px' }}
-          />
-        </div>
+        <form onSubmit={handleSignup}>
 
-        <div style={{ marginBottom: '15px' }}>
-          <label>CNIC Number:</label>
-          <input
-            type="text"
-            name="cnicNumber"
-            value={formData.cnicNumber}
-            onChange={handleChange}
-            required
-            placeholder="xxxxx-xxxxxxx-x"
-            style={{ width: '100%', padding: '8px', marginTop: '5px' }}
-          />
-        </div>
+          {/* Account section */}
+          <p className={styles.sectionLabel}>Account</p>
 
-        <div style={{ marginBottom: '15px' }}>
-          <label>Phone Number:</label>
-          <input
-            type="tel"
-            name="phoneNumber"
-            value={formData.phoneNumber}
-            onChange={handleChange}
-            required
-            placeholder="+92xxxxxxxxxx"
-            style={{ width: '100%', padding: '8px', marginTop: '5px' }}
-          />
-        </div>
+          <div className={styles.fieldGroup}>
+            <label className={styles.label}>Email address</label>
+            <input
+              type="email"
+              name="email"
+              value={formData.email}
+              onChange={handleChange}
+              required
+              placeholder="you@example.com"
+              className={styles.input}
+            />
+          </div>
 
-        <button
-          type="submit"
-          disabled={loading}
-          style={{
-            width: '100%',
-            padding: '10px',
-            backgroundColor: loading ? '#ccc' : '#0070f3',
-            color: 'white',
-            border: 'none',
-            cursor: loading ? 'not-allowed' : 'pointer',
-          }}
-        >
-          {loading ? 'Signing up...' : 'Sign Up'}
-        </button>
-      </form>
+          <div className={styles.fieldGroup}>
+            <label className={styles.label}>Password</label>
+            <input
+              type="password"
+              name="password"
+              value={formData.password}
+              onChange={handleChange}
+              required
+              placeholder="••••••••"
+              className={styles.input}
+            />
+          </div>
 
-      <p style={{ marginTop: '20px', textAlign: 'center' }}>
-        Already have an account? <Link href="/auth/login">Login</Link>
-      </p>
+          {/* Personal section */}
+          <p className={styles.sectionLabel}>Personal Details</p>
+
+          <div className={styles.row}>
+            <div>
+              <label className={styles.label}>First Name</label>
+              <input
+                type="text"
+                name="firstName"
+                value={formData.firstName}
+                onChange={handleChange}
+                required
+                placeholder="Ali"
+                className={styles.input}
+              />
+            </div>
+            <div>
+              <label className={styles.label}>Last Name</label>
+              <input
+                type="text"
+                name="lastName"
+                value={formData.lastName}
+                onChange={handleChange}
+                required
+                placeholder="Khan"
+                className={styles.input}
+              />
+            </div>
+          </div>
+
+          {/* Identity section */}
+          <p className={styles.sectionLabel}>Identity Verification</p>
+
+          <div className={styles.fieldGroup}>
+            <label className={styles.label}>Full Name on CNIC</label>
+            <input
+              type="text"
+              name="fullNameOnCnic"
+              value={formData.fullNameOnCnic}
+              onChange={handleChange}
+              required
+              placeholder="As printed on your CNIC"
+              className={styles.input}
+            />
+          </div>
+
+          <div className={styles.fieldGroup}>
+            <label className={styles.label}>CNIC Number</label>
+            <input
+              type="text"
+              name="cnicNumber"
+              value={formData.cnicNumber}
+              onChange={handleChange}
+              required
+              placeholder="xxxxx-xxxxxxx-x"
+              className={styles.input}
+            />
+            <p className={styles.hint}>Format: 42101-1234567-8</p>
+          </div>
+
+          <div className={styles.fieldGroup}>
+            <label className={styles.label}>Phone Number</label>
+            <input
+              type="tel"
+              name="phoneNumber"
+              value={formData.phoneNumber}
+              onChange={handleChange}
+              required
+              placeholder="+92xxxxxxxxxx"
+              className={styles.input}
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className={styles.submitBtn}
+          >
+            {loading ? 'Creating account...' : 'Create Account'}
+          </button>
+
+        </form>
+
+        <p className={styles.footer}>
+          Already have an account?{' '}
+          <Link href="/auth/login">Log in</Link>
+        </p>
+
+      </div>
     </div>
   );
 }

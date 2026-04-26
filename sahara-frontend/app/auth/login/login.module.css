@@ -1,0 +1,144 @@
+/* Page wrapper */
+.page {
+  min-height: 100vh;
+  background-color: #f5f6f8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Segoe UI', sans-serif;
+  padding: 20px;
+}
+
+/* Card */
+.card {
+  background: #ffffff;
+  border-radius: 14px;
+  padding: 40px 36px;
+  width: 100%;
+  max-width: 420px;
+  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.08);
+}
+
+/* Logo / brand area */
+.brand {
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.brandName {
+  font-size: 22px;
+  font-weight: 700;
+  color: #1a2e4a;
+  letter-spacing: 0.5px;
+}
+
+.brandTagline {
+  font-size: 13px;
+  color: #8a94a6;
+  margin-top: 4px;
+}
+
+/* Heading */
+.heading {
+  font-size: 20px;
+  font-weight: 600;
+  color: #1a2e4a;
+  margin: 0 0 6px 0;
+}
+
+.subheading {
+  font-size: 14px;
+  color: #8a94a6;
+  margin: 0 0 28px 0;
+}
+
+/* Error box */
+.error {
+  background-color: #fff5f5;
+  border: 1px solid #fca5a5;
+  color: #dc2626;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 14px;
+  margin-bottom: 18px;
+}
+
+/* Form fields */
+.fieldGroup {
+  margin-bottom: 18px;
+}
+
+.label {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: #374151;
+  margin-bottom: 6px;
+}
+
+.input {
+  width: 100%;
+  padding: 10px 14px;
+  font-size: 14px;
+  border: 1px solid #e2e6ea;
+  border-radius: 8px;
+  background-color: #fafafa;
+  color: #1a2e4a;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 0.2s;
+}
+
+.input:focus {
+  border-color: #22c55e;
+  background-color: #fff;
+}
+
+/* Submit button */
+.submitBtn {
+  width: 100%;
+  padding: 12px;
+  background-color: #22c55e;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  margin-top: 6px;
+  transition: background-color 0.2s;
+}
+
+.submitBtn:hover:not(:disabled) {
+  background-color: #16a34a;
+}
+
+.submitBtn:disabled {
+  background-color: #a3e4b8;
+  cursor: not-allowed;
+}
+
+/* Footer link */
+.footer {
+  text-align: center;
+  font-size: 13px;
+  color: #8a94a6;
+  margin-top: 22px;
+}
+
+.footer a {
+  color: #16a34a;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.footer a:hover {
+  text-decoration: underline;
+}
+
+/* Divider */
+.divider {
+  border: none;
+  border-top: 1px solid #f0f1f3;
+  margin: 24px 0;
+}

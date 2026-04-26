@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import styles from './login.module.css';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -11,6 +12,18 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  // Check for an existing session when the component mounts
+  useEffect(() => {
+    const checkSession = async () => {
+      const { data } = await supabase.auth.getUser();
+      if (data.user) {
+        // If the user is already logged in, redirect to the dashboard
+        router.push('/dashboard');
+      }
+    };
+    checkSession();
+  }, [router]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -26,6 +39,7 @@ export default function LoginPage() {
       if (error) throw error;
 
       if (data.user) {
+        // Redirect to dashboard upon successful login
         router.push('/dashboard');
       }
     } catch (error: any) {
@@ -36,57 +50,66 @@ export default function LoginPage() {
   };
 
   return (
-    <div style={{ maxWidth: '400px', margin: '50px auto', padding: '20px' }}>
-      <h1>Login</h1>
+    <div className={styles.page}>
+      <div className={styles.card}>
 
-      {error && (
-        <div style={{ color: 'red', marginBottom: '10px', padding: '10px', border: '1px solid red' }}>
-          {error}
-        </div>
-      )}
-
-      <form onSubmit={handleLogin}>
-        <div style={{ marginBottom: '15px' }}>
-          <label>Email:</label>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            style={{ width: '100%', padding: '8px', marginTop: '5px' }}
-          />
+        {/* Brand */}
+        <div className={styles.brand}>
+          <div className={styles.brandName}>SAHARA Tax AI</div>
+          <div className={styles.brandTagline}>Your personal tax consultant</div>
         </div>
 
-        <div style={{ marginBottom: '15px' }}>
-          <label>Password:</label>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            style={{ width: '100%', padding: '8px', marginTop: '5px' }}
-          />
-        </div>
+        <hr className={styles.divider} />
 
-        <button
-          type="submit"
-          disabled={loading}
-          style={{
-            width: '100%',
-            padding: '10px',
-            backgroundColor: loading ? '#ccc' : '#0070f3',
-            color: 'white',
-            border: 'none',
-            cursor: loading ? 'not-allowed' : 'pointer',
-          }}
-        >
-          {loading ? 'Logging in...' : 'Login'}
-        </button>
-      </form>
+        {/* Heading */}
+        <h1 className={styles.heading}>Welcome back</h1>
+        <p className={styles.subheading}>Sign in to your account to continue</p>
 
-      <p style={{ marginTop: '20px', textAlign: 'center' }}>
-        Don't have an account? <Link href="/auth/signup">Sign Up</Link>
-      </p>
+        {/* Error */}
+        {error && <div className={styles.error}>{error}</div>}
+
+        {/* Form */}
+        <form onSubmit={handleLogin}>
+          <div className={styles.fieldGroup}>
+            <label className={styles.label}>Email address</label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              placeholder="you@example.com"
+              className={styles.input}
+            />
+          </div>
+
+          <div className={styles.fieldGroup}>
+            <label className={styles.label}>Password</label>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              placeholder="••••••••"
+              className={styles.input}
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className={styles.submitBtn}
+          >
+            {loading ? 'Signing in...' : 'Sign In'}
+          </button>
+        </form>
+
+        {/* Footer */}
+        <p className={styles.footer}>
+          Don&apos;t have an account?{' '}
+          <Link href="/auth/signup">Create one</Link>
+        </p>
+
+      </div>
     </div>
   );
 }

@@ -1,0 +1,92 @@
+.page {
+  min-height: 100vh;
+  background-color: #f5f6f8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Segoe UI', sans-serif;
+  padding: 20px;
+}
+
+.container {
+  text-align: center;
+  max-width: 500px;
+}
+
+.title {
+  font-size: 36px;
+  font-weight: 700;
+  color: #1a2e4a;
+  margin: 0 0 12px 0;
+  letter-spacing: 0.5px;
+}
+
+.subtitle {
+  font-size: 16px;
+  color: #8a94a6;
+  line-height: 1.6;
+  margin: 0 0 36px 0;
+}
+
+.buttons {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.loginBtn {
+  padding: 12px 32px;
+  background-color: #22c55e;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
+  border: none;
+  border-radius: 8px;
+  text-decoration: none;
+  display: inline-block;
+  transition: background-color 0.2s;
+}
+
+.loginBtn:hover {
+  background-color: #16a34a;
+}
+
+.signupBtn {
+  padding: 12px 32px;
+  background-color: transparent;
+  color: #16a34a;
+  font-size: 15px;
+  font-weight: 600;
+  border: 2px solid #22c55e;
+  border-radius: 8px;
+  text-decoration: none;
+  display: inline-block;
+  transition: all 0.2s;
+}
+
+.signupBtn:hover {
+  background-color: #22c55e;
+  color: #ffffff;
+}
+
+/* Mobile responsive */
+@media (max-width: 640px) {
+  .title {
+    font-size: 28px;
+  }
+
+  .subtitle {
+    font-size: 15px;
+  }
+
+  .buttons {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .loginBtn,
+  .signupBtn {
+    width: 100%;
+  }
+}

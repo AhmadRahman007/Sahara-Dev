@@ -1,0 +1,318 @@
+/* ── Layout ── */
+.page {
+  min-height: 100vh;
+  background-color: #f5f6f8;
+  font-family: 'Segoe UI', sans-serif;
+}
+
+.topbar {
+  background-color: #ffffff;
+  border-bottom: 1px solid #e9eaec;
+  padding: 0 40px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.topbarBrand {
+  font-size: 17px;
+  font-weight: 700;
+  color: #1a2e4a;
+  letter-spacing: 0.4px;
+}
+
+.backBtn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: none;
+  color: #8a94a6;
+  font-size: 14px;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.backBtn:hover {
+  color: #1a2e4a;
+}
+
+.main {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 40px 24px;
+}
+
+/* ── Page header ── */
+.header {
+  margin-bottom: 28px;
+}
+
+.title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #1a2e4a;
+  margin: 0 0 6px 0;
+}
+
+.subtitle {
+  font-size: 14px;
+  color: #8a94a6;
+  margin: 0;
+}
+
+/* ── Split layout: upload + preview on left, fields on right ── */
+.splitLayout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+/* ── Upload card ── */
+.uploadCard {
+  background: #ffffff;
+  border-radius: 14px;
+  padding: 28px;
+  box-shadow: 0 1px 8px rgba(0, 0, 0, 0.06);
+}
+
+.uploadArea {
+  border: 2px dashed #d1d5db;
+  border-radius: 10px;
+  padding: 40px 20px;
+  text-align: center;
+  background-color: #fafbfc;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.uploadArea:hover {
+  border-color: #22c55e;
+  background-color: #f0fdf4;
+}
+
+.uploadIcon {
+  font-size: 48px;
+  margin-bottom: 12px;
+  opacity: 0.3;
+}
+
+.uploadText {
+  font-size: 15px;
+  font-weight: 600;
+  color: #1a2e4a;
+  margin: 0 0 6px 0;
+}
+
+.uploadHint {
+  font-size: 13px;
+  color: #8a94a6;
+  margin: 0;
+}
+
+.fileInfo {
+  margin-top: 16px;
+  padding: 12px;
+  background-color: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #166534;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.preview {
+  margin-top: 20px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #e9eaec;
+}
+
+.previewImg {
+  width: 100%;
+  display: block;
+}
+
+.extractBtn {
+  width: 100%;
+  margin-top: 18px;
+  padding: 12px;
+  background-color: #22c55e;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.extractBtn:hover {
+  background-color: #16a34a;
+}
+
+.extractBtn:disabled {
+  background-color: #a3e4b8;
+  cursor: not-allowed;
+}
+
+/* ── Progress bar ── */
+.progressBox {
+  margin-top: 18px;
+  padding: 16px;
+  background-color: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+}
+
+.progressText {
+  font-size: 14px;
+  color: #1e40af;
+  font-weight: 500;
+  margin: 0 0 10px 0;
+}
+
+.progressTrack {
+  background-color: #dbeafe;
+  border-radius: 99px;
+  height: 8px;
+  width: 100%;
+}
+
+.progressFill {
+  background-color: #3b82f6;
+  border-radius: 99px;
+  height: 8px;
+  transition: width 0.3s;
+}
+
+/* ── Fields card ── */
+.fieldsCard {
+  background: #ffffff;
+  border-radius: 14px;
+  padding: 28px;
+  box-shadow: 0 1px 8px rgba(0, 0, 0, 0.06);
+}
+
+.fieldsHeader {
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #f0f1f3;
+}
+
+.fieldsTitle {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1a2e4a;
+  margin: 0 0 4px 0;
+}
+
+.fieldsSubtitle {
+  font-size: 13px;
+  color: #8a94a6;
+  margin: 0;
+}
+
+.fieldGroup {
+  margin-bottom: 18px;
+}
+
+.label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 6px;
+}
+
+.input {
+  width: 100%;
+  padding: 10px 14px;
+  font-size: 14px;
+  border: 1px solid #e2e6ea;
+  border-radius: 8px;
+  background-color: #fafafa;
+  color: #1a2e4a;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 0.2s;
+}
+
+.input:focus {
+  border-color: #22c55e;
+  background-color: #fff;
+}
+
+.input::placeholder {
+  color: #cbd5e1;
+}
+
+.saveBtn {
+  width: 100%;
+  margin-top: 24px;
+  padding: 12px;
+  background-color: #22c55e;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.saveBtn:hover {
+  background-color: #16a34a;
+}
+
+/* ── Raw text collapsible ── */
+.rawTextSection {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid #f0f1f3;
+}
+
+.rawTextToggle {
+  cursor: pointer;
+  color: #8a94a6;
+  font-size: 13px;
+  user-select: none;
+}
+
+.rawTextToggle:hover {
+  color: #1a2e4a;
+}
+
+.rawTextArea {
+  width: 100%;
+  margin-top: 12px;
+  padding: 12px;
+  font-family: 'Courier New', monospace;
+  font-size: 12px;
+  border: 1px solid #e2e6ea;
+  border-radius: 8px;
+  background-color: #fafafa;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+/* ── Mobile responsiveness ── */
+@media (max-width: 768px) {
+  .splitLayout {
+    grid-template-columns: 1fr;
+  }
+  
+  .main {
+    padding: 24px 16px;
+  }
+  
+  .topbar {
+    padding: 0 20px;
+  }
+}

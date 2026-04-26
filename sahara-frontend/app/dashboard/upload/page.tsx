@@ -3,8 +3,9 @@
 import { useState, useRef } from "react";
 import Tesseract from "tesseract.js";
 import { useRouter } from "next/navigation";
+import { saveDocument } from "@/lib/localDB";
+import styles from "./upload.module.css";
 
-// Shape of the structured fields we want to extract
 interface ExtractedFields {
   employeeName: string;
   employeeId: string;
@@ -12,9 +13,6 @@ interface ExtractedFields {
   month: string;
 }
 
-// -------------------------------------------
-// PARSER: reads raw OCR text → structured fields
-// -------------------------------------------
 function parseOCRText(raw: string): ExtractedFields {
   const lines = raw.split("\n").map((l) => l.trim()).filter(Boolean);
 
@@ -26,33 +24,27 @@ function parseOCRText(raw: string): ExtractedFields {
   for (const line of lines) {
     const lower = line.toLowerCase();
 
-    // Employee Name
     if (!employeeName && (lower.includes("employee name") || lower.includes("emp name") || lower.includes("name"))) {
       const parts = line.split(/[:–\-]/);
       if (parts[1]) employeeName = parts[1].trim();
     }
 
-    // Employee ID
-    if (!employeeId && (lower.includes("employee id") || lower.includes("emp id") || lower.includes("staff id") || lower.includes("employee no"))) {
+    if (!employeeId && (lower.includes("employee id") || lower.includes("emp id") || lower.includes("staff id"))) {
       const parts = line.split(/[:–\-]/);
       if (parts[1]) employeeId = parts[1].trim();
     }
 
-    // Salary — looks for "basic salary", "net salary", "gross salary", "total salary"
-    if (!salary && (lower.includes("net salary") || lower.includes("basic salary") || lower.includes("gross salary") || lower.includes("total salary") || lower.includes("net pay"))) {
-      // Extract first number found in this line (handles PKR 85,000 or 85000 etc.)
+    if (!salary && (lower.includes("net salary") || lower.includes("basic salary") || lower.includes("gross salary") || lower.includes("total salary"))) {
       const match = line.match(/[\d,]+(\.\d{1,2})?/);
       if (match) salary = match[0].replace(/,/g, "");
     }
 
-    // Month — looks for "month", "pay period", "salary for", "period"
-    if (!month && (lower.includes("month") || lower.includes("pay period") || lower.includes("salary for") || lower.includes("period"))) {
+    if (!month && (lower.includes("month") || lower.includes("pay period") || lower.includes("salary for"))) {
       const parts = line.split(/[:–\-]/);
       if (parts[1]) month = parts[1].trim();
     }
   }
 
-  // Fallback: if month still empty, try to find a month name anywhere in the text
   if (!month) {
     const monthNames = ["january","february","march","april","may","june","july","august","september","october","november","december"];
     for (const line of lines) {
@@ -70,9 +62,6 @@ function parseOCRText(raw: string): ExtractedFields {
   return { employeeName, employeeId, salary, month };
 }
 
-// -------------------------------------------
-// MAIN PAGE COMPONENT
-// -------------------------------------------
 export default function UploadPage() {
   const router = useRouter();
 
@@ -82,7 +71,6 @@ export default function UploadPage() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
 
-  // Structured fields (editable by user)
   const [fields, setFields] = useState<ExtractedFields>({
     employeeName: "",
     employeeId: "",
@@ -90,12 +78,9 @@ export default function UploadPage() {
     month: "",
   });
 
-  // Whether we have parsed results to show
   const [showFields, setShowFields] = useState(false);
-
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // ── File selection ──
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -113,7 +98,6 @@ export default function UploadPage() {
     }
   }
 
-  // ── Run OCR then parse ──
   async function handleRunOCR() {
     if (!selectedFile) return;
 
@@ -133,7 +117,6 @@ export default function UploadPage() {
       const raw = result.data.text;
       setRawText(raw);
 
-      // Parse raw text into structured fields
       const parsed = parseOCRText(raw);
       setFields(parsed);
       setShowFields(true);
@@ -146,206 +129,185 @@ export default function UploadPage() {
     }
   }
 
-  // ── Handle edits to any field ──
   function handleFieldChange(field: keyof ExtractedFields, value: string) {
     setFields((prev) => ({ ...prev, [field]: value }));
   }
 
-  // ── Save (placeholder for IndexedDB in Step 3) ──
-  function handleSave() {
-    console.log("Saving fields:", fields);
-    alert("Fields ready to save! (IndexedDB coming in next step)");
+  async function handleSave() {
+    if (!fields.employeeName && !fields.salary && !fields.month) {
+      alert("Nothing to save — please extract a document first.");
+      return;
+    }
+
+    try {
+      await saveDocument({
+        fileName: selectedFile?.name || "Unknown file",
+        savedAt: new Date().toISOString(),
+        employeeName: fields.employeeName,
+        employeeId: fields.employeeId,
+        salary: fields.salary,
+        month: fields.month,
+      });
+
+      alert("✅ Document saved locally to your device!");
+      router.push("/dashboard");
+    } catch (err) {
+      console.error("Save failed:", err);
+      alert("Save failed. Please try again.");
+    }
   }
 
-  // ── UI ──
   return (
-    <div style={{ maxWidth: 720, margin: "40px auto", padding: "0 20px", fontFamily: "sans-serif" }}>
+    <div className={styles.page}>
 
-      {/* Back */}
-      <button
-        onClick={() => router.push("/dashboard")}
-        style={{ background: "none", border: "none", color: "#0070f3", cursor: "pointer", fontSize: 15, marginBottom: 20 }}
-      >
-        ← Back to Dashboard
-      </button>
-
-      <h1>📄 Upload Document</h1>
-      <p style={{ color: "#555" }}>
-        Upload a salary slip image. Everything is processed locally — nothing leaves your device.
-      </p>
-
-      {/* File picker */}
-      <div style={{ marginTop: 24 }}>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*"
-          onChange={handleFileChange}
-          style={{ display: "none" }}
-        />
-        <button onClick={() => fileInputRef.current?.click()} style={btnDark}>
-          📁 Choose Image
+      {/* Top bar */}
+      <div className={styles.topbar}>
+        <span className={styles.topbarBrand}>SAHARA Tax AI</span>
+        <button className={styles.backBtn} onClick={() => router.push("/dashboard")}>
+          ← Back to Dashboard
         </button>
-        {selectedFile && (
-          <span style={{ marginLeft: 12, color: "#333" }}>{selectedFile.name}</span>
-        )}
       </div>
 
-      {/* Preview */}
-      {previewURL && (
-        <div style={{ marginTop: 20 }}>
-          <p style={{ fontWeight: "bold", marginBottom: 8 }}>Preview:</p>
-          <img
-            src={previewURL}
-            alt="Document preview"
-            style={{ maxWidth: "100%", border: "1px solid #ddd", borderRadius: 8 }}
-          />
-        </div>
-      )}
+      <div className={styles.main}>
 
-      {/* Extract button */}
-      {selectedFile && !isProcessing && (
-        <div style={{ marginTop: 20 }}>
-          <button onClick={handleRunOCR} style={btnBlue}>
-            🔍 Extract Text
-          </button>
-        </div>
-      )}
-
-      {/* Progress bar */}
-      {isProcessing && (
-        <div style={{ marginTop: 20 }}>
-          <p style={{ marginBottom: 6 }}>Processing... {progress}%</p>
-          <div style={{ background: "#eee", borderRadius: 4, height: 10 }}>
-            <div style={{ width: `${progress}%`, background: "#0070f3", height: 10, borderRadius: 4, transition: "width 0.3s" }} />
-          </div>
-        </div>
-      )}
-
-      {/* ── STRUCTURED EDITABLE FIELDS ── */}
-      {showFields && (
-        <div style={{ marginTop: 36 }}>
-          <h2 style={{ borderBottom: "2px solid #0070f3", paddingBottom: 8 }}>
-            ✏️ Extracted Fields — Review & Edit
-          </h2>
-          <p style={{ color: "#555", marginTop: 4 }}>
-            OCR may make mistakes. Check each field and correct if needed before saving.
+        {/* Header */}
+        <div className={styles.header}>
+          <h1 className={styles.title}>Upload Document</h1>
+          <p className={styles.subtitle}>
+            Upload a salary slip or financial document. Everything is processed locally on your device.
           </p>
+        </div>
 
-          <div style={{ display: "grid", gap: 18, marginTop: 20 }}>
+        {/* Split layout */}
+        <div className={styles.splitLayout}>
 
-            <Field
-              label="Employee Name"
-              value={fields.employeeName}
-              onChange={(v) => handleFieldChange("employeeName", v)}
-              placeholder="Not detected — type manually"
+          {/* ── LEFT: Upload + Preview ── */}
+          <div className={styles.uploadCard}>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleFileChange}
+              style={{ display: "none" }}
             />
 
-            <Field
-              label="Employee ID"
-              value={fields.employeeId}
-              onChange={(v) => handleFieldChange("employeeId", v)}
-              placeholder="Not detected — type manually"
-            />
+            <div className={styles.uploadArea} onClick={() => fileInputRef.current?.click()}>
+              <div className={styles.uploadIcon}>📄</div>
+              <p className={styles.uploadText}>
+                {selectedFile ? "Change file" : "Click to upload"}
+              </p>
+              <p className={styles.uploadHint}>
+                Supported: JPG, PNG (max 5MB)
+              </p>
+            </div>
 
-            <Field
-              label="Salary (PKR)"
-              value={fields.salary}
-              onChange={(v) => handleFieldChange("salary", v)}
-              placeholder="Not detected — type manually"
-            />
+            {selectedFile && (
+              <div className={styles.fileInfo}>
+                <span>📎</span>
+                <span>{selectedFile.name}</span>
+              </div>
+            )}
 
-            <Field
-              label="Month / Pay Period"
-              value={fields.month}
-              onChange={(v) => handleFieldChange("month", v)}
-              placeholder="Not detected — type manually"
-            />
+            {previewURL && (
+              <div className={styles.preview}>
+                <img src={previewURL} alt="Document preview" className={styles.previewImg} />
+              </div>
+            )}
 
+            {selectedFile && !isProcessing && !showFields && (
+              <button onClick={handleRunOCR} className={styles.extractBtn}>
+                🔍 Extract Text
+              </button>
+            )}
+
+            {isProcessing && (
+              <div className={styles.progressBox}>
+                <p className={styles.progressText}>Processing... {progress}%</p>
+                <div className={styles.progressTrack}>
+                  <div className={styles.progressFill} style={{ width: `${progress}%` }} />
+                </div>
+              </div>
+            )}
           </div>
 
-          {/* Save button */}
-          <button
-            onClick={handleSave}
-            style={{ ...btnBlue, marginTop: 28 }}
-          >
-            💾 Save Document Data
-          </button>
+          {/* ── RIGHT: Extracted fields ── */}
+          {showFields && (
+            <div className={styles.fieldsCard}>
+              <div className={styles.fieldsHeader}>
+                <p className={styles.fieldsTitle}>Extracted Data</p>
+                <p className={styles.fieldsSubtitle}>
+                  Review and correct any mistakes before saving
+                </p>
+              </div>
+
+              <div className={styles.fieldGroup}>
+                <label className={styles.label}>Employee Name</label>
+                <input
+                  type="text"
+                  value={fields.employeeName}
+                  onChange={(e) => handleFieldChange("employeeName", e.target.value)}
+                  placeholder="Not detected — type manually"
+                  className={styles.input}
+                />
+              </div>
+
+              <div className={styles.fieldGroup}>
+                <label className={styles.label}>Employee ID</label>
+                <input
+                  type="text"
+                  value={fields.employeeId}
+                  onChange={(e) => handleFieldChange("employeeId", e.target.value)}
+                  placeholder="Not detected — type manually"
+                  className={styles.input}
+                />
+              </div>
+
+              <div className={styles.fieldGroup}>
+                <label className={styles.label}>Salary (PKR)</label>
+                <input
+                  type="text"
+                  value={fields.salary}
+                  onChange={(e) => handleFieldChange("salary", e.target.value)}
+                  placeholder="Not detected — type manually"
+                  className={styles.input}
+                />
+              </div>
+
+              <div className={styles.fieldGroup}>
+                <label className={styles.label}>Month / Pay Period</label>
+                <input
+                  type="text"
+                  value={fields.month}
+                  onChange={(e) => handleFieldChange("month", e.target.value)}
+                  placeholder="Not detected — type manually"
+                  className={styles.input}
+                />
+              </div>
+
+              <button onClick={handleSave} className={styles.saveBtn}>
+                💾 Save Document
+              </button>
+
+              {/* Raw text collapsible */}
+              <div className={styles.rawTextSection}>
+                <details>
+                  <summary className={styles.rawTextToggle}>
+                    🔍 View raw OCR text (for debugging)
+                  </summary>
+                  <textarea
+                    value={rawText}
+                    readOnly
+                    rows={10}
+                    className={styles.rawTextArea}
+                  />
+                </details>
+              </div>
+            </div>
+          )}
+
         </div>
-      )}
 
-      {/* Raw text (collapsed at bottom for reference) */}
-      {rawText && (
-        <details style={{ marginTop: 40 }}>
-          <summary style={{ cursor: "pointer", color: "#888", fontSize: 14 }}>
-            🔎 View raw OCR text (for debugging)
-          </summary>
-          <textarea
-            value={rawText}
-            readOnly
-            rows={12}
-            style={{ width: "100%", fontFamily: "monospace", fontSize: 12, padding: 10, marginTop: 10, border: "1px solid #ddd", borderRadius: 6, resize: "vertical", boxSizing: "border-box" }}
-          />
-        </details>
-      )}
-
+      </div>
     </div>
   );
 }
-
-// ── Reusable labelled input ──
-function Field({
-  label,
-  value,
-  onChange,
-  placeholder,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  placeholder?: string;
-}) {
-  return (
-    <div>
-      <label style={{ fontWeight: "bold", display: "block", marginBottom: 6 }}>
-        {label}
-      </label>
-      <input
-        type="text"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        style={{
-          width: "100%",
-          padding: "10px 12px",
-          fontSize: 15,
-          border: "1px solid #ccc",
-          borderRadius: 6,
-          boxSizing: "border-box",
-          outline: "none",
-        }}
-      />
-    </div>
-  );
-}
-
-// ── Styles ──
-const btnDark: React.CSSProperties = {
-  padding: "10px 20px",
-  backgroundColor: "#333",
-  color: "#fff",
-  border: "none",
-  borderRadius: 6,
-  cursor: "pointer",
-  fontSize: 15,
-};
-
-const btnBlue: React.CSSProperties = {
-  padding: "10px 24px",
-  backgroundColor: "#0070f3",
-  color: "#fff",
-  border: "none",
-  borderRadius: 6,
-  cursor: "pointer",
-  fontSize: 15,
-};
