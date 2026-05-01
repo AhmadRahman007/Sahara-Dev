@@ -373,3 +373,42 @@
   cursor: pointer;
   font-size: 14px;
 }
+/* ── Responsive breakpoints ── */
+@media (max-width: 1024px) {
+  .main {
+    max-width: 900px;
+    padding: 40px 24px;
+  }
+}
+
+@media (max-width: 768px) {
+  .main {
+    padding: 32px 20px;
+  }
+  
+  .topbar {
+    padding: 0 20px;
+  }
+  
+  .topbarUser {
+    display: none; /* Hide email on mobile */
+  }
+  
+  .profileGrid {
+    grid-template-columns: 1fr;
+  }
+  
+  .docsGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .docsGrid {
+    grid-template-columns: 1fr;
+  }
+  
+  .greetingTitle {
+    font-size: 22px;
+  }
+}

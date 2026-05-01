@@ -142,3 +142,41 @@
   border-top: 1px solid #f0f1f3;
   margin: 24px 0;
 }
+/* Responsive - Mobile */
+@media (max-width: 640px) {
+  .page {
+    padding: 16px;
+  }
+  
+  .card {
+    padding: 28px 24px;
+  }
+  
+  .heading {
+    font-size: 18px;
+  }
+}
+/* ── Mobile responsive ── */
+@media (max-width: 640px) {
+  .page {
+    padding: 20px 16px;
+  }
+
+  .card {
+    padding: 28px 24px;
+  }
+
+  /* Stack name fields vertically on mobile */
+  .row {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .brandName {
+    font-size: 20px;
+  }
+
+  .heading {
+    font-size: 18px;
+  }
+}

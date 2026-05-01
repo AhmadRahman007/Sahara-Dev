@@ -18,36 +18,36 @@ export default function LoginPage() {
     const checkSession = async () => {
       const { data } = await supabase.auth.getUser();
       if (data.user) {
-        // If the user is already logged in, redirect to the dashboard
-        router.push('/dashboard');
+        localStorage.setItem('sahara_session_started_at', Date.now().toString());
+        router.replace('/dashboard');
       }
     };
     checkSession();
   }, [router]);
 
   const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    setError('');
+  e.preventDefault();
+  setLoading(true);
+  setError('');
 
-    try {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
+  try {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
 
-      if (error) throw error;
+    if (error) throw error;
 
-      if (data.user) {
-        // Redirect to dashboard upon successful login
-        router.push('/dashboard');
-      }
-    } catch (error: any) {
-      setError(error.message);
-    } finally {
-      setLoading(false);
+    if (data.user) {
+      localStorage.setItem('sahara_session_started_at', Date.now().toString());
+      router.replace('/dashboard');
     }
-  };
+  } catch (error: any) {
+    setError(error.message);
+  } finally {
+    setLoading(false);
+  }
+};
 
   return (
     <div className={styles.page}>
@@ -99,7 +99,7 @@ export default function LoginPage() {
             disabled={loading}
             className={styles.submitBtn}
           >
-            {loading ? 'Signing in...' : 'Sign In'}
+            {loading ? 'Logging in...' : 'Log in'}
           </button>
         </form>
 
