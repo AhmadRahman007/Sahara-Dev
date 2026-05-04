@@ -14,52 +14,103 @@ interface ExtractedFields {
 }
 
 function parseOCRText(raw: string): ExtractedFields {
-  const lines = raw.split("\n").map((l) => l.trim()).filter(Boolean);
-
   let employeeName = "";
   let employeeId = "";
   let salary = "";
   let month = "";
 
-  for (const line of lines) {
-    const lower = line.toLowerCase();
+  // Clean and normalize the text
+  const text = raw.replace(/\s+/g, ' ').trim();
+  const lines = raw.split('\n').map(l => l.trim()).filter(l => l.length > 0);
 
-    if (!employeeName && (lower.includes("employee name") || lower.includes("emp name") || lower.includes("name"))) {
-      const parts = line.split(/[:–\-]/);
-      if (parts[1]) employeeName = parts[1].trim();
-    }
-
-    if (!employeeId && (lower.includes("employee id") || lower.includes("emp id") || lower.includes("staff id"))) {
-      const parts = line.split(/[:–\-]/);
-      if (parts[1]) employeeId = parts[1].trim();
-    }
-
-    if (!salary && (lower.includes("net salary") || lower.includes("basic salary") || lower.includes("gross salary") || lower.includes("total salary"))) {
-      const match = line.match(/[\d,]+(\.\d{1,2})?/);
-      if (match) salary = match[0].replace(/,/g, "");
-    }
-
-    if (!month && (lower.includes("month") || lower.includes("pay period") || lower.includes("salary for"))) {
-      const parts = line.split(/[:–\-]/);
-      if (parts[1]) month = parts[1].trim();
-    }
-  }
-
-  if (!month) {
-    const monthNames = ["january","february","march","april","may","june","july","august","september","october","november","december"];
-    for (const line of lines) {
-      const lower = line.toLowerCase();
-      for (const m of monthNames) {
-        if (lower.includes(m)) {
-          month = line.trim();
+  // Extract Employee Name
+  // Pattern 1: "Employee Name : VALUE" or "Employee Name VALUE"
+  let nameMatch = text.match(/Employee\s+Name\s*[:：-]?\s*([A-Za-z\s]+?)(?=\s+Employee|\s+Designation|\s+Date|$)/i);
+  if (nameMatch) {
+    employeeName = nameMatch[1].trim();
+  } else {
+    // Pattern 2: Look for line containing "Employee Name" then grab next meaningful line
+    for (let i = 0; i < lines.length; i++) {
+      if (/employee\s*name/i.test(lines[i])) {
+        // Check if name is on same line after colon
+        const sameLine = lines[i].match(/employee\s*name\s*[:：-]\s*(.+)/i);
+        if (sameLine && sameLine[1].trim().length > 2) {
+          employeeName = sameLine[1].trim().split(/\s{2,}|Designation|Employee/)[0].trim();
+          break;
+        }
+        // Otherwise check next line
+        if (i + 1 < lines.length && lines[i + 1].length > 2) {
+          employeeName = lines[i + 1].split(/\s{2,}|Designation|Employee/)[0].trim();
           break;
         }
       }
-      if (month) break;
     }
   }
 
-  return { employeeName, employeeId, salary, month };
+  // Extract Employee ID
+  // Look for patterns like "43521", "EMP123", etc. after "Employee" mentions
+  const idMatch = text.match(/Employee.*?[:：-]?\s*([A-Z0-9]{4,})/i);
+  if (idMatch) {
+    employeeId = idMatch[1];
+  } else {
+    // Look for standalone employee/staff ID numbers
+    for (const line of lines) {
+      if (/employee|staff|emp/i.test(line)) {
+        const numMatch = line.match(/([A-Z]*\d{4,})/);
+        if (numMatch && !employeeId) {
+          employeeId = numMatch[1];
+          break;
+        }
+      }
+    }
+  }
+
+  // Extract Salary - look for the final net pay amount
+  // Priority: Total Net Payable > Net Pay > Employee Net Pay
+  const salaryPatterns = [
+    /Total\s+Net\s+Payable\s*[:：-]?\s*[₹₨Rp.]*\s*([\d,]+)/i,
+    /Net\s+Pay\s*[:：-]?\s*[₹₨Rp.]*\s*([\d,]+)/i,
+    /Employee\s+Net\s+Pay\s*[:：-]?\s*[₹₨Rp.]*\s*([\d,]+)/i,
+    /Net\s+Salary\s*[:：-]?\s*[₹₨Rp.]*\s*([\d,]+)/i,
+  ];
+
+  for (const pattern of salaryPatterns) {
+    const match = text.match(pattern);
+    if (match) {
+      salary = match[1].replace(/,/g, '');
+      break;
+    }
+  }
+
+  // If still no salary, look for large numbers (likely salary amounts)
+  if (!salary) {
+    const amounts = text.match(/[₹₨Rp.]*\s*([\d,]{5,})/g);
+    if (amounts && amounts.length > 0) {
+      // Take the last large amount (usually net pay)
+      salary = amounts[amounts.length - 1].replace(/[₹₨Rp.,\s]/g, '');
+    }
+  }
+
+  // Extract Month/Pay Period
+  const monthPatterns = [
+    /(?:Payslip|Pay\s*Period|Month|Salary)\s+(?:for\s+)?(?:the\s+)?(?:month\s+of\s+)?([A-Za-z]+\s+\d{4})/i,
+    /(?:December|January|February|March|April|May|June|July|August|September|October|November)\s+\d{4}/i,
+  ];
+
+  for (const pattern of monthPatterns) {
+    const match = text.match(pattern);
+    if (match) {
+      month = match[1] || match[0];
+      break;
+    }
+  }
+
+  return {
+    employeeName: employeeName || "",
+    employeeId: employeeId || "",
+    salary: salary || "",
+    month: month || ""
+  };
 }
 
 export default function UploadPage() {

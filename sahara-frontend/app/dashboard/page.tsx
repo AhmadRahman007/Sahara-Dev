@@ -301,7 +301,7 @@ export default function Dashboard() {
           ➕ Process New Salary Slip
         </button>
       </div>
-
+  
       {/* Document History */}
       <h3
         style={{
@@ -369,11 +369,47 @@ export default function Dashboard() {
                 >
                   Delete
                 </button>
+                
               </div>
             </div>
           ))}
+          
         </div>
       )}
+            {/* Tax Consultant AI */}
+      <div
+        style={{
+          marginTop: '30px',
+          padding: '20px',
+          backgroundColor: '#e0f2fe',
+          borderRadius: '8px',
+          border: '1px solid #0ea5e9',
+        }}
+      >
+        <h3 style={{ marginTop: 0, color: '#0369a1' }}>
+          💬 AI Tax Consultant
+        </h3>
+
+        <p>
+          Get instant answers about Pakistani tax law, deductions, and strategies
+        </p>
+
+        <a
+          href="/dashboard/chat"
+          style={{
+            display: 'inline-block',
+            marginTop: 12,
+            padding: '10px 20px',
+            background: '#0ea5e9',
+            color: '#fff',
+            borderRadius: 6,
+            textDecoration: 'none',
+            fontWeight: 600,
+          }}
+        >
+          💬 Start Conversation
+        </a>
+      </div>
     </div>
   );
 }

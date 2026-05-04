@@ -1,0 +1,167 @@
+const CHAT_DB_NAME = "saharaChatDB";
+const CHAT_DB_VERSION = 1;
+const CONVERSATIONS_STORE = "conversations";
+const MESSAGES_STORE = "messages";
+
+function openChatDB(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(CHAT_DB_NAME, CHAT_DB_VERSION);
+
+    request.onupgradeneeded = (event) => {
+      const db = (event.target as IDBOpenDBRequest).result;
+      
+      // Conversations store
+      if (!db.objectStoreNames.contains(CONVERSATIONS_STORE)) {
+        const convStore = db.createObjectStore(CONVERSATIONS_STORE, { 
+          keyPath: "id", 
+          autoIncrement: true 
+        });
+        convStore.createIndex("createdAt", "createdAt", { unique: false });
+      }
+
+      // Messages store
+      if (!db.objectStoreNames.contains(MESSAGES_STORE)) {
+        const msgStore = db.createObjectStore(MESSAGES_STORE, { 
+          keyPath: "id", 
+          autoIncrement: true 
+        });
+        msgStore.createIndex("conversationId", "conversationId", { unique: false });
+        msgStore.createIndex("timestamp", "timestamp", { unique: false });
+      }
+    };
+
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+export interface Conversation {
+  id?: number;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Message {
+  id?: number;
+  conversationId: number;
+  role: "user" | "assistant";
+  content: string;
+  timestamp: string;
+  embedding?: number[]; // Vector embedding for semantic search
+}
+
+// Create new conversation
+export async function createConversation(title: string): Promise<number> {
+  const db = await openChatDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(CONVERSATIONS_STORE, "readwrite");
+    const store = tx.objectStore(CONVERSATIONS_STORE);
+    const now = new Date().toISOString();
+    
+    const request = store.add({
+      title,
+      createdAt: now,
+      updatedAt: now,
+    });
+    
+    request.onsuccess = () => resolve(request.result as number);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+// Save message
+export async function saveMessage(msg: Omit<Message, "id">): Promise<number> {
+  const db = await openChatDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(MESSAGES_STORE, "readwrite");
+    const store = tx.objectStore(MESSAGES_STORE);
+    const request = store.add(msg);
+    
+    request.onsuccess = () => resolve(request.result as number);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+// Get all conversations
+export async function getAllConversations(): Promise<Conversation[]> {
+  const db = await openChatDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(CONVERSATIONS_STORE, "readonly");
+    const store = tx.objectStore(CONVERSATIONS_STORE);
+    const request = store.getAll();
+    
+    request.onsuccess = () => {
+      const results = request.result as Conversation[];
+      resolve(results.reverse()); // newest first
+    };
+    request.onerror = () => reject(request.error);
+  });
+}
+
+// Get messages for a conversation
+export async function getMessages(conversationId: number): Promise<Message[]> {
+  const db = await openChatDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(MESSAGES_STORE, "readonly");
+    const store = tx.objectStore(MESSAGES_STORE);
+    const index = store.index("conversationId");
+    const request = index.getAll(conversationId);
+    
+    request.onsuccess = () => resolve(request.result as Message[]);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+// Update conversation title
+export async function updateConversationTitle(id: number, title: string): Promise<void> {
+  const db = await openChatDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(CONVERSATIONS_STORE, "readwrite");
+    const store = tx.objectStore(CONVERSATIONS_STORE);
+    const getRequest = store.get(id);
+    
+    getRequest.onsuccess = () => {
+      const conv = getRequest.result;
+      if (conv) {
+        conv.title = title;
+        conv.updatedAt = new Date().toISOString();
+        const updateRequest = store.put(conv);
+        updateRequest.onsuccess = () => resolve();
+        updateRequest.onerror = () => reject(updateRequest.error);
+      } else {
+        resolve();
+      }
+    };
+    getRequest.onerror = () => reject(getRequest.error);
+  });
+}
+
+// Delete conversation and its messages
+export async function deleteConversation(id: number): Promise<void> {
+  const db = await openChatDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([CONVERSATIONS_STORE, MESSAGES_STORE], "readwrite");
+    
+    // Delete conversation
+    const convStore = tx.objectStore(CONVERSATIONS_STORE);
+    convStore.delete(id);
+    
+    // Delete all messages in this conversation
+    const msgStore = tx.objectStore(MESSAGES_STORE);
+    const index = msgStore.index("conversationId");
+    const range = IDBKeyRange.only(id);
+    const request = index.openCursor(range);
+    
+    request.onsuccess = (event) => {
+      const cursor = (event.target as IDBRequest).result;
+      if (cursor) {
+        cursor.delete();
+        cursor.continue();
+      }
+    };
+    
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
