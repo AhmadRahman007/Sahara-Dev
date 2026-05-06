@@ -1,7 +1,7 @@
-import { GoogleGenerativeAI } from '@google/generative-ai';
 import { NextRequest, NextResponse } from 'next/server';
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || '');
+const OLLAMA_BASE_URL = process.env.OLLAMA_BASE_URL || 'http://203.124.40.57:11434';
+const OLLAMA_MODEL = process.env.OLLAMA_MODEL || 'qwen3.6:latest';
 
 export async function POST(req: NextRequest) {
   try {
@@ -9,17 +9,13 @@ export async function POST(req: NextRequest) {
     const { messages, userFinancialData } = body;
 
     if (!messages || !Array.isArray(messages) || messages.length === 0) {
-      return NextResponse.json({ error: 'Invalid messages format' }, { status: 400 });
-    }
-
-    if (!process.env.GEMINI_API_KEY) {
-      console.error('GEMINI_API_KEY is not set');
       return NextResponse.json(
-        { error: 'API key not configured. Please add GEMINI_API_KEY to .env.local' },
-        { status: 500 }
+        { error: 'Invalid messages format' },
+        { status: 400 }
       );
     }
 
+    // Build system prompt
     const systemPrompt = `You are SAHARA Tax AI, an expert tax consultant specializing in Pakistani tax law and financial planning.
 
 YOUR EXPERTISE:
@@ -31,59 +27,80 @@ YOUR EXPERTISE:
 
 USER'S FINANCIAL CONTEXT:
 ${userFinancialData && userFinancialData.length > 0 
-  ? `The user has uploaded ${userFinancialData.length} salary document(s):\n${userFinancialData.map((d: any) => `- ${d.month}: Salary PKR ${d.salary}, Employee: ${d.employeeName}`).join('\n')}`
+  ? `The user has uploaded ${userFinancialData.length} salary document(s):
+${userFinancialData.map((d: any) => `- ${d.month}: Salary PKR ${d.salary}, Employee: ${d.employeeName}`).join('\n')}`
   : "No financial documents uploaded yet."}
 
 GUIDELINES:
-1. Answer ONLY tax and finance-related questions
+1. Answer ONLY tax and finance-related questions about Pakistan
 2. If asked non-tax questions, politely redirect to tax topics
 3. Use the user's salary data for personalized advice
 4. Suggest specific legal deductions and exemptions
 5. Be clear, concise, and actionable
-6. Cite relevant tax law sections when applicable
+6. Cite relevant tax law sections when applicable (e.g., Section 60)
 
 RESTRICTIONS:
 - Do NOT provide medical or unrelated advice
-- Do NOT encourage tax evasion (only legal optimization)`;
+- Do NOT encourage tax evasion (only legal optimization)
 
-    console.log('Initializing Gemini model...');
+Response format: Be professional but conversational. Use bullet points when listing multiple items.`;
 
-    // Updated model - gemini-1.5-flash is deprecated
-    const model = genAI.getGenerativeModel({ 
-      model: "gemini-2.5-flash-lite",           // ← Best balance of speed & quality
-      systemInstruction: systemPrompt,
+    // Build Ollama messages format
+    const ollamaMessages = [
+      {
+        role: 'system',
+        content: systemPrompt
+      },
+      ...messages.map((msg: any) => ({
+        role: msg.role === 'assistant' ? 'assistant' : 'user',
+        content: msg.content
+      }))
+    ];
+
+    console.log('Sending request to Ollama at:', OLLAMA_BASE_URL);
+    console.log('Using model:', OLLAMA_MODEL);
+
+    // Call Ollama API
+    const response = await fetch(`${OLLAMA_BASE_URL}/api/chat`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: OLLAMA_MODEL,
+        messages: ollamaMessages,
+        stream: false,
+      }),
     });
 
-    const chatHistory = messages.slice(0, -1).map((msg: any) => ({
-      role: msg.role === 'assistant' ? 'model' : 'user',
-      parts: [{ text: msg.content }],
-    }));
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('Ollama API error:', errorText);
+      throw new Error(`Ollama API returned ${response.status}: ${errorText}`);
+    }
 
-    const lastMessage = messages[messages.length - 1].content;
+    const data = await response.json();
+    console.log('Ollama response received');
 
-    console.log('Sending message to Gemini...');
-
-    const chat = model.startChat({
-      history: chatHistory,
-    });
-
-    const result = await chat.sendMessage(lastMessage);
-    const response = result.response;
-    const text = response.text();
-
-    console.log('Gemini response received');
+    if (!data.message || !data.message.content) {
+      throw new Error('Invalid response format from Ollama');
+    }
 
     return NextResponse.json({ 
-      message: text || "I apologize, but I couldn't generate a response. Please try again."
+      message: data.message.content,
     });
 
   } catch (error: any) {
     console.error('Chat API error:', error);
-    
+    console.error('Error details:', {
+      message: error.message,
+      stack: error.stack,
+    });
+
     return NextResponse.json(
       { 
-        error: error.message || 'Failed to get response from AI',
-        details: 'Please check your API key and model name.'
+        error: error.message || 'Failed to get response from Ollama',
+        details: 'Please check if Ollama server is running and accessible.'
       },
       { status: 500 }
     );
