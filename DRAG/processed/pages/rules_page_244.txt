@@ -1,0 +1,50 @@
+CHAPTER - XIIA         COMMON REPORTING STANDARD
+
+              (c)   Special aggregation rule applicable to relationship
+                    managers. For purposes of determining the aggregate balance
+                    or value of Financial Accounts held by a person to determine
+                    whether a Financial Account is a High Value Account, a
+                    Reporting Financial Institution is also required, in the case of any
+                    Financial Accounts that a relationship manager knows, or has
+                    reason to know, are directly or indirectly owned, controlled, or
+                    established (other than in a fiduciary capacity) by the same
+                    person, to aggregate all such accounts; and
+
+              (d)   Amounts read to include equivalent in other currencies. All
+                    dollar amounts are in U.S. dollars and shall be read to include
+                    equivalent amounts in other currencies, as determined by
+                    domestic law.
+          78J. International guidelines and commentaries. – For illustration,
+interpretation and implementation of this chapter, guidance shall also be sought from
+commentaries on the Model Competent Authority Agreement and Common Reporting
+Standard as developed by the Organization for Economic Co-Operation and
+Development (OECD) as amended from time to time. Following table may be referred
+to for cross referencing to the Commentary of OECD:
+
+S.No.      Reference in              Reference in Commentary on Common
+           Income Tax                Reporting Standard Developed by OECD
+           Rules, 2002
+ (1)               (2)                                     (3)
+  1        Rule 78B                  Commentary on Section VIII concerning
+                                     Defined Terms
+           Rule 78C                  Commentary on Section I concerning General
+                                     Reporting Requirements
+  2        Rule 78D                  Commentary on Section II concerning Due
+                                     Diligence requirements
+  3        Rule 78E                  Commentary on Section III concerning Due
+                                     Diligence for Pre Existing Individual Accounts
+  4        Rule 78F                  Commentary on Section IV concerning Due
+                                     Diligence for New Individual Accounts
+  5        Rule 78G                  Commentary on Section V concerning Due
+                                     Diligence for Pre Existing Entity Accounts
+  6        Rule 78H                  Commentary on Section VI concerning Due
+                                     Diligence for New Entity Accounts
+  7        Rule 78I                  Commentary on Section VII concerning
+                                     Special Due
+                                     Diligence Requirements.”
+
+
+
+
+Income Tax Rules, 2002                                                             232
+

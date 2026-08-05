@@ -1,0 +1,57 @@
+CHAPTER - II            DETERMINATION OF INCOME - HEADS OF INCOME
+
+                        Sometime, securities may be transferred from one investor’s
+                        account erroneously, which are then returned from the
+                        participants account to whom such erroneous delivery is made.
+
+                (ii)    Tax treatment
+
+                        If at the time of transaction such an error is not identified, NCCPL
+                        will compute and collect tax on transfer of 1 [securities] at first
+                        stage, if applicable. However, since subsequent reversal of
+                        erroneous transfers is not due to disposal therefore such
+                        rectification of mistake to correct the inventory in participants’
+                        accounts will not be considered as taxable event.
+
+                (iii)   Example
+
+                        A sold 500 shares which were bought by B. Erroneously, 5,000
+                        shares were transferred from A’s account to C’s account. On
+                        detection of error, C’ returns 5,000 shares to A and then A
+                        transfers 500 shares to B.
+
+                        At the time of first transfer of 5,000 shares the system will record
+                        the transaction and compute capital gain tax, if applicable.
+                        Subsequent reversals, will be made through erroneous transfer
+                        reason code, and being there no actual disposal involved, no
+                        gain or loss shall be computed in the case of transfer of shares
+                        from C to A and then A to B.
+
+                        The respective persons, if need arises, may seek adjustments for
+                        actual results in their return of income, including refund for
+                        excess collection of tax due to erroneous transfer by the investor.
+
+         (m)    Global custodian related market based transaction
+
+                (i)     Details of the transaction
+
+                        Foreign institutional investors not only deal in shares for their own
+                        account but also on behalf of other investors through global
+                        custodians.
+
+                (ii)    Tax treatment
+                        2
+                         [CGT shall be charged to the final settlement account of the
+                        person settling the underlying trade and such clearing member
+                        shall be responsible to collect and deposit with NCCPL, CGT
+                        computed on such transactions].
+
+
+1
+    The word “shares” substituted by the SRO 1145(I)/2016 dated 7th December, 2016.
+2     Substituted for "Provisions of Eighth Schedule to the Ordinance shall not apply on the
+      transactions of foreign institutional investor" by SRO 161(I)/2015, dated February 23, 2015.
+
+
+Income Tax Rules, 2002                                                                        46
+

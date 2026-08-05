@@ -1,0 +1,51 @@
+CHAPTER - XIIA         COMMON REPORTING STANDARD
+
+              of clause (2) being associated with the account, then the Reporting
+              Financial Institution shall treat the account as a Reportable Account
+              with respect to each Reportable Jurisdiction for which an indicium is
+              identified unless it elects to apply sub-clause (f) of clause (2) and one
+              of the exceptions in such sub-clause applies with respect to that
+              account.
+
+        (i)   A Reporting Financial Institution shall implement procedures to ensure
+              that a relationship manager identifies any change in circumstances of
+              an account. For example, if a relationship manager is notified that the
+
+              Account Holder has a new mailing address in a Reportable Jurisdiction,
+              the Reporting Financial Institution is required to treat the new address
+              as a change in circumstances and, if it elects to apply sub-clause (f) of
+              clause (2), is required to obtain the appropriate documentation from the
+              Account Holder.
+
+        (4) Review of Preexisting High Value Individual Accounts shall be
+completed by the 31st December, 2017 and for Low Value Accounts, by the 31st
+December, 2018; and
+
+       (5) Any Preexisting Individual Account that has been identified as a
+Reportable Account under this rule shall be treated as a Reportable Account in all
+subsequent years, unless the Account Holder ceases to be a Reportable Person.
+
+         78F. Due Diligence for New Individual Accounts.- The following
+procedures shall apply for purposes of identifying Reportable Accounts among New
+Individual Accounts, namely:-
+
+        (1)   With respect to New Individual Accounts, upon account opening, the
+              Reporting Financial Institution shall obtain a self-certification, which
+              may be part of the account opening documentation, that allows the
+              Reporting Financial Institution to determine the Account Holder’s
+              residence for tax purposes and confirm the reasonableness of such
+              self-certification based on the information obtained by the Reporting
+              Financial Institution in connection with the opening of the account,
+              including any documentation collected pursuant to AML or KYC
+              Procedures;
+
+        (2)   If the self-certification establishes that the Account Holder is resident
+              for tax purposes in a Reportable Jurisdiction, the Reporting Financial
+              Institution shall treat the account as a Reportable Account and the self-
+              certification shall also include the Account Holder’s TIN with respect to
+
+
+
+
+Income Tax Rules, 2002                                                            225
+

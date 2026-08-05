@@ -1,0 +1,159 @@
+{
+    "ordinance": {
+        "version_date": "2025-07-31",
+        "source": "fbr.gov.pk/laws",
+        "filename": "ordinance_2001_upto_2025-07-31.pdf"
+    },
+    "rules": {
+        "version_date": "2023-11-24",
+        "source": "fbr.gov.pk/laws",
+        "filename": "rules_2002_upto_2023-11-24.pdf",
+        "note": "Stale relative to Ordinance/Finance Act — the 17 SROs below patch this forward, but only for the specific rules they touch."
+    },
+    "finance_act": {
+        "version_date": "2026-06-26",
+        "source": "fbr.gov.pk",
+        "filename": "finance_act_2026.pdf"
+    },
+    "wht_card": {
+        "version_date": "2025-06-30",
+        "source": "fbr.gov.pk",
+        "filename": "wht_card_ty2026.pdf"
+    },
+    "sros": [
+        {
+            "id": "17(I)/2026",
+            "date": "2026-01-08",
+            "title": "Amendments in Rule 81B (ATL) of the Income Tax Rules, 2002",
+            "amends_rule": "81B",
+            "filename": "sro_17-2026.pdf"
+        },
+        {
+            "id": "163(I)/2026",
+            "date": "2026-02-02",
+            "title": "Revision of value of immovable properties of Islamabad",
+            "amends_section": "Sec 68 valuation table",
+            "city": "Islamabad",
+            "filename": "sro_163-2026.pdf"
+        },
+        {
+            "id": "256(I)/2026",
+            "date": "2026-02-11",
+            "title": "Amendment in Notification No. SRO 1712(I)/2024 dated 29-10-2024",
+            "amends_sro": "1712(I)/2024",
+            "city": "Sialkot",
+            "filename": "sro_256-2026.pdf"
+        },
+        {
+            "id": "332(I)/2026",
+            "date": "2026-02-24",
+            "title": "Amendments in Notification No. SRO 163(I)/2026 dated 02-02-2026",
+            "amends_sro": "163(I)/2026",
+            "filename": "sro_332-2026.pdf"
+        },
+        {
+            "id": "455(I)/2026",
+            "date": "2026-03-05",
+            "title": "Further amendments in SRO 1216(I)/2025 dated 08-07-2025",
+            "amends_sro": "1216(I)/2025",
+            "filename": "sro_455-2026.pdf"
+        },
+        {
+            "id": "545(I)/2026",
+            "date": "2026-04-01",
+            "title": "Insertion of new Chapter VA — Special Procedure for Persons Earning Income from Remunerative Social Media Content",
+            "inserts_chapter": "VA",
+            "regime_type": "special_procedure",
+            "filename": "sro_545-2026.pdf"
+        },
+        {
+            "id": "546(I)/2026",
+            "date": "2026-04-01",
+            "title": "Insertion of new Chapter IIA — Special Procedure for Persons Earning Income from Remunerative Social Media Content",
+            "inserts_chapter": "IIA",
+            "regime_type": "special_procedure",
+            "filename": "sro_546-2026.pdf"
+        },
+        {
+            "id": "644(I)/2026",
+            "date": "2026-04-16",
+            "title": "Regarding Valuation of Immovable Property, Islamabad",
+            "amends_section": "Sec 68 valuation table",
+            "city": "Islamabad",
+            "filename": "sro_644-2026.pdf"
+        },
+        {
+            "id": "650(I)/2026",
+            "date": "2026-04-21",
+            "title": "Regarding Valuation of Immovable Property, Multan",
+            "amends_section": "Sec 68 valuation table",
+            "city": "Multan",
+            "filename": "sro_650-2026.pdf"
+        },
+        {
+            "id": "651(I)/2026",
+            "date": "2026-04-21",
+            "title": "Regarding Valuation of Immovable Property, Faisalabad",
+            "amends_section": "Sec 68 valuation table",
+            "city": "Faisalabad",
+            "filename": "sro_651-2026.pdf"
+        },
+        {
+            "id": "652(I)/2026",
+            "date": "2026-04-21",
+            "title": "Regarding Valuation of Immovable Property, Bahawalpur",
+            "amends_section": "Sec 68 valuation table",
+            "city": "Bahawalpur",
+            "filename": "sro_652-2026.pdf"
+        },
+        {
+            "id": "653(I)/2026",
+            "date": "2026-04-21",
+            "title": "Regarding Valuation of Immovable Property, Gujranwala",
+            "amends_section": "Sec 68 valuation table",
+            "city": "Gujranwala",
+            "filename": "sro_653-2026.pdf"
+        },
+        {
+            "id": "662(I)/2026",
+            "date": "2026-04-22",
+            "title": "Regarding Valuation of Immovable Property, Sialkot",
+            "amends_section": "Sec 68 valuation table",
+            "city": "Sialkot",
+            "filename": "sro_662-2026.pdf"
+        },
+        {
+            "id": "876(I)/2026",
+            "date": "2026-05-19",
+            "title": "Regarding Valuation of Immovable Property, Lahore",
+            "amends_section": "Sec 68 valuation table",
+            "city": "Lahore",
+            "filename": "sro_876-2026.pdf"
+        },
+        {
+            "id": "877(I)/2026",
+            "date": "2026-05-19",
+            "title": "Regarding Valuation of Immovable Property, Rawalpindi",
+            "amends_section": "Sec 68 valuation table",
+            "city": "Rawalpindi",
+            "filename": "sro_877-2026.pdf"
+        },
+        {
+            "id": "879(I)/2026",
+            "date": "2026-05-20",
+            "title": "Further amendments in Rule 80B of the Income Tax Rules, 2002",
+            "amends_rule": "80B",
+            "filename": "sro_879-2026.pdf"
+        },
+        {
+            "id": "1166(I)/2026",
+            "date": "2026-07-27",
+            "title": "Special Procedure for Small Shopkeepers",
+            "regime_type": "special_procedure",
+            "entity_types": [
+                "sole_proprietor"
+            ],
+            "filename": "sro_1166-2026.pdf"
+        }
+    ]
+}

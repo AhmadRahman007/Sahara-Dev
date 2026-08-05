@@ -1,0 +1,50 @@
+CHAPTER - II              DETERMINATION OF INCOME - HEADS OF INCOME
+
+                 The sale proceeds of letter of rights (LoR) or rights shares shall be the
+                 market price of the LoRs or rights shares as received by the investor.
+                 Cost of acquisition of LoRs shall be the price paid, if any, by the
+                 investor to acquire such LoRs.
+                 Cost of acquisition of the right shares shall be the price paid by the
+                 investor to acquire those right shares, including price paid for
+                 acquisition of LoRs:
+                      Provided that where right shares are not credited on or before 45
+                 days from date of delisting ofLoRs by CDC, these LoRs shall be
+                 deemed as disposed of at zero price.
+                 Capital gain or loss on disposal of LoRs or rights shares shall be
+                 computed as difference of consideration received from disposal and
+                 the cost of acquisition.]
+             1
+                 [(iii)   Example. -
+
+                           Particulars
+                           LoR Allotment Price                                             0
+                           LoR Price - Purchased from Market                            5.00
+                           LoR Price - Sold in Market                                  12.00
+                           Right Share subscription price                              25.00
+                           Right Shares Price - Sold in Market                         40.00
+
+                           Case A: Investor A is allotted 100 LoRs. He disposes of 12
+                           LoRs, subscribes 70 LoRs, does not exercise remaining 18
+                           LoRs and sells 10 right shares.
+                           Case B: Investor B purchases 100 LoRs. He disposes of 12
+                           LoRs, subscribes 70 LoRs, does not exercise remaining 18
+                           LoRs and sells 10 right shares.
+
+                           Particulars                                   Case A     Case B
+
+                           Cost of acquisition of 100 LoRs                      -     500.00
+                           Capital Gain on disposal of 12 LoRs             144.00       84.00
+                           Cost of acquisition of 70 Right shares        1,750.00   2,100.00
+                           Capital loss on not exercising 18 LoRs               -     (90.00)
+                           Capital Gain on disposal of 10 Right            150.00    100.00]
+                           shares
+
+
+
+
+1
+    Sub-clause (iii) inserted by S.R.O. 1956(I)/2022 dated 21.10.2022.
+
+
+Income Tax Rules, 2002                                                                    53
+

@@ -1,0 +1,50 @@
+CHAPTER - XIIA          COMMON REPORTING STANDARD
+
+         (ap)   “Passive NFE” means any (i) NFE that is not an Active NFE or
+                (ii) an Investment Entity described in sub-clause (ii) of clause (f)
+                that is not a Participating Jurisdiction Financial Institution;
+
+         (aq)   “Active NFE” means any NFE that meets any of the following
+                criteria, namely:-
+
+                (i)      less than fifty per cent of the NFE’s gross income for the
+                         preceding calendar year is passive income and less than
+                         fifty per cent of the assets held by the NFE during the
+                         preceding calendar year are assets that produce or are held
+                         for the production of passive income;
+
+                (ii)     the stock of the NFE is regularly traded on an established
+                         securities market or the NFE is a Related Entity of an Entity
+                         the stock of which is regularly traded on an established
+                         securities market;
+
+                (iii)    the NFE is a Governmental Entity, an International
+                         Organization, a Central Bank , or an Entity wholly owned by
+                         one or more of the foregoing;
+
+                (iv)     substantially all of the activities of the NFE consist of
+                         holding (in whole or in part) the outstanding stock of, or
+                         providing financing and services to, one or more
+                         subsidiaries that engage in trades or businesses other than
+                         the business of a Financial Institution, except that an Entity
+                         does not qualify for this status if the Entity functions (or
+                         holds itself out) as an investment fund, such as a private
+                         equity fund, venture capital fund, leveraged buyout fund, or
+                         any investment vehicle whose purpose is to acquire or fund
+                         companies and then hold interests in those companies as
+                         capital assets for investment purposes;
+
+                (v)      the NFE is not yet operating a business and has no prior
+                         operating history, but is investing capital into assets with the
+                         intent to operate a business other than that of a Financial
+                         Institution, provided that the NFE does not qualify for this
+                         exception after the date that is twenty four months after the
+                         date of the initial organization of the NFE;
+
+                (vi)     the NFE was not a Financial Institution in the past five years
+                         and is in the process of liquidating its assets or is
+                         reorganizing with the intent to continue or recommence
+
+
+Income Tax Rules, 2002                                                              214
+

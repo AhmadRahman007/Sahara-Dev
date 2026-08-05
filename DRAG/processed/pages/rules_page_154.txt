@@ -1,0 +1,48 @@
+CHAPTER - VIIA                 ONLINE INTEGRATION OF BUSINESSES
+
+access to such premises as well as the specific record required to the Inland
+Revenue officer as authorized by the Commissioner concerned.
+        (2)    Other provisions of the Ordinance regarding record maintenance and
+access thereto, and otherwise, shall also be applicable.
+        (3)    FBR may issue the parameters for inquiry/investigation.
+        (4)     The FBR may conduct inquiry and investigations at different levels to
+ensure that the taxpayer is complying with these rules, including by—
+                 (a)      checking if the taxpayer is issuing valid invoices or bill;
+                 (b)      checking if the POS and SDC for the taxpayer’s business
+                          are accredited;
+                 (c)      checking if the EFD complies with the guidelines set out in
+                          these rules;
+                 (d)      checking the operation of the protocols; and
+                 (e)      requiring taxpayers to provide relevant information and
+                          documents as necessary.
+         33E. Online integration during intervening period.− (1) During the
+intervening period till such time the Board puts into operation a system of accredited
+secure devices and real time communication of bills and other data as stipulated in
+rule 33B, the online integration shall be considered to have been achieved if all the
+conditions specified in this rule are fulfilled.
+         (2)    The taxpayer shall certify, using his user ID and password on the
+Computerized System, that he shall fulfill all the requirements of this Chapter as
+relaxed by this rule and that he shall ensure integration of all notified establishments
+in the manner as stipulated in rule 33B within one month of the date when the Board
+declares readiness for the same through a notice sent through email or Computerized
+System. Such person shall provide details of all his establishments in the manner as
+stipulated in sub-rule (2) of rule 33B. Such person shall also make necessary
+declaration during this process as stipulated by the Board’s Computerized System.
+         (3)     The taxpayer shall upload or transfer the data of all invoices or bills
+periodically to the Board’s Computerized System but the interval during such transfer
+shall not exceed seven clear days in any case.
+         33F. Consequences of non-compliance or contravention.− A taxpayer
+found to have tampered with the system or issued bill or invoice otherwise than
+through the prescribed devices or contravenes any of the provisions of this Chapter,
+shall be liable to penalty or punishment in accordance with the provisions of Income
+Tax Ordinance, 2001.
+
+          33G. Reporting of failure to transfer sale or bill data to the Board.− The
+Board shall ensure to provide a facility on its website to a customer of an integrated
+enterprise Person to verify and ensure that the invoice or bill issued to him has been
+duly communicated to the Board’s Computerized System and in case of non-
+verification, he may upload the image of invoice or bill to the Board’s portal.
+
+
+Income Tax Rules, 2002                                                                  142
+

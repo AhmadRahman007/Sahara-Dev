@@ -1,0 +1,50 @@
+CHAPTER - XIIA             COMMON REPORTING STANDARD
+
+                   Passive NFE is a Reportable Person, then the account shall be
+                   treated as a Reportable Account. In making these determinations
+                   the Reporting Financial Institution shall follow the following
+                   paragraphs in the order most appropriate under the
+                   circumstances as under:-
+
+                   (i)      Determining whether the Account Holder is a Passive
+                            NFE. For purposes of determining whether the Account
+                            Holder is a Passive NFE, the Reporting Financial Institution
+                            shall rely on a self-certification from the Account Holder to
+                            establish its status, unless it has information in its
+                            possession or that is publicly available, based on which it
+                            can reasonably determine that the Account Holder is an
+                            Active NFE or a Financial Institution other than an
+                            Investment Entity described in sub-clause (ii) of clause (f) of
+                            rule 78B that is not a Participating Jurisdiction Financial
+                            Institution;
+
+                   (ii)     Determining the Controlling Persons of an Account
+                            Holder. For purposes of determining the Controlling
+                            Persons of an Account Holder, a Reporting Financial
+                            Institution may rely on information collected and maintained
+                            pursuant to AML or KYC Procedures; and
+
+                   (iii)    Determining whether a Controlling Person of a Passive
+                            NFE is a Reportable Person. For purposes of determining
+                            whether a Controlling Person of a Passive NFE is a
+                            Reportable Person, a Reporting Financial Institution may
+                            rely on a self-certification from the Account Holder or such
+                            Controlling Person.
+
+         78I. Special due Diligence Rules. - The following additional clauses shall
+apply in implementing the due diligence procedures described above:
+
+        (1)   Reliance on self- certification and documentary evidence. A
+              Reporting Financial Institution may not rely on a self-certification or
+              Documentary Evidence if the Reporting Financial Institution knows or
+              has reason to know that the self-certification or Documentary Evidence
+              is incorrect or unreliable;
+
+        (2)   Alternative procedures for financial accounts held by individual
+              beneficiaries of a cash value insurance contract or an annuity
+              contract. A Reporting Financial Institution may presume that an
+              individual beneficiary (other than the owner) of a Cash Value Insurance
+
+
+Income Tax Rules, 2002                                                                230
+

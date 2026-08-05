@@ -88,12 +88,14 @@ RULES FOR date_amended:
 - Convert to date: "Finance Act 2024" → "2024-06-30"
 - If no amendments, use "2001-07-01"
 
-SPECIAL RULE FOR DEFINITIONS:
-If this chunk is a definition (has a definition_term), 
-applies_when will usually be empty unless the definition 
-date_amendment will also be empty. Related sections will usually be empty
-clearly restricts to a specific type of person or income.
-Focus instead on related_sections contextual. Special rule has the highest priority so check if it applies before anything else and if it does, ignore the parts it tells you to.
+SPECIAL RULE FOR DEFINITIONS (highest priority — check this first):
+If this chunk has a definition_term:
+- Leave applies_when fields empty UNLESS the definition text itself
+  clearly restricts to one entity type or income type (e.g. "salary"
+  only applies to has_salary_income).
+- Leave date_amended at default ("2001-07-01") if amendment_history is empty.
+- Populate related_sections.contextual instead of must_retrieve.
+Apply this rule before any other instruction in this prompt.
 
 SELF CRITIQUE before responding:
 1. Is section_id unique and correctly formatted?

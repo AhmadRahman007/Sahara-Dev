@@ -1,0 +1,50 @@
+CHAPTER - XIIA         COMMON REPORTING STANDARD
+
+          by one or more Reportable Persons, or by Passive NFEs with one or
+          more Controlling Persons who are Reportable Persons, namely:-
+
+          (a)   Determine whether the Entity is a Reportable Person.
+
+                (i)     Review information maintained for regulatory or customer
+                        relationship purposes (including information collected
+                        pursuant to AML or KYC Procedures) to determine whether
+                        the information indicates that the Account Holder is resident
+                        in a Reportable Jurisdiction. For this purpose, information
+                        indicating that the Account Holder is resident in a
+                        Reportable Jurisdiction includes a place of incorporation or
+                        organisation, or an address in a Reportable Jurisdiction;
+
+                (ii)    If the information indicates that the Account Holder is
+                        resident in a Reportable Jurisdiction, the Reporting
+                        Financial Institution shall treat the account as a Reportable
+                        Account unless it obtains a self-certification from the
+                        Account Holder, or reasonably determines based on
+                        information in its possession or that is publicly available,
+                        that the Account Holder is not a Reportable Person;
+
+          (b)   Determine whether the Entity is a Passive NFE with one or
+                more Controlling Persons who are Reportable Persons. With
+                respect to an Account Holder of a Preexisting Entity Account
+                (including an Entity that is a Reportable Person), the Reporting
+                Financial Institution shall determine whether the Account Holder
+                is a Passive NFE with one or more Controlling Persons who are
+                Reportable Persons. If any of the Controlling Persons of a
+                Passive NFE is a Reportable Person, then the account shall be
+                treated as a Reportable Account. In making these determinations
+                the Reporting Financial Institution shall follow the guidance in the
+                following paragraphs in the order most appropriate under the
+                circumstances:-
+
+                (i)     Determining whether the Account Holder is a Passive
+                        NFE. For purposes of determining whether the Account
+                        Holder is a Passive NFE, the Reporting Financial Institution
+                        shall obtain a self-certification from the Account Holder to
+                        establish its status, unless it has information in its
+                        possession or that is publicly available, based on which it
+                        can reasonably determine that the Account Holder is an
+                        Active NFE or a Financial Institution other than an
+                        Investment Entity described in paragraph (ii) of sub-clause
+
+
+Income Tax Rules, 2002                                                          227
+

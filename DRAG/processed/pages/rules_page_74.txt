@@ -1,0 +1,58 @@
+CHAPTER - II                DETERMINATION OF INCOME - HEADS OF INCOME
+
+Less: 0.5% of Sales Proceed as Expense                                    62.5             150                    87.5
+
+Capital Gain                                                           7,435.5         17,350                   6,412.5
+
+Tax Rate Applicable                                                     12.5%          12.5%                     12.5%
+
+Tax to be Collected                                                     929.68         2,168.7                   801.5        .
+                                                                                                                          ”
+                                                                                                            ]             .
+             1
+                 [(zc) Setoff of losses in case of investors having securities of multiple                                “
+                       categories: Details of transaction:                                                                ”
+
+                     An investor holds various securities i.e. shares of company listed in
+                     Pakistan Stock Exchange [PSX], units of open ended mutual funds and
+                     future commodity contracts traded at PMEX exchange. The investor
+                     has arrived at capital gain in case of certain securities while also
+                     incurred capital loss on other securities that is eligible for setoff with
+                     capital gain arrived at during the period on other securities.
+
+                     (i)    Tax Treatment:
+
+                            Effective from 1 July 2016, units of open ended mutual funds and
+                            future commodity contracts are brought in the ambit of Eighth
+                            Schedule under NCCPL. Accordingly the investors will be entitled
+                            to have the capital loss adjusted against the capital gain in terms
+                            of Rule 13N(6) while NCCPL will calculate capital gain tax liability
+                            of net capital gain position i.e. after adjustment of capital losses
+                            for the year in terms of Rule 13N(10).
+                     (ii)   Example:
+
+                            The examples in respect of above are given below (below rates
+                            are hypothetical and used solely for understanding purposes,
+                            therefore, rate as per Division VII of Part I of First Schedule will
+                            be applicable in case of actual transactions):
+Example 1:
+Client Name:                Ahmed Ali
+UIN:                        3520211111119
+Financial Year:             July 2016 to June 2017
+Month:                      September 2016
+
+
+                     Tax Obligation AMC-      Tax Obligation        Tax Obligation
+    Description                                                                        Net Tax Obligation
+                            FUND-1                 PMEX                  PSX
+Tax Position            Gain/                 Gain/                  Gain/               Gain/
+                                     Tax                   Tax                   Tax                Tax
+computed by            (Loss)                (Loss)                 (Loss)              (Loss)
+  NCCPL               100,000      10,000   200,000      20,000   (150,000)       0    150,000    15,000
+
+1
+      Inserted by the SRO 1145(I)/2016 dated 7th December, 2016.
+
+
+Income Tax Rules, 2002                                                                                62
+

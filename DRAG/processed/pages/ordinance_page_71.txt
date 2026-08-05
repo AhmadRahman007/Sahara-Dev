@@ -1,0 +1,55 @@
+Chapter III – Tax on Taxable Income ______________________
+
+part of the amount that would be allowed if the asset 1[was] wholly used to 2[derive]
+income from business chargeable to tax.
+         3[   ]
+
+      (5)   The written down value of a depreciable asset of a person at the
+beginning of the tax year shall be —
+
+                  (a)   where the asset was acquired in the tax year, the cost of the
+                        asset to the person as reduced by any initial allowance in
+                        respect of the asset under section 23; or
+                  (b)   in any other case, the cost of the asset to the person as reduced
+                        by the total depreciation deductions (including any initial
+                        allowance under section 23) allowed to the person in respect of
+                        the asset in previous tax years.
+                  4[“Explanation,- For the removal of doubt, it is clarified that where any
+
+                  building, furniture, plant or machinery is used for the purposes of
+                  business during any tax year for which the income from such business
+                  is exempt, depreciation admissible under sub-section (1) shall be
+                  treated to have been allowed in respect of the said tax year and after
+                  expiration of the exemption period, written down value of such assets
+                  shall be determined after reducing total depreciation deductions
+                  (including any initial allowance under section 23) in accordance with
+                  clauses (a) and (b) of this sub-section.”]
+      (6)    Where sub-section (3) applies to a depreciable asset for a tax year,
+the written down value of the asset shall be computed on the basis that the asset
+has been solely used to derive income from business chargeable to tax.
+     (7)    The total deductions allowed to a person during the period of
+ownership of a depreciable asset under this section and section 23 shall not
+exceed the cost of the asset.
+
+
+
+1
+ The word “were” substituted by the Finance Act, 2010.
+2
+    The word “derived” substituted by the Finance Act, 2003.
+3
+  Sub-section (4) omitted by the Finance Act, 2004. The omitted sub-section (4) reads as follows:
+        “(4)    Where a depreciable asset is not used for the whole of the tax year in deriving income
+   from business chargeable to tax, the deduction allowed under this section shall be computed
+   according to the following formula, namely:–
+                                                A x B/C
+   where –
+   A    is the amount of depreciation computed under sub-section (2) or (3), as the case may be;
+   B    is the number of months in the tax year the asset is used in deriving income from business
+        chargeable to tax; and
+   C    is the number of months in the tax year.”
+4
+  Inserted by the Finance Act, 2016.
+
+                                                  70
+

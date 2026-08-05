@@ -1,0 +1,50 @@
+CHAPTER - XIIA           COMMON REPORTING STANDARD
+
+             Institution shall treat the Account Holder as a resident for tax purposes
+             of each Reportable Jurisdiction for which an indicium is identified,
+             unless it elects to apply sub-clause (f) of clause (2) and one of the
+             exceptions in such clause applies with respect to that account;
+
+      (e)    if a “hold mail” instruction or “in-care-of” address is discovered in the
+             electronic search and no other address and none of the other indicia
+             listed in paragraphs (i) through (v) of sub-clause (b) of clause (2) are
+             identified for the Account Holder, the Reporting Financial Institution
+             shall, in the order most appropriate to the circumstances, apply the
+             paper record search described in sub-clause (b) of clause (3) or seek
+             to obtain from the Account Holder a self-certification or Documentary
+             Evidence to establish the residence for tax purposes of such Account
+             Holder. If the paper search fails to establish an indicium and the
+             attempt to obtain the self-certification or Documentary Evidence is not
+             successful, the Reporting Financial Institution shall report the account
+             as an undocumented account; and
+
+      (f)    notwithstanding a finding of indicia under sub-clause (b) of clause (2), a
+             Reporting Financial Institution is not required to treat an Account
+             Holder as a resident of a Reportable Jurisdiction, if -
+
+             (i)   the Account Holder information contains a current mailing or
+                   residence address in the Reportable Jurisdiction, one or more
+                   telephone numbers in the Reportable Jurisdiction (and no
+                   telephone number in the jurisdiction of the Reporting Financial
+                   Institution) or standing instructions (with respect to Financial
+                   Accounts other than Depository Accounts) to transfer funds to an
+                   account maintained in a Reportable Jurisdiction, the Reporting
+                   Financial Institution obtains, or has previously reviewed and
+                   maintains a record of -
+
+                   (A)    a self-certification from the Account Holder of the
+                          jurisdiction of residence of such Account Holder that does
+                          not include such Reportable Jurisdiction; and
+
+                   (B)    documentary evidence establishing the Account Holder’s
+                          non-reportable status; and
+
+            (ii)   the Account Holder information contains a currently effective
+                   power of attorney or signatory authority granted to a person with
+                   an address in the Reportable Jurisdiction, the Reporting Financial
+                   Institution obtains or has previously reviewed and maintains a
+                   record of -
+
+
+Income Tax Rules, 2002                                                            221
+

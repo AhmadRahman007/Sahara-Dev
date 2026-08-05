@@ -1,0 +1,21 @@
+CHAPTER - XVIB         REFUND
+
+         (3)    SBP shall confirm the transfer of amounts to the taxpayers account or
+vice versa electronically to CITRO.
+
+         (4)  The CITRO shall reconcile the payments issued as per instructions
+during the month with the electronic scrolls received from the SBP and record the
+outcome of such reconciliation in the system.
+
+         (5)     Where any payment instruction is returned back by the SBP due to
+any reason, the CITRO shall transmit the same to concerned Commissioner for
+correction in payment instruction.
+
+         (6)      FBR shall ensure that complete data of refunds issued is made
+available to the concerned Commissioner electronically.]
+
+
+
+
+Income Tax Rules, 2002                                                          322
+

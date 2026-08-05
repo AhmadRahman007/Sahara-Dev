@@ -1,0 +1,51 @@
+First Schedule – Part I __________________________________
+                                                    1
+                                                     [TABLE
+
+          S#                   Taxable Income                                   Rate of Tax
+          (1)                           (2)                                          (3)
+           1.   Where taxable income does not exceed                                 0%
+                Rs. 600,000/-
+          2.    Where taxable income exceeds Rs.                      15% of the amount
+                600,000 but does not exceed Rs.                       exceeding Rs. 600,000
+                1,200,000
+          3.    Where taxable income exceeds Rs.                      Rs. 90,000 + 20% of the
+                1,200,000 but does not exceed Rs.                     amount exceeding Rs.
+                1,600,000                                             1,200,000
+          4.    Where taxable income exceeds                   Rs.    Rs. 170,000 + 30% of the
+                1,600,000 but does not exceed                  Rs.    amount exceeding Rs.
+                3,200,000                                             1,600,000
+          5.    Where taxable income exceeds                   Rs.    Rs. 650,000 + 40% of the
+                3,200,000 but does not exceed                  Rs.    amount exceeding Rs.
+                5,600,000                                             3,200,000
+          6.    Where taxable income exceeds                   Rs.    Rs. 1,610,000 + 45% of the
+                5,600,000                                             amount exceeding Rs.
+                                                                      5,600,000:
+
+                  Provided that in the case of an association of persons that is a
+         professional firm prohibited from incorporating by any law or the rules of the
+
+
+
+1
+    Table substituted by the Finance Act, 2024. The substituted Table read as follows:
+    “[
+          S#                    Taxable Income                                   Rate of Tax
+          (1)                          (2)                                           (3)
+          1.    Where taxable income does not exceed Rs.                             0%
+                600,000/-
+          2.    Where taxable income exceeds Rs. 600,000 but          7.5% of the amount exceeding Rs.
+                does not exceed Rs. 800,000                           600,000
+          3.    Where taxable income exceeds Rs. 800,000 but          Rs. 15,000 + 15% of the amount
+                does not exceed Rs. 1,200,000                         exceeding Rs. 800,000
+          4.    Where taxable income exceeds Rs. 1,200,000 but        Rs. 75,000 + 20% of the amount
+                does not exceed Rs. 2,400,000                         exceeding Rs. 1,200,000
+          5.    Where taxable income exceeds Rs. 2,400,000 but        Rs. 315,000 + 25% of the amount
+                does not exceed Rs. 3,000,000                         exceeding Rs. 2,400,000
+          6.    Where taxable income exceeds Rs. 3,000,000 but        Rs. 465,000 + 30% of the amount
+                does not exceed Rs. 4,000,000                         exceeding Rs. 3,000,000
+          7.    Where taxable income exceeds Rs. 4,000,000            Rs. 765,000 + 35% of the amount
+                                                                      exceeding Rs. 4,000,000.
+                                                                                               ]”
+                                                 490
+

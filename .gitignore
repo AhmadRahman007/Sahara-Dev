@@ -151,3 +151,7 @@ chroma_db/
 
 # Uploads/temp files
 uploads/
+
+# Source PDFs (keep locally)
+DRAG/source_docs2026-08/
+DRAG/prelim.pdf

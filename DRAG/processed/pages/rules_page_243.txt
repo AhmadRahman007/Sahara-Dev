@@ -1,0 +1,50 @@
+CHAPTER - XIIA       COMMON REPORTING STANDARD
+
+            Contract or an Annuity Contract receiving a death benefit is not a
+            Reportable Person and may treat such Financial Account as other than
+            a Reportable Account unless the Reporting Financial Institution has
+            actual knowledge, or reason to know, that the beneficiary is a
+            Reportable Person. A Reporting Financial Institution has reason to
+            know that a beneficiary of a Cash Value Insurance Contract or an
+            Annuity Contract is a Reportable Person if the information collected by
+            the Reporting Financial Institution and associated with the beneficiary
+            contains indicia as described in clause (2) of rule 78E. If a Reporting
+            Financial Institution has actual knowledge, or reason to know, that the
+            beneficiary is a Reportable Person, the Reporting Financial Institution
+            shall follow the procedures in clause (2) of rule 78E;
+
+      (3)   Account Balance Aggregation and Currency Rules.-
+
+            (a)   Aggregation of individual accounts. For purposes of
+                  determining the aggregate balance or value of Financial
+                  Accounts held by an individual, a Reporting Financial Institution is
+                  required to aggregate all Financial Accounts maintained by the
+                  Reporting Financial Institution, or by a Related Entity, but only to
+                  the extent that the Reporting Financial Institution’s computerized
+                  systems link the Financial Accounts by reference to a data
+                  element such as client number or TIN, and allow account
+                  balances or values to be aggregated. Each holder of a jointly held
+                  Financial Account shall be attributed the entire balance or value
+                  of the jointly held Financial Account for purposes of applying the
+                  aggregation requirements described in this sub-rule;
+
+            (b)   Aggregation of entity accounts. For purposes of determining
+                  the aggregate balance or value of Financial Accounts held by an
+                  Entity, a Reporting Financial Institution is required to take into
+                  account all Financial Accounts that are maintained by the
+                  Reporting Financial Institution, or by a Related Entity, but only to
+                  the extent that the Reporting Financial Institution’s computerized
+                  systems link the Financial Accounts by reference to a data
+                  element such as client number or TIN, and allow account
+                  balances or values to be aggregated. Each holder of a jointly held
+                  Financial Account shall be attributed the entire
+
+                  balance or value of the jointly held Financial Account for
+                  purposes of applying the aggregation requirements described in
+                  this sub-rule;
+
+
+
+
+Income Tax Rules, 2002                                                           231
+

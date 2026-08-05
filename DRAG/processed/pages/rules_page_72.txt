@@ -1,0 +1,61 @@
+CHAPTER - II              DETERMINATION OF INCOME - HEADS OF INCOME
+          1
+              [(zb) Sales transactions of securities of private/public unlisted
+                    company after its conversion into listed company:-
+
+                  (i)      Detail of the transaction
+                           An investor, holding such securities, sells securities in a stock
+                           exchange. The transaction is settled by transferring the securities
+                           sold from his account maintained in Central Depository System to
+                           the investor buying the securities with credit of sale proceeds to
+                           the account of investor disposing of the securities.
+                  (ii)     Tax treatment
+                           Disposal of security is to be taken as taxable event, at settlement
+                           date. 2 [The capital] gain will be computed by applying FIFO
+                           method. Capital Gain shall be chargeable to tax as per section
+                           37A read with rates specified in Division VII of Part I of the First
+                           Schedule of the Income Tax Ordinance, 2001.
+                   3
+                       [(iii) Example. -
+
+
+1
+      Inserted by the S.R.O. 498(I)/2016 dated 27th July, 2016.
+2
+      The word “Capital” occurring for the first time, substituted by S.R.O. 1570(I)/2022 dated
+      22.08.2022.
+3
+      Sub-clause (iii) substituted by S.R.O. 1570(I)/2022 dated 22.08.2022. Substituted sub-clause (iii)
+      read as follows:
+“(iii) Example
+  (a) A, being a client of a broker, has 1,000 shares of company ABC in his account. He acquired
+        1,000 shares on the 1st January, 2013 at Rs. 10 per share when the Company was
+        private/public unlisted company having face value of share of Rs. 10 and transfers the same in
+        electronic form with CDC on 1st February, 2013. ABC Company listed on stock exchange on 1st
+        July, 2015 at a listing price of Rs. 20. He disposed of 500 shares on 1st January, 2016 at Rs. 25
+        per share and 500 shares on 8th February, 2017 at Rs. 30 per share.
+  (b) NCCPL shall compute capital gain and tax thereon, if any in the following manners:
+  (c) Date of acquisition will be based on CDS data while face value will be entered as cost of
+        acquisition from ready board quotations:
+              Purchases / Acquisitions                                      Disposal
+   Date       No. of shares         Price       Cost* 1st Jan, 2016 8th Feb, 2017             Total
+1-Jan-13                1,000            10     10,000       500            500               1,000
+Selling price per share                            25                30
+                                               ======================
+Sale proceed                                     12,500           15,000                 27,500
+Less: Cost                                        5,000            5,000                 10,000
+Difference                                        7,500           10,000                 17,500
+
+Less: 0.50% of sale proceeds as expense 62.50                75                  137.5
+
+Capital gain                                  7,437.5             9,925  17,362.5
+                                                                   ============
+Holding period                                      1,095        1,499
+                                                 =================
+Tax rate applicable                                   7.5%     0%
+                                            =================
+Tax to be collected                                557.81       -    ]
+
+
+Income Tax Rules, 2002                                                                               60
+

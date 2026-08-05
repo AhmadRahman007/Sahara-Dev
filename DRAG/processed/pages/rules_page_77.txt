@@ -1,0 +1,55 @@
+CHAPTER - II                DETERMINATION OF INCOME - HEADS OF INCOME
+
+A            11-Jul-16        13-Jul-16             Sale              TOLA GOLD WED             1 Tola          52,500
+
+
+Commodity Name           Units                 Inventory Date                               Inventory Value
+Tola Gold                1 Tola                                    8-Jul-16                                        50,100
+Tola Gold                1 Tola                                   11-Jul-16                                        51,000
+Average value                                                                                                      50,550
+       Monday Contract is settled on next Monday and Tuesday contract on next
+Tuesday. Upon settlement, funds and inventory is moved.
+                                     Capital Gain Loss Computation
+
+Sale Quantity                                                                                                     1 Tola
+Selling Price                                                                                                    52,500
+Sale Value                                                                                                       52,500
+Less : Cost                                                                                                      50,100
+Capital Gain / (Loss)                                                                                              2,400
+Tax rate applicable                                                                                                  5%
+Tax to be collected                                                                                                  120
+    Example 4. Delivery settled future commodity contract- Settled at settlement dates:
+
+
+Opening Inventory at June 30, 2016
+
+Commodity Name           Units        Inventory Date       Purchase Price            Inventory Value
+Tola Gold                5 tola       5-Jan-16             52,000                                 260,000
+Tola Gold                10 tola      12-Mar-16            51,500                                 515,000
+Purchase after June 30, 2016
+Commodity Name           Units        Inventory Date       Purchase Price            Inventory Value
+Tola Gold                1 Tola                8-Jul-16          50,100                            50,100
+Tola Gold                1 Tola              11-Jul-16           51,000                            51,000
+Total Inventory for sale
+Commodity Name           Units        Inventory Date       Purchase Price            Inventory Value
+Tola Gold                5 tola               5-Jan-16           52,000                           260,000
+Tola Gold                10 tola            12-Mar-16            51,500                           515,000
+Tola Gold                1 Tola                8-Jul-16          50,100                            50,100
+Tola Gold                1 Tola              11-Jul-16           51,000                            51,000
+                                17                                                                                 876,100
+
+In this case, capital gain loss in the above mentioned example 3, on 13-Jul-2016 shall be computed as under :
+Capital Gain Loss Computation
+Sale Quantity                                                1 Tola
+Selling Price                                               52,500
+Sales Value                                                 52,500
+Less : Cost                                                 52,000
+Capital Gain / (Loss)                                          500
+Tax rate applicable                                             5%
+Tax to be collected                                              25
+
+
+
+
+Income Tax Rules, 2002                                                                                                   65
+

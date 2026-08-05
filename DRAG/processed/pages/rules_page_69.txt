@@ -1,0 +1,54 @@
+CHAPTER - II            DETERMINATION OF INCOME - HEADS OF INCOME
+
+                 (ii)   Tax treatment
+
+                        Capital gains tax on transfer under a court order will depend on
+                        the contents of the order. For example, in case of an order in
+                        dispute among legal heirs, the transfer of securities may not be
+                        taxable being covered under section 79 of the Ordinance.
+                        Similarly, in case of mergers or de-mergers, transfers would be
+                        tax neutral event. Whereas, in case of a decree against an
+                        investor, transfer of securities from his account may constitute
+                        taxable event.
+
+                        NCCPL shall be responsible to compute capital gains tax, where
+                        a clearing member report transfer under a court order as taxable
+                        event through Central Depository System.
+
+           (y)   Computation of investment amount for the purpose of rule 2 of
+                 the Eighth Schedule to the Ordinance
+
+                 The period of investment and amount eligible under rule 2 of Eighth
+                 Schedule to the Ordinance shall be determined as per following
+                 examples 1 [(below rates are hypothetical and used solely for
+                 understanding purposes, therefore, rate as per Division VII of Part I of
+                 First Schedule will be applicable in case of actual transactions)]:
+
+Example-1
+
+     Statement of Net Investment With Age - clause 2(1) of Eighth Schedule
+                                             Value of
+                                               open
+                                            Derivatives          No
+                                    Cost of    Sale        Net   of Accumulative
+    Date         Description     Investment Position Investment days Investment
+23-Apr-12 Opening Balance 5,000,000             1,000,000 4,000,000         24   4,000,000
+17-May-12 Disposal       (2,000,000)                    - (2,000,000)       8    3,000,000
+25-May-12 Disposal                 -            1,500,000 (1,500,000)       12   1,500,000
+06-Jun-12 Acquisition      4,000,000                    - 4,000,000         17   7,000,000
+23-Jun-12 Disposal       (5,000,000)                    - (5,000,000)       7    2,000,000
+30-Jun-12 Closing balance 2,000,000
+
+Sorted in Descending Order                   Calculation of Time Weighted Average
+                                                                                  Time
+                 Accumulative        No of     Accumulative                      Weighted
+No of days        Investment         days       Investment        Product        Average
+     17             7,000,000           17        7,000,000   119,000,000
+     24             4,000,000           24        4,000,000       96,000,000
+
+
+1
+     Inserted by the SRO 1145(I)/2016 dated 7th December, 2016.
+
+Income Tax Rules, 2002                                                                  57
+
