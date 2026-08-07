@@ -1,0 +1,63 @@
+{
+  "source": "Income Tax Ordinance 2001 as amended by Finance Act 2026",
+  "effective_from": "2026-07-01",
+  "section_number": "First Schedule",
+  "part": "Part I",
+  "tables": [
+    {
+      "regime_type": "slab_table",
+      "taxpayer_type": "salaried",
+      "division": "Division I clause (2)",
+      "description": "Rates of tax for salaried individuals (salary exceeds 75% of taxable income)",
+      "slabs": [
+        {"slab_no": 1, "income_from": 0, "income_to": 600000, "fixed_amount": 0, "rate_percent": 0},
+        {"slab_no": 2, "income_from": 600001, "income_to": 1200000, "fixed_amount": 0, "rate_percent": 1},
+        {"slab_no": 3, "income_from": 1200001, "income_to": 2200000, "fixed_amount": 6000, "rate_percent": 11},
+        {"slab_no": 4, "income_from": 2200001, "income_to": 3200000, "fixed_amount": 116000, "rate_percent": 20},
+        {"slab_no": 5, "income_from": 3200001, "income_to": 4100000, "fixed_amount": 316000, "rate_percent": 25},
+        {"slab_no": 6, "income_from": 4100001, "income_to": 5600000, "fixed_amount": 541000, "rate_percent": 29},
+        {"slab_no": 7, "income_from": 5600001, "income_to": 7000000, "fixed_amount": 976000, "rate_percent": 32},
+        {"slab_no": 8, "income_from": 7000001, "income_to": null, "fixed_amount": 1424000, "rate_percent": 35}
+      ]
+    },
+    {
+      "regime_type": "slab_table",
+      "taxpayer_type": "non_salaried_aop",
+      "division": "Division I",
+      "description": "Rates of tax for non-salaried individuals and Association of Persons",
+      "slabs": [
+        {"slab_no": 1, "income_from": 0, "income_to": 600000, "fixed_amount": 0, "rate_percent": 0},
+        {"slab_no": 2, "income_from": 600001, "income_to": 1200000, "fixed_amount": 0, "rate_percent": 15},
+        {"slab_no": 3, "income_from": 1200001, "income_to": 1600000, "fixed_amount": 90000, "rate_percent": 20},
+        {"slab_no": 4, "income_from": 1600001, "income_to": 3200000, "fixed_amount": 170000, "rate_percent": 30},
+        {"slab_no": 5, "income_from": 3200001, "income_to": 5600000, "fixed_amount": 650000, "rate_percent": 40},
+        {"slab_no": 6, "income_from": 5600001, "income_to": null, "fixed_amount": 1610000, "rate_percent": 45, "special_note": "Professional firms prohibited from incorporating: 40% instead of 45%"}
+      ]
+    },
+    {
+      "regime_type": "flat_rate",
+      "taxpayer_type": "company",
+      "division": "Division II",
+      "description": "Rates of tax for companies",
+      "rates": [
+        {"company_type": "banking", "tax_year_from": 2025, "tax_year_to": 2025, "rate_percent": 44},
+        {"company_type": "banking", "tax_year_from": 2026, "tax_year_to": 2026, "rate_percent": 43},
+        {"company_type": "banking", "tax_year_from": 2027, "tax_year_to": null, "rate_percent": 42},
+        {"company_type": "small", "tax_year_from": null, "tax_year_to": null, "rate_percent": 20},
+        {"company_type": "other", "tax_year_from": null, "tax_year_to": null, "rate_percent": 29}
+      ]
+    },
+    {
+      "regime_type": "super_tax",
+      "taxpayer_type": "super_tax_4c",
+      "division": "Division IIB",
+      "description": "Super tax under section 4C - Finance Act 2026",
+      "slabs": [
+        {"slab_no": 1, "person": "Banking company", "income_threshold": 150000000, "rate_percent": 10},
+        {"slab_no": 2, "person": "Person under Part I of Fifth Schedule", "income_threshold": 150000000, "rate_percent": 10, "condition": "subject to rule 4"},
+        {"slab_no": 3, "person": "Person deriving income from sale of fertilizer", "income_threshold": 150000000, "rate_percent": 10},
+        {"slab_no": 4, "person": "Any other person", "income_threshold": 500000000, "rate_percent": 8}
+      ]
+    }
+  ]
+}

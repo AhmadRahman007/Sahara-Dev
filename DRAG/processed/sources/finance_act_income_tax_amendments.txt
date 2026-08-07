@@ -1,0 +1,1556 @@
+      5. Amendments of the Income Tax Ordinance, 2001 (XLIX of 2001). —In
+the Income Tax Ordinance, 2001 (XLIX of 2001), the following further amendments
+shall be made, namely:–
+
+            (1)    in section 2, —
+                   (a) after clause (1A), the following new clause shall be
+                         inserted, namely: —
+556   THE GAZETTE OF PAKISTAN, EXTRA., JUNE 26, 2026                  [PART I
+
+                ―(1AA)     ―algorithmic settlement mechanism‖ means
+                          algorithmic settlement mechanism provided under
+                          section 134B of this Ordinance;‖;
+          (b)   in clause (5), for the words ―and amended assessment‖, the
+                expression ―, amended assessment and faceless
+                assessment‖ shall be substituted;
+          (c)   after clause (6), the following new clause shall be inserted,
+                namely:—
+                ―(6A) ―authorised shipping agent‖ means a person in
+                      Pakistan who is authorised, by a non-resident ship
+                      owner, charterer or operator to act on its behalf in
+                      respect of a vessel, and who in relation to such
+                      vessel or voyage —
+                         (a)   is responsible for the receipt, collection,
+                               control or accounting of total freight and any
+                               related amounts, and undertakes or is
+                               responsible for documentation, manifest
+                               filing, or reporting of cargo or total freight,
+                               including having, directly or indirectly, the
+                               control, custody or disposal of any freight or
+                               related receipts attributable to such vessel or
+                               voyage; and
+                         (b)   furnishes the return under section 143 of this
+                               Ordinance, in respect of such vessel or
+                               voyage and such person shall, for the
+                               purposes of this Ordinance,—
+                               (i)   be treated as the representative of the
+                                     non-resident under section 172;
+                               (ii) be jointly and severally liable for
+                                    payment of tax and all obligations,
+                                    proceedings, assessments and recovery
+                                    in respect of such vessel or voyage; and
+                               (iii) be treated as such, and the provisions of
+                                     sub-section (3) of section 172 shall
+                                     apply accordingly;‖;
+          (d)   after clause (19D), the following new clause shall be
+                inserted, namely:—
+PART I]     THE GAZETTE OF PAKISTAN, EXTRA., JUNE 26, 2026                    557
+
+                            ―(19DA) ―electronically readable format‖ means any
+                      digital format in which data is structured so that it can be
+                      automatically read, extracted, validated and processed by
+                      computer systems without human intervention, including
+                      but not limited to spreadsheet formats (such as CSV or
+                      XLSX), XML, XBRL, JSON, and other structured or semi-
+                      structured data formats but excluding formats primarily
+                      designed for human readability, such as PDF, scanned
+                      images or photographs;‖;
+
+                (e)   clause (22A), shall be omitted;
+
+                (f)   in clause (30A), for the expression ―Board through
+                      approved fiscal electronic device and software‖, the
+                      expression ―Board‘s computerized system through a
+                      licensed integrator‖ shall be substituted;
+
+                (g)   after clause (30C), the following new clause shall be
+                      inserted, namely:—
+
+                        ―(30D) ―Licensed integrator‖ shall have the same
+                      meaning as defined under clause (15A) of section 2 of the
+                      Sales Tax Act, 1990 (VII of 1990);‖;
+
+                (h)   after clause (35A) the following new clause shall be
+                      inserted, namely:—
+
+                         ―(35)(1A) ―National faceless center‖ means National
+                      faceless center as defined in section 227D of this
+                      Ordinance;‖;
+
+                (i)   after clause (42A), the following new clause shall be
+                      inserted, namely:—
+                         ―(42AA) ―PRAL‖ means Pakistan Revenue Automation
+                      Private Limited, a State Owned Enterprise which has been
+                      assigned functions related to software development and
+                      maintenance of the Board‘s IT infrastructure;‖; and
+
+                (j)   clause (60) shall be omitted;
+
+          (2)   in section (4AB), —
+                (a) in the heading, for expression ―(4AB)‖, the expression
+                      ―4AB‖ shall be substituted; and
+558   THE GAZETTE OF PAKISTAN, EXTRA., JUNE 26, 2026                   [PART I
+
+            (b)   in the proviso, for the words ―a surcharge shall be payable
+                  at the rate of nine percent of the income tax imposed under
+                  Division I of Part I of the First Schedule where the income
+                  exceeds rupees ten million in a tax year‖, the expression
+                  ―no surcharge shall be payable.‖ shall be substituted;
+
+      (3)   in section 6A, after sub-section (2), the following new sub-
+            section shall be added, namely:—
+
+            ―(3) Notwithstanding the provisions of section 8, the tax
+                 imposed under this section on a person, whose turnover in a
+                 tax year exceeds two hundred million rupees, shall be
+                 adjustable:
+
+                        Provided that a person having turnover up to two
+                  hundred million rupees may opt out of the final tax regime
+                  at the time of filing of return for the tax year 2027 and
+                  onwards.‖
+
+      (4)   section 7E shall be omitted;
+
+      (5)   after section 7F, the following new section shall be inserted,
+            namely:—
+
+                     ―7G. Tax on certain payments by life insurance
+            business.—(1) For tax year, 2026 and onwards, a tax shall be
+            imposed, at the rate specified in Division IC of Part III of the
+            First Schedule on every individual who receives any payout,
+            benefit, surrender value, maturity proceeds or similar payment
+            (hereinafter referred to as payout) from a life insurance business
+            on account of insurance policy, family takaful certificate, plan or
+            any similar arrangement.
+
+            (2)   For the purposes of sub-section (1), the amount liable to tax
+                  shall be the gross amount of payout reduced by aggregate
+                  amount of premiums or contributions paid by the policy
+                  holder or participant.
+
+            (3)   The provisions of sub-section (1) shall not apply where the
+                  payout or benefit is made:—
+
+                  (a)   on account of death of the insured or participant;
+                  (b)   on account of disability of the insured or participant;
+                        or
+PART I]     THE GAZETTE OF PAKISTAN, EXTRA., JUNE 26, 2026                     559
+
+                      (c)   after completion of four years from the date of
+                            issuance of the policy, certificate or plan.
+
+                (4)   Tax deducted under this section shall be treated as final tax
+                      on the income arising from such payout or benefit.‖;
+
+          (6)   in section 8, —
+
+                      (a)   in the heading, for the expression ―7E‖, the
+                            expression ―7G‖ shall be substituted; and
+
+                      (b)   in sub-section (1), for the expression ―7E‖, wherever
+                            occurring, the expression ―7G‖ shall be substituted;
+
+          (7)   in section 21, for clause (r), the following shall be substituted,
+                namely: —
+
+                ―(r) three percent of the expenditure claimed by any person,
+                     who fails to install electronic resource or to act as an
+                     integrated enterprise as required by law, subject to the
+                     method, manner, and procedure as may be prescribed;‖;
+
+          (8)   after section 53, the following new section shall be inserted,
+                namely:—
+
+                      ―53A. Rationalization of rates of withholding taxes in
+                the nature of minimum tax.— (1) The Federal Government
+                may reduce the rate of any of the withholding taxes in the nature
+                of minimum tax as given in First Schedule of this Ordinance,
+                other than minimum tax chargeable under section 113 of this
+                Ordinance, by one percent on the basis of economic viability in
+                cases of persons or class of persons, subject to such restrictions
+                and limitations as the Federal Government may specify.
+
+                (2)   The Federal Government shall place before the National
+                      Assembly all amendments made in rates of withholding
+                      taxes in the First Schedule, in a financial year under this
+                      section.
+
+                (3)   In this section, the term ‗economic viability‘ includes an
+                      anticipated net loss of business income due to tax burden
+                      either directly or indirectly due to non-availability of
+                      resources to maintain or increase efficiency of the business
+                      as certified by a chartered accountant firm listed as
+560   THE GAZETTE OF PAKISTAN, EXTRA., JUNE 26, 2026                     [PART I
+
+                  Category A, as per rating issued by the State Bank of
+                  Pakistan.
+
+      (9)   for section 64D, the following shall be substituted, namely:—
+
+                  ―64D. Tax credit for integration.—(1) Any person
+            required, under this Ordinance, the Sales Tax Act, 1990 or the
+            Federal Excise Act, 2005, to integrate with the computerized
+            system of the Board for real-time production monitoring, or for
+            the recording or reporting of sales or receipts, shall be entitled to
+            a tax credit in respect of expenditure incurred exclusively on the
+            purchase, acquisition, installation or implementation of such
+            equipment, hardware, software or other electronic components as
+            are directly and exclusively utilized for the purposes of such
+            integration:
+
+                  Provided that the Board may prescribe limitations,
+            conditions and restrictions for availing the tax credit under this
+            section.
+
+            (2)   The amount of tax credit allowed under sub-section (1) for
+                  a tax year in which electronic resource is installed,
+                  integrated and configured with the Board‘s computerized
+                  system shall be ten percent of the amount actually invested
+                  in the electronic resource.
+
+            (3)   Such tax credit shall not be allowable against operation and
+                  maintenance expenses related to such electronic resource.
+
+            (4)   This tax credit shall be available only against normal tax
+                  payable under Division I or Division II of Part I of the First
+                  Schedule.‖;
+
+      (10) in section 76, after sub-section (8), a new sub-section (8A) shall
+           be added:
+
+                  ―(8A) Where an immovable property is acquired by an
+            individual through inheritance, the cost of such property in the
+            hands of that individual shall be the fair market value as defined
+            under this Ordinance, of the property as provided under sub-
+            section (5) of section 68 of this Ordinance, on transfer of such
+            property to the beneficiary.‖;
+
+      (11) In section 79, in sub-section (1), in clause (b), the following
+           explanation shall be inserted, namely: —
+PART I]     THE GAZETTE OF PAKISTAN, EXTRA., JUNE 26, 2026                       561
+
+
+                    ―Explanation: For the removal of doubt it is clarified that
+               transmission of immovable property, to a beneficiary on the
+               death of a person shall also include the transmission of assets by
+               reason of family settlement amongst the family members
+               consequent upon death of the person.‖;
+          (12) in section 80, in sub-section (2), in clause (a), after the word
+               ―person‖, the expression ―, limited liability partnership‖ shall be
+               inserted;
+          (13) in section 92, —
+               (a)   in sub-section (1), the explanation shall be omitted; and
+               (b)   after the omitted sub-section (4), the following new sub-
+                     section shall be inserted, namely:—
+                     ―(4A) Where the income of a limited liability partnership
+               is exempt from tax, any amount received by a member as share
+               from profits earned by such limited liability partnership shall be
+               included in the income of that member.‖;
+
+          (14) in section 99B, for the expression ―and payment of tax, filing of
+               return‖, the expression‖, rate and payment of tax including fixed
+               tax, filing of return, audit‖ shall be substituted;
+          (15) in section 100B,–
+               (a)   in sub-section (2),—
+                     (i)   in clause (b), the expression ―, a non-banking finance
+                           company,‖ shall be omitted and after the semicolon at
+                           the end, the word ―and‖ shall be added; and
+                     (ii) clauses (c) and (d) shall be omitted;
+
+               (b)   after sub-section (2), amended as aforesaid, the following
+                     new sub-section shall be added, namely:—
+
+                        ―(3) NCCPL, in case of banking company, insurance
+                     company and mutual funds, shall compute and determine
+                     the capital gain as per the mechanism prescribed under
+                     section 37A; however, these entities shall continue to
+                     deposit tax on the amount of capital gain as per the
+                     applicable provisions of this Ordinance.‖;
+562     THE GAZETTE OF PAKISTAN, EXTRA., JUNE 26, 2026                   [PART I
+
+      (16) in section 114, —
+
+             (a)   for sub-section (2A), the following shall be substituted,
+                   namely: —
+
+                      ―(2A) A return of income shall be filed electronically
+                   on IRIS as may be prescribed by the Board for the purpose
+                   of sub-section (1) and sub-section (1A) of this section and
+                   the Board may, by notification in the official Gazette, make
+                   rules for such filing and determine the process of
+                   verification, digital signatures and other matters relating to
+                   electronic filing of returns, statements or documents, etc.:
+
+                     Provided that in case of companies for tax year 2026 and
+                   onwards the financial statements accompanying the return
+                   shall only be filed in electronically readable file format.‖;
+
+             (b)   in sub-section (6), after the word ―therein‖, the expression,
+                   ―or avails a settlement offered by an algorithmic settlement
+                   mechanism‖ shall be inserted; and
+
+             (c)   after sub-section (6A), the following new sub-section shall
+                   be inserted, namely:—
+
+                         ―(6B) Notwithstanding anything contained in sub-
+                   sections (6) and (6A) of this section, if a taxpayer avails a
+                   settlement offered by the algorithmic settlement
+                   mechanism, he may file a revised return, and the —
+
+                   (a)   approval of the Commissioner shall not be required to
+                         file the revised return;
+
+                   (b)   taxpayer shall pay the amount of tax determined by
+                         the mechanism and no separate penalty or default
+                         surcharge shall be payable; and
+
+                   (c)   return so filed shall be accompanied by such
+                         documents as required under sub-section (6) and shall
+                         be treated as a revised return under this section.‖;
+
+      (17)   after section 122D, the following new section shall be inserted,
+             namely:–
+
+                 ―122E. Faceless         audit     and     assessment.—(1)
+             Notwithstanding anything to the contrary contained in any other
+PART I]          THE GAZETTE OF PAKISTAN, EXTRA., JUNE 26, 2026                  563
+
+                   provision of this Ordinance, any audit under sections 177 or
+                   214C, any order made under section 111, any assessment under
+                   this Part and rectification under section 221, with respect to the
+                   cases referred to in sub-section (2), may be made in a faceless
+                   manner as may be prescribed by the Board.
+
+                   (2)   The faceless assessment under sub-section (1) shall be
+                         made in respect of such persons or class of persons, or
+                         incomes or class of incomes, or cases or class of cases, as
+                         may be specified by the Board.
+
+                   (3)   The provisions of section 177 shall apply to the audit
+                         conducted in a faceless manner under this section:
+
+                               Provided that where opportunity of being heard is to
+                         be provided to the taxpayer during the course of this audit
+                         or a statement under oath is required to be obtained from a
+                         taxpayer or any other person under section 176 of this
+                         Ordinance, the same shall be done through E-hearing under
+                         section 227E of this Ordinance:
+
+                              Provided further that the identity of the officer,
+                         including facial and voice identity, conducting such E-
+                         hearing shall be kept confidential.‖;
+
+          (18)     after section 129, the following new section shall be inserted,
+                   namely,—
+
+                        ―129A. Faceless appeals.—(1) Notwithstanding anything
+                   contained in this Ordinance, any appeal filed under section 127
+                   may be processed through the National faceless center as may be
+                   prescribed by the Board.
+
+                   (2)   The provisions of sections 127, 128 and 129 of this
+                         Ordinance shall apply to faceless appeals accordingly.‖;
+
+          (19)     after section 133, the following new section shall be inserted,
+                   namely:—
+
+                         ―133A. Independent case scrutiny committee.—(1) A
+                   reference under section 133 of this Ordinance before the High
+                   Court or an appeal or review before the Federal Constitutional
+                   Court or the Supreme Court of Pakistan shall only be filed by the
+                   Commissioner Inland Revenue after the same has been approved
+                   by an independent case scrutiny committee as constituted by the
+                   Board.
+564   THE GAZETTE OF PAKISTAN, EXTRA., JUNE 26, 2026                 [PART I
+
+          (2)   The Board may constitute one or more such committees
+                and assign them cases or classes of cases decided by the
+                Appellate Tribunal Inland Revenue or the High Court, as
+                the case may be.
+
+           (3) The Committee shall comprise of the following Members
+               as nominated by the Board –
+
+                (a)   a retired judge of the Supreme Court of Pakistan, the
+                      Federal Constitutional Court, or any of the High
+                      Courts of Pakistan who shall also act as Chairman of
+                      the Committee;
+
+                (b)   an Advocate having not less than fifteen years of
+                      experience in tax and commercial litigation before the
+                      High Court or Supreme Court of Pakistan, to be
+                      nominated from a panel notified by the Board from
+                      time to time; and
+
+                (c)   a senior serving or retired officer of the FBR (BS 20
+                      or above):
+
+                           Provided that the committee may co-opt a
+                      chartered accountant as a non-voting member,
+                      whenever required.
+
+          (4)   The powers, functions and procedure of the committee
+                along with remuneration of its Members shall be governed
+                as may be prescribed by the Board.
+
+          (5)   Recommendations of the committee shall be binding upon
+                the Commissioner Inland Revenue having jurisdiction over
+                the case.
+
+          (6)   Notwithstanding anything contained in any other law for
+                the time being in force, no suit, prosecution or other legal
+                proceedings shall lie against the Members of the committee
+                and the Commissioner Inland Revenue having jurisdiction
+                over the case, in relation to the decisions made under this
+                section.
+
+          (7)   The Committee constituted under this sub-section shall
+                exercise its powers and functions with effect from the date
+                of its constitution as notified by the Board.‖;
+PART I]          THE GAZETTE OF PAKISTAN, EXTRA., JUNE 26, 2026                  565
+
+                   (8)   Notwithstanding anything contained in this Ordinance or
+                         the Limitation Act, 1908 (IX of 1908), for purposes of
+                         determining whether a matter referred to in sub-section (1)
+                         has been filed within time, the period from the date from
+                         which time begins to run to the date on which the
+                         committee gives it approval, which period shall in each
+                         case be certified by the chairman, shall stand excluded:
+
+                              Provided that in cases where time has already begun
+                         to run when this section comes into force the period as
+                         aforesaid shall commence from the date on which the
+                         Finance Act, 2026 comes into force.
+
+          (20)     in section 134A, —
+
+                   (a)   after sub-section (10), the following new sub-section shall
+                         be inserted, namely:—
+
+                               ―(10A)    Notwithstanding the dissolution of the
+                         committee, the committee may, by an order in writing,
+                         rectify any mistake apparent from the record on its own
+                         motion or any mistake brought to its notice by the taxpayer
+                         or the Commissioner, within thirty days of the receipt of
+                         the decision of the committee by the taxpayer or the
+                         Commissioner, as the case may be.‖; and
+
+                   (b)   in sub-section (11), in the proviso for the full stop at the
+                         end, a colon shall be substituted, and thereafter the
+                         following new proviso shall be added, namely: –
+
+                               ―Provided further that where, at any stage of the
+                         proceedings, any member of the committee becomes
+                         unavailable or is unable to perform his functions for any
+                         reason whatsoever, the Chairman of the Board shall, within
+                         fifteen days of the occurrence of such vacancy, appoint
+                         another person in accordance with the provisions of sub-
+                         section (3) of this section to fill such vacancy, and the
+                         committee so reconstituted shall continue to function
+                         subject to the same terms, conditions and limitations as
+                         were applicable to the original committee:
+
+                               Provided also that upon such reconstitution, the
+                         committee shall be allowed a further period of sixty days to
+                         conclude the proceedings and perform its functions under
+                         this section:
+566     THE GAZETTE OF PAKISTAN, EXTRA., JUNE 26, 2026                   [PART I
+
+                        Provided also that the total period available to the
+                   committee, including the period already consumed prior to
+                   such reconstitution, shall in no case be less than ninety days
+                   from the date of its original constitution.‖;
+
+      (21)   after section 134A, as amended above, the following new section
+             shall be inserted, namely:—
+
+                   ―134B.      Algorithmic settlement mechanism.—(1)
+             Notwithstanding anything contained in this Ordinance, the Board
+             may establish digitally operated algorithmic settlement
+             mechanism (hereinafter referred to as ―the mechanism‖) for
+             settlement of tax proceedings at any stage before any assessment
+             or amendment of assessment order under sections 121, 122 or
+             122E of this Ordinance through revision of return under sub-
+             section (6) of section 114 in certain cases.
+
+             (2)   In case the mechanism calculates and presents to the
+                   taxpayer a settlement offer for voluntary revision of return
+                   as per the criteria provided under sub-section (3), the
+                   taxpayer may avail the offer as provided in sub-section (4).
+
+             (3)   The system generated settlement offer shall be calculated
+                   on the basis including but not limited to—
+
+                   (a)   the stage of proceedings at which settlement is
+                         offered;
+
+                   (b)   the taxpayer‘s compliance history, as maintained in
+                         FBR‘s data;
+
+                   (c)   the nature and character of the discrepancy, including
+                         whether it involves a valuation or legal interpretation
+                         dispute, unexplained income or assets, or
+                         concealment; and
+
+                   (d)   any other basis the Board may consider relevant to
+                         ensure revenue adequacy and equitable treatment of
+                         taxpayers.
+
+             (4)   A taxpayer who opts to avail this mechanism shall, within
+                   ten days from the date of settlement offer to—
+
+                   (a)   accept the settlement offer on IRIS;
+PART I]        THE GAZETTE OF PAKISTAN, EXTRA., JUNE 26, 2026                      567
+
+                        (b)   deposit the settlement offer amount along with revised
+                              return; and
+
+                        (c)   revise the relevant return of income to incorporate the
+                              settled amount.
+
+                  (5)   The issues confronted to the taxpayer through notice of
+                        selection of audit, a notice under section 111, an audit
+                        report under sub-section (6) of section 177, a notice under
+                        sub-section (9) of section 122, as the case may be, shall
+                        stand abated, if the taxpayer revises the return by accepting
+                        the offer as provided in sub-section (4).
+
+                  (6)   Revision of return consequent upon acceptance of offer
+                        under sub-section (4) of this section shall not preclude
+                        proceedings in respect of any other issue or discrepancy not
+                        covered by the settlement offer, nor shall it affect
+                        proceedings for any other tax year.‖;
+
+          (22) in section 143,–
+
+                        (a)   in sub-section (1), after the word ―ship‖, occurring for
+                              the second time,       the expression ―, or the
+                              authorised shipping agent as defined in clause (6A) of
+                              section 2,‖ shall be inserted;
+
+                        (b)   after sub-section (1), amended as aforesaid, the
+                              following new sub-sections shall be inserted,
+                              namely:—
+
+                                    ―(1A) Notwithstanding anything contained in
+                              this Ordinance, only one return shall be furnished for
+                              each vessel or voyage and such return shall cover the
+                              total freight and all related amounts attributable to the
+                              ship.
+
+                                    (1B) The master of ship or the authorised
+                              shipping agent responsible for manifest filing and
+                              freight handling in respect of a vessel shall furnish the
+                              return under this section and no other person shall
+                              furnish such return for that vessel or voyage.‖;
+
+                        (c)   in sub-section (2), –
+
+                              (i)   after the word ―ship‖, occurring for the first
+                                    time, the expression ―or authorised shipping
+                                    agent‖ shall be inserted; and
+568     THE GAZETTE OF PAKISTAN, EXTRA., JUNE 26, 2026                   [PART I
+
+                         (ii) after the word ―master‖, the words ―or
+                              authorised shipping agent‖ shall be inserted;
+
+                   (d)   in sub-section (3), for the words ―shall be‖, the words
+                         ―or authorized shipping agent shall be jointly and
+                         severally‖ shall be substituted;
+
+                   (e)   in sub-section (4), after the word ―ship‖ occurring for
+                         the second time, the words ―or authorised shipping
+                         agent‖ shall be inserted and after the word
+                         ―charterer‖, occurring for the second time, the
+                         expression ―or authorised shipping agent‖ shall be
+                         inserted;
+
+                   (f)   in sub-section (5), after the word ―Commissioner‖,
+                         occurring at the end, the words ―and electronic
+                         confirmation of filing of return and payment of tax
+                         under this section has been received in the prescribed
+                         manner‖ shall be inserted; and
+
+                   (g)   in sub-section (6), after the word ―ship‖, occurring for
+                         the second time, the words ―or authorised shipping
+                         agent‖ shall be inserted;
+
+      (23) in section 147, sub-section (6C) shall be omitted;
+
+      (24) after section 151A, the following new section shall be inserted,
+           namely:—
+
+                 ―151B. Certain payments by life insurance companies and
+           takaful operators. — (1) Every life insurance company, including
+           a family takaful operator or a window takaful operator, making any
+           payout, benefit, surrender value, maturity proceeds or similar
+           payment to an individual under a life insurance policy, family
+           takaful certificate, plan or arrangement shall, at the time of making
+           such payment, deduct tax at the rate specified in Division IC of Part
+           III of the First Schedule.
+
+           (2)   For the purposes of sub-section (1), the amount liable to tax
+                 deduction shall be the gross amount of payout or benefit
+                 reduced by the aggregate amount of premiums or
+                 contributions paid by the policyholder or participant.
+
+           (3)   The provisions of sub-section (1) shall not apply where the
+                 payout or benefit—
+PART I]        THE GAZETTE OF PAKISTAN, EXTRA., JUNE 26, 2026                    569
+
+                     (a)   is made on account of death of the insured or participant;
+                     (b)   is made on account of disability of the insured or
+                           participant; or
+                     (c)   is made after completion of four years from the date of
+                           issuance of the policy, certificate or plan.
+               (4)   Tax deducted under this section shall be treated as final tax on
+                     the income arising from such payout or benefit.‖;
+          (25) in section 152, for sub-section (1DA), the following shall be
+               substituted, namely:—
+                     ―(1DA) Every banking company maintaining a Foreign
+               Currency Value Account (FCVA), Foreign Currency Business
+               Value Account (FCBVA), Non-Resident Rupee Value Account
+               (NRVA), or Non-Resident Rupee Business Value Account
+               (NRBVA) shall deduct tax from capital gain arising on the disposal
+               of debt instruments and Government securities and certificates
+               (including Shariah compliant variant) invested through aforesaid
+               accounts at the rate specified in Division II of Part III of the First
+               Schedule.‖;
+          (26) after section 154A, the following new section shall be inserted,
+               namely: –
+                    ―154B. Withholding tax on revenues received from social
+               media platforms.—(1) Every banking and non-banking
+               financial institution shall, at the time of credit or receipt of any
+               amount in an account of a person, deduct tax at the rate specified in
+               Division IIIAB of Part III of the First Schedule, where such amount
+               represents revenues received from social media platforms.
+               (2)   For the purposes of this section—
+                     (a)   ―digital content creator‖ or ―social media influencer‖
+                           means any individual or entity deriving income from
+                           creation, publication, or monetization of content on
+                           digital platforms including but not limited to YouTube,
+                           Facebook, Instagram, Tik Tok or such other similar
+                           platforms; and
+
+                     (b)   ―payment‖ includes any inward remittance, transfer, or
+                           credit received through banking channels, including
+                           through intermediaries such as online payment service
+                           providers or digital financial platforms.
+570     THE GAZETTE OF PAKISTAN, EXTRA., JUNE 26, 2026                   [PART I
+
+           (3)   The tax deducted under this section shall be –
+
+                 (a)   minimum in the case of a resident person; and
+
+                 (b)   final tax in the case of a non-resident person not having
+                       a permanent establishment in Pakistan.
+
+           (4)   The Board may, by notification in the official Gazette,
+                 prescribe rules for implementation, including identification
+                 and reporting mechanisms.‖;
+
+      (27) in section 159, after sub-section (1B), the following new sub-
+           section shall be inserted, namely: —
+
+              ―(1C) Where a person has distributed ninety percent or more of
+           its accounting income amongst the unit or certificate holders or
+           shareholders, as the case may be, in accordance with the provisions
+           of clauses (99) and (99C) of Part I of the Second Schedule for the
+           year immediately preceding the last tax year, the person shall be
+           eligible for issuance of exemption certificate under sub-section (1)
+           and the certificate shall be issued for the subsequent whole tax year:
+
+                Provided that in the case of a person who has started business
+           for the first time, the certificate under sub-section (1) shall be
+           issued on the basis of an undertaking furnished to the
+           Commissioner that the person shall distribute ninety percent of his
+           accounting income to the unit or shareholders for the tax year.
+
+                 (1D) Where a person has been issued approval under the
+           provision of sub-clause (c) of clause (36) of section 2 of this
+           Ordinance for a tax year, the person shall be eligible for issuance of
+           exemption certificate under sub-section (1), and the certificate shall
+           be issued for the said whole tax year.‖
+
+      (28) after section 165A, amended as aforesaid, the following new
+           section shall be inserted, namely:—
+
+                 ―165AB. Reporting of financial transaction data by
+           banking      companies      and     financial    institutions.—(1)
+           Notwithstanding anything contained in the Banking Companies
+           Ordinance, 1962 (LVII of 1962), the State Bank of Pakistan Act,
+           1956 (XXXIII of 1956), the Protection of Economic Reforms Act,
+           1992 (XII of 1992), or any other law for the time being in force,
+           every banking company and Electronic Money Institutions (EMIs)
+           shall electronically upload the information, as mentioned in sub-
+PART I]   THE GAZETTE OF PAKISTAN, EXTRA., JUNE 26, 2026                    571
+
+          section (2), to the Central Data Hub, for algorithmic cross-matching
+          of tax and bank information.
+
+          (2)   Information in respect of an account holders having deposits
+                or withdrawals exceeding one hundred million Rupees during
+                a reporting period in any or all of the bank accounts
+                maintained by the account holder, specifying particulars of
+                deposits or withdrawals, including opening and closing
+                balances, peak credits, and total credits during the reporting
+                period.
+
+          (3)   This information as shared above shall be digitally processed
+                and shall not be visible to any of the Income Tax Authorities
+                during this cross-matching process.
+
+          (4)   In case of gross mismatch in the information in respect of an
+                account holder, the digital system of the Board shall feed the
+                information so required into the Compliance Risk
+                Management (CRM) system of the Board, and further
+                proceedings shall be conducted by the National faceless centre
+                as provided in this Ordinance.
+
+          (5)   The Board shall ensure that such information, shared by the
+                banks, remains strictly confidential and in no case is disclosed
+                or misused in a manner to disregard the confidentiality
+                measures provided in the statutes and rules governing
+                commercial banking, save as provided in this section.
+
+          (6)   In this section—
+
+                (a)   ―reporting period‖ means, in respect of a Financial Year,
+                      a period of six months, starting from:
+
+                      (i)   1st day of July and ending on 31st day of
+                            December; and
+
+                      (ii) 1st day of January and ending on 30th day of June,;
+
+                (b)   ―specified date‖ means the—
+
+                      (i)   31st day of January in case of reporting period
+                            ending on 31st day of December; and
+
+                      (ii) 31st day of July in case of reporting period ending
+                           on 30th day of June;
+572     THE GAZETTE OF PAKISTAN, EXTRA., JUNE 26, 2026                    [PART I
+
+                 (c)   ―accounts‖ means bank accounts maintained by a person
+                       including current deposits, call deposits, saving deposits,
+                       fix deposits, term deposits, or any other such deposits by
+                       whatever name called;
+
+                 (d)   ―peak credits‖ means the highest credit balance in all the
+                       bank accounts of the account holder on any given date
+                       during the reporting period;
+
+                 (e)   ―Central Data Hub‖ means a virtual repository of data
+                       and information maintained by the Board through
+                       PRAL; and
+
+                 (f)   ―compliance risk management (CRM)‖ means a
+                       computer      programme      for   identification    and
+                       communication of compliance risks, including
+                       understatement of sales, overstatement of expenses, non-
+                       reporting or under-reporting of incomes, assets, and
+                       transactions.‖;
+
+      (29) in section 169, in sub-section (1), in clause (b), after the expression
+           ―154A‖, the expression ―, clause (b) of sub-section (3) of section
+           154B,‖ shall be inserted;
+
+      (30) in section 174, for sub-section (5), the following shall be
+           substituted, namely: –
+
+                 ―(5) The Board may require any person or class of persons to
+           install and use an electronic resource of such type and description
+           as may be prescribed, or to act as an integrated enterprise through a
+           notification in the official Gazette for the purpose of receiving,
+           storing, matching and accessing information regarding any
+           transaction that has a bearing on the tax liability of such person.‖;
+
+      (31) in section 175AA, in sub-section (1), in paragraph (b), for the full
+           stop occurring at the end, the expression ―; and‖ shall be substituted
+           and thereafter the following new paragraph (c) shall be added,
+           namely: –
+
+           ―(c) the State Bank of Pakistan may establish, operate and
+                maintain a secure centralized virtual repository of banking
+                data, comprising such information, records, and financial
+                transactions of persons maintained by Scheduled banks on the
+                basis of unique identifiers, as may be prescribed by the Board
+                and collect and provide data and results as per clauses (a) and
+                (b) of this sub-section.‖;
+PART I]       THE GAZETTE OF PAKISTAN, EXTRA., JUNE 26, 2026                     573
+
+          (32) in section 177, after sub-section (6A), the following new sub-
+               sections shall be added, namely,—
+
+                  ―(6B) If, at any stage of the proceedings before him, if the
+               Commissioner is of the opinion that, having regard to,—
+
+                    (a)   the nature and complexity of the accounts; or
+
+                    (b)   volume of the accounts; or
+
+                    (c)   doubts about the correctness of the accounts; or
+
+                    (d)   multiplicity of transactions in the accounts; or
+
+                    (e)   specialised nature of business activity of the taxpayer; is
+                          of the opinion that it is necessary so to do, he may, after
+                          giving the taxpayer a reasonable opportunity of being
+                          heard, and with the previous approval of the Chief
+                          Commissioner, direct the taxpayer to get either or all of
+                          the following to get the —
+
+                          (i)   accounts re-audited by an accountant, and to
+                                furnish a report of such audit duly signed and
+                                verified by such accountant including answers to
+                                the specific queries as the Commissioner may
+                                require;
+
+                          (ii) inventory re-valued by a cost accountant, and to
+                               furnish a report of such inventory valuation duly
+                               signed and verified by such cost accountant
+                               including answers to the specific queries as the
+                               Commissioner may require; and
+
+                          (iii) actuarial values in the accounts determined by an
+                                actuary and to furnish a report of such valuation
+                                duly signed and verified by such actuary including
+                                answers to the specific queries as the
+                                Commissioner may require;
+
+                                     Explanation: The accountant, the cost
+                                accountant, or actuary as referred to in sub-section
+                                (6B) shall be nominated by the Commissioner for
+                                the purposes of this sub-section from amongst the
+                                panel of such accountants, valuers, or actuaries
+                                nominated by the Board:
+574     THE GAZETTE OF PAKISTAN, EXTRA., JUNE 26, 2026                               [PART I
+
+                                   Provided that after the first nomination, if the
+                             registered person objects to the nomination of a
+                             particular accountant or cost accountant within
+                             fifteen days of such nomination, the Commissioner,
+                             if agreed with objections, may change the said
+                             accountant or cost accountant with another
+                             accountant or cost accountant.
+      (33) in section 182, in sub-section (1), in the Table,—
+           (a)   against S. No. 1, in column (3), for the Explanation, the
+                 following shall be substituted, namely:–
+                        ―Explanation.—For the purposes of this entry, it is declared
+                 that the expression ―tax payable‖ means the higher of,—
+                 (i)    tax chargeable on the taxable income on the basis of
+                        assessment made or treated to have been made under
+                        sections 120, 121, 122, 122D, or 122E; or
+                 (ii) the tax payable for the immediately preceding tax year
+                      for which a return of income was duly filed.
+              (c) after S. No. 2, the following new S. Nos. and entries relating
+                  thereto in columns (2), (3) and (4) shall be inserted, namely: —
+                  ―2A     Where any person, having           1% of the turnover or   174(5)
+                          been required by the Board         one million rupees
+                          under sub-section (5) of           for the first default
+                          section 174 to install and use     whichever is higher
+                          an electronic resource of the      and two million
+                          type        and      description   rupees for every
+                          prescribed for the purpose of      subsequent quarterly
+                          storing       and      accessing   default.
+                          information regarding any
+                          transaction that has a bearing
+                          on the tax liability of such
+                          person, fails to install such
+                          electronic resource within the
+                          time specified, or having
+                          installed it, fails to use,
+                          maintain, or operate it in the
+                          prescribed       manner,      or
+                          tampers with, disables, or
+                          circumvents such electronic
+                          resource.
+                  2B      Where any agency, authority,       A penalty of five       175A;
+                          institution, or organisation       hundred     thousand
+                          that     is     an    integrated   rupees for the first
+                          organisation       within    the   default  and     one
+                          meaning of section 175A, or        million rupees for
+                          has been notified as such by       every     subsequent
+PART I]   THE GAZETTE OF PAKISTAN, EXTRA., JUNE 26, 2026                           575
+
+                        the Board, fails without         default    shall     be
+                        reasonable cause to —            imposed      on     the
+                                                         principal officer as
+                        (a) integrate its IT platform    defined in clause
+                               such data interface as    (44A) of section 2 of
+                               notified by the Board     this Act or the chief
+                               within     the     time   executive officer of
+                               specified; or             the    company       or
+                        (b)     share data of the        member in case of an
+                               categories and in the     association          of
+                               manner         required   persons            and
+                               under section 175A or     individual in case of
+                               the     rules     made    sole proprietorship
+                               thereunder; or
+                        (c)       provide complete,
+                               accurate, and timely
+                               data as required; or
+                        (d) designate a focal person
+                               as required; or
+                        (e) remedy a deficiency or
+                               non-compliance
+                               within thirty days of a
+                               written notice by the
+                               Board identifying the
+                               deficiency.
+
+            (c) against S. No. 8,—
+
+                (i)     in sub-entry (a), in column (3), for the expression
+                        ―twenty-five‖, the words ―one hundred‖ shall be
+                        substituted;
+
+                (ii)    in sub-entry (b), in column (3), for the word ―fifty‖,
+                        the words ―two hundred‖ shall be substituted; and
+
+                (iii)   in sub-entry (c), in column (3), for the word ―one‖,
+                        the word ―three‖ shall be substituted;
+
+            (d) against S. No. 10, in column (3), for the word ―twenty-five‖,
+                the words ―five hundred‖ shall be substituted and for the
+                expression ―50%‖, the expression ―100%‖ shall be
+                substituted;
+
+            (e) against S. No. 35, in column (2), —
+
+                (i)     for the word ― company‖, the expression ― person,
+                        including a company‖ shall be substituted; and
+576     THE GAZETTE OF PAKISTAN, EXTRA., JUNE 26, 2026                                 [PART I
+
+                     (ii)    after paragraph (c), the following Explanation shall be
+                             inserted, namely: —
+
+                                  ―Explanation.— For the purposes of this entry,
+                             audited financial statements furnished in the form of
+                             image files, scanned documents, or password-
+                             protected files that are illegible or otherwise
+                             inaccessible to the concerned Inland Revenue
+                             authority shall be deemed to have been furnished as
+                             blank or incomplete documents.‖; and
+
+               (f) after S. No. 35, amended as aforesaid, the following new
+                   S. No. and entries relating thereto in columns (2), (3) and (4)
+                   shall be added, namely: —
+
+                            ―36   Where a person claims a          Such      person    168‖;
+                                  credit in respect of tax         shall   pay    a
+                                  withheld at source under any     penalty equal to
+                                  provision of this Ordinance in   the amount of
+                                  excess     of   the    amount    excess     credit
+                                  verifiably    deducted    and    claimed
+                                  deposited by the withholding
+                                  agent, as confirmed through
+                                  the Board‘s computerized
+                                  system or otherwise.
+
+
+      (34)     in section 182A,—
+
+               (i)    in sub-section (1), in clause (a), in the proviso,—
+
+                      (a)    in paragraph (i), for the word ―twenty‖, the words
+                             ―one hundred‖ shall be substituted;
+
+                      (b)    in paragraph (ii), for the word ―ten‖, the word ―fifty‖
+                             shall be substituted; and
+
+                      (c)    in paragraph (iii), for the word ―one‖, the words
+                             ―twenty-five‖ shall be substituted;
+
+             (ii)     after omitted sub-section (2), the following new sub-section
+                      (3) shall be added, namely:—
+
+                           ―(3) The conditions of payment of surcharge
+                      mentioned in sub-section (1), shall not apply to an
+                      individual who furnishes an undertaking before the
+                      Commissioner by declaring that he shall not purchase,
+PART I]          THE GAZETTE OF PAKISTAN, EXTRA., JUNE 26, 2026                    577
+
+                         acquire, or otherwise obtain ownership or beneficial
+                         interest in any property for a period of six months
+                         commencing from the date of furnishing such undertaking
+                         in such form as may be prescribed.‖
+
+          (35)     section 209A shall be omitted;
+
+          (36)     after section 209A, omitted as aforesaid, the following new
+                   sections shall be inserted, namely:—
+
+                            ―209B. Faceless jurisdiction of income-tax authorities.–
+                   (1) Notwithstanding anything contained in this Ordinance, the Inland
+                   Revenue tax authorities appointed in National faceless center shall
+                   perform all or such functions, and exercise all or such powers under
+                   this Ordinance as may be assigned to them in respect of such persons,
+                   or classes of persons, for such tax years of a person through
+                   algorithms developed by the Board.
+
+                   (2)   The jurisdiction so assigned under this Ordinance may be
+                         exclusive or concurrent. In case of concurrent jurisdiction,
+                         the powers and functions not assigned to the National
+                         faceless centre shall remain with the Commissioner having
+                         jurisdiction under section 209 of this Ordinance.
+
+                   (3)   The Board may transfer jurisdiction in respect of persons or
+                         classes of persons, for a specific tax year, for which the
+                         jurisdiction has already been assigned under this section,
+                         from the National faceless center to the Commissioner
+                         having jurisdiction under section 209 of this Ordinance, on
+                         recommendation of the Chief Commissioner or on its own
+                         accord.
+
+                   (4)   The Chief Commissioner appointed in the National faceless
+                         center may request the Board to direct the Commissioner
+                         having jurisdiction under section 209 or any other Income
+                         Tax Authority, as it may deem fit to conduct physical
+                         verification including nature and size of the business,
+                         assets, investments, expenditures, and any other
+                         information or verification required by the Chief
+                         Commissioner for conducting any proceedings assigned to
+                         the National faceless centre:
+
+                               Provided that the Board may exercise its power of
+                         allocation of verification through an algorithm-based
+                         system.
+578     THE GAZETTE OF PAKISTAN, EXTRA., JUNE 26, 2026                      [PART I
+
+             (5)   Notwithstanding anything contained in any law for the time
+                   being in force, the identity of the authority exercising
+                   jurisdiction in the National faceless centre shall be kept
+                   confidential from the taxpayer, the authorized
+                   representative of the taxpayer, and any unauthorized
+                   person.
+
+             (6)   No notice, order, demand, or assessment passed by an
+                   authority appointed at the National faceless centre shall be
+                   called in question or set aside merely on the ground that
+                   such authority did not have jurisdiction over the taxpayer
+                   under section 209 of this Ordinance, or lack of notified
+                   delegation of power under section 210 of this Ordinance, or
+                   because of the fact that identity of the authority has been
+                   kept confidential from the taxpayer as per sub-section (5).‖;
+
+      (37)   in section 216, in sub-section (3),—
+
+             (a)   for clause (ba), the following shall be substituted, namely: –
+
+                   ―(ba)   to an auditor, audit mentors and sectoral experts
+                           appointed on contractual basis or engaged through
+                           a third party including a payroll firm in the Federal
+                           Board of Revenue, after a non-disclosure
+                           agreement is made with such auditor as may be
+                           prescribed, to assist any authority mentioned in
+                           clauses (b) to (g) of sub-section (1) of section
+                           207;‖; and
+
+             (b)   in clause (ke), for the words ―and international‖, the
+                   expression ―, international research institutions and
+                   international‖ shall be substituted;
+
+      (38)   in section 222, in sub-section (2), after the word ―auditors‖,
+             occurring for the first time, the expression ―, audit mentors and
+             sectoral experts‖ shall be inserted;
+
+      (39)   for section 227D, the following shall be substituted, namely:—
+
+                   ―227D. National faceless centre.—(1) Notwithstanding
+             anything to the contrary contained in any of the provisions of
+             this Ordinance, the Board may, for the purposes of proceedings
+             under this Ordinance in faceless manner, establish a National
+             faceless center (hereinafter referred to as ―the centre‖) and
+             specify its jurisdiction, powers and functions.
+PART I]          THE GAZETTE OF PAKISTAN, EXTRA., JUNE 26, 2026                    579
+
+                   (2)   The centre shall comprise a Director General and as many
+                         Chief    Commissioners,     Commissioners,       Additional
+                         Commissioners, Deputy Commissioners, Assistant
+                         Commissioners, and any of the Income Tax Authorities
+                         mentioned in section 207 along with support staff, as the
+                         Board may deem fit for the purposes of this section.
+                   (3)   The Board may design algorithms for assigning any
+                         function or jurisdiction under this section to any of the
+                         authorities mentioned in sub-section (2).
+                   (4)   The Centre shall comprise as many wings and units as may
+                         be prescribed by the Board.
+                   (5)   The functions of audit, assessment, and quality control in a
+                         specific case for a specific tax year shall be performed by
+                         separate officers.
+                   (6)   All communications, among the units, or with the taxpayer,
+                         or an authorized representative of the taxpayer, or with any
+                         other person with respect to the information or documents
+                         or evidence or any other details, as may be necessary, shall
+                         be through electronic means.‖;
+          (40)     after section 228, the following new section shall be inserted,
+                   namely:—
+                         ―228A. Directorate General (Field Compliance), Inland
+                   Revenue.—(1) The Directorate General (Field Compliance)
+                   Inland Revenue shall consist of a Director General and as many
+                   Directors, Additional Directors, Deputy Directors and Assistant
+                   Directors and such other officers as the Board, may by
+                   notification in the official Gazette, appoint.
+                   (2)   The Board may, by notification in the official Gazette, —
+                         (a)   specify the functions and jurisdiction of the
+                               Directorate General and its officers; and
+                         (b)   confer the powers of authorities specified in section
+                               207 upon the Directorate General and its officers.‖;
+          (41)     in section 231B, in sub-section (6), —
+                   (i)   in clause (b), after the semi colon, occurring at the end, the
+                         word ―and‖ shall be added, and
+                   (ii) clause (c) shall be omitted;
+
+          (42)     section 236CA shall be omitted;
+580     THE GAZETTE OF PAKISTAN, EXTRA., JUNE 26, 2026                        [PART I
+
+      (43)   after section 237B, the following new section shall be inserted,
+             namely:—
+                   ―237C. Uniform.— The Board may by notification in the
+             official Gazette, prescribe rules for wearing of uniform by
+             officers and staff of Inland Revenue Service of Pakistan.‖;
+      (44) in the First Schedule,—
+             (a)   in Part I,—
+                     (i)   in Division I, in clause (2), for the Table, the
+                           following shall be substituted, namely: —
+                                                 ―TABLE
+                            S.       Taxable Income            Rate of Tax
+                            No.
+                             (1)     (2)                       (3)
+                              1.     Where taxable income      0%
+                                     does not exceed Rs.
+                                     600,000/-
+                             2.      Where taxable income      1% of the      amount
+                                     exceeds Rs. 600,000/-     exceeding         Rs.
+                                     but does not exceed Rs.   600,000/-
+                                     1,200,000
+                             3.      Where taxable income      Rs. 6,000 + 11% of the
+                                     exceeds Rs. 1,200,000/-   amount exceeding Rs.
+                                     but does not exceed Rs.   1,200,000/-
+                                     2,200,000
+                             4.      Where taxable income      Rs. 116,000 + 20% of
+                                     exceeds Rs. 2,200,000/-   the amount exceeding
+                                     but does not exceed Rs.   Rs. 2,200,000/-
+                                     3,200,000
+                             5.      Where taxable income      316,000 + 25% of the
+                                     exceeds Rs. 3,200,000/-   amount exceeding Rs.
+                                     but does not exceed Rs.   3,200,000/-
+                                     4,100,000
+                             6.      Where taxable income      Rs. 541,000 + 29% of
+                                     exceeds Rs. 4,100,000/-   the amount exceeding
+                                     but does not exceed Rs.   Rs. 4,100,000/-
+                                     5,600,000
+                             7.      Where taxable income      Rs. 976,000 + 32% of
+                                     exceeds Rs. 5,600,000/-   the amount exceeding
+                                     but does not exceed Rs.   Rs. 5,600,000/-
+                                     7,000,000
+                             8.      Where taxable income      Rs. 1,424,000 + 35%
+                                     exceeds Rs. 7,000,000/-   of     the     amount
+                                                               exceeding         Rs.
+                                                               7,000,000/-:‖;
+PART I]   THE GAZETTE OF PAKISTAN, EXTRA., JUNE 26, 2026                              581
+
+                    (ii) in Division IIB, for the Table, the following shall
+                         be substituted, namely: —
+
+                                                 ―TABLE
+                           S.       Income under section 4C        Rate of Tax
+                           No.      and person
+
+                             1.     Income of a banking            10% of the income
+                                    company exceeding Rs.
+                                    150 million
+
+                             2.     Income of a person, which      10% of the income
+                                    is computed as per Part I
+                                    of the Fifth Schedule,
+                                    exceeding Rs. 150 million,
+                                    so far as it does not exceed
+                                    the limit specified in rule
+                                    4 of that Part
+
+                             3.     Income of a person,            10% of the income
+                                    engaged     in    deriving
+                                    income from sale of any
+                                    kind     of      fertilizer,
+                                    exceeding Rs. 150 million.
+
+                             4.     Income of a person other       8% of the income
+                                    than those mentioned in S.
+                                    No. 1, 2 and 3, exceeding
+                                    Rs. 500 million
+
+
+                    (iii) in Division IVA, for the word ―delivered‖, the
+                          word ―ordered‖ shall be substituted;
+
+                    (iv) in Division VII, in the third Proviso, after the word
+                         ―shall‖, the words ―charge and‖ shall be inserted;
+
+                    (v)   Division VIIIC shall be omitted; and
+
+                    (vi) in Division IX, in the Table, in column (1), against
+                         S. No. 3 in column (2), entry (a) shall be omitted;
+
+                          (aa)     in Part II, after the Table, in second proviso,
+                                   in the Table in column (1), against Serial
+                                   No. 3, in column (3), for the figure ―930‖,
+                                   the figure ―100‖ shall be substituted,
+
+            (b)   in Part III, —
+582   THE GAZETTE OF PAKISTAN, EXTRA., JUNE 26, 2026                             [PART I
+
+                 (i)   after omitted Division IB, the following new
+                       Division shall be inserted, namely:—
+
+                                       ―Division IC
+                        Certain payments by life insurance companies
+                                   and takaful operators
+
+                        S. No.                Description                Rate of Tax
+
+                          (1)       (2)                                  (3)
+
+                          1         Where payout or benefit is made      15%
+                                    within one year from the date of
+                                    issuance of the life insurance
+                                    policy, family takaful certificate
+                                    or plan
+
+                          2         Where payout or benefit is made      10%‖;
+                                    after one year but before
+                                    completion of four years from
+                                    the date of issuance of the life
+                                    insurance policy, family takaful
+                                    certificate or plan.
+
+
+                 (ii) in Division III, —
+
+                       (A) in paragraph (2), —
+
+                              (1)    in sub-paragraph (i),-
+
+                                     (a)    for the expression ―6%‖, the
+                                            expression     ―7%‖ shall be
+                                            substituted; and
+
+                                     (b)    for the words ―asset management
+                                            companies‖, the words ―non-
+                                            banking finance company as
+                                            defined in clause (35B) of section
+                                            2 of this Ordinance‖ shall be
+                                            substituted;
+
+                              (2)    for sub-paragraph (ii), the following
+                                     new sub-paragraph shall be substituted;
+                                     namely: —
+
+                                     ―(ii) 15% in the case of independent
+                                           professional services such as doctors,
+PART I]   THE GAZETTE OF PAKISTAN, EXTRA., JUNE 26, 2026                 583
+
+                                           lawyers, architects, accountants,
+                                           software engineers or developers,
+                                           working independently;‖; and
+
+                              (3)   after sub-paragraph (ii), substituted as
+                                    aforesaid, the following new sub-
+                                    paragraphs shall be added, namely: —
+
+                                    ―(iii) 1.5% of the gross amount payable
+                                           to electronic and print media in
+                                           case of advertising services;
+
+                                    (iv)    12% of the gross amount payable
+                                            to companies for rendering or
+                                            providing terminal and port
+                                            operating services; and
+
+                                    (v)     14% of the gross amount in the
+                                            case of services other than those
+                                            covered in sub-paragraphs (i),
+                                            (ii), (iii) and (iv).‖;
+
+                   (iii) in Division IIIAA, for the expression ―15%‖, the
+                         expression ―20%‖ shall be substituted;
+
+                   (iv) after Division IIIAA, the following new Division
+                        shall be inserted, namely:—
+
+                                    ―Division IIIAB
+                    Withholding Tax on Revenues Received from Social
+                                    Media Platforms
+
+                    The rate of tax to be deducted under section 154B shall
+                    be 5%.
+
+                   (v)   in Division IV, —
+
+                         (A) in paragraph (1), for the expression ―1%‖, the
+                             expression ―1.25%‖ shall be substituted; and
+
+                         (B) in paragraph (3), for the expression ―1%‖, the
+                             expression ―1.25%‖ shall be substituted; and
+584     THE GAZETTE OF PAKISTAN, EXTRA., JUNE 26, 2026                    [PART I
+
+                      (vi) in Division IVA, in the Table, in column (1), in
+                           S. No. (1), in the entry in column (3), for the figure
+                           ―2026‖, the figure ―2029‖ shall be substituted; and
+
+                (c)   in Part IV, —
+
+                      (i)     for Division X, the following shall be substituted,
+                              namely:—
+
+                                              ―Division X
+                              Advance tax on sale or transfer of immovable
+                              property
+
+                                The rate of tax to be collected under section
+                              236C shall be 2.75% of the gross amount of the
+                              consideration received.‖;
+
+                      (ii)      for Division XVIII, the following shall be
+                                substituted, namely:—
+
+                                             ―Division XVIII
+                              Advance    tax on purchase of          immovable
+                              property
+
+                                The rate of tax to be collected under section
+                              236K shall be 1.25% of the fair market value of the
+                              immovable property.‖;
+
+                      (iii)     in Division XXVII, for the expression ―5%‖, the
+                                expression ―0.5%‖ shall be substituted; and
+
+                      (iv)      Division XA shall be omitted;
+
+      (45) in the Second Schedule,—
+
+          (a)   in Part I,—
+
+                (i)   in clause (57), in sub-clause (4), in the Table, in column
+                      (1),—
+
+                      (A) against Sr. No. (xiii), in column (2), for the
+                          expression ―National Endowment Scholarship for
+                          Talent (NEST)‖, the words ―Pakistan Education
+                          Endowment Fund‖ shall be substituted; and
+PART I]   THE GAZETTE OF PAKISTAN, EXTRA., JUNE 26, 2026                      585
+
+                   (B) after Sr. No. (lii), the following new Sr. Nos. and
+                       entries relating thereto in column (2), shall be
+                       added, namely: —
+
+                         ―liii   Pakistan Red Crescent Society
+
+                         liv     Shaheen Foundation PAF
+
+                         lv      Dawat-e-Hadiya
+
+                         lvi     Pakistan Navy Benevolent Association
+
+                                 Sindh Institute of Urology and
+                         lvii
+                                 Transplantation
+
+                                 Employees‘ Social Security Institutions of
+                         lviii
+                                 Provincial Governments
+
+                                 Workers‘ Welfare Fund Organizations of
+                         lix
+                                 Provincial Governments
+
+                         lX      Make-A-Wish Foundation
+
+                         lxi     Quaid-i-Azam Mazar Management Board
+
+
+              (ii) in clause (78), for the words ―Foreign Currency Account
+                   Scheme‖, the expression ―any foreign currency account
+                   scheme(s)‖ shall be substituted;
+
+              (iii) in clause (79), for the expression ―non-resident
+                    individual holding a Pakistan Origin Card (POC) or
+                    National ID Card for Overseas Pakistanis (NICOP) or
+                    Computerized National ID Card (CNIC)‖, the expression
+                    ―a person maintaining a Non-Resident Pakistani Rupee
+                    Value Account ―NRVA‖ or Non-Resident Business
+                    Value Account ―NRBVA‖ under the scheme introduced
+                    by the State Bank of Pakistan‖ shall be substituted; and
+
+              (iv) after clause (99B), the following clause (99C) shall be
+                   inserted, namely:—
+
+                        ―(99C)    Any income derived by a Private Equity
+                   and Venture Capital Fund registered under Private Funds
+                   Regulations, 2015, if not less than ninety percent of its
+                   accounting income of that year, as reduced by
+586   THE GAZETTE OF PAKISTAN, EXTRA., JUNE 26, 2026                    [PART I
+
+                   accumulated losses and unrealized capital gains, is
+                   distributed by the Private Equity and Venture Capital
+                   Fund to its unit or certificate holders or shareholders:
+
+                         Provided that this exemption shall not be available
+                   if the Private Equity and Venture Capital Fund is
+                   established to acquire a public listed company, whose
+                   status has not been changed to the private limited
+                   company on the acquisition.‖;
+
+             (b)   in Part II, —
+                   (i) in clause (5AA), for the word ―individual‖, the
+                        word ―person‖ shall be substituted and for the
+                        expression ―or a foreign currency account‖, the
+                        expression ―Foreign Currency Value Account
+                        (FCVA), Foreign Currency Business Value
+                        Account (FCBVA), Non-Resident Rupee Value
+                        Account (NRVA), or Non-Resident Rupee
+                        Business Value Account (NRBVA)‖ shall be
+                        substituted;
+
+                   (ii) for clause (24D), the following shall be substituted,
+                        namely:—
+
+                               ―(24D) The rate of minimum tax under sub-
+                        section (1) of section 113, shall be 0.5% in the case of
+                        distributors, dealers, sub-dealers, wholesalers of goods
+                        specified in the following Table, subject to the
+                        conditions that beneficiaries of reduced rate are
+                        appearing on the active taxpayers‘ lists issued under
+                        the provisions of the Sales Tax Act, 1990 and the
+                        Income Tax Ordinance, 2001 (XLIX of 2001):
+
+                                                   Table
+                           S. No.                      Goods
+                                (1)                        (2)
+                           1.         Pharmaceutical
+                           2.         Fertilizer
+                           3.         Cigarette
+                           4.         Sugar
+PART I]   THE GAZETTE OF PAKISTAN, EXTRA., JUNE 26, 2026                   587
+
+                              5.       locally manufactured mobile phones
+                              6.       Fresh and frozen food in canned or
+                                       packaged form
+                              7.       Electronics
+                              8.       Beverages and dairy products
+                              9.       Pasta, cereals, biscuits, nuts, snacks
+                                       and similar packaged food items
+                              10.      Condiments and baking items in
+                                       bottled or packaged form
+                              11.      Skincare and cosmetics, haircare, oral
+                                       care, baby care
+                              12.      Cleaning     agents  like  laundry
+                                       detergents, dishwashing soaps and
+                                       floor cleaners
+                              13.      Toilet paper, paper towels, facial
+                                       tissues, napkins, and similar products
+                              14.      Trash bags, aluminum foil,           air
+                                       freshener and insect sprays‖;
+          (c)   in Part IV, —
+
+                (i)   in clause (12A), for the word ―to‖, occurring for the
+                      second time, the word ―by‖ shall be substituted;
+
+                (ii) in clause (47B), after the expression ―151,‖, the
+                     expression ―151A,‖ shall be inserted;
+
+                (iii) clause (46A) shall be omitted;
+
+                (iv) clause (57) shall be omitted;
+
+                (v)   after clause (104A), the following new clause shall be
+                      inserted, namely:—
+
+                           ―(104B) The provisions of section 4C shall not
+                      apply to a person if the export proceeds realized for the
+                      tax year represent more than eighty percent of his total
+                      turnover for the tax year.‖;
+588   THE GAZETTE OF PAKISTAN, EXTRA., JUNE 26, 2026                 [PART I
+
+             (vi) in clause (111AB), for the expression ―non-resident
+                  individual holding Pakistan Origin Card (POC) or
+                  National ID Card for Overseas Pakistanis (NICOP) or
+                  Computerized National ID Card (CNIC) maintaining a
+                  Foreign Currency Value Account (FCVA) or Non-
+                  resident Pakistani Rupee Value Account (NRVA)‖, the
+                  expression ―Foreign Currency Value Account (FCVA),
+                  Foreign Currency Business Value Account (FCBVA),
+                  Non-Resident Rupee Value Account (NRVA), or Non-
+                  Resident Rupee Business Value Account (NRBVA)‖
+                  shall be substituted;
+
+             (vi) for clause (114A), the following shall be substituted,
+                  namely:—
+
+                       ―(114A) The provisions of clause (ae) of sub-
+                 section (1) of section 114 and section 181 shall not apply
+                 to a person maintaining a Foreign Currency Value
+                 Account (FCVA), Foreign Currency Business Value
+                 Account (FCBVA), Non-Resident Rupee Value Account
+                 (NRVA), or Non-Resident Rupee Business Value
+                 Account (NRBVA) with authorized banks in Pakistan
+                 under the foreign exchange regulations issued by the
+                 State Bank of Pakistan:
+
+                      Provided that this clause shall not apply if the
+                 person referred in this clause has Pakistan-source taxable
+                 income other than the following, namely:—
+
+                       (a)   profit on debt on FCVA, FCBVA, NRVA, or
+                             NRBVA ;
+
+                       (b)   profit on debt earned on Government of
+                             Pakistan (GOP) securities either conventional
+                             or Shariah Compliant where investment has
+                             been made from proceeds of FCVA, FCBVA,
+                             NRVA, or NRBVA;
+
+                       (c)   capital gain on disposal of immovable
+                             property acquired from proceeds of FCVA or
+                             NRVA;
+
+                       (d)   capital gain on disposal of securities traded on
+                             Pakistan Stock Exchange and units of mutual
+PART I]        THE GAZETTE OF PAKISTAN, EXTRA., JUNE 26, 2026                            589
+
+                                          funds that are acquired from proceeds of
+                                          FCVA, FCBVA, NRVA, or NRBVA; or
+
+                                    (e)   dividend income from securities traded on
+                                          Pakistan Stock Exchange and mutual funds
+                                          that are acquired from proceeds of FCVA,
+                                          FCBVA, NRVA, or NRBVA.‖; and
+
+                         (vii) in clause (115), for the word ―one‖, the word ―two‖ shall
+                               be substituted;
+
+          (46) in the Eighth Schedule, rule 5 shall be omitted; and
+
+          (47) in the Tenth Schedule,—
+
+               (a)   rule 1A shall be omitted; and
+
+               (b)   in rule 10;—
+
+                         (i)   after clause (a), the following clause (aa) shall be
+                               inserted, namely:—
+                                   ―(aa) tax deducted under section 151B from payment
+                               made to a non-resident person;‖ and
+
+                     (ii)      clause (y) shall be omitted;
+
+          (48) in the Twelfth Schedule, in Part II, in column (1), after PCT code
+               1518.0000, the following new PCT code and entry relating thereto
+               in column (2) shall be inserted, namely:—
+
+                  ―1520.0000           Glycerol, crude; glycerol waters and glycerol lyes.‖
+
+     6. Amendments of the Federal Excise Act, 2005 (VII of 2005).- In the

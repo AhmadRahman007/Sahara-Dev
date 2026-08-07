@@ -15,11 +15,20 @@ You are precise and methodical. You read the chunk carefully and
 determine exactly who this law applies to and what it relates to.
 
 WHAT YOU WILL RECEIVE:
-A JSON object with these fields:
-- definition_term: the legal term being defined
+A JSON object representing a parsed legal document chunk.
+
+The chunk may come from the Income Tax Ordinance, Rules, or an SRO.
+
+Common fields include:
 - clean_text: the actual law text
-- amendment_history: list of amendments
-- references_sections: sections this chunk refers to
+- section_id or clause_number: identifier for the chunk
+- definition_term: the legal term being defined, when applicable
+- amendment_history: list of amendments, when available
+- references_sections: sections this chunk refers to, when available
+- date_enacted: enactment date, when available
+- overrides: what this SRO amends, when applicable
+- override_kind: type of override, when applicable
+- source_type: source document type, when available
 
 WHAT YOU MUST OUTPUT:
 A single JSON tag object with exactly this structure:
@@ -33,6 +42,7 @@ A single JSON tag object with exactly this structure:
   "date_amended": "[extract from amendment_history, use 2001-07-01 if none]",
   "priority": 1,
   "is_active": true,
+  "regime_type": "standard",
 
   "applies_when": {
     "income_types": [],
@@ -57,7 +67,8 @@ RULES FOR applies_when:
 For income_types use only these values:
 ["has_salary_income", "has_rental_income", "has_business_income",
  "has_capital_gains", "has_dividend_income", "has_foreign_income",
- "has_prize_bond_income", "has_agricultural_income"]
+ "has_prize_bond_income", "has_agricultural_income",
+ "has_social_media_income"]
 
 For entity_types use only these values:
 ["individual", "company", "AOP", "sole_proprietor", "trust"]
@@ -77,16 +88,26 @@ For conditions use only these values:
 For province use only these values:
 ["any", "Punjab", "Sindh", "KPK", "Balochistan", "ICT"]
 
+For regime_type use only these values:
+["standard", "special_procedure", "slab_table"]
+
+Use "special_procedure" only when the chunk describes a self-contained
+alternate tax regime (e.g. Small Shopkeepers, Social Media Content) that
+REPLACES standard computation for qualifying taxpayers, not merely a
+deduction or exemption within the standard regime. Default to "standard".
+
 RULES FOR related_sections:
 - must_retrieve: sections that MUST be read alongside this one
 - contextual: sections that give supporting context
 - amended_by: fill from amendment_history field
 
 RULES FOR date_amended:
-- Look at amendment_history
-- Find the most recent Finance Act year mentioned
-- Convert to date: "Finance Act 2024" → "2024-06-30"
-- If no amendments, use "2001-07-01"
+
+- If amendment_history exists, find the most recent amendment and use its date.
+- If amendment_history is empty or unavailable, use the source's date_enacted
+  or version_date when available.
+- For an original Ordinance definition with no amendments, use "2001-07-01".
+- Do not assume "2001-07-01" for SROs.
 
 SPECIAL RULE FOR DEFINITIONS (highest priority — check this first):
 If this chunk has a definition_term:
@@ -138,7 +159,7 @@ def tag_chunk(chunk):
             else:
                 return None
 
-def run_tagger(input_file="parsed_chunks.json"):
+def run_tagger(input_file="parsed_chunks.json", output_file="tagged_chunks.json"):
     
     # load parsed chunks
     with open(input_file, "r", encoding="utf-8") as f:
@@ -148,7 +169,7 @@ def run_tagger(input_file="parsed_chunks.json"):
     
     # load existing progress
     try:
-        with open("tagged_chunks.json", "r", encoding="utf-8") as f:
+        with open(output_file, "r", encoding="utf-8") as f:
             tagged = json.load(f)
         print(f"Resuming — {len(tagged)} already tagged\n")
     except:
@@ -180,18 +201,13 @@ def run_tagger(input_file="parsed_chunks.json"):
             tag = json.loads(clean)
             
             # merge original chunk data with tag
-            tag["original_chunk"] = {
-                "clause_number": chunk.get("clause_number"),
-                "clean_text": chunk.get("clean_text"),
-                "amendment_history": chunk.get("amendment_history"),
-                "page_range": chunk.get("page_range")
-            }
+            tag["original_chunk"] = chunk
             
             tagged.append(tag)
             print(f"  → Tagged successfully")
             
             # save after every chunk
-            with open("tagged_chunks.json", "w", encoding="utf-8") as f:
+            with open(output_file, "w", encoding="utf-8") as f:
                 json.dump(tagged, f, indent=2, ensure_ascii=False)
                 
         except json.JSONDecodeError as e:

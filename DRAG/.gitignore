@@ -1,0 +1,9 @@
+
+# Large source PDFs - keep locally, don't bloat repo
+DRAG/source_docs/
+
+# Raw per-page extractions - regenerable from source PDFs, don't commit
+DRAG/processed/pages/
+
+# Vector store - regenerable from tagged chunks
+DRAG/vector_store/

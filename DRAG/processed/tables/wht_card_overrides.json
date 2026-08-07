@@ -1,0 +1,129 @@
+{
+  "tax_year": 2026,
+  "statutory_reference": "Income Tax Ordinance, 2001 (as amended by Finance Act 2026)",
+  "priority_policy": {
+    "tier_1": "verified_against_finance_act_2026",
+    "tier_2": "unverified_wht_card_extractions",
+    "conflict_resolution": "Tier 1 strictly overrides Tier 2 until manual verification"
+  },
+  "sections": [
+    {
+      "section_code": "149",
+      "head_of_income": "Salary",
+      "source_type": "finance_act_2026",
+      "version_date": "2026-07-01",
+      "needs_verification": false,
+      "verified_against_finance_act_2026": true,
+      "precedence_tier": 1,
+      "slabs": [
+        {
+          "min_income_pkr": 0,
+          "max_income_pkr": 600000,
+          "fixed_tax_pkr": 0,
+          "rate_percent": 0.0
+        },
+        {
+          "min_income_pkr": 600001,
+          "max_income_pkr": 1200000,
+          "fixed_tax_pkr": 0,
+          "rate_percent": 5.0
+        },
+        {
+          "min_income_pkr": 1200001,
+          "max_income_pkr": 2200000,
+          "fixed_tax_pkr": 30000,
+          "rate_percent": 15.0
+        },
+        {
+          "min_income_pkr": 2200001,
+          "max_income_pkr": 3200000,
+          "fixed_tax_pkr": 180000,
+          "rate_percent": 25.0
+        },
+        {
+          "min_income_pkr": 3200001,
+          "max_income_pkr": 4100000,
+          "fixed_tax_pkr": 430000,
+          "rate_percent": 30.0
+        },
+        {
+          "min_income_pkr": 4100001,
+          "max_income_pkr": null,
+          "fixed_tax_pkr": 700000,
+          "rate_percent": 35.0
+        }
+      ]
+    },
+    {
+      "section_code": "153(1)(a)",
+      "head_of_income": "Sale of Goods",
+      "source_type": "wht_card",
+      "version_date": "2025-06-30",
+      "needs_verification": true,
+      "verified_against_finance_act_2026": false,
+      "precedence_tier": 2,
+      "rate_details": {
+        "filer_rate_percent": 5.0,
+        "non_filer_rate_percent": 10.0,
+        "late_filer_rate_percent": 7.5
+      }
+    },
+    {
+      "section_code": "153(1)(b)",
+      "head_of_income": "Rendering / Execution of Services",
+      "source_type": "finance_act_2026",
+      "version_date": "2026-07-01",
+      "needs_verification": false,
+      "verified_against_finance_act_2026": true,
+      "precedence_tier": 1,
+      "rate_details": {
+        "general_services_filer_percent": 9.0,
+        "general_services_non_filer_percent": 18.0,
+        "specified_services_filer_percent": 4.0,
+        "specified_services_non_filer_percent": 8.0,
+        "it_and_ites_services_export_percent": 0.25
+      }
+    },
+    {
+      "section_code": "151",
+      "head_of_income": "Profit on Debt (Bank Interest)",
+      "source_type": "wht_card",
+      "version_date": "2025-06-30",
+      "needs_verification": true,
+      "verified_against_finance_act_2026": false,
+      "precedence_tier": 2,
+      "rate_details": {
+        "filer_rate_percent": 15.0,
+        "non_filer_rate_percent": 35.0
+      }
+    },
+    {
+      "section_code": "150",
+      "head_of_income": "Dividend Income",
+      "source_type": "finance_act_2026",
+      "version_date": "2026-07-01",
+      "needs_verification": false,
+      "verified_against_finance_act_2026": true,
+      "precedence_tier": 1,
+      "rate_details": {
+        "general_company_filer_percent": 15.0,
+        "mutual_funds_filer_percent": 15.0,
+        "non_filer_rate_percent": 30.0
+      }
+    },
+    {
+      "section_code": "236C",
+      "head_of_income": "Advance Tax on Sale/Transfer of Immovable Property",
+      "source_type": "wht_card",
+      "version_date": "2025-06-30",
+      "needs_verification": true,
+      "verified_against_finance_act_2026": false,
+      "precedence_tier": 2,
+      "rate_details": {
+        "filer_rate_percent": 3.0,
+        "late_filer_rate_percent": 6.0,
+        "non_filer_rate_percent": 10.0
+      }
+    }
+  ]
+}
