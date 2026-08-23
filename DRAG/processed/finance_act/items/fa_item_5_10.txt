@@ -1,0 +1,9 @@
+(10) in section 76, after sub-section (8), a new sub-section (8A) shall
+           be added:
+
+                  "(8A) Where an immovable property is acquired by an
+            individual through inheritance, the cost of such property in the
+            hands of that individual shall be the fair market value as defined
+            under this Ordinance, of the property as provided under sub-
+            section (5) of section 68 of this Ordinance, on transfer of such
+            property to the beneficiary.";

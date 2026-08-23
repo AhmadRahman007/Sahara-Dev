@@ -1,0 +1,49 @@
+CHAPTER - V                TAXATION OF NON-RESIDENTS
+
+           (c)    determination of reasonable attribution of income of the non-resident
+                  in respect of assets located in Pakistan for the purposes of sub-
+                  section (6) of section 101A ; and
+
+          [(d)    fair market value of shares for the purposes of sub-section (7) of
+                  section 37.]
+
+      (2) The value of a share or interest as mentioned in sub-section (5) of section
+101A shall be computed in the following manner, namely: —
+
+            (a)     in case shares or securities are traded on any stock exchange and
+                    the transaction is carried out through the stock exchange, fair
+                    market value of such shares and securities shall be the transaction
+                    value as recorded in such stock exchange on the date of
+                    transaction;
+
+            (b)     in case shares or securities are traded on any stock exchange and
+                    the transaction is not carried out through the stock exchange, fair
+                    market value of such shares and securities shall be the market price
+                    (day-end price) of such shares or securities traded on stock
+                    exchange on the date of transaction:
+
+                       Provided that if the shares or securities are not traded on the
+                    stock exchange on the date of transaction, fair market value of such
+                    shares and securities shall be the market price (day-end price) of
+                    such shares or securities traded on a date immediately preceding
+                    the date of transaction when such shares and securities were traded
+                    on the stock exchange.
+
+            (c)     in case shares or securities are not traded on any stock exchange
+                    and the shares are equity shares, the fair market value shall be
+                    computed according to the following formula, namely: —
+
+                                                  (A + B + C – D) E/F
+
+                        where—
+
+                              A     book value of all assets, other than those mentioned
+                                    in component B;
+
+                              B     fair market value under section 68 in respect of:
+
+    Full stop substituted by S.R.O. 776(I)/2023 dated 27.06.2023.
+
+    Clause (d) added by S.R.O. 776(I)/2023 dated 27.06.2023.
+
+Income Tax Rules, 2002                                                                  103

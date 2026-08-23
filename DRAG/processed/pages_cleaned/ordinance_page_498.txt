@@ -1,0 +1,48 @@
+First Schedule – Part I __________________________________
+
+    S. No Income     under                       Rate of Tax
+          section 4C                 For tax year     For tax year          For tax year
+                                        2022           2023, 2024             2026 and
+                                                        and 2025              onwards
+     (1)           (2)                    (3)              (4)                   (5)
+      1.   Where       income      0%      of   the 0% of the              0% of the
+           does not exceed         income            income                income
+           Rs. 150 million
+     2.    Where       income      1%    of       the   1% of        the   1% of         the
+           exceeds Rs. 150         income               income             income
+           million but does
+           not exceed Rs.
+           200 million
+     3.    Where       income      2%    of       the   2% of        the   1.5% of the
+           exceeds Rs. 200         income               income             income
+           million but does
+           not exceed Rs.
+           250 million
+     4.    Where       income      3%    of       the   3% of        the   2.5% of the
+           exceeds Rs. 250         income               income             income
+           million but does
+           not exceed Rs.
+           300 million
+     5.    Where       income                           4% of        the   3.5% of the
+           exceeds Rs. 300                              income             income
+           million but does
+           not exceed Rs.
+           350 million             4%    of       the
+     6.    Where       income      income               6% of        the   5.5% of the
+           exceeds Rs. 350                              income             income
+           million but does
+           not exceed Rs.
+           400 million
+     7.    Where       income                           8% of        the   7.5% of the
+           exceeds Rs. 400                              income             income
+
+     4.    Where income exceeds Rs. 250 million   3% of the income    3% of the income
+           but does not exceed  Rs. 300 million
+     5.    Where income exceeds Rs. 300 million                       4% of the income
+           but does not exceed  Rs. 350 million
+     6.    Where income exceeds Rs. 350 million                       6% of the income
+           but does not exceed  Rs. 400 million
+     7.    Where income exceeds Rs. 400 million   4% of the income    8% of the income
+           but does not exceed  Rs. 500 million
+     8.    Where income exceeds Rs. 500 million                       10% of the income:
+”

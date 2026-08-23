@@ -1,0 +1,49 @@
+CHAPTER - XIIA             COMMON REPORTING STANDARD
+
+                     (A)    a self-certification from the Account Holder of the
+                            jurisdiction of residence of such Account Holder that does
+                            not include such Reportable Jurisdiction; or
+
+                     (B)    documentary evidence establishing the Account Holder’s
+                            non-reportable status. `
+
+         (3) Enhanced Review Procedures for High Value Accounts. The
+following enhanced review procedures apply with respect to High Value Accounts,
+namely:-
+
+       (a)   Electronic Record Search. With respect to High Value Accounts, the
+             Reporting Financial Institution will review electronically searchable data
+             maintained by the Reporting Financial Institution for any of the indicia
+             described in sub-clause (b) of clause (2);
+
+       (b)   Paper Record Search. if the Reporting Financial Institution’s
+             electronically searchable databases include fields for and capture all of
+             the information described in sub-clause (c) of clause (3), then a further
+             paper record search is not required. If the electronic databases do not
+             capture all of this information, then with respect to a High Value
+             Account, the Reporting Financial Institution shall also review the
+             current customer master file and, to the extent not contained in the
+             current customer master file, the following documents associated with
+             the account and obtained by the Reporting Financial Institution within
+             the last five years for any of the indicia described in sub-clause (b) of
+             clause (2) namely:-
+
+             (i)     the most recent Documentary Evidence collected with respect to
+                     the account;
+
+             (ii)    the most recent account opening contract or documentation;
+
+             (iii)   the most recent documentation obtained by the Reporting
+                     Financial Institution pursuant to AML or KYC Procedures or for
+                     other regulatory purposes;
+
+             (iv)    any power of attorney or signature authority forms currently in
+                     effect; and
+
+             (v)     any standing instructions (other than with respect to a Depository
+                     Account) to transfer funds currently in effect;
+
+       (c)   Exception to the Extent Databases Contain Sufficient Information.
+             A Reporting Financial Institution is not required to perform the paper
+
+Income Tax Rules, 2002                                                            222

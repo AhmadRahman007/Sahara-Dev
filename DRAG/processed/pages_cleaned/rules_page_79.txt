@@ -1,0 +1,45 @@
+CHAPTER - II            DETERMINATION OF INCOME - HEADS OF INCOME
+
+                (iii)   Example:
+
+                        XYZ Company offered shares in an IPO on 1 June 2016 and the
+                        company’s shares started trading at PSX from 15 July 2016. Mr.
+                        A, has acquired 1,000 shares having a face value of Rs 10 each
+                        at Rs20 per share being the publically offered IPO price. The
+                        shares have been sold at PSX on 30 June 2019 at Rs 70 per
+                        share.
+
+         Capital gains tax will be calculated as follows. (The tax rate used in this
+         example is hypothetical. In case of actual transaction the rates as per
+         Division VII of Part I of the First Schedule at the time of sale shall be
+         applicable).
+
+           Cost of acquisition                             (1,000 x 20)        Rs 20,000
+           Sales proceeds                                  (1,000 x 70)        Rs. 70,000
+           0.5% of sales proceeds as expense                                     Rs 350
+           Capital gain                                                         Rs 49,650
+           Holding period                                                       1124 days
+           Applicable rate                                                           7.5%
+           Capital gains tax liability                                           Rs 3,724]
+
+         [(zf) Carry forward of Losses on disposal of listed securities,
+
+              (i)       Details of the transaction
+
+                         Mr. A has a carry forward Capital Loss of PKR 2 million for TY
+                         2019 and PKR 0.2 million for TY 2020. The transaction(s)
+                         executed during TY 2021 resulted in net gain of PKR 3.3 million.
+
+              (ii)       Tax Treatment
+
+                         The taxpayer will be entitled for adjustment of prior years’
+                         capital losses on FIFO basis subject to condition that the capital
+                         loss for the current year (if any) will be set-off first. Moreover,
+                         the taxpayer would only become entitled for adjustment of
+                         carried forward losses after the returns for tax years 2019 and
+                         2020 have been filed and the ATL for that tax years have been
+                         updated on the basis of returns for the relevant tax year.]
+
+    Clause (zf) added by S.R.O. 801(I)/2021 dated 24.06.2023.
+
+Income Tax Rules, 2002                                                                  67

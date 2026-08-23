@@ -1,0 +1,81 @@
+(1)    in section 2, —
+                   (a) after clause (1A), the following new clause shall be
+                         inserted, namely: —
+
+                "(1AA)     "algorithmic settlement mechanism" means
+                          algorithmic settlement mechanism provided under
+                          section 134B of this Ordinance;";
+          (b)   in clause (5), for the words "and amended assessment", the
+                expression ", amended assessment and faceless
+                assessment" shall be substituted;
+          (c)   after clause (6), the following new clause shall be inserted,
+                namely:—
+                "(6A) "authorised shipping agent" means a person in
+                      Pakistan who is authorised, by a non-resident ship
+                      owner, charterer or operator to act on its behalf in
+                      respect of a vessel, and who in relation to such
+                      vessel or voyage —
+                         (a)   is responsible for the receipt, collection,
+                               control or accounting of total freight and any
+                               related amounts, and undertakes or is
+                               responsible for documentation, manifest
+                               filing, or reporting of cargo or total freight,
+                               including having, directly or indirectly, the
+                               control, custody or disposal of any freight or
+                               related receipts attributable to such vessel or
+                               voyage; and
+                         (b)   furnishes the return under section 143 of this
+                               Ordinance, in respect of such vessel or
+                               voyage and such person shall, for the
+                               purposes of this Ordinance,—
+                               (i)   be treated as the representative of the
+                                     non-resident under section 172;
+                               (ii) be jointly and severally liable for
+                                    payment of tax and all obligations,
+                                    proceedings, assessments and recovery
+                                    in respect of such vessel or voyage; and
+                               (iii) be treated as such, and the provisions of
+                                     sub-section (3) of section 172 shall
+                                     apply accordingly;";
+          (d)   after clause (19D), the following new clause shall be
+                inserted, namely:—
+
+                            "(19DA) "electronically readable format" means any
+                      digital format in which data is structured so that it can be
+                      automatically read, extracted, validated and processed by
+                      computer systems without human intervention, including
+                      but not limited to spreadsheet formats (such as CSV or
+                      XLSX), XML, XBRL, JSON, and other structured or semi-
+                      structured data formats but excluding formats primarily
+                      designed for human readability, such as PDF, scanned
+                      images or photographs;";
+
+                (e)   clause (22A), shall be omitted;
+
+                (f)   in clause (30A), for the expression "Board through
+                      approved fiscal electronic device and software", the
+                      expression "Board's computerized system through a
+                      licensed integrator" shall be substituted;
+
+                (g)   after clause (30C), the following new clause shall be
+                      inserted, namely:—
+
+                        "(30D) "Licensed integrator" shall have the same
+                      meaning as defined under clause (15A) of section 2 of the
+                      Sales Tax Act, 1990 (VII of 1990);";
+
+                (h)   after clause (35A) the following new clause shall be
+                      inserted, namely:—
+
+                         "(35)(1A) "National faceless center" means National
+                      faceless center as defined in section 227D of this
+                      Ordinance;";
+
+                (i)   after clause (42A), the following new clause shall be
+                      inserted, namely:—
+                         "(42AA) "PRAL" means Pakistan Revenue Automation
+                      Private Limited, a State Owned Enterprise which has been
+                      assigned functions related to software development and
+                      maintenance of the Board's IT infrastructure;"; and
+
+                (j)   clause (60) shall be omitted;

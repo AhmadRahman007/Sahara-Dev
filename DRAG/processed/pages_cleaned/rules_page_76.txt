@@ -1,0 +1,49 @@
+CHAPTER - II              DETERMINATION OF INCOME - HEADS OF INCOME
+
+                          Effective from 1 July 2016, future commodity contracts entered
+                          into by the member of PMEX are brought in the ambit of Eighth
+                          Schedule under NCCPL. Accordingly NCCPL will calculate and
+                          determine capitals gain tax liability on these contracts in terms of
+                          Rule 13N.
+
+                  (iii)   Examples:
+
+                           The examples in respect of above are as under (below rates are
+                          hypothetical and used solely for understanding purposes,
+                          therefore, rate as per Division VII of Part I of First Schedule will
+                          be applicable in case of actual transactions):
+
+                       Example 1. Cash settled future commodity contracts:
+
+                              Capital Gain Loss and CGT Working
+
+                                                                    Exchange       Gain/        Gain/
+                              No of     Contract      Day end                                               CGT @
+    Date    Transaction                                             Rate (USD     (Loss)      (Loss) in
+                            contracts    Price $      Price ($)                                              5%
+                                                                     to PKR)      in USD        PKR
+                               A                         B              C
+7/1/2016     Purchase          1          14.5           15            105         0.50         52.50         2.63
+7/2/2016                                                15.5          105.5        0.50         52.75         2.64
+7/3/2016                                                14.9          105.3       (0.60)       (63.18)       (3.16)
+7/4/2016        Sale           1          16            16.5          105.3        1.10        115.83         5.79
+
+    Total                                                                          1.50        157.90        7.90
+
+        Example 2. Delivery settled future commodity contract- Contract sold before
+settlement date without physical delivery:
+
+Investor      Date                 Transaction Contract Name                        Quantity         Price Rs
+   A           1-Jul-16             Purchase      TOLA GOLD MON                        1               50,100
+   A           4-Jul-16               Sale        GOLD GOLD MON                        1               52,500
+                                       Gain on sale                                                     2,400
+Applicable tax rate                                                                                       5%
+Capital gain                                                                                              120
+
+    Example 3. Delivery settled future commodity contract- Settled at settlement dates:
+
+Investor    Trade Date     Settlement Date       Transaction      Contract Name           Quantity       Price PKR
+A           1-Jul-16       8-Jul-16              Purchase         TOLA GOLD FRI           1              50,100
+A           4-Jul-16       11-Jul-16             Purchase         TOLA GOLD MON           1              51,000
+
+Income Tax Rules, 2002                                                                                            64

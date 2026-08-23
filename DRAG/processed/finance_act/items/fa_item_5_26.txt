@@ -1,0 +1,31 @@
+(26) after section 154A, the following new section shall be inserted,
+               namely: –
+                    "154B. Withholding tax on revenues received from social
+               media platforms.—(1) Every banking and non-banking
+               financial institution shall, at the time of credit or receipt of any
+               amount in an account of a person, deduct tax at the rate specified in
+               Division IIIAB of Part III of the First Schedule, where such amount
+               represents revenues received from social media platforms.
+               (2)   For the purposes of this section—
+                     (a)   "digital content creator" or "social media influencer"
+                           means any individual or entity deriving income from
+                           creation, publication, or monetization of content on
+                           digital platforms including but not limited to YouTube,
+                           Facebook, Instagram, Tik Tok or such other similar
+                           platforms; and
+
+                     (b)   "payment" includes any inward remittance, transfer, or
+                           credit received through banking channels, including
+                           through intermediaries such as online payment service
+                           providers or digital financial platforms.
+
+           (3)   The tax deducted under this section shall be –
+
+                 (a)   minimum in the case of a resident person; and
+
+                 (b)   final tax in the case of a non-resident person not having
+                       a permanent establishment in Pakistan.
+
+           (4)   The Board may, by notification in the official Gazette,
+                 prescribe rules for implementation, including identification
+                 and reporting mechanisms.";

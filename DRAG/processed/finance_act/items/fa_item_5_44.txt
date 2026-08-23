@@ -1,0 +1,213 @@
+(44) in the First Schedule,—
+             (a)   in Part I,—
+                     (i)   in Division I, in clause (2), for the Table, the
+                           following shall be substituted, namely: —
+                                                 "TABLE
+                            S.       Taxable Income            Rate of Tax
+                            No.
+                             (1)     (2)                       (3)
+                              1.     Where taxable income      0%
+                                     does not exceed Rs.
+                                     600,000/-
+                             2.      Where taxable income      1% of the      amount
+                                     exceeds Rs. 600,000/-     exceeding         Rs.
+                                     but does not exceed Rs.   600,000/-
+                                     1,200,000
+                             3.      Where taxable income      Rs. 6,000 + 11% of the
+                                     exceeds Rs. 1,200,000/-   amount exceeding Rs.
+                                     but does not exceed Rs.   1,200,000/-
+                                     2,200,000
+                             4.      Where taxable income      Rs. 116,000 + 20% of
+                                     exceeds Rs. 2,200,000/-   the amount exceeding
+                                     but does not exceed Rs.   Rs. 2,200,000/-
+                                     3,200,000
+                             5.      Where taxable income      316,000 + 25% of the
+                                     exceeds Rs. 3,200,000/-   amount exceeding Rs.
+                                     but does not exceed Rs.   3,200,000/-
+                                     4,100,000
+                             6.      Where taxable income      Rs. 541,000 + 29% of
+                                     exceeds Rs. 4,100,000/-   the amount exceeding
+                                     but does not exceed Rs.   Rs. 4,100,000/-
+                                     5,600,000
+                             7.      Where taxable income      Rs. 976,000 + 32% of
+                                     exceeds Rs. 5,600,000/-   the amount exceeding
+                                     but does not exceed Rs.   Rs. 5,600,000/-
+                                     7,000,000
+                             8.      Where taxable income      Rs. 1,424,000 + 35%
+                                     exceeds Rs. 7,000,000/-   of     the     amount
+                                                               exceeding         Rs.
+                                                               7,000,000/-:";
+
+                    (ii) in Division IIB, for the Table, the following shall
+                         be substituted, namely: —
+
+                                                 "TABLE
+                           S.       Income under section 4C        Rate of Tax
+                           No.      and person
+
+                             1.     Income of a banking            10% of the income
+                                    company exceeding Rs.
+                                    150 million
+
+                             2.     Income of a person, which      10% of the income
+                                    is computed as per Part I
+                                    of the Fifth Schedule,
+                                    exceeding Rs. 150 million,
+                                    so far as it does not exceed
+                                    the limit specified in rule
+                                    4 of that Part
+
+                             3.     Income of a person,            10% of the income
+                                    engaged     in    deriving
+                                    income from sale of any
+                                    kind     of      fertilizer,
+                                    exceeding Rs. 150 million.
+
+                             4.     Income of a person other       8% of the income
+                                    than those mentioned in S.
+                                    No. 1, 2 and 3, exceeding
+                                    Rs. 500 million
+
+
+                    (iii) in Division IVA, for the word "delivered", the
+                          word "ordered" shall be substituted;
+
+                    (iv) in Division VII, in the third Proviso, after the word
+                         "shall", the words "charge and" shall be inserted;
+
+                    (v)   Division VIIIC shall be omitted; and
+
+                    (vi) in Division IX, in the Table, in column (1), against
+                         S. No. 3 in column (2), entry (a) shall be omitted;
+
+                          (aa)     in Part II, after the Table, in second proviso,
+                                   in the Table in column (1), against Serial
+                                   No. 3, in column (3), for the figure "930",
+                                   the figure "100" shall be substituted,
+
+            (b)   in Part III, —
+
+                 (i)   after omitted Division IB, the following new
+                       Division shall be inserted, namely:—
+
+                                       "Division IC
+                        Certain payments by life insurance companies
+                                   and takaful operators
+
+                        S. No.                Description                Rate of Tax
+
+                          (1)       (2)                                  (3)
+
+                          1         Where payout or benefit is made      15%
+                                    within one year from the date of
+                                    issuance of the life insurance
+                                    policy, family takaful certificate
+                                    or plan
+
+                          2         Where payout or benefit is made      10%";
+                                    after one year but before
+                                    completion of four years from
+                                    the date of issuance of the life
+                                    insurance policy, family takaful
+                                    certificate or plan.
+
+
+                 (ii) in Division III, —
+
+                       (A) in paragraph (2), —
+
+                              (1)    in sub-paragraph (i),-
+
+                                     (a)    for the expression "6%", the
+                                            expression     "7%" shall be
+                                            substituted; and
+
+                                     (b)    for the words "asset management
+                                            companies", the words "non-
+                                            banking finance company as
+                                            defined in clause (35B) of section
+                                            2 of this Ordinance" shall be
+                                            substituted;
+
+                              (2)    for sub-paragraph (ii), the following
+                                     new sub-paragraph shall be substituted;
+                                     namely: —
+
+                                     "(ii) 15% in the case of independent
+                                           professional services such as doctors,
+
+                                           lawyers, architects, accountants,
+                                           software engineers or developers,
+                                           working independently;"; and
+
+                              (3)   after sub-paragraph (ii), substituted as
+                                    aforesaid, the following new sub-
+                                    paragraphs shall be added, namely: —
+
+                                    "(iii) 1.5% of the gross amount payable
+                                           to electronic and print media in
+                                           case of advertising services;
+
+                                    (iv)    12% of the gross amount payable
+                                            to companies for rendering or
+                                            providing terminal and port
+                                            operating services; and
+
+                                    (v)     14% of the gross amount in the
+                                            case of services other than those
+                                            covered in sub-paragraphs (i),
+                                            (ii), (iii) and (iv).";
+
+                   (iii) in Division IIIAA, for the expression "15%", the
+                         expression "20%" shall be substituted;
+
+                   (iv) after Division IIIAA, the following new Division
+                        shall be inserted, namely:—
+
+                                    "Division IIIAB
+                    Withholding Tax on Revenues Received from Social
+                                    Media Platforms
+
+                    The rate of tax to be deducted under section 154B shall
+                    be 5%.
+
+                   (v)   in Division IV, —
+
+                         (A) in paragraph (1), for the expression "1%", the
+                             expression "1.25%" shall be substituted; and
+
+                         (B) in paragraph (3), for the expression "1%", the
+                             expression "1.25%" shall be substituted; and
+
+                      (vi) in Division IVA, in the Table, in column (1), in
+                           S. No. (1), in the entry in column (3), for the figure
+                           "2026", the figure "2029" shall be substituted; and
+
+                (c)   in Part IV, —
+
+                      (i)     for Division X, the following shall be substituted,
+                              namely:—
+
+                                              "Division X
+                              Advance tax on sale or transfer of immovable
+                              property
+
+                                The rate of tax to be collected under section
+                              236C shall be 2.75% of the gross amount of the
+                              consideration received.";
+
+                      (ii)      for Division XVIII, the following shall be
+                                substituted, namely:—
+
+                                             "Division XVIII
+                              Advance    tax on purchase of          immovable
+                              property
+
+                                The rate of tax to be collected under section
+                              236K shall be 1.25% of the fair market value of the
+                              immovable property.";
+
+                      (iii)     in Division XXVII, for the expression "5%", the
+                                expression "0.5%" shall be substituted; and
+
+                      (iv)      Division XA shall be omitted;

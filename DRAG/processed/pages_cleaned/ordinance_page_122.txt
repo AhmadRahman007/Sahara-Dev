@@ -1,0 +1,61 @@
+Chapter III – Tax on Taxable Income ______________________
+             (5)
+           The 2[Board may make rules regulating the procedure of the grant of
+approval under sub-clause (c) of clause (36) of section 2 and any other matter
+connected with, or incidental to, the operation of this section.]
+       
+      
+
+    Added by the Finance Act, 2003.
+
+ The words “Central Board of Revenue” substituted by the Finance Act, 2007.
+
+ Section 62 substituted by the Finance Act, 2011. The substituted section 62 read as follows:
+ “62. Investment in shares.— (1) A person other than a company shall be entitled to a tax credit for a tax year in respect
+    of the cost of acquiring in the year new shares offered to the public by a public company listed on a stock exchange in Pakistan
+    where the person other than a company is the original allottee of the shares or the shares are acquired from the Privatization
+    Commission of Pakistan.
+         (2)    The amount of a person’s tax credit allowed under sub-section (1) for a tax year shall
+    be computed according to the following formula, namely: —
+                                                         (A/B) x C
+  where –
+  A       is the amount of tax assessed to the person for the tax year before allowance of any tax credit
+          under this Part;
+  B       is the person’s taxable income for the tax year; and
+  C       is the lesser of —
+                    (a)       the total cost of acquiring the shares referred to in sub-section (1) in the year;
+                    (b)       ten per cent of the person’s taxable income for the year; or
+                              3 3
+                    (c)        [ [three] hundred] thousand rupees.
+          (3)       Where –
+                    (a)       a person has been allowed a tax credit under sub-section (1) in a tax year in
+                              respect of the purchase of a share; and
+                    (b)       the person has made a disposal of the share within twelve months of the date
+                              of acquisition,
+  the amount of tax payable by the person for the tax year in which the shares were disposed of shall
+  be increased by the amount of the credit allowed.”
+
+   Section 62 omitted by the Finance Act, 2022. Omitted section read as follows:
+    “62. Tax credit for investment in shares and insurance. — (1) A resident person other than a company
+    shall be entitled to a tax credit for a tax year either—
+             (i)      in respect of the cost of acquiring in the year new shares offered to the public by a
+                      public company listed on a stock exchange in Pakistan, provided the resident person
+                      is the original allottee of the shares or the shares are acquired from the Privatization
+                      Commission of Pakistan; 
+
+           [(ia)         in respect of cost of acquiring in the tax year, sukuks offered to the public by a public
+                         company listed and traded on stock exchange in Pakistan, provided the resident
+                         person is the original allottee of the sukuks;   ]
+
+              [(ib)      in respect of cost of acquiring in the tax year, unit of exchange traded fund offered
+                         to public and traded on stock exchange in Pakistan; or]
+             (ii)        in respect of any life insurance premium paid on a policy to a life insurance company
+                         registered by the Securities and Exchange Commission of Pakistan under the
+                         Insurance Ordinance, 2000 (XXXIX of 2000), provided the resident person is
+                         deriving income chargeable to tax under the head “salary” or “income from
+                         business:
+
+                                     [Provided that where tax credit has been allowed under this clause and
+                         subsequently the insurance policy is surrendered within two years of its acquisition,
+                         the tax credit allowed shall be deemed to have been wrongly allowed and the
+                         Commissioner, notwithstanding anything contained in this Ordinance, shall re-

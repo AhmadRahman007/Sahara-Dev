@@ -1,0 +1,53 @@
+Second Schedule – Part IV____ __________________________
+     24.   09051000   Vanilla (Neither crushed nor ground)
+     25.   09061100   Cinnamon
+     26.   09061900   Other (Cinnamon And Cinnamon Tree Flowers)
+     27.   09071000    - - Neither crushed nor ground (Cloves)
+     28.   09072000    - - Crushed or ground (Cloves)
+     29.   09081100    - - Neither Crushed nor ground (Nutmeg)
+     30.   09081200    - - Crushed or ground (Nutmeg)
+     31.   09082100    - - Neither crushed nor ground (Maze)
+     32.   09082200    - - Crushed or ground (Maze)
+     33.   09083110    - - - Large (Cardammoms)
+     34.   09083120    - - - Small (Cardammoms)
+     35.   09083200    - - Crushed or ground (Cardammoms)
+     36.   09092100     - - Neither crushed nor ground (Coriander)
+     37.   09092200    - - Crushed or ground (Coriander)
+     38.   09093100    - - Neither crushed nor ground (Seeds of Cumins)
+     39.   09093200    - - Crushed or ground (Seeds of Cumins)
+     40.               - - Neither crushed nor ground (Seeds of Anise,
+           09096100
+                      Badian, Caraway, Fennel etc)
+     41.               - - Crushed or ground (Seeds of Anise, Badian,
+           09096200
+                      Caraway, Fennel etc)
+     42.   09109910   - - - THYME; BAY LEAVES
+     43.   10031000   Barley (Seeds)
+     44.   10039000   Other (Barley)
+     45.   12060000   Sunflower seeds ,whether or not broken
+     46.   12129200   Locust beans
+     47.   12130000   Cereal straws and husks
+     48.   15161000   Animal Fats and Oil and their fractions
+     49.   15162010   Vegetable Fats and their fractions
+     50.   15162020   Vegetable Oils and their fractions
+     51.              - - - Knives and cutting blades for paper and paper
+           82089010
+                      board
+     52.               -OF A FAT CONTENT, BY WEIGHT, NOT
+           04011000
+                      EXCEEDING 1 % (Milk and Cream)
+     53.               -OF A FAT CONTENT, BY WEIGHT, EXCEEDING
+           04012000
+                      1 % BUT NOT EXCEEDING 6 % (Milk and Cream)
+     54.               - Of a fat content, by weight, exceeding 6 % but not
+           04014000
+                      exceeding 10% (Milk and Cream)
+     55.               - Of a fat content, by weight, exceeding 10 % (Milk
+           04015000
+                      and Cream)
+     56.              -LEEKS          AND       OTHER        ALLIACEOUS
+           07039000
+                      VEGETABLES
+     57.   07041000   -CAULIFLOWERS AND HEADED BROCCOLI
+     58.   07042000   -BRUSSELS SPROUTS
+     59.   07051100   - - CABBAGE LETTUCE (HEAD LETTUCE)

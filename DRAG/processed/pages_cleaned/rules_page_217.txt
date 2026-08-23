@@ -1,0 +1,48 @@
+CHAPTER - XIIA         COMMON REPORTING STANDARD
+
+      (q)   “Exempt Collective Investment Vehicle” means an Investment Entity
+            that is regulated as a collective investment vehicle, provided that all of
+            the interests in the collective investment vehicle are held by or through
+            individuals or Entities that are not Reportable Persons except a
+            Passive NFE with Controlling Persons who are Reportable Persons. An
+            Investment Entity that is regulated as a collective investment vehicle
+            does not fail to qualify as an Exempt Collective Investment Vehicle,
+            solely because the collective investment vehicle has issued physical
+            shares in bearer form, provided that-
+
+            (i)     the collective investment vehicle has not issued and does not
+                    issue any physical shares in bearer form;
+
+            (ii)    the collective investment vehicle retires all such shares upon
+                    surrender;
+
+            (iii)   the collective investment vehicle performs the due diligence
+                    procedures set forth in rule 78D through 78J and reports any
+                    information required to be reported with respect to any such
+                    shares when such shares are presented for redemption or other
+                    payment; and
+
+            (iv)    the collective investment vehicle has in place policies and
+                    procedures to ensure that such shares are redeemed or
+                    immobilized as soon as possible and in any event prior to the 1st
+                    July, 2017;
+
+      (r)   “Financial Account” means an account maintained by a Financial
+            Institution and includes a Depository Account, a Custodial Account and
+
+            (i)     in the case of an Investment Entity, any equity or debt interest in
+                    the Financial Institution. Notwithstanding the foregoing, the term
+                    “Financial Account” does not include any equity or debt interest in
+                    any Entity that is an Investment Entity solely because it (a)
+                    renders investment advice to and acts on behalf of or (b)
+                    manages portfolios for and acts on behalf of a customer for the
+                    purpose of investing, managing or administering Financial Assets
+                    deposited in the name of the customer with a Financial Institution
+                    other than such Entity;
+
+            (ii)    in the case of a Financial Institution not described in sub-clause
+                    (i) any equity or debt interest in the Financial Institution, if the
+                    class of interests was established with a purpose of avoiding
+                    reporting in accordance with Rule 78C; and
+
+Income Tax Rules, 2002                                                             205

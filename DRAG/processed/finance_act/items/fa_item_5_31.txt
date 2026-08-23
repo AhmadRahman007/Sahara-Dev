@@ -1,0 +1,12 @@
+(31) in section 175AA, in sub-section (1), in paragraph (b), for the full
+           stop occurring at the end, the expression "; and" shall be substituted
+           and thereafter the following new paragraph (c) shall be added,
+           namely: –
+
+           "(c) the State Bank of Pakistan may establish, operate and
+                maintain a secure centralized virtual repository of banking
+                data, comprising such information, records, and financial
+                transactions of persons maintained by Scheduled banks on the
+                basis of unique identifiers, as may be prescribed by the Board
+                and collect and provide data and results as per clauses (a) and
+                (b) of this sub-section.";

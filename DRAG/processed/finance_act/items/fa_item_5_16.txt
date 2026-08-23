@@ -1,0 +1,39 @@
+(16) in section 114, —
+
+             (a)   for sub-section (2A), the following shall be substituted,
+                   namely: —
+
+                      "(2A) A return of income shall be filed electronically
+                   on IRIS as may be prescribed by the Board for the purpose
+                   of sub-section (1) and sub-section (1A) of this section and
+                   the Board may, by notification in the official Gazette, make
+                   rules for such filing and determine the process of
+                   verification, digital signatures and other matters relating to
+                   electronic filing of returns, statements or documents, etc.:
+
+                     Provided that in case of companies for tax year 2026 and
+                   onwards the financial statements accompanying the return
+                   shall only be filed in electronically readable file format.";
+
+             (b)   in sub-section (6), after the word "therein", the expression,
+                   "or avails a settlement offered by an algorithmic settlement
+                   mechanism" shall be inserted; and
+
+             (c)   after sub-section (6A), the following new sub-section shall
+                   be inserted, namely:—
+
+                         "(6B) Notwithstanding anything contained in sub-
+                   sections (6) and (6A) of this section, if a taxpayer avails a
+                   settlement offered by the algorithmic settlement
+                   mechanism, he may file a revised return, and the —
+
+                   (a)   approval of the Commissioner shall not be required to
+                         file the revised return;
+
+                   (b)   taxpayer shall pay the amount of tax determined by
+                         the mechanism and no separate penalty or default
+                         surcharge shall be payable; and
+
+                   (c)   return so filed shall be accompanied by such
+                         documents as required under sub-section (6) and shall
+                         be treated as a revised return under this section.";

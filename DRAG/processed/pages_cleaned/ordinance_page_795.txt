@@ -1,0 +1,58 @@
+Twelfth Schedule_____________________________________
+                    Photovoltaic generators consisting of panels of photocells combined with other
+    8501.3110
+                    apparatus
+    8501.4010       Of an output not exceeding 60 watts
+    8501.4090       Other
+    8501.5120       AC clutch motors for industrial sewing machine
+    8501.5310       Of an output exceeding 75 kW but not exceeding 375 kW (500 HP)
+    85.03 (except   Parts suitable for use solely or principally with the machines of heading 85.01 or
+    8503.0090)      85.02.
+    8504.3100     SMD Inductors for LED Bulb and Lights.
+    8504.4090       Constant Current Power Supply of LED Lights and Bulbs.
+    8504.9010       On load-tape changer for power transformers
+    8504.9020       Bushings for power transformers
+    8504.9030       Of machines of heading 8504.4090
+    8504.9040       Toroidal cores and strips
+    8504.9090       Other
+                    Electro- magnets; permanent magnets and articles intended to become permanent
+                    magnets after magnetisation; electro- magnetic or permanent magnet chucks, clamps
+    85.05
+                    and similar holding devices; electro- magnetic couplings, clutches and brakes;
+                    electro- magnetic lifting heads.
+                    Electrical ignition or starting equipment of a kind used for spark- ignition or
+                    compression- ignition internal combustion engines (for example, ignition magnetos,
+    85.11           magneto- dynamos, ignition coils, sparking plugs and glow plugs, starter motors);
+                    generators (for example, dynamos, alternators) and cut- outs of a kind used in
+                    conjunction with such engines.
+                    Electrical lighting or signalling equipment (excluding articles of heading 85.39),
+    85.12           windscreen wipers, defrosters and demisters, of a kind used for cycles or motor
+                    vehicles.
+    8528.7213       In CKD/SKD condition
+                    Parts suitable for use solely or principally with the apparatus of headings 85.25 to
+    85.29
+                    85.28.
+    8532.2200     Electrical Capacitors Aluminum Electrolytic for LED Bulbs and Lights.
+
+                    Electrical resistors (including rheostats and potentiometers), other than heating
+    85.33
+                    resistors.
+    8534.0000       Printed circuits.
+                    Electrical apparatus for switching or protecting electrical circuits, or for making
+                    connections to or in electrical circuits (for example, switches, fuses, lightning
+    85.35
+                    arresters, voltage limiters, surge suppressors, plugs and other connectors, junction
+                    boxes), for a voltage exceeding 1,000 volts.
+                    Boards, panels, consoles, desks, cabinets and other bases, equipped with two or
+                    more apparatus of heading 85.35 or 85.36, for electric control or the distribution of
+    85.37
+                    electricity, including those incorporating instruments or apparatus of Chapter 90, and
+                    numerical control apparatus, other than switching apparatus of heading 85.17.
+                    Parts suitable for use solely or principally with the apparatus of heading 85.35, 85.36
+    85.38
+                    or 85.37.
+
+  The PCT Codes 8504.3100 and 8504.4090 and entries relating thereto inserted by the Finance Act,
+  2022.
+
+  The PCT Code 8532.2200 and entry relating thereto inserted by the Finance Act, 2022.

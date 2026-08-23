@@ -1,0 +1,53 @@
+CHAPTER - II           DETERMINATION OF INCOME - HEADS OF INCOME
+
+13C.      Holding period.-
+
+          (1)     Securities held for a period upto a maximum of one eighty-two days
+                  and for a period upto maximum of three sixty-five days shall be taken
+                  as held for six months and one year respectively.
+
+          (2)     In case of short positions, holding period shall be the period intervening
+                  between the date when a security is sold short and the date when the
+                  security is purchased to cover the short position.
+
+          (3)     In case of futures contracts, holding period shall be the period
+                  intervening between the date of entry into a futures contract and the
+                  date of exit from such contract.
+
+13D.      Computation of capital gain or loss.-
+
+          (1)     Capital gain or loss arising on the disposal of any security shall be
+                  computed on the basis of First In First Out (FIFO) inventory accounting
+                  method.
+
+          (2)     Capital loss arising on disposal of securities in any tax year shall be set
+                  off against capital gain arising from the disposal of securities during
+                  that tax year to determine the taxable capital gain arising from the
+                  disposal of securities.
+
+          (3)    Capital loss arising on disposal of listed securities in tax year 2019 and
+                  onwards that has not been set off against the gain of the person from
+                  disposal of listed securities chargeable to tax during the tax year shall
+                  be carried forward to the following tax year and set off only against the
+                  gain of the person from disposal of listed securities chargeable to tax
+                  but no such loss shall be carried forward to more than three tax years
+                  immediately succeeding the tax year for which the loss was first
+                  determined;
+
+13E.      Computation of capital gain or loss on derivatives. -
+
+          (1)     In case of long position in deliverable futures contracts, capital gain or
+                  loss shall be computed as the difference between cost of acquisition of
+                  securities underlying the futures contract and the consideration from
+                  disposal of those securities to close the long position at or before
+                  maturity of the contract.
+
+          (2)     In case of short position in deliverable futures contracts, capital gain or
+                  loss shall be computed as the difference between the consideration
+
+        Sub-rule (3) substituted by S.R.O. 801(I)/2021 dated 24.06.2021 24.06.2021. Substituted sub-
+        rule (3) read as follows:
+       “(3) Capital loss arising on disposal of securities in any tax year shall not be carried to a
+       subsequent tax year.”
+
+Income Tax Rules, 2002                                                                          12

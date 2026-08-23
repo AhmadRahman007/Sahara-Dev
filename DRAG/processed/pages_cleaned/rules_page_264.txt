@@ -1,0 +1,53 @@
+CHAPTER - XIIIA               RECORD OF BENEFICIAL OWNERS
+
+                 (c)      date of birth;
+                 (d)      nationality of beneficial owners;
+                 (e)      CNIC, NICOP, NTN, passport number or foreign national
+                          identity number of beneficial owner;
+                 (f)      nature and details of the personal and family connection
+                          which provides effective control to the beneficial owner [e.g.
+                          Mr. X (the beneficial owner) has influence over the
+                          company or AOP for being associated to Mr. Y (company’s
+                          managing director)]; and
+                 (g)      residential and commercial addresses of the beneficial
+                          owner.
+
+         (7)     The beneficial owner who exercises ultimate effective control over the
+company or AOP through senior managerial position or other indirect means shall
+provide the following particulars and information, namely: –
+
+                 (a)      name of beneficial owner;
+                 (b)      father’s name or spouse’s name;
+                 (c)      date of birth;
+                 (d)      nationality of beneficial owner;
+                 (e)      CNIC, NICOP, NTN, passport number or foreign national
+                          identity number of beneficial owner;
+                 (f)      managerial position held by senior managing officer and the
+                          nature of control he exercises in the company or AOP [For
+                          example, Mr. X the CEO of the company holds the power of
+                          appointing or removing the directors of the company];
+                 (g)      date of acquisition of senior management position in the
+                          company or AOP; and
+                 (h)      residential and commercial addresses of the beneficial
+                          owner.
+
+     83D. The Cascading Process for recording of beneficial ownership
+information. – (1) Rule 83C represents a cascading process which entails three
+Tests. Rule 83C(1), 83C(2), 83C(3) and 83C(4) shall collectively represent Test 1.
+Rule 83C(5) and 83C(6) shall collectively represent Test 2 and Rule 83C(7) shall
+represent Test 3 of the cascading process.
+
+     (2) The three Tests of the cascading process shall be applied in succession
+when a previous test has been applied but has not resulted in the identification of all
+beneficial owner i.e. Test 2 shall only be applied in case if there is doubt as to
+whether a person with controlling ownership interest is a beneficial owner, or where
+no beneficial owner has been identified as a consequence of application of Test 1.
+Similarly, Test 3 shall only be applied in case the information about all beneficial
+owners is not recorded or captured by application of Test 1 and Test 2.
+
+         83E. Retention of records of beneficial owner.– (1) Every company or
+AOP shall retain the records of all beneficial owners for a period of ten years from the
+date when the beneficial owners of that company or AOP, as the case may be, cease
+to be the beneficial owners of that company or AOP.
+
+Income Tax Rules, 2002                                                             252

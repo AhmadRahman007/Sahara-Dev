@@ -1,0 +1,28 @@
+(39)   for section 227D, the following shall be substituted, namely:—
+
+                   "227D. National faceless centre.—(1) Notwithstanding
+             anything to the contrary contained in any of the provisions of
+             this Ordinance, the Board may, for the purposes of proceedings
+             under this Ordinance in faceless manner, establish a National
+             faceless center (hereinafter referred to as "the centre") and
+             specify its jurisdiction, powers and functions.
+
+                   (2)   The centre shall comprise a Director General and as many
+                         Chief    Commissioners,     Commissioners,       Additional
+                         Commissioners, Deputy Commissioners, Assistant
+                         Commissioners, and any of the Income Tax Authorities
+                         mentioned in section 207 along with support staff, as the
+                         Board may deem fit for the purposes of this section.
+                   (3)   The Board may design algorithms for assigning any
+                         function or jurisdiction under this section to any of the
+                         authorities mentioned in sub-section (2).
+                   (4)   The Centre shall comprise as many wings and units as may
+                         be prescribed by the Board.
+                   (5)   The functions of audit, assessment, and quality control in a
+                         specific case for a specific tax year shall be performed by
+                         separate officers.
+                   (6)   All communications, among the units, or with the taxpayer,
+                         or an authorized representative of the taxpayer, or with any
+                         other person with respect to the information or documents
+                         or evidence or any other details, as may be necessary, shall
+                         be through electronic means.";

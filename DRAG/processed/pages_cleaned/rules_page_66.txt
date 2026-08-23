@@ -1,0 +1,53 @@
+CHAPTER - II         DETERMINATION OF INCOME - HEADS OF INCOME
+
+      (s)    Merger
+
+             (i)     Details of the transaction
+
+                     Securities are moved pursuant to order or directive of authorities
+                     like SECP, SBP, High Court etc.
+
+             (ii)    Tax treatment
+
+                     Since no change of ownership of the shareholder is involved
+                     therefore such transfer will not be taken as taxable event and no
+                     CGT will be collected on such transfer.
+
+             (iii)   Example
+
+                     A holds 1,000 shares in ABC which he acquired at Rs.10 each on
+                     the 1st January, 2013. ABC merged into company XYZ through
+                     scheme approved by the High Court. XYZ issues 1 share for
+                     each 2 shares of company ABC. Consequently, in A’s account,
+                     1,000 shares in company ABC are replaced with 500 shares of
+                     company XYZ. The extinguishment of 1,000 shares in company
+                     ABC will be treated as tax neutral event, and 500 shares in XYZ
+                     will have the same cost base i.e. Rs.10,000 (Rs.20 per share). If
+                     subsequently, A sells shares of XYZ, capital gain will be
+                     computed taking into account the date of acquisition i.e. the 1st
+                     January, 2013. Similar treatment shall be applicable in case of
+                     merger of funds consequent of an order of court or SECP.
+
+      (t)    De-merger
+
+             (i)     Details of the transaction
+
+                     Consequent to the order of the court, SECP or State Bank of
+                     Pakistan, a company may de-merged and split into two
+                     companies. Consequently, the shareholding of existing company
+                     is also divided into shares of the two companies i.e. existing
+                     company and the new company. In Central Depository System, in
+                     a shareholders account the existing company’s shareholding is
+                     reduced to the revised shareholding whereas new shareholding
+                     in the new company is also recognized.
+
+             (ii)    Tax treatment
+
+                     Pursuance to section 97A of the Ordinance, the splitting will be
+                     tax neutral event. The cost base of existing shareholding shall be
+                     divided in proportion to the revised shareholding in the existing
+                     company and the new company. The date of acquisition of
+
+    Added by the SRO 1145(I)/2016 dated 7th December, 2016.
+
+Income Tax Rules, 2002                                                              54

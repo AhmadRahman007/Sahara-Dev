@@ -1,0 +1,13 @@
+149 Salary                Where taxable income does not exceed Rs.                                                                      Rs. 0%                                                                    Division-I, Part-I of First Schedule read
+                           600,000                                                                                                                                                                                 with R.10(a) of Tenth Schedule
+                           Where taxable income exceeds Rs. 600,000 but                                                                  1% of the amount                                                          Division-I, Part-I of First Schedule read
+                           does not exceed Rs. 1,200,000                                                                                 exceeding Rs.                                                             with R.10(a) of Tenth Schedule
+                                                                                                                                         600,000
+                           Where taxable income exceeds Rs. 1,200,000 but                                                                Rs 6000 + 11.00% of                                                       Division-I, Part-I of First Schedule read
+                           does not exceed Rs. 2,200,000                                                                                 the amount                                                                with R.10(a) of Tenth Schedule
+                                                                                                                                         exceeding Rs.
+                                                                                                                                         1,200,000
+
+
+
+                                                                                          Withholding Income Tax Rate Card

@@ -1,0 +1,226 @@
+[
+  {
+    "file": "wht_section_148_1.txt",
+    "section": "148",
+    "section_label": "Imports",
+    "part": 1,
+    "part_count": 1,
+    "char_length": 4799
+  },
+  {
+    "file": "wht_section_149_1.txt",
+    "section": "149",
+    "section_label": "Salary",
+    "part": 1,
+    "part_count": 2,
+    "char_length": 2058
+  },
+  {
+    "file": "wht_section_149_2.txt",
+    "section": "149",
+    "section_label": "Salary",
+    "part": 2,
+    "part_count": 2,
+    "char_length": 3434
+  },
+  {
+    "file": "wht_section_149(IA)_1.txt",
+    "section": "149(IA)",
+    "section_label": "Pension",
+    "part": 1,
+    "part_count": 1,
+    "char_length": 1896
+  },
+  {
+    "file": "wht_section_150_1.txt",
+    "section": "150",
+    "section_label": "Dividend",
+    "part": 1,
+    "part_count": 8,
+    "char_length": 1198
+  },
+  {
+    "file": "wht_section_150_2.txt",
+    "section": "150",
+    "section_label": "Dividend",
+    "part": 2,
+    "part_count": 8,
+    "char_length": 6155
+  },
+  {
+    "file": "wht_section_150_3.txt",
+    "section": "150",
+    "section_label": "Dividend",
+    "part": 3,
+    "part_count": 8,
+    "char_length": 3691
+  },
+  {
+    "file": "wht_section_150_4.txt",
+    "section": "150",
+    "section_label": "Dividend",
+    "part": 4,
+    "part_count": 8,
+    "char_length": 2059
+  },
+  {
+    "file": "wht_section_150_5.txt",
+    "section": "150",
+    "section_label": "Dividend",
+    "part": 5,
+    "part_count": 8,
+    "char_length": 5860
+  },
+  {
+    "file": "wht_section_150_6.txt",
+    "section": "150",
+    "section_label": "Dividend",
+    "part": 6,
+    "part_count": 8,
+    "char_length": 132
+  },
+  {
+    "file": "wht_section_150_7.txt",
+    "section": "150",
+    "section_label": "Dividend",
+    "part": 7,
+    "part_count": 8,
+    "char_length": 6366
+  },
+  {
+    "file": "wht_section_150_8.txt",
+    "section": "150",
+    "section_label": "Dividend",
+    "part": 8,
+    "part_count": 8,
+    "char_length": 687
+  },
+  {
+    "file": "wht_section_154_1.txt",
+    "section": "154",
+    "section_label": "Exports",
+    "part": 1,
+    "part_count": 2,
+    "char_length": 6266
+  },
+  {
+    "file": "wht_section_154_2.txt",
+    "section": "154",
+    "section_label": "Exports",
+    "part": 2,
+    "part_count": 2,
+    "char_length": 1640
+  },
+  {
+    "file": "wht_section_231B_1.txt",
+    "section": "231B",
+    "section_label": "Motor",
+    "part": 1,
+    "part_count": 4,
+    "char_length": 5655
+  },
+  {
+    "file": "wht_section_231B_2.txt",
+    "section": "231B",
+    "section_label": "Motor",
+    "part": 2,
+    "part_count": 4,
+    "char_length": 131
+  },
+  {
+    "file": "wht_section_231B_3.txt",
+    "section": "231B",
+    "section_label": "Motor",
+    "part": 3,
+    "part_count": 4,
+    "char_length": 7777
+  },
+  {
+    "file": "wht_section_231B_4.txt",
+    "section": "231B",
+    "section_label": "Motor",
+    "part": 4,
+    "part_count": 4,
+    "char_length": 1546
+  },
+  {
+    "file": "wht_section_231C_1.txt",
+    "section": "231C",
+    "section_label": "Advance Tax",
+    "part": 1,
+    "part_count": 1,
+    "char_length": 254
+  },
+  {
+    "file": "wht_section_233_1.txt",
+    "section": "233",
+    "section_label": "Brokerage",
+    "part": 1,
+    "part_count": 3,
+    "char_length": 4490
+  },
+  {
+    "file": "wht_section_233_2.txt",
+    "section": "233",
+    "section_label": "Brokerage",
+    "part": 2,
+    "part_count": 3,
+    "char_length": 132
+  },
+  {
+    "file": "wht_section_233_3.txt",
+    "section": "233",
+    "section_label": "Brokerage",
+    "part": 3,
+    "part_count": 3,
+    "char_length": 6513
+  },
+  {
+    "file": "wht_section_235_1.txt",
+    "section": "235",
+    "section_label": "Electricity",
+    "part": 1,
+    "part_count": 1,
+    "char_length": 3708
+  },
+  {
+    "file": "wht_section_236_1.txt",
+    "section": "236",
+    "section_label": "Telephone",
+    "part": 1,
+    "part_count": 3,
+    "char_length": 3773
+  },
+  {
+    "file": "wht_section_236_2.txt",
+    "section": "236",
+    "section_label": "Telephone",
+    "part": 2,
+    "part_count": 3,
+    "char_length": 7596
+  },
+  {
+    "file": "wht_section_236_3.txt",
+    "section": "236",
+    "section_label": "Telephone",
+    "part": 3,
+    "part_count": 3,
+    "char_length": 125
+  },
+  {
+    "file": "wht_section_236Y_1.txt",
+    "section": "236Y",
+    "section_label": "Amount",
+    "part": 1,
+    "part_count": 1,
+    "char_length": 712
+  },
+  {
+    "file": "wht_section_236Z_1.txt",
+    "section": "236Z",
+    "section_label": "Bonus",
+    "part": 1,
+    "part_count": 1,
+    "char_length": 2247
+  }
+]

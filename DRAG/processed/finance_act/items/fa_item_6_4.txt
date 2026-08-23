@@ -1,0 +1,33 @@
+(4)    in section 18, for sub-section (1), the following shall be
+                 substituted, namely:–
+
+                         "(1)     A person registered under this Act shall issue for
+                 each transaction an invoice including an advance receipt invoice,
+                 bearing a verifiable and unique FBR invoice number at the time
+                 of clearance or sale of goods including goods chargeable to duty
+                 at the rate of zero per cent or providing or rendering services
+                 containing the following particulars in Urdu or English language,
+                 namely:—
+
+                  (i)    name, address and registration number of the seller;
+
+                 (ii)    name, address and registration number of the buyer;
+
+                (iii)    date of issue of the invoice;
+
+                (iv)     description and quantity of goods or as the case may be,
+                         description of services;
+
+                 (v)     value exclusive of excise duty;
+
+                (vi)     amount of excise duty; and
+
+                (vii)    value inclusive of excise duty:
+
+                                  Provided that the Board may notify any person or
+                         class of persons who may be allowed to issue an advance
+                         receipt invoice under the notified system:
+
+                           Provided further that the condition of verifiable
+                   and unique FBR invoice number shall be applicable from
+                   a time as notified by the Board.";

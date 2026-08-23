@@ -1,0 +1,53 @@
+CHAPTER - XVIB              REFUND
+
+                                          [CHAPTER XVIB
+                                              REFUND ]
+
+         [210IA. Application. – This Chapter shall apply for electronic issuance of
+refunds under sub-section (4) of section 170 of the Ordinance.
+
+         210IB. Establishment of Centralized Income Tax Refund Office
+(CITRO).– There shall be established a Centralized Income Tax Refund Office
+(CITRO) under the Federal Board of Revenue (FBR) for centralized payment of
+refunds from such date as the Board may specify.
+
+         210IC. Sanction and payment of refund.–(1) From such date to be notified
+by the Board, after completing all codal formalities the Commissioner shall pass an
+order under section 170(4) and transmit the order to CITRO. The same shall be
+reflected in CITRO in real time.
+
+         (2)   The CITRO shall generate electronic advice of approved amount for
+onwards submission to State Bank of Pakistan (SBP) through dedicated VPN tunnel
+established between FBR & SBP. The SBP shall credit amount directly to the account
+of taxpayer.
+
+1     New Chapter XVIB inserted by S.R.O. 1314(I)/2020 dated 09.12.2020.
+2     Chapter XVIB substituted by S.R.O. 214(I)/2021 dated 18.02.2021. Substituted
+      Chapter XVIB read as follows:
+                                     “CHAPTER XVIB
+                                                 REFUND
+
+           210IA. Application.–This Chapter shall apply to all refund orders issued under sub-section
+(4) of section 170 of the Ordinance.
+           210IB. Establishment of Centralized Income Tax Refund Office (CITRO) and posting
+of officers. – There shall be established a Centralized Income Tax Refund Office (CITRO) under the
+Federal Board of Revenue for centralized payment of refund amount to such claimants and from such
+date as the Board may specify.
+           210IC. Sanction and payment of refund. – (1) From such date to be notified by the
+Board, the Commissioner shall transmit an order under sub-section (4) of section 170 of the
+Ordinance through Iris to the treasury officer in CITRO under his digital signature, and retain a copy
+thereof for record.
+           (2)      The treasury officer in CITRO and the co-signatory designated by the Board in this
+regard shall issue the cheque or a promissory note to the FBR Refund Settlement Company Limited,
+as the case may be, for the sanctioned amount as mentioned in the refund order or online transfer.
+           (3)      The CITRO shall also prepare a statement of payment advice for the concerned
+bank on a daily basis, for direct transfer to the taxpayer under intimation to the CITRO, the concerned
+Commissioner as well as the taxpayer.
+           (4)      The in-charge of CITRO shall reconcile the refund cheques and payment advices
+issued during the month with the Bank scrolls received from the State Bank of Pakistan and record
+the outcome of such reconciliation in the system.
+           (5)      Where any cheque is returned back by the State Bank of Pakistan due to any
+reason, the treasury officer shall cancel such cheque, if required, and attach such cancelled cheque
+with the respective counterfoil of the cheque-book.”
+
+Income Tax Rules, 2002                                                                           321
