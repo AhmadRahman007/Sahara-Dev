@@ -1,0 +1,2781 @@
+{
+  "per_source": {
+    "sro": {
+      "file": "processed/sros/tagged_sro_chunks.json",
+      "input_count": 17,
+      "kept": 17,
+      "dropped_orphan": 0,
+      "exact_duplicates_dropped": 0,
+      "dropped_no_text": 0
+    },
+    "ordinance": {
+      "file": "processed/tagged/ordinance_tagged_chunks.json",
+      "input_count": 3898,
+      "kept": 3745,
+      "dropped_orphan": 82,
+      "exact_duplicates_dropped": 71,
+      "dropped_no_text": 0
+    },
+    "rules": {
+      "file": "processed/tagged/rules_tagged_chunks.json",
+      "input_count": 2442,
+      "kept": 1966,
+      "dropped_orphan": 0,
+      "exact_duplicates_dropped": 476,
+      "dropped_no_text": 0
+    },
+    "finance_act": {
+      "file": "processed/finance_act/tagged/fa_tagged_chunks.json",
+      "input_count": 125,
+      "kept": 113,
+      "dropped_orphan": 0,
+      "exact_duplicates_dropped": 12,
+      "dropped_no_text": 0
+    },
+    "wht_card": {
+      "file": "processed/wht/tagged/wht_tagged_chunks.json",
+      "input_count": 189,
+      "kept": 189,
+      "dropped_orphan": 0,
+      "exact_duplicates_dropped": 0,
+      "dropped_no_text": 0
+    }
+  },
+  "dropped_orphans": [
+    {
+      "source_type": "ordinance",
+      "section_id": "2(17C)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "1(49)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "1(54)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "2(30AD)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "2(30AE)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "4C(2)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(2)(3) This section shall not apply to —"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "6A.(1)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "7.(2)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(7C)(3) Sub-clause 3 of 7B substituted by Finance Act, 2019, substituted clause read as follow:"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "11(1)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(2A)(i)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(2A)(ii)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "15(1)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "15(3)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "15(3A)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "15(4)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "18(6)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "21(a)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(8)(8)(a)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(8)(8)(b)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "24(1)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "26(1)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "27(a)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "27(b)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "32(3)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "33(1)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "34(1)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "3(5)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "36.(1)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "37(1)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "37(1A)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "37(2)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(37A)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "38(3)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(4A)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "41(1)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "42(1)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "42(2)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(44A)(1)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "50(1A)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "50(2)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "Non-resident shipping and airline enterprises"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "56A(3)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(58)(1)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(59)(1)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "60A(1)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "62(3)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "63(2)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "63(3)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "79(2)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "88(1)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(91)(1)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(91)(2)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "98C(1)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "6(2)(2)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "6(3)(3)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "6(4)(4)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "100(3)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "100A(1)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "100A(2)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "100C(1)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "100C(1A)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "100C(1B)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(3)(d)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(3)(e)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(4)(d)(ii)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(4)(e)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(4)(e)(i)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "6(6)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "6(6)(b)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "6(6)(c)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "6(6)(d) (Explanation)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "50D(1)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(3)(a)(i)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(3)(a)(ii)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(3)(b)(ii)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(e)(i)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(e)(ii)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(e)(ii)(A)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(4)(a)(i)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(4)(a)(ii)"
+    }
+  ],
+  "exact_duplicates_dropped": [
+    {
+      "source_type": "ordinance",
+      "section_id": "Income Tax Manual - Part I"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "70"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "72"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "INCOME TAX ORDINANCE, 2001"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "59C"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "70"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "72"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "1(1)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(6)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(10)(10)(Provided that the Commissioner may, by notice in writing, require the said person, to furnish information, documents and statement within a period of less than thirty days as specified in the notice.)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "[60D]"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(c)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(d)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(e)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(2)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(142)(1)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(5)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(4A)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(4A)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(4A)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(4A)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(6B)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(6C)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(9)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(8A)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(4)[b]"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(4)[c]"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(4)[d]"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "[Inserted by the Finance Act, 2021. Earlier this amendment was made through Tax Laws (Second Amendment) Ordinance, 2021]"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "27(1)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(7)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(208)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(5)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(6)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(7)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(8)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(2)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(3)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(1B)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(2)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(3)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(3)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(7)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(3)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(3)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(4)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(3)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(11)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(b)(4)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(b)(1)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(b)(2)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(99A)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(99A)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(78)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(vii)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(79A)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(1)(116)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(1)(118)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(1)(119)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(1)(120)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(2)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "6(c)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(5A)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(5A)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(4)(a)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(4)(b)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(ba)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(76)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(76)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(76)"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "(76)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cm)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cn)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(co)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cp)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cq)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cr)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cs)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ct)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cu)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cv)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cw)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cx)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cy)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cz)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(al)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(am)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(an)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ao)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ap)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(aq)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ar)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(as)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(at)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(au)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(av)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(aw)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ax)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ay)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(az)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ba)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bb)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bc)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bd)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(be)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bf)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bg)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bh)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bi)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bj)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bk)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bl)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bm)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bn)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bo)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bp)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bq)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(br)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bs)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bt)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bu)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bv)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bw)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bx)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(by)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bz)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ca)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cb)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cc)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cd)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ce)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cf)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cg)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ch)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ci)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cj)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ck)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cl)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cm)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cn)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(co)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cp)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cq)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cr)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cs)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ct)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cu)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cv)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cw)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cx)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)(i)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)(ii)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)(ii)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)(ii)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)(ii)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)(ii)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)(ii)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)(ii)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)(ii)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)(ii)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)(ii)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)(ii)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)(ii)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)(ii)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)(ii)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)(ii)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)(ii)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)(ii)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)(ii)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)(ii)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)(ii)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)(ii)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)(ii)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)(ii)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ac)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ad)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ae)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(af)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ag)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ah)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ai)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(aj)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ak)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(al)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(am)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(an)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ao)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ap)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(aq)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ar)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(as)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(at)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(au)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(av)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(aw)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ax)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ay)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(az)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ba)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bb)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bc)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bd)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(be)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bf)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bg)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bh)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bi)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bj)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bk)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bl)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bm)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bn)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bo)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bp)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bq)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(br)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bs)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bt)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bu)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bv)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bw)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bx)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(by)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bz)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ca)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cb)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cc)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cd)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ce)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cf)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cg)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ch)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ci)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cj)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ck)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cl)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cm)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cn)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(co)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cp)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cq)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cr)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cs)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ct)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cu)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cv)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cw)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "27E(a)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "27E(b)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "27E(c)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ac)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ad)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ae)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(af)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ag)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ah)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ai)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(aj)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ak)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(al)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(am)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(an)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ao)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ap)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(aq)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ar)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(as)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(at)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(au)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(av)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(aw)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ax)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ay)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(az)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ba)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bb)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bc)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bd)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(be)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bf)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bg)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bh)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bi)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bj)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bk)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bl)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bm)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bn)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bo)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bp)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bq)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(br)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bs)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bt)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bu)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bv)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bw)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bx)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(by)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(bz)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ca)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cb)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cc)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cd)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ce)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cf)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cg)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ch)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ci)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cj)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ck)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cl)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cm)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cn)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(co)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cp)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cq)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cr)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cs)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ct)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cu)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cv)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(cw)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(4)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)(2)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)(1)(a)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)(1)(b)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)(1)(c)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)(1)(d)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)(1)(e)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(a)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "(ab)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "ITR2002_CH19_MINERAL_RATES"
+    },
+    {
+      "source_type": "finance_act",
+      "section_id": "5(44)(b)"
+    },
+    {
+      "source_type": "finance_act",
+      "section_id": "5(44)(b)"
+    },
+    {
+      "source_type": "finance_act",
+      "section_id": "5(44)(b)"
+    },
+    {
+      "source_type": "finance_act",
+      "section_id": "5(44)(b)"
+    },
+    {
+      "source_type": "finance_act",
+      "section_id": "5(44)(b)"
+    },
+    {
+      "source_type": "finance_act",
+      "section_id": "5(44)(b)"
+    },
+    {
+      "source_type": "finance_act",
+      "section_id": "5(44)(b)"
+    },
+    {
+      "source_type": "finance_act",
+      "section_id": "6(14)"
+    },
+    {
+      "source_type": "finance_act",
+      "section_id": "6(14)"
+    },
+    {
+      "source_type": "finance_act",
+      "section_id": "6(14)"
+    },
+    {
+      "source_type": "finance_act",
+      "section_id": "6(14)"
+    },
+    {
+      "source_type": "finance_act",
+      "section_id": "6(14)"
+    }
+  ],
+  "same_id_different_text": 3863,
+  "no_text": [],
+  "backfilled_section_ids": [
+    {
+      "source_type": "ordinance",
+      "section_id": "70",
+      "clean_text_preview": "70. Recouped expenditure.— Where a person has been allowed a deduction for any expenditure or loss i"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "72",
+      "clean_text_preview": "72. Cessation of source of income.— Where —\n(a) any income is derived by a person in a tax year from"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "70",
+      "clean_text_preview": "70. Recouped expenditure.— Where a person has been allowed a deduction for any expenditure or loss i"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "72",
+      "clean_text_preview": "72. Cessation of source of income.— Where —\n(a) any income is derived by a person in a tax year from"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "70",
+      "clean_text_preview": "70. Recouped expenditure.— Where a person has been allowed a deduction for any expenditure or loss i"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "72",
+      "clean_text_preview": "72. Cessation of source of income.— Where —\n(a) any income is derived by a person in a tax year from"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "219",
+      "clean_text_preview": "219. Tax or refund to be computed to the nearest Rupee.—In the determination\nof any amount of tax or"
+    },
+    {
+      "source_type": "ordinance",
+      "section_id": "220",
+      "clean_text_preview": "220. Receipts for amounts paid.— The Commissioner shall give a receipt for\nany tax or other amount p"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "2",
+      "clean_text_preview": "2. Definitions.-\n\n(1) In these rules, unless there is anything repugnant in the subject or context,-"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "13F",
+      "clean_text_preview": "13F.      Capital loss adjustment disallowed in certain cases.-\n\n(1)    Capital loss adjustment as p"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "27A",
+      "clean_text_preview": "27A. Application of this chapter:- (1) This chapter shall apply for the purposes of sub-sections (3)"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "76M",
+      "clean_text_preview": "76M.       Arrangement and preservation of record.- (1) The record of appeals, and other application"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "78G",
+      "clean_text_preview": "         78G. Due Diligence for Preexisting Entity Accounts.- The following\nprocedures shall apply f"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "78H",
+      "clean_text_preview": "78H. Due Diligence for New Entity Accounts.- The following procedures shall apply for purposes of id"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "78J",
+      "clean_text_preview": "78J. International guidelines and commentaries. – For illustration,\ninterpretation and implementatio"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "83",
+      "clean_text_preview": "83.   Displaying and quoting of National Tax Number Certificate.-\n\n      (1)   Every person deriving"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "95",
+      "clean_text_preview": "95. Accounts required to be maintained by a recognized provident fund.-(1) A recognized provident fu"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "145",
+      "clean_text_preview": "145. Inventory. In the case of attachment of movable property by actual seizure the officer shall, a"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "146",
+      "clean_text_preview": "146. Attachment not to be excessive. The attachment by seizure shall not be excessive, that is to sa"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "147",
+      "clean_text_preview": "147. Seizure between sunrise and sunset. Attachment by seizure shall be made after sunrise and befor"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "148",
+      "clean_text_preview": "148. Entry into building by officer, etc. The officer may break open any inner or other door or wind"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "149",
+      "clean_text_preview": "149. Sale. The Commissioner may direct that any movable property attached under these rules or such "
+    },
+    {
+      "source_type": "rules",
+      "section_id": "150",
+      "clean_text_preview": "150. Issue of proclamation. When any sale of movable property is ordered by the Commissioner, he sha"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "151",
+      "clean_text_preview": "151. Proclamation how made. The Commissioner shall issue a proclamation of the intended sale specify"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "187",
+      "clean_text_preview": "187.      Detention in and release from prison.-\n\n          (1)   Every person detained 2 [in] the c"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "192",
+      "clean_text_preview": "192.      Continuance of Notice.-\n\n          No notice shall cease to be in force by reason of the d"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "193",
+      "clean_text_preview": "193.      Procedure on death of defaulter.-\n\n          If, at any time after the issue of a Notice 1"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "194",
+      "clean_text_preview": "194.      Appeal.-\n\n              [(1) Where –\n                  (a)   the Commissioner passes any o"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "13I",
+      "clean_text_preview": "13I.        Maintenance of records.-\n\n(1)   Every investor shall maintain accounts and records separ"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "78D",
+      "clean_text_preview": "         78D. General Due Diligence Requirements.- (1) An account is treated as a Reportable Account"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "78E",
+      "clean_text_preview": "        78E. Due diligence procedures for Preexisting Individual Accounts. – The following procedure"
+    },
+    {
+      "source_type": "rules",
+      "section_id": "2",
+      "clean_text_preview": "2.             The following documents are attached:,\n\n               (i)         Copies of locally "
+    },
+    {
+      "source_type": "rules",
+      "section_id": "3",
+      "clean_text_preview": "3.             It is declared that in accordance with the provisions of section 59B of the\nIncome Ta"
+    }
+  ]
+}

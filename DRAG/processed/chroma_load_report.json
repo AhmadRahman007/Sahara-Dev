@@ -1,0 +1,52 @@
+{
+  "input_file": "processed/all_tagged_chunks.json",
+  "persist_dir": "./chroma_db",
+  "collection": "tax_chunks",
+  "total_chunks_in_input": 6030,
+  "final_collection_count": 6026,
+  "derived_chunk_id_count": 82,
+  "missing_text_skipped": [],
+  "embed_errors": [
+    {
+      "chunk_id": "sro:SRO_17(I)/2026:12bcc3621a",
+      "error": "Embedding failed after 3 attempts: HTTPConnectionPool(host='localhost', port=11434): Max retries exceeded with url: /api/embeddings (Caused by NewConnectionError(\"HTTPConnection(host='localhost', port=11434): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it\"))"
+    },
+    {
+      "chunk_id": "sro:UNKNOWN:cdeba8a857",
+      "error": "Embedding failed after 3 attempts: HTTPConnectionPool(host='localhost', port=11434): Max retries exceeded with url: /api/embeddings (Caused by NewConnectionError(\"HTTPConnection(host='localhost', port=11434): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it\"))"
+    },
+    {
+      "chunk_id": "sro:SRO_256(I)/2026:d5e034d78e",
+      "error": "Embedding failed after 3 attempts: HTTPConnectionPool(host='localhost', port=11434): Max retries exceeded with url: /api/embeddings (Caused by NewConnectionError(\"HTTPConnection(host='localhost', port=11434): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it\"))"
+    },
+    {
+      "chunk_id": "sro:SRO_332(I)/2026:55a3eb425a",
+      "error": "Embedding failed after 3 attempts: HTTPConnectionPool(host='localhost', port=11434): Max retries exceeded with url: /api/embeddings (Caused by NewConnectionError(\"HTTPConnection(host='localhost', port=11434): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it\"))"
+    },
+    {
+      "chunk_id": "sro:SRO_455(I)/2026:4bc847a6d9",
+      "error": "Embedding failed after 3 attempts: HTTPConnectionPool(host='localhost', port=11434): Max retries exceeded with url: /api/embeddings (Caused by NewConnectionError(\"HTTPConnection(host='localhost', port=11434): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it\"))"
+    },
+    {
+      "chunk_id": "sro:SRO_545(I)/2026:6c73998c19",
+      "error": "Embedding failed after 3 attempts: HTTPConnectionPool(host='localhost', port=11434): Max retries exceeded with url: /api/embeddings (Caused by NewConnectionError(\"HTTPConnection(host='localhost', port=11434): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it\"))"
+    },
+    {
+      "chunk_id": "sro:SRO_546(I)/2026:3d41c8da5a",
+      "error": "Embedding failed after 3 attempts: HTTPConnectionPool(host='localhost', port=11434): Max retries exceeded with url: /api/embeddings (Caused by NewConnectionError(\"HTTPConnection(host='localhost', port=11434): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it\"))"
+    },
+    {
+      "chunk_id": "sro:UNKNOWN:93688d94d2",
+      "error": "Embedding failed after 3 attempts: HTTPConnectionPool(host='localhost', port=11434): Max retries exceeded with url: /api/embeddings (Caused by NewConnectionError(\"HTTPConnection(host='localhost', port=11434): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it\"))"
+    },
+    {
+      "chunk_id": "sro:UNKNOWN:b901c2a095",
+      "error": "Embedding failed after 3 attempts: HTTPConnectionPool(host='localhost', port=11434): Max retries exceeded with url: /api/embeddings (Caused by NewConnectionError(\"HTTPConnection(host='localhost', port=11434): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it\"))"
+    },
+    {
+      "chunk_id": "sro:UNKNOWN:55b3f33302",
+      "error": "Embedding failed after 3 attempts: 500 Server Error: Internal Server Error for url: http://localhost:11434/api/embeddings"
+    }
+  ],
+  "elapsed_seconds": 841.7465960979462
+}

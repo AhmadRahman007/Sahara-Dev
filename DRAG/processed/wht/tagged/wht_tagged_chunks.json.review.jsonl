@@ -1,0 +1,5 @@
+{"section_id": "WHT_149_p2_13", "note": "has late_filer_rate — filer_status enum has no 'late_filer' value, defaulted to ['any']", "late_filer_rate": "Rs. 616,000 + 35.00% of the amount exceeding Rs. 4,100,000"}
+{"section_id": "WHT_149_p2_14", "note": "has late_filer_rate — filer_status enum has no 'late_filer' value, defaulted to ['any']", "late_filer_rate": "Rs. 616,000 + 35.00% of the amount exceeding Rs. 4,100,000"}
+{"section_id": "WHT_152(2A)_p5_67", "note": "has late_filer_rate — filer_status enum has no 'late_filer' value, defaulted to ['any']", "late_filer_rate": "5.50%"}
+{"section_id": "WHT_153(1)(b)_p7_106", "note": "has late_filer_rate — filer_status enum has no 'late_filer' value, defaulted to ['any']", "late_filer_rate": "1.50% of the gross"}
+{"section_id": "WHT_236C_p1_174", "note": "has late_filer_rate — filer_status enum has no 'late_filer' value, defaulted to ['any']", "late_filer_rate": "11.50%"}

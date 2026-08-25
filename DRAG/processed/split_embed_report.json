@@ -1,0 +1,31 @@
+{
+  "results": {
+    "sro:UNKNOWN:93688d94d2": {
+      "status": "completed",
+      "total_windows": 13,
+      "succeeded_parts": 13,
+      "failed_parts": []
+    },
+    "sro:UNKNOWN:cdeba8a857": {
+      "status": "completed",
+      "total_windows": 12,
+      "succeeded_parts": 12,
+      "failed_parts": []
+    },
+    "sro:UNKNOWN:b901c2a095": {
+      "status": "completed",
+      "total_windows": 19,
+      "succeeded_parts": 19,
+      "failed_parts": []
+    },
+    "sro:UNKNOWN:55b3f33302": {
+      "status": "completed",
+      "total_windows": 8,
+      "succeeded_parts": 8,
+      "failed_parts": []
+    }
+  },
+  "final_collection_count": 6078,
+  "window_size": 1200,
+  "overlap": 150
+}

@@ -4,7 +4,7 @@ import time
 import os
 
 OLLAMA_URL = "http://localhost:11434/api/chat"
-MODEL = "gemma3:12b"
+MODEL = "qwen2.5:3b"
 
 SYSTEM_PROMPT = """
 You are a legal document tagger specialized in Pakistani tax law.
@@ -46,6 +46,7 @@ Common fields include:
 - override_kind
 - source_type
 - source_document
+- needs_verification
 
 OUTPUT EXACTLY THIS STRUCTURE:
 
@@ -92,18 +93,29 @@ SOURCE IDENTITY RULES:
 4. If input source_type is "rules", output:
    "source_type": "rules"
 
-5. Never classify an SRO as "ordinance".
+5. If input source_type is "wht_card", output:
+   "source_type": "wht_card"
 
-6. Preserve the input section_id exactly when one exists.
+6. If input source_type is "finance_act", output:
+   "source_type": "finance_act"
 
-7. Never convert an SRO section_id into an Ordinance section_id.
+7. Never classify an SRO as "ordinance", or a WHT card row / Finance Act
+   amendment item as "ordinance"/"rules".
 
-8. If section_id does not exist but clause_number exists, use clause_number.
+8. Preserve the input section_id exactly when one exists.
 
-9. source_document:
+9. Never convert an SRO or Finance Act section_id into an Ordinance
+   section_id.
+
+10. If section_id does not exist but clause_number exists, use clause_number.
+
+11. source_document:
    - Preserve the input source_document when available.
    - For SROs, identify the SRO itself.
-   - Do not replace an SRO's identity with "Income Tax Ordinance 2001".
+   - For Finance Act items, identify it as the Finance Act, not the
+     Ordinance provision it amends.
+   - Do not replace an SRO's or Finance Act item's identity with
+     "Income Tax Ordinance 2001".
 
 SECTION TITLE RULES:
 
@@ -122,19 +134,25 @@ SECTION TITLE RULES:
 
 5. Do not return null when a meaningful title can be derived.
 
-SRO OVERRIDE RULES:
+SRO / FINANCE ACT OVERRIDE RULES:
 
 1. If input contains "overrides", preserve that value when it identifies the provision being amended.
 
 2. If input contains "override_kind", preserve that relationship where appropriate.
 
-3. For an SRO, overrides must describe the actual legal provision being amended.
+3. For an SRO or a Finance Act item, overrides must describe the actual legal provision being amended.
 
 4. Do not set:
    "overrides": "Income Tax Ordinance 2001"
-   merely because the SRO was issued under the Ordinance.
+   merely because the SRO or Finance Act item was issued under / amends the Ordinance generally.
 
-5. If the SRO does not clearly identify an override target, use null.
+5. If the SRO or Finance Act item does not clearly identify an override target, use null.
+
+6. For Finance Act items specifically: the input already has "overrides" and
+   "override_kind" computed directly from its target_section/target_subsection/
+   amendment_type fields (e.g. "Income Tax Ordinance 2001 - section 2, clause
+   (1A)" / "insertion"). PRESERVE these exactly as given — do not re-derive,
+   shorten, or rephrase them.
 
 DATE RULES:
 
@@ -147,7 +165,7 @@ DATE RULES:
    - If amendment_history exists, use the most recent amendment date.
    - If amendment_history is empty, use source date/version_date when available.
    - For an original Ordinance definition with no amendment information, use "2001-07-01".
-   - NEVER assume "2001-07-01" for an SRO.
+   - NEVER assume "2001-07-01" for an SRO or a WHT card row.
    - Do not invent an amendment date.
 
 ALLOWED VALUES:
@@ -231,7 +249,7 @@ A deduction, exemption, threshold, rate, condition, or special treatment inside 
 Default to:
 "standard"
 
-Use "slab_table" only when the chunk itself defines or contains a tax-rate/slab table that is the applicable computation structure.
+Use "slab_table" only when the chunk itself defines or contains a tax-rate/slab table that is the applicable computation structure. WHT card rows describing a withholding rate are "standard" unless they themselves present a graduated slab table.
 
 DEFINITION RULE:
 
@@ -305,7 +323,7 @@ Check all of the following:
 4. Are all related_sections subfields present?
 5. Did I preserve source_type?
 6. Did I preserve section_id?
-7. Did I avoid converting an SRO into an Ordinance section?
+7. Did I avoid converting an SRO or WHT row into an Ordinance section?
 8. Did I avoid inventing dates?
 9. Did I use only allowed enum values?
 10. Did I avoid inventing references or legal relationships?
@@ -323,7 +341,11 @@ def prepare_chunk_for_tagging(chunk):
     For large chunks, only the beginning and ending are sent to the model.
     """
 
-    text = chunk.get("clean_text", "")
+    # FIX: .get("clean_text", "") only falls back when the key is
+    # ABSENT — if a chunk has "clean_text": null (key present, value
+    # None), .get() returns None and len(None) crashes. Coerce with
+    # `or ""` to catch both cases.
+    text = chunk.get("clean_text") or ""
 
     if len(text) <= 8000:
         return chunk
@@ -403,13 +425,11 @@ def extract_json(raw_output):
 
     clean = raw_output.strip()
 
-    # Normal JSON response
     try:
         return json.loads(clean)
     except json.JSONDecodeError:
         pass
 
-    # Remove markdown fences if the model ignored the instruction
     if "```" in clean:
         parts = clean.split("```")
 
@@ -425,7 +445,6 @@ def extract_json(raw_output):
                 except json.JSONDecodeError:
                     pass
 
-    # Find the outermost JSON object
     start = clean.find("{")
     end = clean.rfind("}")
 
@@ -438,6 +457,190 @@ def extract_json(raw_output):
             pass
 
     return None
+
+
+def normalize_tag(tag):
+    """
+    FIX: qwen2.5:3b (smaller model, swapped in after gemma3:12b didn't fit
+    in 4GB VRAM) reliably gets the substance right but sometimes drops a
+    field here and there — e.g. omitting "province" from applies_when
+    while everything else in the tag is correct. The old behavior treated
+    any missing field as a full rejection via validate_tag(), which threw
+    away ~33% of otherwise-good tags over single omissions.
+
+    This backfills every field that has an unambiguous safe default BEFORE
+    validation runs, so validate_tag() only rejects tags that are actually
+    wrong (bad enum values, wrong types) rather than merely incomplete.
+    Nothing here invents legal content — every default is either an empty
+    list (no claim made) or a neutral value ("any" province, "standard"
+    regime), matching what the prompt already tells the model to default
+    to when uncertain.
+    """
+    if not isinstance(tag, dict):
+        return tag
+
+    top_level_defaults = {
+        "source_type": "",
+        "source_document": "",
+        "section_id": "",
+        "section_title": "",
+        "date_enacted": "",
+        "date_amended": "",
+        "priority": 1,
+        "is_active": True,
+        "regime_type": "standard",
+        "overrides": None,
+        "overridden_by": None,
+    }
+    for field, default in top_level_defaults.items():
+        tag.setdefault(field, default)
+
+    if not isinstance(tag.get("applies_when"), dict):
+        tag["applies_when"] = {}
+    applies_defaults = {
+        "income_types": [],
+        "entity_types": [],
+        "filer_status": [],
+        "asset_types": [],
+        "conditions": [],
+        "province": ["any"],
+    }
+    for field, default in applies_defaults.items():
+        tag["applies_when"].setdefault(field, default)
+
+    if not isinstance(tag.get("related_sections"), dict):
+        tag["related_sections"] = {}
+    related_defaults = {
+        "must_retrieve": [],
+        "contextual": [],
+        "amended_by": [],
+    }
+    for field, default in related_defaults.items():
+        tag["related_sections"].setdefault(field, default)
+
+    return tag
+
+
+ALLOWED_INCOME_TYPES = {
+    "has_salary_income", "has_rental_income", "has_business_income",
+    "has_capital_gains", "has_dividend_income", "has_foreign_income",
+    "has_prize_bond_income", "has_agricultural_income", "has_social_media_income",
+}
+ALLOWED_ENTITY_TYPES = {"individual", "company", "AOP", "sole_proprietor", "trust"}
+ALLOWED_FILER_STATUS = {"filer", "non_filer", "any"}
+ALLOWED_ASSET_TYPES = {
+    "owns_property", "owns_vehicle", "owns_stocks", "owns_foreign_assets", "owns_business",
+}
+ALLOWED_CONDITIONS = {
+    "income_exceeds_600000", "rental_exceeds_200000", "turnover_exceeds_10M",
+    "is_employer", "has_dependents", "is_non_resident", "is_resident",
+}
+ALLOWED_PROVINCES = {"any", "Punjab", "Sindh", "KPK", "Balochistan", "ICT"}
+ALLOWED_REGIMES = {"standard", "special_procedure", "slab_table"}
+
+# FIX: model sometimes puts residency status where entity type belongs.
+# These map a wrongly-placed entity_types value to its correct home in
+# conditions, instead of just being dropped.
+ENTITY_TYPE_TO_CONDITION_REMAP = {
+    "non_resident": "is_non_resident",
+    "resident": "is_resident",
+}
+
+ENUM_REVIEW_LOG_SUFFIX = ".enum_review.jsonl"
+
+
+def sanitize_tag(tag, chunk, identifier, output_file):
+    """
+    FIX: validate_tag() used to hard-reject the ENTIRE tag if any single
+    applies_when value was outside the fixed enum lists. Two different
+    situations were getting the same treatment:
+
+    1. Model miscategorization — e.g. "non_resident" / "resident" landing
+       in entity_types (it belongs in conditions), or "any" landing in
+       entity_types (entity_types has no "any" — an empty list already
+       means "no restriction"). These are corrected automatically here.
+
+    2. Genuine schema gaps — e.g. "income_exceeds_10000000" or
+       "is_70_years_or_above". The Ordinance's full scope contains real
+       thresholds/conditions the original enum (built for a narrower
+       use case per Build Roadmap Step 5) doesn't cover. These are NOT
+       the model being wrong — they're real legal distinctions. Silently
+       dropping them loses information, so instead each dropped value is
+       logged to a review file (with the chunk identifier and a text
+       preview) so a human can decide whether to extend the enum, rather
+       than the value just vanishing.
+
+    Returns the sanitized tag. Never raises.
+    """
+    applies = tag.get("applies_when")
+    if not isinstance(applies, dict):
+        return tag
+
+    dropped = []  # (field, value) pairs that had nowhere valid to go
+
+    # --- entity_types: remap residency terms into conditions, drop "any" ---
+    entity_types = applies.get("entity_types", [])
+    if isinstance(entity_types, list):
+        clean_entities = []
+        conditions = applies.setdefault("conditions", [])
+        if not isinstance(conditions, list):
+            conditions = []
+            applies["conditions"] = conditions
+        for value in entity_types:
+            if value in ALLOWED_ENTITY_TYPES:
+                clean_entities.append(value)
+            elif value in ENTITY_TYPE_TO_CONDITION_REMAP:
+                remapped = ENTITY_TYPE_TO_CONDITION_REMAP[value]
+                if remapped not in conditions:
+                    conditions.append(remapped)
+            elif value == "any":
+                pass  # empty entity_types already means "no restriction"
+            else:
+                dropped.append(("entity_types", value))
+        applies["entity_types"] = clean_entities
+
+    # --- straightforward enum-filter fields ---
+    for field, allowed in (
+        ("income_types", ALLOWED_INCOME_TYPES),
+        ("filer_status", ALLOWED_FILER_STATUS),
+        ("asset_types", ALLOWED_ASSET_TYPES),
+        ("conditions", ALLOWED_CONDITIONS),
+        ("province", ALLOWED_PROVINCES),
+    ):
+        values = applies.get(field, [])
+        if not isinstance(values, list):
+            continue
+        clean_values = []
+        for value in values:
+            if value in allowed:
+                clean_values.append(value)
+            else:
+                dropped.append((field, value))
+        applies[field] = clean_values
+
+    if not applies.get("province"):
+        applies["province"] = ["any"]
+
+    if tag.get("regime_type") not in ALLOWED_REGIMES:
+        dropped.append(("regime_type", tag.get("regime_type")))
+        tag["regime_type"] = "standard"
+
+    if dropped:
+        log_path = output_file + ENUM_REVIEW_LOG_SUFFIX
+        os.makedirs(os.path.dirname(log_path) or ".", exist_ok=True)
+        record = {
+            "identifier": identifier,
+            "dropped": dropped,
+            "clean_text_preview": (chunk.get("clean_text") or "")[:300],
+        }
+        with open(log_path, "a", encoding="utf-8") as f:
+            f.write(json.dumps(record, ensure_ascii=False) + "\n")
+        print(
+            f"  → NOTE: dropped {len(dropped)} out-of-enum value(s) for "
+            f"{identifier} — logged to {log_path} for schema review"
+        )
+
+    return tag
 
 
 def validate_tag(tag):
@@ -677,13 +880,11 @@ def run_tagger(
     definition_term instead of relying only on list length.
     """
 
-    # Load parsed chunks
     with open(input_file, "r", encoding="utf-8") as f:
         chunks = json.load(f)
 
-    print(f"Loaded {len(chunks)} chunks to tag\n")
+    print(f"Loaded {len(chunks)} chunks to tag from {input_file}\n")
 
-    # Load existing progress
     try:
         with open(output_file, "r", encoding="utf-8") as f:
             tagged = json.load(f)
@@ -702,23 +903,57 @@ def run_tagger(
         print("Existing output is invalid JSON. Starting fresh.\n")
         tagged = []
 
-    # Build identifiers of already tagged chunks
-    tagged_ids = {
-        tag.get("section_id")
+    # FIX: resuming used to be tracked by get_chunk_identifier(chunk),
+    # which falls back to source_document when section_id/clause_number/
+    # definition_term are all absent. source_document is a CONSTANT for
+    # every chunk in a given file (e.g. "Income Tax Rules 2002" for every
+    # single rules chunk). Any chunk missing the first three fields —
+    # common for continuation clauses, form preambles, amendment-history
+    # fragments — collided on that same constant identifier. The first
+    # such chunk tagged would poison tagged_ids for every later chunk of
+    # the same shape, causing them to be silently skipped as "already
+    # tagged" when they were never actually sent to the model.
+    #
+    # Fixed by tracking resume state via each chunk's ORIGINAL ARRAY
+    # INDEX instead — guaranteed unique, no collision possible, as long
+    # as the input file's chunk order doesn't change between runs (which
+    # it won't, since it's static parser output).
+    tagged_indices = {
+        tag["original_chunk"]["_source_index"]
         for tag in tagged
-        if tag.get("section_id")
+        if isinstance(tag.get("original_chunk"), dict)
+        and "_source_index" in tag["original_chunk"]
     }
 
     for i, chunk in enumerate(chunks):
 
         identifier = get_chunk_identifier(chunk)
 
-        # Skip chunks already tagged
-        if identifier and identifier in tagged_ids:
+        if i in tagged_indices:
             print(
                 f"Skipping already tagged "
-                f"{i + 1}/{len(chunks)}: {identifier}"
+                f"{i + 1}/{len(chunks)}: {identifier or 'unknown'} (index {i})"
             )
+            continue
+
+        # FIX: a chunk with null/empty clean_text (seen in ordinance
+        # parsed output) has nothing for the model to tag from — sending
+        # it just wastes a call and risks a hallucinated tag. Log it to
+        # its own audit file instead of silently dropping it, same spirit
+        # as parse_rules.py's empty-page audit log.
+        chunk_text = chunk.get("clean_text") or ""
+        if not chunk_text.strip():
+            print(
+                f"  → SKIPPING {i + 1}/{len(chunks)}: {identifier or 'unknown'} "
+                f"— clean_text is empty/null, nothing to tag"
+            )
+            audit_path = os.path.join(
+                os.path.dirname(output_file) or ".",
+                f"{os.path.basename(output_file)}.empty_text_audit.jsonl",
+            )
+            os.makedirs(os.path.dirname(audit_path) or ".", exist_ok=True)
+            with open(audit_path, "a", encoding="utf-8") as f:
+                f.write(json.dumps({"index": i, "chunk": chunk}, ensure_ascii=False) + "\n")
             continue
 
         print(
@@ -740,6 +975,9 @@ def run_tagger(
                     "Could not extract valid JSON from model output"
                 )
 
+            tag = normalize_tag(tag)
+            tag = sanitize_tag(tag, chunk, identifier, output_file)
+
             validate_tag(tag)
 
             # Preserve source identity from input.
@@ -756,17 +994,43 @@ def run_tagger(
             if chunk.get("source_document"):
                 tag["source_document"] = chunk["source_document"]
 
-            # Merge complete original chunk with tag.
-            tag["original_chunk"] = chunk
+            # FIX: Step 7's embedding loop reads version_date and
+            # needs_verification off the TOP LEVEL of each tagged chunk
+            # (chunk.get("version_date", ...), chunk.get("needs_verification",
+            # False)) — not from original_chunk. Without this, WHT card rows
+            # flagged needs_verification: true in Step 3 lose that flag the
+            # moment they're tagged, and Step 8's "does a needs_verification
+            # row outrank Finance Act 2026" check becomes untestable.
+            if "version_date" in chunk:
+                tag["version_date"] = chunk["version_date"]
+            if "needs_verification" in chunk:
+                tag["needs_verification"] = chunk["needs_verification"]
+            if "date_enacted" in chunk and "date_enacted" not in tag:
+                tag["date_enacted"] = chunk["date_enacted"]
+
+            # FIX: overrides/override_kind for SRO and finance_act chunks
+            # are computed deterministically upstream (Step 4 for SROs,
+            # prepare_finance_act.py for FA items) from structural fields
+            # the parser already extracted — they are facts, not
+            # judgment calls. Force-preserve them so a model slip can't
+            # silently overwrite a correct, derived value with a guess.
+            if chunk.get("source_type") in ("sro", "finance_act"):
+                if chunk.get("overrides") is not None:
+                    tag["overrides"] = chunk["overrides"]
+                if chunk.get("override_kind") is not None:
+                    tag["override_kind"] = chunk["override_kind"]
+
+            # Merge complete original chunk with tag, stamping the source
+            # index so resume tracking above is collision-proof.
+            chunk_with_index = dict(chunk)
+            chunk_with_index["_source_index"] = i
+            tag["original_chunk"] = chunk_with_index
 
             tagged.append(tag)
-
-            if tag.get("section_id"):
-                tagged_ids.add(tag["section_id"])
+            tagged_indices.add(i)
 
             print("  → Tagged successfully")
 
-            # Save after every successful chunk
             os.makedirs(
                 os.path.dirname(output_file) or ".",
                 exist_ok=True
@@ -788,7 +1052,7 @@ def run_tagger(
             )
 
             with open(
-                f"failed_tag_{i}.txt",
+                f"failed_tag_{os.path.basename(output_file)}_{i}.txt",
                 "w",
                 encoding="utf-8"
             ) as f:
@@ -798,7 +1062,7 @@ def run_tagger(
             print(f"  → Validation failed: {e}")
 
             with open(
-                f"failed_tag_{i}.txt",
+                f"failed_tag_{os.path.basename(output_file)}_{i}.txt",
                 "w",
                 encoding="utf-8"
             ) as f:
@@ -808,33 +1072,58 @@ def run_tagger(
 
 
 # ============================================================
-# RUN
+# RUN — three separate sources, three separate resumable outputs
 # ============================================================
+
+# NOTE: SROs are already done (processed/sros/tagged_sro_chunks.json) —
+# not included here. Finance Act First Schedule rows are structured slab
+# tables per Build Roadmap Step 6 ("manually construct the tag structure
+# ... no LLM call needed") — also not included here. If you actually want
+# those LLM-tagged too (e.g. because your finance_act_parsed_chunks.json
+# has prose alongside the tables), add a fourth tuple below.
+
+SOURCES = [
+    (
+        "processed/parsed/ordinance_parsed_chunks.json",
+        "processed/tagged/ordinance_tagged_chunks.json",
+    ),
+    (
+        "processed/parsed/rules_parsed_chunks.json",
+        "processed/tagged/rules_tagged_chunks.json",
+    ),
+    (
+        # NOTE: points at the PREPARED file (run prepare_finance_act.py
+        # first), not the raw fa_parsed_chunks.json — the raw file lacks
+        # source_type/section_id/overrides that this tagger expects.
+        "processed/finance_act/prepared/fa_prepared_chunks.json",
+        "processed/finance_act/tagged/fa_tagged_chunks.json",
+    ),
+]
+
+# NOTE: WHT card rows are NOT included above. They are structured rate
+# data with no clean_text, so they don't go through the LLM tagger at
+# all — run build_wht_tags.py separately (deterministic, no Ollama,
+# runs instantly) to produce processed/wht/tagged/wht_tagged_chunks.json.
 
 if __name__ == "__main__":
 
     print("Starting tagger agent...\n")
 
-    tagged = run_tagger(
-        "parsed_chunks.json",
-        "processed/sros/tagged_sro_chunks.json"
-    )
+    grand_total = 0
 
-    print(
-        f"\nDone. Total tagged: {len(tagged)}"
-    )
+    for input_file, output_file in SOURCES:
+        if not os.path.exists(input_file):
+            print(f"SKIPPING — input file not found: {input_file}\n")
+            continue
 
-    print(
-        "Saved to processed/sros/tagged_sro_chunks.json"
-    )
+        print(f"=== Tagging {input_file} → {output_file} ===\n")
 
-    if tagged:
-        print("\n--- FIRST TAGGED CHUNK ---")
+        tagged = run_tagger(input_file, output_file)
 
-        print(
-            json.dumps(
-                tagged[0],
-                indent=2,
-                ensure_ascii=False
-            )
-        )
+        print(f"\nDone with {input_file}. Total tagged: {len(tagged)}")
+        print(f"Saved to {output_file}\n")
+        print("-" * 60 + "\n")
+
+        grand_total += len(tagged)
+
+    print(f"\nAll sources processed. Grand total tagged chunks: {grand_total}")
