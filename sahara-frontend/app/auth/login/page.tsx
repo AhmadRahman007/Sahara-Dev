@@ -26,28 +26,28 @@ export default function LoginPage() {
   }, [router]);
 
   const handleLogin = async (e: React.FormEvent) => {
-  e.preventDefault();
-  setLoading(true);
-  setError('');
+    e.preventDefault();
+    setLoading(true);
+    setError('');
 
-  try {
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
 
-    if (error) throw error;
+      if (error) throw error;
 
-    if (data.user) {
-      localStorage.setItem('sahara_session_started_at', Date.now().toString());
-      router.replace('/dashboard');
+      if (data.user) {
+        localStorage.setItem('sahara_session_started_at', Date.now().toString());
+        router.replace('/dashboard');
+      }
+    } catch (error: any) {
+      setError(error.message);
+    } finally {
+      setLoading(false);
     }
-  } catch (error: any) {
-    setError(error.message);
-  } finally {
-    setLoading(false);
-  }
-};
+  };
 
   return (
     <div className={styles.page}>
@@ -55,15 +55,15 @@ export default function LoginPage() {
 
         {/* Brand */}
         <div className={styles.brand}>
-          <div className={styles.brandName}>SAHARA Tax AI</div>
-          <div className={styles.brandTagline}>Your personal tax consultant</div>
+          <div className={styles.brandName}>SAHARA</div>
+          <div className={styles.brandTagline}>Your Personal Tax Dossier</div>
         </div>
 
         <hr className={styles.divider} />
 
         {/* Heading */}
-        <h1 className={styles.heading}>Welcome back</h1>
-        <p className={styles.subheading}>Sign in to your account to continue</p>
+        <h1 className={styles.heading}>Welcome Back</h1>
+        <p className={styles.subheading}>Sign in to continue your filing</p>
 
         {/* Error */}
         {error && <div className={styles.error}>{error}</div>}
@@ -71,7 +71,7 @@ export default function LoginPage() {
         {/* Form */}
         <form onSubmit={handleLogin}>
           <div className={styles.fieldGroup}>
-            <label className={styles.label}>Email address</label>
+            <label className={styles.label}>Email Address</label>
             <input
               type="email"
               value={email}
@@ -99,7 +99,7 @@ export default function LoginPage() {
             disabled={loading}
             className={styles.submitBtn}
           >
-            {loading ? 'Logging in...' : 'Log in'}
+            {loading ? 'Logging In…' : 'Log In'}
           </button>
         </form>
 

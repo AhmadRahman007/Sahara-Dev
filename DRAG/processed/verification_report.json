@@ -1,0 +1,10 @@
+{
+  "checks": {
+    "salaried_slab": false,
+    "shopkeeper_special_procedure": false,
+    "social_media_wht": false,
+    "needs_verification_precedence": false
+  },
+  "passed": 0,
+  "total": 4
+}

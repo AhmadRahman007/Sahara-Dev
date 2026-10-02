@@ -1,260 +1,130 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { supabase } from '@/lib/supabaseClient';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { getAllDocuments, SavedDocument } from '@/lib/localDB';
-import styles from './dashboard.module.css';
+import { getAllDocuments, deleteDocument, SavedDocument } from '@/lib/localDB';
+import styles from './documents.module.css';
 
-interface Profile {
-  id: string;
-  email: string;
-  first_name: string;
-  last_name: string;
-  full_name_on_cnic: string;
-  cnic_number: string;
-  phone_number: string;
-  created_at: string;
+const CONFIRM_WINDOW_MS = 4000;
+
+function formatPKR(value: string): string {
+  const n = Number(value);
+  if (!value || Number.isNaN(n)) return '—';
+  return `PKR ${n.toLocaleString('en-PK')}`;
 }
 
-// Greeting based on time of day
-function getGreeting() {
-  const hour = new Date().getHours();
-  if (hour < 12) return 'Good Morning';
-  if (hour < 17) return 'Good Afternoon';
-  return 'Good Evening';
+function formatDate(dateString: string): string {
+  return new Date(dateString).toLocaleDateString('en-PK', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
 }
 
-// How long ago a date was
-function timeAgo(dateString: string) {
-  const diff = Date.now() - new Date(dateString).getTime();
-  const mins = Math.floor(diff / 60000);
-  const hours = Math.floor(mins / 60);
-  const days = Math.floor(hours / 24);
-  if (days > 0) return `${days} day${days > 1 ? 's' : ''} ago`;
-  if (hours > 0) return `${hours} hour${hours > 1 ? 's' : ''} ago`;
-  return `${mins} min${mins > 1 ? 's' : ''} ago`;
-}
-
-const STEPS = ['Documents', 'Review', 'Optimize', 'Submit'];
-
-export default function Dashboard() {
+export default function DocumentsPage() {
   const router = useRouter();
+  const [docs, setDocs] = useState<SavedDocument[]>([]);
   const [loading, setLoading] = useState(true);
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [recentDocs, setRecentDocs] = useState<SavedDocument[]>([]);
+  const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
+  const confirmTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    checkUser();
-    loadRecentDocs();
+    loadDocs();
+    return () => {
+      if (confirmTimeout.current) clearTimeout(confirmTimeout.current);
+    };
   }, []);
 
-  const checkUser = async () => {
+  async function loadDocs() {
+    setLoading(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-
-      if (!user) {
-        router.push('/auth/login');
-        return;
-      }
-
-      const { data: profileData, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', user.id)
-        .single();
-
-      if (error) {
-        console.error('Error fetching profile:', error);
-      } else {
-        setProfile(profileData);
-      }
-    } catch (error) {
-      console.error('Error:', error);
-      router.push('/auth/login');
+      const all = await getAllDocuments();
+      setDocs(all);
+    } catch (err) {
+      console.error('Could not load documents:', err);
     } finally {
       setLoading(false);
     }
-  };
-
-  const loadRecentDocs = async () => {
-    try {
-      const all = await getAllDocuments();
-      setRecentDocs(all.slice(0, 4)); // show latest 4 only
-    } catch (err) {
-      console.error('Could not load local docs:', err);
-    }
-  };
-
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-    router.push('/');
-  };
-
-  // ── Loading state ──
-  if (loading) {
-    return (
-      <div className={styles.centered}>
-        <p>Loading your dashboard...</p>
-      </div>
-    );
   }
 
-  // ── Profile missing ──
-  if (!profile) {
-    return (
-      <div className={styles.centered}>
-        <p>Profile not found.</p>
-        <button className={styles.centeredBtn} onClick={handleLogout}>
-          Back to Login
-        </button>
-      </div>
-    );
+  function handleRemoveClick(id: number | undefined) {
+    if (id === undefined) return;
+
+    if (pendingDeleteId === id) {
+      // second click — actually delete
+      if (confirmTimeout.current) clearTimeout(confirmTimeout.current);
+      setPendingDeleteId(null);
+      deleteDocument(id)
+        .then(() => setDocs((prev) => prev.filter((d) => d.id !== id)))
+        .catch((err) => console.error('Delete failed:', err));
+      return;
+    }
+
+    // first click — arm confirm state, auto-revert after a few seconds
+    setPendingDeleteId(id);
+    if (confirmTimeout.current) clearTimeout(confirmTimeout.current);
+    confirmTimeout.current = setTimeout(() => {
+      setPendingDeleteId(null);
+    }, CONFIRM_WINDOW_MS);
   }
 
   return (
     <div className={styles.page}>
-
-      {/* ── Top bar ── */}
       <div className={styles.topbar}>
-        <span className={styles.topbarBrand}>SAHARA Tax AI</span>
-        <div className={styles.topbarRight}>
-          <span className={styles.topbarUser}>
-            {profile.first_name} {profile.last_name}
-          </span>
-          <button className={styles.logoutBtn} onClick={handleLogout}>
-            Sign out
-          </button>
-        </div>
+        <span className={styles.topbarBrand}>SAHARA</span>
+        <button className={styles.backBtn} onClick={() => router.push('/dashboard')}>
+          ← Back to Dashboard
+        </button>
       </div>
 
       <div className={styles.main}>
-
-        {/* ── Greeting ── */}
-        <div className={styles.greeting}>
-          <h1 className={styles.greetingTitle}>
-            {getGreeting()}, {profile.first_name}
-          </h1>
-          <p className={styles.greetingSubtitle}>
-            Welcome back to your tax dashboard
-          </p>
+        <div className={styles.header}>
+          <h1 className={styles.title}>Filed Documents</h1>
+          <p className={styles.subtitle}>EVERY DOCUMENT YOU HAVE SAVED, STORED LOCALLY ON THIS DEVICE</p>
         </div>
 
-        {/* ── Tax Filing Status card ── */}
-        <div className={styles.card}>
-          <div className={styles.filingCardHeader}>
-            <p className={styles.filingCardTitle}>
-              Your Tax Filing Status: 2024–2025
-            </p>
-            <p className={styles.filingCardSubtitle}>
-              Track your progress towards completing your tax return
-            </p>
+        {loading ? (
+          <div className={styles.emptyState}>Loading your documents</div>
+        ) : docs.length === 0 ? (
+          <div className={styles.emptyState}>
+            No documents on file yet.
+            <br />
+            <button className={styles.uploadLink} onClick={() => router.push('/dashboard/upload')}>
+              Upload your first salary slip
+            </button>
           </div>
-
-          {/* Progress bar */}
-          <div className={styles.progressRow}>
-            <span className={styles.progressLabel}>Data Gathering</span>
-            <span className={styles.progressPercent}>30% Complete</span>
-          </div>
-          <div className={styles.progressTrack}>
-            <div className={styles.progressFill} />
-          </div>
-
-          {/* Step indicators */}
-          <div className={styles.steps}>
-            {STEPS.map((step, i) => (
-              <div className={styles.step} key={step}>
-                <div className={`${styles.stepDot} ${i === 0 ? styles.stepDotActive : ''}`}>
-                  <div className={`${styles.stepDotInner} ${i === 0 ? styles.stepDotInnerActive : ''}`} />
-                </div>
-                <span className={`${styles.stepLabel} ${i === 0 ? styles.stepLabelActive : ''}`}>
-                  {step}
-                </span>
-              </div>
-            ))}
-          </div>
-
-          {/* CTA */}
-          <a href="/dashboard/upload" className={styles.startBtn}>
-            + Start New Filing
-          </a>
-        </div>
-
-        {/* ── Recent Uploads ── */}
-        <div className={styles.card}>
-          <div className={styles.sectionHeader}>
-            <div>
-              <p className={styles.sectionTitle}>Recent Uploads</p>
-              <p className={styles.sectionSubtitle}>Your recently added documents</p>
-            </div>
-            <a href="/dashboard/upload" className={styles.uploadNewBtn}>
-              ↑ Upload New
-            </a>
-          </div>
-
-          {recentDocs.length === 0 ? (
-            <div className={styles.emptyDocs}>
-              No documents uploaded yet. Upload your first salary slip to get started.
-            </div>
-          ) : (
-            <div className={styles.docsGrid}>
-              {recentDocs.map((doc) => (
-                <div
-                  key={doc.id}
-                  className={styles.docCard}
-                  onClick={() => router.push('/dashboard/documents')}
-                >
-                  <div className={styles.docThumb}>
-                    <span className={styles.docThumbIcon}>📄</span>
-                    <span className={styles.docBadge}>DOC</span>
+        ) : (
+          <div className={styles.entryList}>
+            {docs.map((doc) => {
+              const pending = pendingDeleteId === doc.id;
+              return (
+                <div className={styles.entry} key={doc.id}>
+                  <span className={styles.entryIdx} />
+                  <div className={styles.entryMain}>
+                    <p className={styles.entryName}>
+                      {doc.month || 'Undated Slip'} — {doc.employeeName || 'Unnamed Employee'}
+                    </p>
+                    <p className={styles.entryMeta}>
+                      {doc.fileName} · added {formatDate(doc.savedAt)}
+                      {doc.employeeId ? ` · ID ${doc.employeeId}` : ''}
+                    </p>
                   </div>
-                  <div className={styles.docInfo}>
-                    <p className={styles.docName}>{doc.fileName}</p>
-                    <p className={styles.docDate}>{timeAgo(doc.savedAt)}</p>
-                  </div>
+                  <span className={styles.entrySum}>{formatPKR(doc.salary)}</span>
+                  <button
+                    className={`${styles.removeBtn} ${pending ? styles.confirming : ''}`}
+                    onClick={() => handleRemoveClick(doc.id)}
+                  >
+                    {pending ? 'Confirm' : 'Remove'}
+                  </button>
                 </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* ── Profile Details card ── */}
-        <div className={styles.card}>
-          <div className={styles.sectionHeader}>
-            <div>
-              <p className={styles.sectionTitle}>Profile Details</p>
-              <p className={styles.sectionSubtitle}>Your registered information</p>
-            </div>
+              );
+            })}
           </div>
+        )}
 
-          <div className={styles.profileGrid}>
-            <div className={styles.profileField}>
-              <span className={styles.profileFieldLabel}>Email</span>
-              <span className={styles.profileFieldValue}>{profile.email}</span>
-            </div>
-            <div className={styles.profileField}>
-              <span className={styles.profileFieldLabel}>Phone</span>
-              <span className={styles.profileFieldValue}>{profile.phone_number}</span>
-            </div>
-            <div className={styles.profileField}>
-              <span className={styles.profileFieldLabel}>Full Name on CNIC</span>
-              <span className={styles.profileFieldValue}>{profile.full_name_on_cnic}</span>
-            </div>
-            <div className={styles.profileField}>
-              <span className={styles.profileFieldLabel}>CNIC Number</span>
-              <span className={styles.profileFieldValue}>{profile.cnic_number}</span>
-            </div>
-            <div className={styles.profileField}>
-              <span className={styles.profileFieldLabel}>Member Since</span>
-              <span className={styles.profileFieldValue}>
-                {new Date(profile.created_at).toLocaleDateString('en-PK', {
-                  year: 'numeric', month: 'long', day: 'numeric'
-                })}
-              </span>
-            </div>
-          </div>
+        <div className={styles.footNote}>
+          {docs.length} document{docs.length !== 1 ? 's' : ''} on file
         </div>
-
       </div>
     </div>
   );

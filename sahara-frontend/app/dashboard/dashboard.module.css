@@ -1,13 +1,40 @@
+/* ── Centered states (loading / missing profile) ── */
+.centered {
+  min-height: 100vh;
+  background-color: var(--paper);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.centeredBtn {
+  padding: 10px 20px;
+  background: transparent;
+  border: 1px solid var(--ink);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
 /* ── Layout ── */
 .page {
   min-height: 100vh;
-  background-color: #f5f6f8;
-  font-family: 'Segoe UI', sans-serif;
+  background-color: var(--paper);
 }
 
 .topbar {
-  background-color: #ffffff;
-  border-bottom: 1px solid #e9eaec;
+  background-color: var(--paper-2);
+  border-bottom: 1px solid var(--ink);
   padding: 0 40px;
   height: 60px;
   display: flex;
@@ -16,399 +43,364 @@
 }
 
 .topbarBrand {
-  font-size: 17px;
-  font-weight: 700;
-  color: #1a2e4a;
-  letter-spacing: 0.4px;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 500;
+  color: var(--ink);
 }
 
 .topbarRight {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 18px;
 }
 
 .topbarUser {
-  font-size: 14px;
-  color: #4b5563;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.03em;
+  color: var(--ink-faint);
 }
 
 .logoutBtn {
-  padding: 7px 16px;
-  background: none;
-  border: 1px solid #e2e6ea;
-  border-radius: 7px;
-  font-size: 13px;
-  color: #4b5563;
+  background: transparent;
+  border: 1px solid var(--ink);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 7px 14px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: opacity 0.15s;
 }
 
 .logoutBtn:hover {
-  border-color: #dc2626;
-  color: #dc2626;
+  opacity: 0.7;
 }
 
-/* ── Main content ── */
 .main {
-  max-width: 900px;
+  max-width: 1000px;
   margin: 0 auto;
-  padding: 40px 24px;
+  padding: 40px 24px 70px;
 }
 
 /* ── Greeting ── */
 .greeting {
-  margin-bottom: 32px;
+  margin-bottom: 34px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--ink);
 }
 
 .greetingTitle {
-  font-size: 26px;
-  font-weight: 700;
-  color: #1a2e4a;
+  font-family: var(--font-display);
+  font-size: 27px;
+  font-weight: 500;
+  color: var(--ink);
   margin: 0 0 6px 0;
 }
 
 .greetingSubtitle {
-  font-size: 14px;
-  color: #8a94a6;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  color: var(--ink-faint);
   margin: 0;
+  text-transform: uppercase;
 }
 
-/* ── Cards ── */
+/* ── Section shell (replaces "card") ── */
 .card {
-  background: #ffffff;
-  border-radius: 14px;
-  padding: 28px;
-  box-shadow: 0 1px 8px rgba(0, 0, 0, 0.06);
-  margin-bottom: 24px;
+  background: var(--paper-2);
+  border: 1px solid var(--rule);
+  padding: 26px 28px;
+  margin-bottom: 28px;
 }
 
-/* ── Tax filing status card ── */
 .filingCardHeader {
   margin-bottom: 20px;
 }
 
 .filingCardTitle {
-  font-size: 16px;
-  font-weight: 600;
-  color: #1a2e4a;
-  margin: 0 0 4px 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--brass);
+  margin: 0 0 6px 0;
 }
 
 .filingCardSubtitle {
-  font-size: 13px;
-  color: #8a94a6;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  color: var(--ink-faint);
   margin: 0;
 }
 
+/* ── Progress ── */
 .progressRow {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
 .progressLabel {
-  font-size: 13px;
-  color: #374151;
-  font-weight: 500;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink);
 }
 
 .progressPercent {
-  font-size: 13px;
-  color: #8a94a6;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-faint);
 }
 
 .progressTrack {
-  background-color: #e9eaec;
-  border-radius: 99px;
-  height: 8px;
+  background-color: var(--rule);
+  height: 3px;
   width: 100%;
-  margin-bottom: 28px;
+  margin-bottom: 26px;
 }
 
 .progressFill {
-  background-color: #22c55e;
-  border-radius: 99px;
-  height: 8px;
+  background-color: var(--stamp);
+  height: 3px;
   width: 30%;
-  transition: width 0.4s ease;
 }
 
-/* Step indicators */
+/* ── Step tracker ── */
 .steps {
+  counter-reset: stepnum;
   display: flex;
-  justify-content: space-between;
+  gap: 0;
   margin-bottom: 28px;
 }
 
 .step {
+  counter-increment: stepnum;
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  flex: 1;
 }
 
 .stepDot {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  border: 2px solid #e2e6ea;
-  background: #fff;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--rule);
   display: flex;
   align-items: center;
   justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-faint);
+}
+
+.stepDot::before {
+  content: counter(stepnum, decimal-leading-zero);
 }
 
 .stepDotActive {
-  border-color: #22c55e;
-  background-color: #22c55e;
+  border-color: var(--ink);
+  background-color: var(--ink);
+  color: var(--paper);
 }
 
 .stepDotInner {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background-color: #e2e6ea;
+  width: 22px;
+  height: 1.5px;
+  background-color: var(--rule);
 }
 
 .stepDotInnerActive {
-  background-color: #ffffff;
+  background-color: var(--stamp);
 }
 
 .stepLabel {
-  font-size: 12px;
-  color: #8a94a6;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
 }
 
 .stepLabelActive {
-  color: #1a2e4a;
-  font-weight: 600;
+  color: var(--ink);
+}
+
+/* ── Buttons ── */
+.startBtn,
+.uploadNewBtn {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
 }
 
 .startBtn {
-  display: block;
-  width: fit-content;
-  margin: 0 auto;
-  padding: 12px 32px;
-  background-color: #22c55e;
-  color: #fff;
-  font-size: 15px;
-  font-weight: 600;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-  text-decoration: none;
-  transition: background-color 0.2s;
+  padding: 12px 22px;
+  background-color: var(--ink);
+  color: var(--paper);
+  border: 1px solid var(--ink);
 }
 
 .startBtn:hover {
-  background-color: #16a34a;
+  opacity: 0.85;
 }
 
-/* ── Recent uploads ── */
+.uploadNewBtn {
+  padding: 8px 16px;
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--ink);
+}
+
+.uploadNewBtn:hover {
+  opacity: 0.7;
+}
+
+/* ── Section header (Recent Uploads / Profile Details) ── */
 .sectionHeader {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  margin-bottom: 18px;
+  margin-bottom: 20px;
 }
 
 .sectionTitle {
-  font-size: 16px;
-  font-weight: 600;
-  color: #1a2e4a;
-  margin: 0 0 4px 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--brass);
+  margin: 0 0 6px 0;
 }
 
 .sectionSubtitle {
+  font-family: var(--font-body);
   font-size: 13px;
-  color: #8a94a6;
+  color: var(--ink-faint);
   margin: 0;
 }
 
-.uploadNewBtn {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 16px;
-  background: none;
-  border: 1px solid #e2e6ea;
-  border-radius: 7px;
-  font-size: 13px;
-  color: #374151;
-  cursor: pointer;
-  text-decoration: none;
-  transition: all 0.2s;
-  white-space: nowrap;
-}
-
-.uploadNewBtn:hover {
-  border-color: #22c55e;
-  color: #16a34a;
+/* ── Recent documents ── */
+.emptyDocs {
+  border: 1px dashed var(--rule);
+  padding: 24px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-faint);
 }
 
 .docsGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 14px;
 }
 
 .docCard {
-  border: 1px solid #e9eaec;
-  border-radius: 10px;
-  overflow: hidden;
-  background: #fff;
+  border: 1px solid var(--rule);
+  background: var(--paper-3);
   cursor: pointer;
-  transition: box-shadow 0.2s;
+  transition: border-color 0.15s;
 }
 
 .docCard:hover {
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+  border-color: var(--ink);
 }
 
 .docThumb {
-  background-color: #f0f4f8;
-  height: 120px;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
+  justify-content: flex-end;
+  padding: 10px 10px 0;
 }
 
 .docThumbIcon {
-  font-size: 36px;
-  opacity: 0.4;
+  display: none;
 }
 
 .docBadge {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  background: #1a2e4a;
-  color: #fff;
-  font-size: 10px;
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  border: 1px solid var(--brass);
+  color: var(--brass);
   padding: 2px 6px;
-  border-radius: 4px;
-  letter-spacing: 0.4px;
 }
 
 .docInfo {
-  padding: 10px 12px;
+  padding: 14px;
 }
 
 .docName {
-  font-size: 13px;
-  font-weight: 600;
-  color: #1a2e4a;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink);
   margin: 0 0 4px 0;
-  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .docDate {
-  font-size: 12px;
-  color: #8a94a6;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-faint);
   margin: 0;
 }
 
-/* Empty state */
-.emptyDocs {
-  text-align: center;
-  padding: 40px 20px;
-  color: #8a94a6;
-  font-size: 14px;
-  border: 2px dashed #e2e6ea;
-  border-radius: 10px;
-}
-
-/* ── Profile card ── */
+/* ── Profile details ── */
 .profileGrid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  gap: 0 32px;
 }
 
 .profileField {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  justify-content: space-between;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--rule);
 }
 
 .profileFieldLabel {
-  font-size: 12px;
-  color: #8a94a6;
-  font-weight: 500;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
-  letter-spacing: 0.4px;
+  color: var(--ink-faint);
 }
 
 .profileFieldValue {
-  font-size: 14px;
-  color: #1a2e4a;
-  font-weight: 500;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--ink);
+  text-align: right;
 }
 
-/* ── Loading / error states ── */
-.centered {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  font-family: 'Segoe UI', sans-serif;
-  color: #8a94a6;
-  gap: 16px;
-}
-
-.centeredBtn {
-  padding: 10px 24px;
-  background-color: #22c55e;
-  color: #fff;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: 14px;
-}
-/* ── Responsive breakpoints ── */
-@media (max-width: 1024px) {
-  .main {
-    max-width: 900px;
-    padding: 40px 24px;
-  }
-}
-
+/* ── Mobile ── */
 @media (max-width: 768px) {
   .main {
-    padding: 32px 20px;
+    padding: 24px 16px;
   }
-  
+
   .topbar {
     padding: 0 20px;
   }
-  
-  .topbarUser {
-    display: none; /* Hide email on mobile */
-  }
-  
+
   .profileGrid {
     grid-template-columns: 1fr;
   }
-  
-  .docsGrid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
 
-@media (max-width: 480px) {
   .docsGrid {
-    grid-template-columns: 1fr;
-  }
-  
-  .greetingTitle {
-    font-size: 22px;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   }
 }

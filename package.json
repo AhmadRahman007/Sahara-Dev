@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "pdfjs-dist": "^6.3.289",
+    "xlsx": "^0.18.5"
+  }
+}

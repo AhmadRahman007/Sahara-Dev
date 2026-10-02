@@ -4,13 +4,32 @@
   box-sizing: border-box;
 }
 
+:root {
+  /* SAHARA — "The Ledger" theme tokens */
+  --paper: #efe8d8;
+  --paper-2: #e7dfcb;
+  --paper-3: #f7f2e4;
+  --ink: #211e1b;
+  --ink-faint: #6b6558;
+  --rule: #c9bfa6;
+  --stamp: #9c3b2e;
+  --ledger: #2e5c4e;
+  --brass: #a9822e;
+
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-body: var(--font-plex-sans), "Segoe UI", sans-serif;
+  --font-mono: var(--font-plex-mono), "Courier New", monospace;
+}
+
+html,
 body {
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Optional: Add Tailwind base if you're using Tailwind */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
