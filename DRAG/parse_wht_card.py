@@ -48,7 +48,7 @@ Writes: processed/wht/parsed/wht_parsed_chunks.json
         processed/wht/parsed/wht_empty_items_audit.jsonl
 Resumable: skips items already present in the output file (tracked via
 the "_source_file" field stamped onto every chunk), saves after every
-item.
+item.c
 
 Run: python3 parse_wht_card.py
 """

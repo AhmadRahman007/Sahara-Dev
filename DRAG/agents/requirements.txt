@@ -1,0 +1,7 @@
+chromadb
+requests
+pydantic>=2
+fastapi
+uvicorn
+# tests only:
+httpx

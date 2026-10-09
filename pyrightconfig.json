@@ -1,0 +1,7 @@
+{
+  "extraPaths": [
+    "./DRAG",
+    "./DRAG/agents",
+    "./DRAG/tools"
+  ]
+}
