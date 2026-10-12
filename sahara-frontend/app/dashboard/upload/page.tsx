@@ -140,7 +140,7 @@ async function renderPdfToPageBlobs(
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Canvas not supported in this browser.");
 
-    await page.render({ canvasContext: ctx, viewport }).promise;
+    await page.render({ canvas, canvasContext: ctx, viewport }).promise;
 
     const blob: Blob = await new Promise((resolve, reject) => {
       canvas.toBlob((b) => {

@@ -132,6 +132,20 @@ SALARIED_FA2026 = SlabTable(
         "Not yet confirmed against the Act's commencement clause.",
     ),
 )
+SALARIED_FA2025 = SlabTable(
+    name="Salaried individuals (First Schedule, Part I, Division I, clause 2, Finance Act 2025)",
+    effective_tax_year=2026,
+    slabs=(
+        Slab(0, 0, 0),
+        Slab(600_000, 0, 1),
+        Slab(1_200_000, 6_000, 11),
+        Slab(2_200_000, 116_000, 23),
+        Slab(3_200_000, 346_000, 30),
+        Slab(4_100_000, 616_000, 35),
+    ),
+    source={"source_document": "Income Tax Ordinance 2001, First Schedule (Finance Act 2025)"},
+    caveats=("Surcharge of 9% on taxable income above Rs. 10 million is not modelled.",),
+)
 
 NONSALARIED_FA2025 = SlabTable(
     name="Non-salaried individuals and AOPs (First Schedule, Part I, Division I, Finance Act 2025, still in force)",
@@ -155,7 +169,7 @@ NONSALARIED_FA2025 = SlabTable(
 )
 
 TABLES: dict[str, list[SlabTable]] = {
-    "salaried": [SALARIED_FA2026],
+    "salaried": [SALARIED_FA2025, SALARIED_FA2026],
     "non_salaried_aop": [NONSALARIED_FA2025],
 }
 

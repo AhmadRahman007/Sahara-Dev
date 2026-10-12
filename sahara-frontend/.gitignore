@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# OCR files copied by scripts/copy-ocr-assets.mjs
+/public/tesseract

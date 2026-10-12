@@ -1,3 +1,5 @@
+import type { Calculation, Citation } from "@/lib/agent/types";
+
 const CHAT_DB_NAME = "saharaChatDB";
 const CHAT_DB_VERSION = 1;
 const CONVERSATIONS_STORE = "conversations";
@@ -49,6 +51,12 @@ export interface Message {
   content: string;
   timestamp: string;
   embedding?: number[]; // Vector embedding for semantic search
+  // Extra detail on assistant answers from the agent server.
+  citations?: Citation[];
+  calculations?: Calculation[];
+  warnings?: string[];
+  agentUsed?: string;
+  isError?: boolean;
 }
 
 // Create new conversation

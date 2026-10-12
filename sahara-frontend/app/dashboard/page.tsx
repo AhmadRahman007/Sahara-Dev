@@ -45,46 +45,46 @@ export default function Dashboard() {
   const [recentDocs, setRecentDocs] = useState<SavedDocument[]>([]);
 
   useEffect(() => {
+    const checkUser = async () => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+
+        if (!user) {
+          router.push('/auth/login');
+          return;
+        }
+
+        const { data: profileData, error } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', user.id)
+          .single();
+
+        if (error) {
+          console.error('Error fetching profile:', error);
+        } else {
+          setProfile(profileData);
+        }
+      } catch (error) {
+        console.error('Error:', error);
+        router.push('/auth/login');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    const loadRecentDocs = async () => {
+      try {
+        const all = await getAllDocuments();
+        setRecentDocs(all.slice(0, 4)); // show latest 4 only
+      } catch (err) {
+        console.error('Could not load local docs:', err);
+      }
+    };
+
     checkUser();
     loadRecentDocs();
-  }, []);
-
-  const checkUser = async () => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-
-      if (!user) {
-        router.push('/auth/login');
-        return;
-      }
-
-      const { data: profileData, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', user.id)
-        .single();
-
-      if (error) {
-        console.error('Error fetching profile:', error);
-      } else {
-        setProfile(profileData);
-      }
-    } catch (error) {
-      console.error('Error:', error);
-      router.push('/auth/login');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const loadRecentDocs = async () => {
-    try {
-      const all = await getAllDocuments();
-      setRecentDocs(all.slice(0, 4)); // show latest 4 only
-    } catch (err) {
-      console.error('Could not load local docs:', err);
-    }
-  };
+  }, [router]);
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -175,8 +175,11 @@ export default function Dashboard() {
           </div>
 
           {/* CTA */}
-          <a href="/dashboard/upload" className={styles.startBtn}>
+          <a href="/dashboard/intake" className={styles.startBtn}>
             Start New Filing
+          </a>{' '}
+          <a href="/dashboard/chat" className={styles.uploadNewBtn}>
+            Ask SAHARA
           </a>
         </div>
 
