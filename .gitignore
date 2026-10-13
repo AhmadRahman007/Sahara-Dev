@@ -155,3 +155,9 @@ uploads/
 # Source PDFs (keep locally)
 DRAG/source_docs2026-08/
 DRAG/prelim.pdf
+.venv/
+__pycache__/
+.pytest_cache/
+node_modules/
+.env*
+**/chroma_db*/
