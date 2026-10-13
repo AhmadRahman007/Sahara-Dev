@@ -1,4 +1,5 @@
 """Run with:  python -m pytest -q"""
+# pyright: reportArgumentType=false
 import pytest
 
 from calculator import Property, Receipt, Vehicle, calculate, single

@@ -3,6 +3,7 @@ server.py  (put in DRAG/agents/)
 
 Local FastAPI service the Next.js app calls. Bound to 127.0.0.1 so nothing leaves the machine.
 Request bodies are never logged (they contain financial figures).
+No answer model is built in (the Ollama chat model was removed); see base_agent.py.
 
 Run:   uvicorn server:app --host 127.0.0.1 --port 8000
 Check: http://127.0.0.1:8000/health      Docs: http://127.0.0.1:8000/docs
@@ -44,7 +45,7 @@ def create_app(orchestrator=None) -> FastAPI:
         return {"status": "ok", "model": LLM_MODEL}
 
     @app.post("/chat", response_model=ChatResponse)
-    def chat(req: ChatRequest):             # sync def: FastAPI runs it in a thread, so Ollama can't block the server
+    def chat(req: ChatRequest):             # sync def: FastAPI runs it in a thread, so a slow search or model cannot block the server
         try:
             return app.state.orch.answer(req)
         except AgentError as e:

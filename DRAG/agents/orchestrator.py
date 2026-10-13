@@ -8,7 +8,7 @@ Routing is plain rules, not an LLM (a 3B model is unreliable at routing):
   3. If neither, default to salaried.
 At most MAX_AGENTS specialists run, one after another, so latency grows with each one.
 
-Try it without a server (Ollama must be running):
+Try it without a server (Ollama must be running for search embeddings; no answer model is built in):
   python orchestrator.py "How much tax do I owe?" --types salaried freelancer --salary 150000 --business 800000
 """
 from __future__ import annotations

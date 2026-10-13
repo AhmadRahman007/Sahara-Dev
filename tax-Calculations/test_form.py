@@ -1,0 +1,235 @@
+"""Run with:  python -m pytest -q"""
+# pyright: reportArgumentType=false
+import copy
+import json
+import pathlib
+
+import pytest
+from pydantic import ValidationError
+
+from form import TaxForm, run
+
+GOLDEN = json.loads(pathlib.Path(__file__).with_name("golden_form.json").read_text())
+
+
+def form(**changes) -> dict:
+    """Golden form with top-level sections replaced or merged (dicts are merged one level deep)."""
+    f = copy.deepcopy(GOLDEN)
+    for key, value in changes.items():
+        if isinstance(value, dict) and isinstance(f.get(key), dict):
+            f[key].update(value)
+        else:
+            f[key] = value
+    return f
+
+
+def go(data: dict) -> dict:
+    return run(TaxForm.model_validate(data))
+
+
+def fields(issues) -> set:
+    return {i["field"] for i in issues}
+
+
+# --- Golden person ------------------------------------------------------------------
+def test_golden_form_calculates_refund_and_balances():
+    r = go(GOLDEN)
+    assert r["status"] == "calculated"
+    assert r["tax"]["taxable_income"] == 2_870_500
+    assert r["tax"]["total_tax"] == 270_215
+    assert r["tax"]["outcome"] == "refund" and r["tax"]["balance"] == -47_185
+    assert r["wealth"]["status"] == "balanced" and r["wealth"]["declared_closing"] == 7_913_500
+    assert r["warnings"] == [] and r["missing"] == []
+
+
+def test_result_is_plain_json():
+    json.dumps(go(GOLDEN))           # no Decimals or dataclasses left
+
+
+def test_document_source_shown_on_confirm_screen():
+    r = go(GOLDEN)
+    assert any("read from Salary certificate" in line for line in r["summary"])
+
+
+# --- Unanswered is not zero ------------------------------------------------------------
+def test_empty_form_lists_gates_and_questions():
+    r = go({})
+    assert r["status"] == "incomplete"
+    assert {"gates.resident", "gates.pensioner", "answers.changed_jobs", "employers",
+            "bills.telecom_tax_paid"} <= fields(r["missing"])
+    assert r["tax"] is None
+
+
+def test_two_million_and_nothing_else_does_not_calculate():
+    r = go({"gates": GOLDEN["gates"], "employers": [{"gross_salary": 2_000_000}], "confirmed": True})
+    assert r["status"] == "incomplete"
+    assert {"employers[0].basic_salary", "employers[0].medical_allowance",
+            "employers[0].tax_deducted"} <= fields(r["missing"])
+    assert r["tax"] is None
+
+
+def test_zero_is_a_real_answer():
+    emp = dict(GOLDEN["employers"][0], tax_deducted=0, medical_allowance=0, medical_reimbursed=None)
+    r = go(form(employers=[emp]))
+    assert "employers[0].tax_deducted" not in fields(r["missing"])
+    assert r["status"] == "calculated"
+
+
+def test_missing_medical_reimbursed_question_only_when_allowance():
+    emp = dict(GOLDEN["employers"][0], medical_reimbursed=None)
+    assert "employers[0].medical_reimbursed" in fields(go(form(employers=[emp]))["missing"])
+
+
+# --- Gates and hand-off -----------------------------------------------------------------
+@pytest.mark.parametrize("gate, answer", [("resident", False), ("pensioner", True),
+                                          ("business_or_freelance", True), ("foreign_over_limit", True)])
+def test_gates_hand_off(gate, answer):
+    r = go(form(gates={gate: answer}))
+    assert r["status"] == "handoff" and r["handoff_reason"]
+    assert r["tax"] is None
+
+
+def test_calculator_hand_off_comes_through():
+    # Large rent makes salary 75% or less of income
+    r = go(form(answers={"other_income": True},
+                other_income={"rent": {"rent_received": 3_000_000, "tax_deducted_by_tenant": 0}}))
+    assert r["status"] == "handoff" and "75%" in r["handoff_reason"]
+
+
+# --- Confirmation -------------------------------------------------------------------------
+def test_complete_but_not_confirmed():
+    r = go(form(confirmed=False))
+    assert r["status"] == "needs_confirmation"
+    assert r["summary"] and r["tax"] is None
+
+
+# --- A "yes" opens its section --------------------------------------------------------------
+def test_changed_jobs_needs_second_employer():
+    assert "employers[1]" in fields(go(form(answers={"changed_jobs": True}))["missing"])
+
+
+def test_one_employer_answer_with_two_certificates_is_invalid():
+    r = go(form(employers=GOLDEN["employers"] * 2))
+    assert r["status"] == "invalid"
+
+
+def test_vehicle_yes_needs_a_vehicle():
+    assert "vehicles" in fields(go(form(vehicles=[]))["missing"])
+
+
+def test_vehicle_no_with_vehicle_is_invalid():
+    assert go(form(answers={"vehicles": False}))["status"] == "invalid"
+
+
+def test_property_bought_needs_236k_answer():
+    r = go(form(properties=[{"kind": "plot", "state": "bought", "cost": 3_000_000}]))
+    assert "properties[0].advance_tax_236k" in fields(r["missing"])
+
+
+def test_property_sold_needs_sale_details():
+    r = go(form(properties=[{"kind": "plot", "state": "sold", "cost": 3_000_000}]))
+    assert {"properties[0].sale_price", "properties[0].advance_tax_236c",
+            "properties[0].bought_this_year"} <= fields(r["missing"])
+
+
+def test_gift_needs_bank_and_ntn_answers():
+    r = go(form(answers={"gifts": True}, gifts={"gifts_received": [{"amount": 500_000}],
+                                                 "inheritance": 0, "gifts_given": 0}))
+    assert {"gifts.gifts_received[0].from_relative", "gifts.gifts_received[0].through_bank",
+            "gifts.gifts_received[0].giver_has_ntn"} <= fields(r["missing"])
+
+
+def test_arrears_need_year_and_that_years_income():
+    r = go(form(answers={"bonus_or_arrears": True},
+                salary_extras={"arrears_received": True, "arrears": [{"amount": 400_000}]}))
+    assert {"salary_extras.arrears[0].tax_year",
+            "salary_extras.arrears[0].that_year_taxable_income"} <= fields(r["missing"])
+
+
+def test_children_need_school_fees_answer():
+    r = go(form(answers={"married_or_children": True}, family={"children": 2}))
+    assert "family.school_fees_paid" in fields(r["missing"])
+
+
+def test_electricity_tax_needs_bills():
+    r = go(form(bills={"telecom_tax_paid": 0, "electricity_tax_charged": True}))
+    assert "bills.electricity_bills" in fields(r["missing"])
+
+
+# --- Sanity warnings (shown, do not block) -----------------------------------------------------
+def test_zero_236k_on_purchase_warns():
+    r = go(form(properties=[{"kind": "plot", "state": "bought", "cost": 3_000_000, "advance_tax_236k": 0}]))
+    assert "properties[0].advance_tax_236k" in fields(r["warnings"])
+    assert r["status"] == "calculated"
+
+
+def test_electricity_tax_while_filed_on_time_warns():
+    r = go(form(bills={"telecom_tax_paid": 0, "electricity_tax_charged": True,
+                       "electricity_bills": [{"month": "Jul 2025", "bill": 40_000, "tax": 3_000}]}))
+    assert "bills.electricity_tax_charged" in fields(r["warnings"])
+
+
+def test_employer_tax_far_off_warns():
+    emp = dict(GOLDEN["employers"][0], tax_deducted=50_000)
+    r = go(form(employers=[emp]))
+    assert "employers[0].tax_deducted" in fields(r["warnings"])
+
+
+# --- Everything flows through to the calculator ---------------------------------------------------
+def test_full_form_maps_to_calculator():
+    data = form(
+        answers={"married_or_children": True, "other_income": True, "loans": True, "gifts": True,
+                 "bonus_or_arrears": True},
+        family={"children": 2, "school_fees_paid": 600_000},
+        other_income={"bank_profit": {"amount": 80_000, "tax_deducted": 16_000}, "remittances": 100_000},
+        loans={"loans_taken": [{"amount": 300_000, "through_bank": True, "giver_has_ntn": False}],
+               "has_home_loan": True, "home_loan_markup": 300_000},
+        gifts={"gifts_received": [{"amount": 200_000, "from_relative": False, "through_bank": True,
+                                   "giver_has_ntn": True}], "inheritance": 0, "gifts_given": 0},
+        salary_extras={"arrears_received": True,
+                       "arrears": [{"tax_year": 2025, "amount": 100_000, "that_year_taxable_income": 900_000}]},
+    )
+    r = go(data)
+    assert r["status"] == "calculated", r
+    t = r["tax"]
+    assert t["other_sources_income"] == 500_000          # loan from no-NTN lender + non-relative gift
+    assert t["school_fee_allowance"] == 0                # income above 1.5M
+    assert t["home_loan_credit"] > 0
+    assert t["final_tax_total"] == 16_000
+    assert r["wealth"]["inflows"]["Remittances from family"] == 100_000
+
+
+# --- The form rejects bad shapes -----------------------------------------------------------------------
+def test_document_source_needs_quote():
+    with pytest.raises(ValidationError):
+        TaxForm.model_validate(form(employers=[dict(GOLDEN["employers"][0],
+                                                    tax_deducted={"value": 1, "source": {"kind": "document"}})]))
+
+
+def test_unknown_field_rejected():
+    with pytest.raises(ValidationError):
+        TaxForm.model_validate(form(salary=2_000_000))
+
+
+def test_negative_amount_rejected():
+    with pytest.raises(ValidationError):
+        TaxForm.model_validate(form(other_tax_paid=-5))
+
+
+def test_bad_state_rejected():
+    with pytest.raises(ValidationError):
+        TaxForm.model_validate(form(vehicles=[{"kind": "car", "state": "leased"}]))
+
+
+def test_wrong_tax_year_rejected():
+    with pytest.raises(ValidationError):
+        TaxForm.model_validate(form(tax_year=2027))
+
+
+# --- Wealth can come later ------------------------------------------------------------------------------
+def test_tax_calculates_without_wealth():
+    data = form()
+    del data["wealth"]
+    r = go(data)
+    assert r["status"] == "calculated" and r["wealth"] is None
+    assert "wealth" in fields(r["wealth_missing"])

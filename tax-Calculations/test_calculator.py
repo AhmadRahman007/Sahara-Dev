@@ -1,4 +1,5 @@
 """Run with:  python -m pytest -q"""
+# pyright: reportArgumentType=false
 from decimal import Decimal
 
 import pytest

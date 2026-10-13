@@ -7,26 +7,27 @@ Two paths:
   A. Calculation questions ("how much tax do I pay?") are answered by CODE: the lead sentence and
      the step-by-step working come straight from the calculator, cited to the slab table. No model
      call, so the numbers cannot be garbled and the answer is instant.
-  B. Everything else (and "why / explain" questions) goes retrieve -> prompt -> Ollama. The model
+  B. Everything else (and "why / explain" questions) goes retrieve -> prompt -> model. The model
      only explains the law from the retrieved sources. If it cites nothing it is asked once more,
      and if it still cites nothing the answer is withheld.
+
+The model is passed in as `llm` (a function: list of chat messages -> reply text). There is no
+built-in model: the local Ollama chat model was removed. Until a model is plugged in, path B returns
+the closest law sections it found, without a written answer. (Ollama is still used by retriever.py
+for search embeddings.)
 """
 from __future__ import annotations
 
 import logging
-import os
 import re
 from datetime import date
 from typing import Callable
-
-import requests
 
 from schemas import ChatRequest, ChatResponse, Citation
 
 log = logging.getLogger("sahara.agent")
 
-OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434")
-LLM_MODEL = os.environ.get("SAHARA_LLM", "qwen2.5:3b")
+LLM_MODEL: str | None = None      # name of the plugged-in model, shown by /health; none yet
 
 TOP_K = 6
 MAX_CHARS_PER_CHUNK = 1800
@@ -36,6 +37,10 @@ HISTORY_TURNS = 4
 NO_INFO_ANSWER = (
     "I could not find relevant material in the loaded tax law for this question. "
     "Please rephrase it, or consult a tax professional."
+)
+NO_MODEL_ANSWER = (
+    "No answer model is connected yet, so here are the sections of the law that look most relevant "
+    "to your question."
 )
 NO_SUPPORT_ANSWER = (
     "I could not find a reliable answer to this in the loaded tax law. The sections listed are the "
@@ -65,24 +70,6 @@ def current_tax_year(today: date | None = None) -> int:
     """Pakistan tax year runs July to June and is named for the year it ends (Oct 2026 -> 2027)."""
     today = today or date.today()
     return today.year + 1 if today.month >= 7 else today.year
-
-
-def ollama_chat(messages: list[dict], model: str = LLM_MODEL) -> str:
-    try:
-        r = requests.post(
-            f"{OLLAMA_URL}/api/chat",
-            json={
-                "model": model,
-                "messages": messages,
-                "stream": False,
-                "options": {"temperature": 0.1, "num_ctx": 8192},
-            },
-            timeout=300,
-        )
-        r.raise_for_status()
-    except requests.RequestException as e:
-        raise AgentError(f"Could not get a response from Ollama model '{model}': {e}") from e
-    return r.json()["message"]["content"].strip()
 
 
 def _clean(text: str, limit: int) -> str:
@@ -130,7 +117,7 @@ class BaseAgent:
             from retriever import Retriever              # lazy: keeps tests free of chromadb
             retriever = Retriever()
         self.retriever = retriever
-        self.llm = llm or ollama_chat
+        self.llm = llm                                   # None until a model is plugged in
 
     # -- hooks ----------------------------------------------------------------
     def build_query(self, question: str) -> str:
@@ -284,6 +271,10 @@ class BaseAgent:
             return ChatResponse(answer=NO_INFO_ANSWER, warnings=_dedupe(warnings), agent_used=self.name)
 
         context, used = self.build_context(result.chunks)
+        if self.llm is None:                    # no model: show the closest sections, no written answer
+            consulted = [self._citation(c, i + 1, cited=False) for i, c in enumerate(used[:3])]
+            return ChatResponse(answer=NO_MODEL_ANSWER, citations=consulted, calculations=calcs,
+                                warnings=_dedupe(warnings), agent_used=self.name)
         messages = self.build_messages(req, tax_year, context, calcs)
         text = self.llm(messages)
         citations = self.extract_citations(text, used)

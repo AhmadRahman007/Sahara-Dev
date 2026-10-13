@@ -191,3 +191,11 @@ if __name__ == "__main__":
         f()
         print("ok  ", f.__name__)
     print(f"\n{len(fns)} tests passed")
+
+
+def test_without_a_model_returns_closest_sections():
+    from base_agent import NO_MODEL_ANSWER
+    a = SalariedAgent(retriever=FakeRetriever([chunk(1), chunk(2)]), llm=None)
+    resp = a.answer(req(q="What is a tax credit?"))
+    assert resp.answer == NO_MODEL_ANSWER
+    assert resp.citations and all(c.cited is False for c in resp.citations)

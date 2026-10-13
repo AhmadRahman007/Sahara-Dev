@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+pydantic>=2
+# DRAG law search
+chromadb
+requests
+# tests
+pytest
+httpx

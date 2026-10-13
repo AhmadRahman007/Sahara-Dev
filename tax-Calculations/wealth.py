@@ -188,8 +188,8 @@ if __name__ == "__main__":
     case = single(
         gross_salary=3_060_000, basic_salary=1_800_000, medical_allowance=180_000,
         employer_tax=272_400, zakat_deducted=9_500,
-        properties=[Property("bought", "plot", cost=3_000_000, advance_tax_236k=45_000)],
-        vehicles=[Vehicle("owned", "car", cost=1_800_000)],
+        properties=[Property("bought", "plot", cost=rs(3_000_000), advance_tax_236k=rs(45_000))],
+        vehicles=[Vehicle("owned", "car", cost=rs(1_800_000))],
     )
     result = calculate(case)
     wealth = WealthInput(

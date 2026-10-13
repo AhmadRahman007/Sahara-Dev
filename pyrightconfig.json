@@ -1,7 +1,9 @@
 {
-  "extraPaths": [
-    "./DRAG",
-    "./DRAG/agents",
-    "./DRAG/tools"
+  "exclude": ["frontend", "**/node_modules", "**/__pycache__", "**/.venv", "DRAG/processed", "DRAG/chroma_db*"],
+  "executionEnvironments": [
+    { "root": "backend", "extraPaths": ["tax-Calculations", "DRAG/agents"] },
+    { "root": "tax-Calculations" },
+    { "root": "DRAG/agents" },
+    { "root": "DRAG", "extraPaths": ["DRAG/agents", "DRAG/tools"] }
   ]
 }

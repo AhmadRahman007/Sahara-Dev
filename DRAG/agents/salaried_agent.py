@@ -3,7 +3,7 @@ salaried_agent.py  (put in DRAG/agents/)
 
 Specialist for salaried individuals.
 
-Try it without a server (Ollama must be running):
+Try it without a server (Ollama must be running for search embeddings; no answer model is built in):
   python salaried_agent.py "How much tax do I pay on my salary?" --salary 200000
   python salaried_agent.py "What is the slab for 2.4 million a year?" --salary 2400000 --period annual
   python salaried_agent.py "Do I get a tax credit for donations?"
