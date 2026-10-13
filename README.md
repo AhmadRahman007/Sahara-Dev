@@ -1,207 +1,150 @@
-# SAHARA— AI Tax Assistant for Pakistan
+# SAHARA — AI Tax Assistant for Pakistan
 
-SAHARA is a privacy-first, AI-powered tax assistant built for Pakistani taxpayers. It reads a user's payslip or income documents, validates the extracted data with the user, grounds its answers in the Income Tax Ordinance 2001 and related tax law via a RAG pipeline, computes a slab-tax estimate with deterministic code, and (in progress) helps draft an FBR filing. Documents and chat history are stored locally on the user's device rather than on a server.
+SAHARA is a privacy-first tax assistant for Pakistani salaried taxpayers. It walks the user through their
+return in a conversation, reads their documents in the browser, answers tax-law questions from the Income
+Tax Ordinance with citations, and calculates the tax, refund or payable, and wealth-statement balance with
+deterministic code. Tax year 2026 (1 July 2025 – 30 June 2026).
 
-This is a Final Year Project (FYP). Development is ongoing. See [Status](#status) for what is built, in progress, and planned.
+This is a Final Year Project (FYP). Development is ongoing.
 
-## Why SAHARA
-
-Filing taxes in Pakistan means navigating the Income Tax Ordinance 2001, its Rules, annual Finance Act amendments, and a stream of SROs, spread across multiple documents that rarely get consolidated in one place for an individual taxpayer. SAHARA's goal is to take a photo of a payslip and turn it into a clear, law-grounded answer about what is owed, what can be deducted, and how to file, without sending sensitive salary or CNIC data to a third-party server.
-
-## Architecture at a glance
-
-- **Frontend:** Next.js (App Router), Supabase for auth
-- **Client-side storage:** IndexedDB. Documents, structured data, and chat history stay on-device
-- **OCR:** Tesseract.js, running in-browser
-- **LLM and embeddings:** Ollama, self-hosted (chat model configurable, default `qwen2.5:3b`; embeddings `nomic-embed-text`)
-- **Knowledge base:** Python pipeline (`DRAG/`) that parses, tags, embeds and loads the tax law into ChromaDB
-- **Agent service:** Python FastAPI service (`DRAG/agents/`) that routes each question to a specialist agent, retrieves law, computes tax, and returns a cited answer
-
-```
-Next.js chat UI  ->  /api/chat  ->  FastAPI agent service (127.0.0.1:8000)
-                                      |
-                                      +-- Orchestrator (rule-based routing)
-                                      |     +-- Salaried agent
-                                      |     +-- Freelancer agent
-                                      |     +-- Business agent
-                                      |
-                                      +-- Calculators  (deterministic slab tax)
-                                      +-- Retriever    (vector + keyword search over ChromaDB)
-                                      +-- Ollama       (explains the law from retrieved sources)
-```
+## Folders
 
 ```
 sahara-tax-ai/
-├── docs/                  Project documentation (SRS, SDS, scope doc, pitch deck)
-├── DRAG/
-│   ├── agents/            Agent service: orchestrator, specialist agents, retriever,
-│   │                      calculators, API server, tests
-│   ├── parse_*.py         Page extraction and parsing (Ordinance, Rules, Finance Act, WHT card)
-│   ├── tagger_agent.py    Applicability tagging
-│   ├── merge_tagged_sources.py, load_chroma.py    Merge and embed into ChromaDB
-│   ├── tools/             Finance Act / WHT preparation helpers
-│   ├── source_docs2026-08/   Source PDFs (not part of the build output)
-│   ├── processed/         Parsed and tagged output, audit reports, slab tables (CSV)
-│   └── chroma_db/         Generated vector store (not committed)
-└── sahara-frontend/       Next.js frontend
-    ├── lib/               Supabase client, IndexedDB helpers (docs + chat)
-    └── app/
-        ├── auth/          Login / signup
-        └── dashboard/
-            ├── chat/      Chatbot UI
-            ├── upload/    OCR upload + processing
-            └── documents/ Editable OCR validation form
+├── frontend/           Next.js app: login, dashboard, the filing chat, document reading (all in the browser)
+├── backend/            The single API endpoint, POST /message: runs the filing conversation
+├── tax-Calculations/   The tax engine: form checks, income tax, refund / payable, wealth statement
+├── DRAG/               The tax-law library and search (Ordinance, Rules, Finance Act, WHT card, SROs)
+└── pyrightconfig.json  Python type-checker settings for backend, tax-Calculations and DRAG
 ```
 
-## How the agent service works
+Each part has one job:
 
-**Routing.** The orchestrator uses plain rules, not an LLM, because small local models are unreliable at routing. Filer-type keywords in the question come first (for example "freelance", "my shop", "my salary"), then the filer types in the user's profile, then a salaried default. At most two specialists run per question. If two give the same answer it is shown once, otherwise the sections are merged with renumbered citations.
+| Part | Job | Uses AI? |
+|---|---|---|
+| `frontend/` | Screens. Reads documents in the browser; only answers and figures leave the device. | No |
+| `backend/` | Decides what each message is: an answer (keep collecting), a question (search the law), or the filled board (check and calculate). | Rules today; Claude API next |
+| `tax-Calculations/` | Every number: taxable income, slabs, surcharge, credits, tax paid, refund or payable, wealth gap. | Never |
+| `DRAG/` | Finds the sections of the law that answer a question. | Search embeddings only |
 
-**Two answer paths.**
+## How a filing works
 
-1. **Calculation questions** ("How much tax do I pay?") are answered by code. The calculator produces the figure and the step-by-step working, and cites the slab table it used. No language model is involved, so the numbers cannot be garbled.
-2. **Law questions** go through retrieval, then the model. The model only explains the law from numbered sources and must cite them. An answer that cites nothing is retried once and withheld if it still cites nothing, in which case the closest matching sections are returned instead.
+```
+Login -> Dashboard -> "Start Filing" -> Chat page
+                                          │  every message
+                                          ▼
+                     frontend /api/message ──► backend POST /message
+                                                  │
+                     answer to a question  ───────┤──► record it, ask the next question
+                     question about tax law ──────┤──► DRAG law search, then back to the pending question
+                     all questions answered ──────┤──► open the board (documents + fields to fill)
+                     board submitted ─────────────┘──► tax-Calculations: check → confirm → calculate
+```
 
-**Calculators.** Slab tables are loaded from the First Schedule data and checked on startup: each row's fixed amount must equal the tax accumulated through the previous rows, which catches OCR digit errors. An individual is taxed on the salaried table when salary is at least 75% of total taxable income, and on the non-salaried individual/AOP table otherwise. The tax year follows the Pakistani July to June convention (October 2026 falls in tax year 2027).
+The conversation state travels with every message (the frontend keeps it with the conversation in the
+browser), so the backend stores nothing about the user.
 
-**Retrieval.** Vector search over ChromaDB is combined with an in-memory keyword (BM25) search on the user's own words, because legal questions often depend on exact terms. Reranking prefers recent law (Finance Act, then SROs, then Rules, then the Ordinance), reserves slots for the best recent-law and keyword matches, pins known-critical tables, collapses split chunks, and carries `needs_verification` through to the response.
+## frontend/
 
-**Guardrails.** Every response includes `warnings`: calculation assumptions, things the calculator does not model, and sources flagged for verification. Salary on file must be gross, not net. If only net pay is available, no tax estimate is produced.
+Next.js (App Router), Supabase for login.
 
-### Agent service files (`DRAG/agents/`)
-
-| File | Purpose |
+| Path | What it is |
 |---|---|
-| `server.py` | FastAPI service (`/chat`, `/health`), bound to localhost |
-| `orchestrator.py` | Routing and merging of specialist answers |
-| `base_agent.py` | Shared pipeline: calculate, retrieve, prompt, cite |
-| `salaried_agent.py`, `freelancer_agent.py`, `business_agent.py` | Specialists with their own prompts and retrieval wording |
-| `income_calc.py` | Combines salary, business and other income into one tax estimate |
-| `calculators.py` | Validated slab tables and tax arithmetic |
-| `retriever.py` | Hybrid retrieval, reranking and pinned lookups. Also a CLI for inspecting results |
-| `schemas.py` | The request/response contract with the frontend |
-| `test_*.py` | Unit tests (run without Ollama or ChromaDB) |
-
-## Status
-
-**Built:**
-
-- User authentication, session handling, protected routes (Supabase)
-- Responsive landing, auth, and dashboard pages
-- Document upload with Tesseract.js OCR, currently extracting name, ID, salary, pay period
-- Human-in-the-loop validation form for correcting OCR output
-- IndexedDB storage for documents, structured data, and chat history
-- Knowledge base: Ordinance, Rules, Finance Act amendments, Withholding Tax Card and SROs parsed, tagged, embedded and loaded into ChromaDB (6,078 chunks), with load and retrieval audit reports
-- Agent service: orchestrator, salaried, freelancer and business specialists, hybrid retriever, deterministic slab-tax calculators, local API, and unit tests
-
-**In progress:**
-
-- Connecting the chat UI to the agent service so answers show citations, warnings, and the step-by-step calculation
-- End-to-end evaluation against a set of reference questions with answers checked against the law
-- Capturing gross salary at upload (tax must be computed on gross, and OCR currently reads net pay)
-- Retrieval quality on topics beyond slabs, such as credits and deductions
-
-**Planned:**
-
-- Broader OCR extraction schema (gross/net salary, allowances, deductions on slip, tax withheld, employer, CNIC, dates) and support for PDF/spreadsheet uploads, not just images
-- Tax computation extensions: surcharge, credits, rebates, deductions, company rates, special regimes (for example small shopkeepers, export of services), computation reports, and a draft mapped to FBR's filing fields
-- Full document/chat history view and encrypted export
-- AES-256 encryption for all locally stored documents and chat data
-- Guided Filing Assistant walking the user through IRIS using the generated draft
-- Chrome extension to auto-populate (not auto-submit) IRIS filing fields from the draft
-
-Explicitly out of scope for this build: Urdu bilingual voice/text interface, Whisper voice-to-text, RL-based tax optimization. These are noted as future work rather than FYP deliverables.
-
-### Known limitations
-
-- **Tax estimates are slab tax only.** Surcharge, credits, rebates and deductions are not applied. Estimates are not available for companies or trusts.
-- **Tax year coverage.** The salaried table loaded is the Finance Act 2026 table, treated as applying from tax year 2027 (pending confirmation against the Act's commencement clause). Salaried estimates for earlier years are not loaded. The non-salaried table (Finance Act 2025) applies from tax year 2026.
-- **Small local models.** The default chat model is small, so explanations of the law can be weak. Calculation answers do not depend on it.
-- **Source quality.** Some scanned SRO tables are heavily OCR-garbled and are down-ranked in retrieval. Two draft SRO notifications were found in the vector store and are scheduled for removal.
-
-## Knowledge base sources
-
-The pipeline is built from five categories of source law, each tagged so retrieval can resolve conflicts when sources speak to the same question:
-
-- Income Tax Ordinance 2001 (consolidated up to 31 July 2025)
-- Income Tax Rules, 2002 (up to 24 November 2023)
-- Finance Act 2026 (income tax amendments, including the First Schedule slabs)
-- Withholding Tax Rate Card, tax year 2026
-- Selected Income Tax SROs for 2026. Draft or proposed notifications are not intended to be part of the knowledge base
-
-The Ordinance and Rules are parsed page by page, the Finance Act and Withholding Card as structured items, and SROs as single chunks. Each chunk is tagged with applicability metadata (entity type, income type, filer status, province, priority, whether it needs verification) before being embedded with `nomic-embed-text` and loaded into ChromaDB.
-
-## Getting started
-
-### Frontend
+| `app/page.tsx`, `app/auth/`, `app/privacy/` | Landing page, login / signup, privacy policy |
+| `app/dashboard/page.tsx` | Dashboard; **Start Filing** opens the chat |
+| `app/dashboard/chat/` | The filing conversation (talks to `/api/message`) |
+| `app/dashboard/intake/` | Document checklist pages (reading documents in the browser); to be reworked into the board |
+| `app/api/message/route.ts` | Forwards messages to the backend (`BACKEND_API_URL`) |
+| `lib/agent/types.ts` | The `/message` contract (keep in step with `backend/`) |
+| `lib/chatDB.ts` | Conversations and their state, stored in the browser (IndexedDB) |
+| `lib/intake/` | Checklist config, document text reading (PDF text / OCR / spreadsheets) and field parsers |
+| `scripts/copy-ocr-assets.mjs` | Copies the OCR engine into `public/` after `npm install` |
 
 ```bash
-cd sahara-frontend
+cd frontend
 npm install
-npm run dev
+npm run dev            # http://localhost:3000
 ```
 
-Requires a `.env.local` with Supabase project keys (see the file in the repo for expected variable names, not committed).
+`.env.local` (not committed):
+```
+NEXT_PUBLIC_SUPABASE_URL=...
+NEXT_PUBLIC_SUPABASE_ANON_KEY=...
+BACKEND_API_URL=http://127.0.0.1:8000     # optional, this is the default
+```
 
-### Agent service
+## backend/
 
-Requires [Ollama](https://ollama.com) running locally.
+One endpoint for the whole conversation.
+
+| File | What it is |
+|---|---|
+| `main.py` | FastAPI app: `POST /message`, `GET /health` |
+| `conversation.py` | The decision: answer → intake, question → law, all answered → board, board → calculator. `RuleDecider` today; the Claude API plugs in as another decider |
+| `law.py` | DRAG law search (closest sections with excerpts) |
+| `test_message.py` | Tests (no DRAG or Ollama needed) |
 
 ```bash
-ollama pull qwen2.5:3b
-ollama pull nomic-embed-text
-
-cd DRAG/agents
+cd backend
 pip install -r requirements.txt
-uvicorn server:app --host 127.0.0.1 --port 8000
-```
-
-Check `http://127.0.0.1:8000/health`, and try requests at `http://127.0.0.1:8000/docs`.
-
-The service needs the vector store at `DRAG/chroma_db/`. It is not committed, so build it once from the tagged chunks:
-
-```bash
-cd DRAG
-python load_chroma.py
-```
-
-Optional environment variables: `SAHARA_LLM` (chat model, for example `qwen2.5:7b`), `OLLAMA_URL`, `CHROMA_PATH`, `SAHARA_PORT`.
-
-### Try it from the command line
-
-```bash
-cd DRAG/agents
-python orchestrator.py "How much tax do I pay on my salary?" --salary 200000
-python orchestrator.py "How much tax do I owe?" --types salaried freelancer --salary 150000 --business 800000
-python retriever.py query "tax credit for charitable donations" --text
+uvicorn main:app --host 127.0.0.1 --port 8000
 python -m pytest -q
 ```
 
-## API
+`POST /message` takes `{ "kind": "chat" | "form", "text": "...", "form": {...}, "state": {...} }` and returns
+`{ route, reply, question, state, law, board, result, handoff_reason }`, where `route` is one of
+`intake`, `law`, `board`, `confirm`, `calculator`, `handoff`. Start a conversation with empty text and `state: {}`.
 
-`POST /chat` takes a question plus only the figures the agents need:
+For the law search to work, DRAG needs its database and Ollama (see below). Without them the conversation
+still works and law questions reply that the search is unavailable.
 
-```json
-{
-  "question": "How much tax do I pay on my salary?",
-  "profile": { "filer_types": ["salaried"], "tax_year": 2027 },
-  "salary_context": { "amount": 200000, "basis": "gross", "period": "monthly" },
-  "business_income_annual": 0,
-  "other_income_annual": 0,
-  "history": []
-}
-```
+## tax-Calculations/
 
-The response contains `answer`, `citations` (with a `cited` flag, false for closest matches shown for reference), `calculations` (including the step-by-step working), `warnings` and `agent_used`. The full contract is in `DRAG/agents/schemas.py`. Invalid input returns 422, and an unreachable model returns 503.
+Pure Python, no AI. Every rule is taken from the Income Tax Ordinance as amended up to 31 July 2025.
+
+| File | What it is |
+|---|---|
+| `tables.py` | TY2026 slabs (and TY2023–2025 for arrears), surcharge, caps and rates, with their sections |
+| `calculator.py` | Income tax: employers, exemptions, deductions, credits, other income, advance taxes, arrears, refund / payable, hand-offs |
+| `wealth.py` | Wealth-statement reconciliation: the gap and what to check (never adjusts figures) |
+| `form.py` | The form contract: unanswered ≠ zero, required fields, contradictions, warnings, confirm summary, `run()` |
+| `golden_form.json` | The reference person as a filled form (refund Rs 47,185; wealth balances at Rs 7,913,500) |
+| `examples.py` | Worked examples: `python examples.py` |
+| `test_*.py` | 136 tests: `python -m pytest -q` |
+
+## DRAG/
+
+The tax-law library. Left as it was, except that the local Ollama chat model was removed from `agents/`
+(the Claude API replaces it); Ollama is still used for search embeddings (`nomic-embed-text`).
+
+| Path | What it is |
+|---|---|
+| `parse_*.py`, `tagger_agent.py`, `merge_tagged_sources.py`, `load_chroma.py`, `tools/` | Pipeline that turns the law PDFs into tagged, searchable chunks |
+| `processed/` | The parsed law (pages, tagged chunks, tables, audit reports) |
+| `chroma_db_backup_*/` | The search database (6,078 chunks) |
+| `agents/retriever.py` | Hybrid search (vectors + keywords), reranking, pinned sections; used by `backend/law.py` |
+| `agents/` (other files) | The older question-answering agents and their `/chat` server, now with no built-in model |
+
+To run the law search: install [Ollama](https://ollama.com), `ollama pull nomic-embed-text`, and point
+`CHROMA_PATH` at a filled database, e.g. `DRAG/chroma_db_backup_20261009_142106`
+(or rebuild `DRAG/chroma_db` with `python load_chroma.py` while Ollama is running).
+The parse scripts' optional Gemini step needs `pip install google-genai` and `GEMINI_API_KEY`.
+
+## Knowledge base sources
+
+- Income Tax Ordinance 2001 (consolidated up to 31 July 2025) — the TY2026 law
+- Income Tax Rules, 2002
+- Finance Act 2026 (amendments that apply from TY2027)
+- Withholding Tax Rate Card (Finance Act 2025)
+- Selected Income Tax SROs for 2026
 
 ## Privacy
 
-Documents, extracted structured data, and chat history are stored client-side in IndexedDB, not on a remote server. The agent service runs on the user's own machine, listens on localhost only, and does not log request bodies. By design the request contract has no fields for name, employee ID or CNIC: only salary and income figures are sent. The tax law knowledge base is public legal text (Ordinance, Rules, Finance Act, SROs) and contains no user data.
-
-## Project documentation
-
-See `docs/` for the full Software Requirements Specification, Scope Document, and pitch materials.
+Documents are read in the browser; original files are never uploaded or stored. Conversations, figures and
+extracted text stay in the browser (IndexedDB). The backend keeps no user data: the conversation state is
+sent with each message. Request bodies are never logged, and the API contract has no fields for name or CNIC.
 
 ## Disclaimer
 
-SAHARA provides statutory guidance based on published tax law and does not constitute legal or professional tax advice. It does not incorporate case law or tribunal/court interpretations. Tax estimates are simplified and may omit credits, deductions and special regimes. Users should verify computations and filing drafts before submission, and consult a tax professional for complex situations.
+SAHARA provides statutory guidance based on published tax law and does not constitute legal or professional
+tax advice. Users should verify computations before filing and consult a tax professional for complex situations.
