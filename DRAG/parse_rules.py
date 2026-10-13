@@ -826,6 +826,9 @@ def try_gemini_escalation(page_text, page_num):
                 temperature=0.1,
             ),
         )
+        if not response.text:
+            print("    Gemini escalation failed: empty response")
+            return None
         return json.loads(response.text)
     except Exception as e:
         print(f"    Gemini escalation failed: {e}")

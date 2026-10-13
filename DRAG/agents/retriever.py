@@ -27,7 +27,9 @@ import math
 import os
 import re
 from collections import Counter, defaultdict
+from collections.abc import Mapping
 from dataclasses import dataclass, field
+from typing import Any
 from pathlib import Path
 
 import requests
@@ -197,7 +199,7 @@ def _source_boost(chunk_id: str, meta: dict) -> float:
     return 0.0
 
 
-def _parse_applies_when(meta: dict) -> dict:
+def _parse_applies_when(meta: Mapping) -> dict:
     raw = meta.get("applies_when")
     if isinstance(raw, dict):
         return raw
@@ -268,7 +270,7 @@ class Retriever:
             try:
                 got = self.col.get(include=["documents", "metadatas"])
                 texts = [f"{d or ''} {(m or {}).get('resolved_title') or ''}"      # the heading carries the topic
-                         for d, m in zip(got["documents"], got["metadatas"])]
+                         for d, m in zip(got["documents"] or [], got["metadatas"] or [])]
                 self._lex = LexicalIndex(got["ids"], texts)
                 log.info("keyword index built over %d chunks", self._lex.n)
             except Exception as e:             # never let the keyword layer break retrieval
@@ -282,11 +284,13 @@ class Retriever:
         for v in variants:
             got = self.col.get(ids=[v], include=["documents", "metadatas"])
             if got["ids"]:
-                return [(got["ids"][0], got["documents"][0], got["metadatas"][0] or {})]
+                docs, metas = got["documents"] or [""], got["metadatas"] or [None]
+                return [(got["ids"][0], docs[0], dict(metas[0] or {}))]
         for v in variants:
             got = self.col.get(where={"section_id": v}, include=["documents", "metadatas"])
             if got["ids"]:
-                rows = [(i, d, m or {}) for i, d, m in zip(got["ids"], got["documents"], got["metadatas"])]
+                rows = [(i, d, dict(m or {})) for i, d, m in zip(got["ids"], got["documents"] or [],
+                                                                 got["metadatas"] or [])]
                 return sorted(rows, key=lambda r: _chunk_order(r[0]))
         return []
 
@@ -306,14 +310,15 @@ class Retriever:
         emb = embed(query)
         where = _build_where(regime_types, source_types)
         relaxed = False
-        inc = ["documents", "metadatas", "distances"]
+        inc: Any = ["documents", "metadatas", "distances"]     # Chroma's Include list
 
         res = self.col.query(query_embeddings=[emb], n_results=OVERFETCH, where=where, include=inc)
         if where and not res["ids"][0]:
             relaxed = True
             res = self.col.query(query_embeddings=[emb], n_results=OVERFETCH, include=inc)
 
-        ids, docs, metas, dists = res["ids"][0], res["documents"][0], res["metadatas"][0], res["distances"][0]
+        ids, docs, metas, dists = (res["ids"][0], (res["documents"] or [[]])[0],
+                                   (res["metadatas"] or [[]])[0], (res["distances"] or [[]])[0])
         lo, hi = (min(dists), max(dists)) if dists else (0.0, 1.0)
         span = (hi - lo) or 1.0
 
@@ -346,7 +351,7 @@ class Retriever:
                 absent = [cid for cid, _ in lex_hits if cid not in cands]
                 if absent:
                     got = self.col.get(ids=absent, include=["documents", "metadatas"])
-                    for cid, doc, meta in zip(got["ids"], got["documents"], got["metadatas"]):
+                    for cid, doc, meta in zip(got["ids"], got["documents"] or [], got["metadatas"] or []):
                         cands[cid] = make(cid, doc, meta, hi, None)        # no vector rank: similarity 0
                 for rank, (cid, norm) in enumerate(lex_hits):
                     c = cands.get(cid)
@@ -361,7 +366,8 @@ class Retriever:
         for src in AMEND_SOURCES:
             a = self.col.query(query_embeddings=[emb], n_results=AMEND_FETCH,
                                where={"source_type": src}, include=inc)
-            for cid, doc, meta, d in zip(a["ids"][0], a["documents"][0], a["metadatas"][0], a["distances"][0]):
+            for cid, doc, meta, d in zip(a["ids"][0], (a["documents"] or [[]])[0],
+                                         (a["metadatas"] or [[]])[0], (a["distances"] or [[]])[0]):
                 if not (meta or {}).get("source_document"):
                     continue
                 if cid not in cands:
@@ -447,7 +453,7 @@ class Retriever:
 # ----------------------------------------------------------------------------
 def _cmd_inspect(r: Retriever) -> None:
     got = r.col.get(include=["metadatas"])
-    metas = got["metadatas"]
+    metas = got["metadatas"] or []
     print(f"{len(metas)} documents in '{COLLECTION}'\n")
     for key in ("source_type", "source_document", "regime_type", "priority", "needs_verification"):
         c = Counter(str(m.get(key)) for m in metas)
@@ -468,7 +474,7 @@ def _cmd_inspect(r: Retriever) -> None:
 def _cmd_ids(r: Retriever, args) -> None:
     got = r.col.get(where={"source_type": args.source}, include=["metadatas"])
     n = 0
-    for cid, m in zip(got["ids"], got["metadatas"]):
+    for cid, m in zip(got["ids"], got["metadatas"] or []):
         sec = str(m.get("section_id"))
         if not args.grep or args.grep in cid or args.grep in sec:
             print(f"{cid}  |  section_id={sec}  |  section_number={m.get('section_number')}")

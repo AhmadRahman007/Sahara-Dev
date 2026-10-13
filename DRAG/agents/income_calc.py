@@ -20,11 +20,12 @@ def estimate_individual_tax(
     extra_caveats: tuple[str, ...] = (),
 ) -> tuple[list[dict], list[str]]:
     sc = req.salary_context
-    has_salary = sc is not None and sc.amount is not None
+    amount = sc.amount if sc is not None else None
+    has_salary = amount is not None
     if require_salary and not has_salary:
         return [], []
 
-    if has_salary and sc.basis == "net":
+    if sc is not None and amount is not None and sc.basis == "net":
         return [], [
             "The salary on file is net pay (after deductions). Tax must be computed on gross "
             "salary, so no calculation was done. Please provide your gross salary."
@@ -32,11 +33,11 @@ def estimate_individual_tax(
 
     warnings: list[str] = []
     annual_salary = 0.0
-    if has_salary:
-        annual_salary = sc.amount * 12 if sc.period == "monthly" else sc.amount
+    if sc is not None and amount is not None:
+        annual_salary = amount * 12 if sc.period == "monthly" else amount
         if sc.period == "monthly":
             warnings.append(
-                f"Annualised as 12 x the monthly gross salary of Rs. {sc.amount:,.0f}. "
+                f"Annualised as 12 x the monthly gross salary of Rs. {amount:,.0f}. "
                 "Bonuses or mid-year changes are not included."
             )
 

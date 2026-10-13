@@ -9,6 +9,7 @@ try:
     from server import create_app
 except ImportError:
     TestClient = None
+    create_app = None
 
 
 def orch(reply="See [1].", chunks=None, llm=None, **kw):
@@ -149,7 +150,7 @@ PAYLOAD = {"question": "How much tax do I pay?", "profile": {"filer_types": ["sa
 
 
 def test_server_health_and_chat():
-    if TestClient is None:
+    if TestClient is None or create_app is None:
         return print("      (skipped: fastapi not installed)")
     o, _, _ = orch()
     with TestClient(create_app(orchestrator=o)) as c:
@@ -160,7 +161,7 @@ def test_server_health_and_chat():
 
 
 def test_server_rejects_bad_input():
-    if TestClient is None:
+    if TestClient is None or create_app is None:
         return print("      (skipped: fastapi not installed)")
     o, _, _ = orch()
     with TestClient(create_app(orchestrator=o)) as c:
@@ -169,7 +170,7 @@ def test_server_rejects_bad_input():
 
 
 def test_server_returns_503_when_llm_is_down():
-    if TestClient is None:
+    if TestClient is None or create_app is None:
         return print("      (skipped: fastapi not installed)")
     def boom(messages):
         raise AgentError("ollama down")

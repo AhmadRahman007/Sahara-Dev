@@ -46,7 +46,7 @@ def agent(chunks=None, reply="Tax is Rs. 156,000 [1].", llm=None):
     return SalariedAgent(retriever=r, llm=l), r, l
 
 
-def req(q="How much tax do I pay on my salary?", sc=SalaryContext(amount=200_000), **kw):
+def req(q="How much tax do I pay on my salary?", sc: SalaryContext | None = SalaryContext(amount=200_000), **kw):
     return ChatRequest(question=q, profile=Profile(tax_year=2027), salary_context=sc, **kw)
 
 

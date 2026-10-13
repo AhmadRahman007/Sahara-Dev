@@ -67,8 +67,9 @@ def test_result_shape_and_monthly():
 
 
 def test_year_without_table():
-    r = salaried_tax(1_000_000, 2026)           # salaried table only starts at TY2027
-    assert r["ok"] is False and "2026" in r["warning"]
+    r = salaried_tax(1_000_000, 2025)           # salaried tables start at TY2026
+    assert r["ok"] is False and "2025" in r["warning"]
+    assert salaried_tax(1_000_000, 2026)["ok"] is True
     assert non_salaried_tax(1_000_000, 2026)["ok"] is True
     assert non_salaried_tax(1_000_000, 2025)["ok"] is False
 
@@ -87,7 +88,7 @@ def test_individual_exactly_75_percent_is_salaried_when_inclusive():
 
 
 def test_individual_unsupported_year_warns():
-    r = individual_tax(1_000_000, 1_000_000, 2026)
+    r = individual_tax(1_000_000, 1_000_000, 2025)
     assert r["ok"] is False and "warning" in r
 
 

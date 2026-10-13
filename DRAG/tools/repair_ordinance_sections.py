@@ -98,6 +98,22 @@ SAFE_FALLBACK_CHARS = 1200                               # ~1–1.5 pages when n
 TRUSTED = {"anchor", "bracketed", "interpolated"}
 
 
+
+def _leading_int(text: str) -> int:
+    """The number a section label starts with ("100C" -> 100). Labels always start with digits."""
+    m = re.match(r"\d+", text)
+    if m is None:
+        raise ValueError(f"section label without a number: {text!r}")
+    return int(m.group())
+
+
+def _first_int(text: str) -> int:
+    """The first number in a file name ("ordinance_page_12" -> 12)."""
+    m = re.search(r"(\d+)", text)
+    if m is None:
+        raise ValueError(f"no number in {text!r}")
+    return int(m.group())
+
 def norm(s: str) -> str:
     """Letters only, lowercase, single spaces: robust to footnote marks, brackets and line wraps."""
     return re.sub(r"[^a-z]+", " ", (s or "").lower()).strip()
@@ -161,7 +177,7 @@ class Index:
         self.combined = combined
 
         cands.sort(key=lambda h: h.offset)
-        keep = _lis_nondecreasing([int(re.match(r"\d+", h.label).group()) for h in cands])
+        keep = _lis_nondecreasing([_leading_int(h.label) for h in cands])
         sections: list[Heading] = []
         for i in keep:
             if sections and cands[i].label == sections[-1].label:
@@ -173,8 +189,8 @@ class Index:
         self.gap_after: set[str] = set()
         self.gap_next_expected: dict[str, int] = {}   # label -> the integer that is missing after it
         for a, b in zip(sections, sections[1:]):
-            na = int(re.match(r"\d+", a.label).group())
-            nb = int(re.match(r"\d+", b.label).group())
+            na = _leading_int(a.label)
+            nb = _leading_int(b.label)
             if nb - na > 1:
                 self.gap_after.add(a.label)
                 self.gap_next_expected[a.label] = na + 1
@@ -491,14 +507,15 @@ def diagnose_missing(index: Index, missing: list[int], numbers: int = 12, per: i
 
 
 def load_pages(pages_dir: Path) -> list[tuple[int, str]]:
-    files = sorted(pages_dir.glob("ordinance_page_*.txt"), key=lambda p: int(re.search(r"(\d+)", p.stem).group()))
-    return [(int(re.search(r"(\d+)", p.stem).group()), p.read_text(encoding="utf-8", errors="replace")) for p in files]
+    files = sorted(pages_dir.glob("ordinance_page_*.txt"), key=lambda p: _first_int(p.stem))
+    return [(_first_int(p.stem), p.read_text(encoding="utf-8", errors="replace")) for p in files]
 
 
 # ----------------------------------------------------------------------------
 def main() -> None:
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    reconfigure = getattr(sys.stdout, "reconfigure", None)
+    if reconfigure is not None:
+        reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser()
     ap.add_argument("--apply", action="store_true", help="write resolved_* fields to Chroma (backs up first)")
     ap.add_argument("--prefer-text", action="store_true",
@@ -512,7 +529,7 @@ def main() -> None:
     if not pages:
         sys.exit(f"No ordinance_page_*.txt files found in {args.pages_dir}")
     index = Index(pages)
-    nums = [int(re.match(r"\d+", h.label).group()) for h in index.sections]
+    nums = [_leading_int(h.label) for h in index.sections]
     print(f"Pages loaded: {len(pages)}")
     print(f"Section headings found: {len(index.sections)}" + (f" (numbers {min(nums)} to {max(nums)})" if nums else ""))
     print(f"Schedule headings found: {[h.label for h in index.headings if h.label.endswith('Schedule')]}")
@@ -530,7 +547,7 @@ def main() -> None:
     col = chromadb.PersistentClient(path=args.chroma).get_collection(COLLECTION)
     got = col.get(where={"source_type": "ordinance"}, include=["documents", "metadatas"])
     chunks = [{"id": i, "text": d, "section_id": (m or {}).get("section_id")}
-              for i, d, m in zip(got["ids"], got["documents"], got["metadatas"])]
+              for i, d, m in zip(got["ids"], got["documents"] or [], got["metadatas"] or [])]
     results = resolve_chunks(index, chunks)
     decisions = {cid: d for cid, r in results.items() if (d := decide(r, index, args.prefer_text))}
 
@@ -576,7 +593,7 @@ def main() -> None:
     print(f"   old label looks real and disagrees (chunk left alone):      {real_conf}   "
           + ", ".join(f"{a}->{b} x{n}" for (a, b), n in real_pairs.most_common(12)))
     print(f"Left alone because of gap risk (after v4 bound check): {gap}   "
-          f"(gapped headings: {sorted(index.gap_after, key=lambda x: int(re.match(r'[0-9]+', x).group()))})")
+          f"(gapped headings: {sorted(index.gap_after, key=lambda x: _leading_int(x))})")
     orphans = Counter(ex for c in chunks for ex in [leading_section(c["section_id"])]
                       if ex and re.search(r"[A-Z]$", ex) and ex not in index.title_by_label)
     print("Old labels that look like real lettered sections but have no heading found: "
@@ -617,7 +634,7 @@ def main() -> None:
     for i in range(0, len(ids), 500):
         batch = col.get(ids=ids[i:i + 500], include=["metadatas"])
         metas = []
-        for cid, m in zip(batch["ids"], batch["metadatas"]):
+        for cid, m in zip(batch["ids"], batch["metadatas"] or []):
             m = dict(m or {})
             sec, title, page, method = decisions[cid]
             m["resolved_section"] = sec

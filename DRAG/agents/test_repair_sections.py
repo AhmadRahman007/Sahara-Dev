@@ -43,6 +43,13 @@ PAGES3 = [(1, f"1. First.{D}(1) text number one is right here for the test of ga
 C3 = "final unique clause lives in section three alone and nowhere else at all"
 
 
+
+def decided(res, index, **kw):
+    """decide() for a chunk the test expects to be repaired (fails clearly if it isn't)."""
+    out = decide(res, index, **kw)
+    assert out is not None, "expected a repair decision"
+    return out
+
 def chunk(cid, text, section_id="(1)"):
     return {"id": cid, "text": text, "section_id": section_id}
 
@@ -97,19 +104,19 @@ def test_later_subsection_in_same_section_resolves_to_same_section():
     c = chunk("ordinance:(2)(2):523", "The amount of a person\u2019s tax credit allowed under sub-section (1) for a tax year "
               "shall be computed according to the following formula")
     idx, res = run([c])
-    assert decide(res[c["id"]], idx)[:2] == ("61", "Charitable donations")
+    assert decided(res[c["id"]], idx)[:2] == ("61", "Charitable donations")
 
 
 def test_chunk_that_starts_with_the_heading_itself():
     c = chunk("ordinance:61:1", f"61. Charitable donations.{D}(1) A person shall be entitled to a tax credit in respect of any sum paid")
     idx, res = run([c])
-    assert decide(res[c["id"]], idx)[0] == "61"
+    assert decided(res[c["id"]], idx)[0] == "61"
 
 
 def test_schedule_text_resolves_to_the_schedule_not_the_last_section():
     c = chunk("ordinance:(1):900", "PART I Rates of tax for individuals appear in this schedule text for testing")
     idx, res = run([c])
-    assert decide(res[c["id"]], idx)[0] == "First Schedule"
+    assert decided(res[c["id"]], idx)[0] == "First Schedule"
 
 
 def test_unique_match_is_kept_even_when_chunk_id_order_disagrees():
@@ -119,7 +126,7 @@ def test_unique_match_is_kept_even_when_chunk_id_order_disagrees():
     idx, res = run([x, y, z])
     assert res[y["id"]]["status"] == "anchor" and res[y["id"]]["order_ok"] is False
     assert res[x["id"]]["order_ok"] is True
-    assert decide(res[y["id"]], idx)[0] == "61"
+    assert decided(res[y["id"]], idx)[0] == "61"
 
 
 # ---- bracketing and interpolation ---------------------------------------------
@@ -133,7 +140,7 @@ def test_repeated_text_alone_stays_ambiguous():
 def test_repeated_text_is_placed_between_its_anchored_neighbours():
     a, r, b = chunk("ordinance:(1):10", A1), chunk("ordinance:(1):11", REPEAT), chunk("ordinance:(1):12", A2)
     idx, res = run([a, r, b], PAGES2)
-    assert res[r["id"]]["status"] == "bracketed" and decide(res[r["id"]], idx)[0] == "2"
+    assert res[r["id"]]["status"] == "bracketed" and decided(res[r["id"]], idx)[0] == "2"
 
 
 def test_bracketing_refuses_a_window_that_is_too_wide():
@@ -151,7 +158,7 @@ def test_bracketing_refuses_a_window_that_is_too_wide():
 def test_short_chunk_between_neighbours_in_the_same_section_is_interpolated():
     a, s, b = chunk("ordinance:(1):10", A1), chunk("ordinance:(1):11", "Short text."), chunk("ordinance:(1):12", A2)
     idx, res = run([a, s, b], PAGES2)
-    assert res[s["id"]]["status"] == "interpolated" and decide(res[s["id"]], idx)[0] == "2"
+    assert res[s["id"]]["status"] == "interpolated" and decided(res[s["id"]], idx)[0] == "2"
 
 
 def test_short_chunk_between_different_sections_is_left_alone():
@@ -164,13 +171,13 @@ def test_short_chunk_between_different_sections_is_left_alone():
 def test_agreeing_old_label_is_fine():
     c = chunk("ordinance:61(2):5", "The amount of a person\u2019s tax credit allowed under sub-section (1) for a tax year shall be computed", "61(2)")
     idx, res = run([c])
-    assert decide(res[c["id"]], idx)[:2] == ("61", "Charitable donations")
+    assert decided(res[c["id"]], idx)[:2] == ("61", "Charitable donations")
 
 
 def test_footnote_artefact_label_loses_to_the_text_match():
     c = chunk("ordinance:1(11A):5", "A person shall be entitled to a tax credit in respect of any sum paid, or any property given by the person", "1(11A)")
     idx, res = run([c])
-    assert res[c["id"]]["existing_section"] == "1" and decide(res[c["id"]], idx)[0] == "61"
+    assert res[c["id"]]["existing_section"] == "1" and decided(res[c["id"]], idx)[0] == "61"
 
 
 def test_old_label_that_looks_real_blocks_the_repair_unless_text_is_preferred():
@@ -179,7 +186,7 @@ def test_old_label_that_looks_real_blocks_the_repair_unless_text_is_preferred():
         c = chunk("ordinance:x:5", text, label)
         idx, res = run([c])
         assert decide(res[c["id"]], idx) is None, label
-        assert decide(res[c["id"]], idx, prefer_text=True)[0] == "61"
+        assert decided(res[c["id"]], idx, prefer_text=True)[0] == "61"
 
 
 def test_old_label_classifier():
@@ -196,13 +203,13 @@ def test_chunks_under_a_section_followed_by_an_undetected_heading_are_left_alone
     after = chunk("ordinance:(1):2", "fifth section sentence that is unique and long enough to match too")
     res = resolve_chunks(idx, [before, after])
     assert res[before["id"]]["gap_risk"] is True and decide(res[before["id"]], idx) is None
-    assert decide(res[after["id"]], idx)[0] == "5"
+    assert decided(res[after["id"]], idx)[0] == "5"
 
 
 def test_derived_chunks_can_still_match_by_text_but_are_not_used_as_neighbours():
     idx, res = run([chunk("ordinance:na:derived:71", "A person shall be entitled to a tax credit in respect of any sum paid"),
                     chunk("b", "completely unrelated gibberish that appears nowhere in these pages at all")])
-    assert decide(res["ordinance:na:derived:71"], idx)[0] == "61"
+    assert decided(res["ordinance:na:derived:71"], idx)[0] == "61"
     assert res["b"]["status"] == "not_found" and decide(res["b"], idx) is None
 
 
