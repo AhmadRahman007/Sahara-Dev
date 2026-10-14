@@ -9,15 +9,17 @@ A brain does two things and nothing else:
 
 It never calculates and never picks a tax rule: numbers come from tax-Calculations only.
 
-Two brains:
-  RuleBrain    simple rules, no AI. Used when no API key is set, and as the fallback if Claude fails.
-  ClaudeBrain  the Claude API. Used automatically when ANTHROPIC_API_KEY is set (in backend/.env).
+Three brains, picked by make_brain() from backend/.env:
+  ClaudeBrain  the Claude API, when ANTHROPIC_API_KEY is set.
+  GeminiBrain  the Google Gemini API, when GEMINI_API_KEY is set (and no Claude key).
+  RuleBrain    simple rules, no AI. Used when no key is set, and as the fallback if an API call fails.
 
-Privacy: before any text goes to Claude, `redact()` removes CNIC, NTN, phone, e-mail, IBAN and long
+Privacy: before any text goes to an AI API, `redact()` removes CNIC, NTN, phone, e-mail, IBAN and long
 account numbers. Only the user's chat message (or a law question) is sent; never documents or the form.
 """
 from __future__ import annotations
 
+import json
 import logging
 import os
 import re
@@ -122,13 +124,14 @@ class RuleBrain:
 # Claude
 # ----------------------------------------------------------------------------------------------
 DEFAULT_MODEL = "claude-sonnet-5-5"
+DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
 MAX_LAW_SECTIONS = 5
 
 ROUTE_SYSTEM = """You are the routing step of SAHARA, an assistant that helps resident salaried \
 taxpayers in Pakistan file their income tax return for tax year 2026 (1 July 2025 - 30 June 2026).
 
-The app is asking the user yes / no questions. Decide what the user's message is and call the \
-route_message tool exactly once:
+The app is asking the user yes / no questions. Decide what the user's message is and record it \
+(with the route_message tool, or as JSON with the same fields):
 
 - "answer": the message answers the question on screen, and possibly other open questions too \
 (e.g. "I have a car but no property" answers both the vehicle and property questions). Put every \
@@ -171,18 +174,36 @@ ROUTE_TOOL = {
 }
 
 
-class ClaudeBrain:
-    """Routes with the Claude API; falls back to the rules whenever the API call fails."""
+# Gemini's structured-output schema (an OpenAPI subset: no "required" inside array items is fine)
+GEMINI_ROUTE_SCHEMA = {
+    "type": "OBJECT",
+    "properties": {
+        "kind": {"type": "STRING", "enum": ["answer", "law", "chat", "unclear"]},
+        "answers": {"type": "ARRAY", "items": {"type": "OBJECT", "properties": {
+            "question_id": {"type": "STRING"}, "value": {"type": "BOOLEAN"}},
+            "required": ["question_id", "value"]}},
+        "law_question": {"type": "STRING"},
+        "reply": {"type": "STRING"},
+    },
+    "required": ["kind"],
+}
 
-    name = "claude"
 
-    def __init__(self, client: Any = None, model: Optional[str] = None, fallback: Optional[Brain] = None):
-        if client is None:
-            import anthropic                       # only needed when a key is set
-            client = anthropic.Anthropic()         # reads ANTHROPIC_API_KEY
-        self.client = client
-        self.model = model or os.environ.get("SAHARA_MODEL", DEFAULT_MODEL)
+class ModelBrain:
+    """Shared by the AI brains: builds the prompts, checks the model's reply, falls back to the rules.
+    Subclasses only make the API calls."""
+
+    name = "model"
+
+    def __init__(self, fallback: Optional[Brain] = None):
         self.fallback = fallback or RuleBrain()
+
+    # the two API calls a brain must provide
+    def _route_call(self, prompt: str) -> dict:
+        raise NotImplementedError
+
+    def _text_call(self, prompt: str) -> str:
+        raise NotImplementedError
 
     def route(self, text: str, ctx: Context) -> Turn:
         open_list = "\n".join(f"- {qid}: {q}" for qid, q in ctx.open_questions.items()) or "(none)"
@@ -191,16 +212,11 @@ class ClaudeBrain:
         prompt = (f"Question on screen: {on_screen}\n\nOpen questions:\n{open_list}\n\n"
                   f"User's message:\n<message>\n{redact(text)}\n</message>")
         try:
-            msg = self.client.messages.create(
-                model=self.model, max_tokens=400, system=ROUTE_SYSTEM,
-                tools=[ROUTE_TOOL], tool_choice={"type": "tool", "name": "route_message"},
-                messages=[{"role": "user", "content": prompt}],
-            )
-            data = next(b.input for b in msg.content if getattr(b, "type", None) == "tool_use")
+            data = self._route_call(prompt)
         except Exception as e:                     # network, key, quota, malformed reply ...
-            log.warning("Claude routing failed, using rules: %s", type(e).__name__)
+            log.warning("%s routing failed, using rules: %s", self.name, type(e).__name__)
             return self.fallback.route(text, ctx)
-        return self._turn(data, ctx)
+        return self._turn(data if isinstance(data, dict) else {}, ctx)
 
     @staticmethod
     def _turn(data: dict, ctx: Context) -> Turn:
@@ -225,16 +241,70 @@ class ClaudeBrain:
             f"({c.get('source_document') or 'law'}):\n{c.get('text') or c.get('excerpt') or ''}"
             for i, c in enumerate(citations[:MAX_LAW_SECTIONS]))
         try:
-            msg = self.client.messages.create(
-                model=self.model, max_tokens=500, system=LAW_SYSTEM,
-                messages=[{"role": "user", "content":
-                           f"Law sections:\n{sections}\n\nQuestion: {redact(question)}"}],
-            )
-            text = "".join(getattr(b, "text", "") for b in msg.content).strip()
+            text = self._text_call(f"Law sections:\n{sections}\n\nQuestion: {redact(question)}").strip()
             return text or None
         except Exception as e:
-            log.warning("Claude law answer failed: %s", type(e).__name__)
+            log.warning("%s law answer failed: %s", self.name, type(e).__name__)
             return None
+
+
+class ClaudeBrain(ModelBrain):
+    """The Claude API (ANTHROPIC_API_KEY)."""
+
+    name = "claude"
+
+    def __init__(self, client: Any = None, model: Optional[str] = None, fallback: Optional[Brain] = None):
+        super().__init__(fallback)
+        if client is None:
+            import anthropic                       # only needed when a key is set
+            client = anthropic.Anthropic()         # reads ANTHROPIC_API_KEY
+        self.client = client
+        self.model = model or os.environ.get("SAHARA_MODEL", DEFAULT_MODEL)
+
+    def _route_call(self, prompt: str) -> dict:
+        msg = self.client.messages.create(
+            model=self.model, max_tokens=400, system=ROUTE_SYSTEM,
+            tools=[ROUTE_TOOL], tool_choice={"type": "tool", "name": "route_message"},
+            messages=[{"role": "user", "content": prompt}],
+        )
+        return next(b.input for b in msg.content if getattr(b, "type", None) == "tool_use")
+
+    def _text_call(self, prompt: str) -> str:
+        msg = self.client.messages.create(model=self.model, max_tokens=500, system=LAW_SYSTEM,
+                                          messages=[{"role": "user", "content": prompt}])
+        return "".join(getattr(b, "text", "") for b in msg.content)
+
+
+class GeminiBrain(ModelBrain):
+    """The Google Gemini API (GEMINI_API_KEY). Same prompts; the routing reply is forced to JSON."""
+
+    name = "gemini"
+
+    def __init__(self, client: Any = None, model: Optional[str] = None, fallback: Optional[Brain] = None):
+        super().__init__(fallback)
+        if client is None:
+            from google import genai               # pip install google-genai
+            client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+        self.client = client
+        self.model = model or os.environ.get("GEMINI_MODEL", DEFAULT_GEMINI_MODEL)
+
+    def _config(self, system: str, json_reply: bool) -> Any:
+        from google.genai import types
+        if json_reply:
+            return types.GenerateContentConfig(system_instruction=system, temperature=0,
+                                               response_mime_type="application/json",
+                                               response_schema=types.Schema.model_validate(GEMINI_ROUTE_SCHEMA))
+        return types.GenerateContentConfig(system_instruction=system, temperature=0.2)
+
+    def _route_call(self, prompt: str) -> dict:
+        r = self.client.models.generate_content(model=self.model, contents=prompt,
+                                                config=self._config(ROUTE_SYSTEM, json_reply=True))
+        return json.loads(r.text or "{}")
+
+    def _text_call(self, prompt: str) -> str:
+        r = self.client.models.generate_content(model=self.model, contents=prompt,
+                                                config=self._config(LAW_SYSTEM, json_reply=False))
+        return r.text or ""
 
 
 # ----------------------------------------------------------------------------------------------
@@ -255,12 +325,14 @@ def load_env(path) -> None:
 
 
 def make_brain() -> Brain:
-    if os.environ.get("ANTHROPIC_API_KEY"):
-        try:
-            return ClaudeBrain()
-        except Exception as e:                     # SDK not installed, bad key format ...
-            log.warning("Claude unavailable, using rules: %s", e)
+    """Claude if ANTHROPIC_API_KEY is set, else Gemini if GEMINI_API_KEY is set, else the rules."""
+    for key, cls in (("ANTHROPIC_API_KEY", ClaudeBrain), ("GEMINI_API_KEY", GeminiBrain)):
+        if os.environ.get(key):
+            try:
+                return cls()
+            except Exception as e:                 # SDK not installed, bad key format ...
+                log.warning("%s unavailable: %s", cls.name, e)
     return RuleBrain()
 
 
-__all__ = ["Brain", "ClaudeBrain", "Context", "RuleBrain", "Turn", "make_brain", "load_env", "redact"]
+__all__ = ["Brain", "ClaudeBrain", "GeminiBrain", "Context", "RuleBrain", "Turn", "make_brain", "load_env", "redact"]

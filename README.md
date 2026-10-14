@@ -23,7 +23,7 @@ Each part has one job:
 | Part | Job | Uses AI? |
 |---|---|---|
 | `frontend/` | Screens. Reads documents in the browser; only answers and figures leave the device. | No |
-| `backend/` | The father agent: decides what each message is (an answer, a law question, small talk, or the filled board) and sends it to the right place. | Claude when `ANTHROPIC_API_KEY` is set; simple rules otherwise |
+| `backend/` | The father agent: decides what each message is (an answer, a law question, small talk, or the filled board) and sends it to the right place. | Claude or Gemini when an API key is set; simple rules otherwise |
 | `tax-Calculations/` | Every number: taxable income, slabs, surcharge, credits, tax paid, refund or payable, wealth gap. | Never |
 | `DRAG/` | Finds the sections of the law that answer a question. | Search embeddings only |
 
@@ -86,7 +86,7 @@ One endpoint for the whole conversation.
 |---|---|
 | `main.py` | FastAPI app: `POST /message`, `GET /health` (shows which brain is running) |
 | `agent.py` | The father agent: every message comes here and is sent to the intake, the law search, or the board / calculator |
-| `brains.py` | How the agent reads a message: `ClaudeBrain` (Claude API) or `RuleBrain` (no AI, also the fallback). Strips CNIC, phone, e-mail, IBAN and account numbers before anything goes to Claude |
+| `brains.py` | How the agent reads a message: `ClaudeBrain` (Claude API), `GeminiBrain` (Gemini API) or `RuleBrain` (no AI, also the fallback). Strips CNIC, phone, e-mail, IBAN and account numbers before anything goes to an AI API |
 | `intake.py` | The yes / no questions and their order |
 | `law.py` | DRAG law search (closest sections with excerpts) |
 | `test_message.py` | Tests (no DRAG, Ollama or API key needed) |
@@ -98,10 +98,12 @@ uvicorn main:app --host 127.0.0.1 --port 8000
 python -m pytest -q
 ```
 
-To switch the agent to Claude, copy `.env.example` to `.env` in `backend/` and put your key in it
-(`ANTHROPIC_API_KEY=...`). Restart the server; `GET /health` then shows `"brain": "claude"`. The key never
-goes in the code or the chat. Claude only reads the user's messages to route them and writes law answers
-from the sections DRAG finds; it never calculates.
+To switch the agent to an AI model, copy `.env.example` to `.env` in `backend/` and put a key in it:
+`ANTHROPIC_API_KEY=...` for Claude, or `GEMINI_API_KEY=...` for Gemini (Claude wins if both are set).
+Restart the server; `GET /health` then shows `"brain": "claude"` or `"gemini"`. Keys never go in the code
+or the chat. The model only reads the user's messages to route them and writes law answers from the
+sections DRAG finds; it never calculates. Gemini's free tier may use what it's sent to improve Google's
+products, so test it with made-up figures.
 
 `POST /message` takes `{ "kind": "chat" | "form", "text": "...", "form": {...}, "state": {...} }` and returns
 `{ route, reply, question, state, law, board, result, handoff_reason }`, where `route` is one of

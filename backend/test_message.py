@@ -6,7 +6,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 import main  # sets up the import paths for tax-Calculations and DRAG
-from brains import ClaudeBrain, Context, RuleBrain, redact
+import json as _json
+
+from brains import ClaudeBrain, Context, GeminiBrain, RuleBrain, make_brain, redact
 from law import DragLawSearch
 
 GOLDEN = json.loads((main.ROOT / "tax-Calculations" / "golden_form.json").read_text())
@@ -278,3 +280,48 @@ def test_wealth_statement_needed_before_summary(client):
     out = say(client, s, kind="form", form={k: v for k, v in GOLDEN.items() if k != "wealth"})
     assert out["route"] == "board"
     assert [m["field"] for m in out["board"]["missing"]] == ["wealth"]
+
+
+# --- Gemini brain (fake client) -----------------------------------------------------------------
+class FakeGemini:
+    def __init__(self, route=None, text="", fail=False):
+        self.route, self.text, self.fail, self.calls = route, text, fail, []
+        self.models = self
+
+    def generate_content(self, model, contents, config):
+        self.calls.append({"contents": contents, "config": config})
+        if self.fail:
+            raise ConnectionError("no network")
+        json_reply = config.response_mime_type == "application/json"
+        return Block(text=_json.dumps(self.route) if json_reply else self.text)
+
+
+def gemini_app(route=None, text="", fail=False):
+    fake, law = FakeGemini(route, text, fail), FakeLaw()
+    c = Client(main.create_app(brain=GeminiBrain(client=fake, model="test"), law=law))
+    c.law = law
+    return c, fake
+
+
+def test_gemini_answers_and_law():
+    c, fake = gemini_app({"kind": "answer", "answers": [{"question_id": "gates.resident", "value": True}]})
+    out = say(c, say(c, {})["state"], "haan main yahin rehta hoon")
+    assert out["state"]["form"]["gates"] == {"resident": True}
+    assert "35202" not in fake.calls[-1]["contents"]
+    c, _ = gemini_app({"kind": "law", "law_question": "Are donations a tax credit?"}, text="Yes [1].")
+    out = say(c, say(c, {})["state"], "donations?")
+    assert out["route"] == "law" and out["reply"].startswith("Yes [1].")
+
+
+def test_gemini_failure_falls_back_to_rules():
+    c, _ = gemini_app(fail=True)
+    out = say(c, say(c, {})["state"], "no")
+    assert out["route"] == "handoff"
+
+
+def test_brain_chosen_from_keys(monkeypatch):
+    for k in ("ANTHROPIC_API_KEY", "GEMINI_API_KEY"):
+        monkeypatch.delenv(k, raising=False)
+    assert make_brain().name == "rules"
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    assert make_brain().name == "gemini"
