@@ -30,7 +30,7 @@ import {
 import Board from "./board/Board";
 import { formToSend } from "./board/draft";
 import type { Answers, Obj } from "./board/spec";
-import { ConfirmCard, LawSources, QuestionCard, ReplyText, ResultCard } from "./Cards";
+import { ConfirmCard, DraftCard, LawSources, QuestionCard, ReplyText, ResultCard, type FilingDraft } from "./Cards";
 import styles from "./chat.module.css";
 
 const CONFIRM_WINDOW_MS = 4000;
@@ -377,6 +377,7 @@ export default function ChatPage() {
                             <ConfirmCard result={msg.result} active={isLast} busy={loading} onConfirm={confirmBoard} onEdit={toBoard} />
                           )}
                           {msg.route === "calculator" && msg.result && <ResultCard result={msg.result} onEdit={isLast ? toBoard : undefined} />}
+                          {msg.route === "calculator" && msg.result?.draft ? <DraftCard draft={msg.result.draft as FilingDraft} /> : null}
                           {idx === boardAt && (
                             <div id={BOARD_ID} className={styles.boardWrap}>
                               <Board

@@ -19,6 +19,12 @@
       "root": "tax-Calculations"
     },
     {
+      "root": "e2e",
+      "extraPaths": [
+        "tax-Calculations"
+      ]
+    },
+    {
       "root": "DRAG/agents",
       "extraPaths": [
         "DRAG/tools"

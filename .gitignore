@@ -161,3 +161,10 @@ __pycache__/
 node_modules/
 .env*
 **/chroma_db*/
+
+# e2e outputs
+e2e/docs/
+e2e/shots/
+e2e/expected.json
+e2e/report.json
+e2e/__pycache__/

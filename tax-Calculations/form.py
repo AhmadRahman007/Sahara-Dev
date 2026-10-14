@@ -874,7 +874,7 @@ def run(form: TaxForm) -> dict:
     c = check(form)
     out = {"status": None, "missing": _plain(c.missing), "wealth_missing": _plain(c.wealth_missing),
            "errors": _plain(c.errors), "warnings": _plain(c.warnings), "handoff_reason": c.handoff,
-           "summary": [], "tax": None, "wealth": None}
+           "summary": [], "tax": None, "wealth": None, "draft": None}
     if c.handoff:
         out["status"] = "handoff"
         return out
@@ -905,6 +905,8 @@ def run(form: TaxForm) -> dict:
     out["tax"] = _plain(result)
     if not c.wealth_missing:
         out["wealth"] = _plain(reconcile(case, result, to_wealth(form)))
+    from iris import filing_draft      # the IRIS filing draft, built from the figures above
+    out["draft"] = filing_draft(form, out)
     return out
 
 

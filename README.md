@@ -15,7 +15,8 @@ sahara-tax-ai/
 ├── backend/            The single API endpoint, POST /message, and the father agent that routes every message
 ├── tax-Calculations/   The tax engine: form checks, income tax, refund / payable, wealth statement
 ├── DRAG/               The tax-law library and search (Ordinance, Rules, Finance Act, WHT card, SROs)
-└── pyrightconfig.json  Python type-checker settings for backend, tax-Calculations and DRAG
+├── e2e/                End-to-end tests: four people, real documents, the real chat in a browser
+└── pyrightconfig.json  Python type-checker settings for backend, tax-Calculations, e2e and DRAG
 ```
 
 Each part has one job:
@@ -42,7 +43,9 @@ Login -> Dashboard -> "Start Filing" -> Chat page
                      all questions answered ──────┤──► the board opens in the chat (documents + fields to fill)
                      "Check my board" ────────────┤──► tax-Calculations checks it; what's missing is marked on the board
                      everything filled in ────────┤──► summary to confirm in the chat
-                     "Confirm and calculate" ─────┘──► refund / payable and the wealth statement check
+                     "Confirm and calculate" ─────┘──► refund / payable, the wealth statement check, and the
+                                                       IRIS filing draft (what to enter on each IRIS screen,
+                                                       documents to keep), downloadable
 ```
 
 The conversation state travels with every message (the frontend keeps it with the conversation in the
@@ -121,10 +124,11 @@ Pure Python, no AI. Every rule is taken from the Income Tax Ordinance as amended
 | `tables.py` | TY2026 slabs (and TY2023–2025 for arrears), surcharge, caps and rates, with their sections |
 | `calculator.py` | Income tax: employers, exemptions, deductions, credits, other income, advance taxes, arrears, refund / payable, hand-offs |
 | `wealth.py` | Wealth statement under the IRIS headings (assets, liabilities, 15 expense heads; the "Donation, Zakat, tax" head is computed, never typed) and the reconciliation: the gap and what to check (never adjusts figures) |
+| `iris.py` | The IRIS filing draft: the figures for each IRIS screen (salary, property, allowances, credits, final and adjustable taxes, computation, wealth statement, reconciliation), the documents to keep (s.174: six years) and what to enter yourself |
 | `form.py` | The form contract: unanswered ≠ zero, required fields, contradictions, warnings, confirm summary, `run()` |
 | `golden_form.json` | The reference person as a filled form (refund Rs 47,185; wealth balances at Rs 7,913,500) |
 | `examples.py` | Worked examples: `python examples.py` |
-| `test_*.py` | 147 tests: `python -m pytest -q` |
+| `test_*.py` | 154 tests: `python -m pytest -q` |
 
 ## DRAG/
 

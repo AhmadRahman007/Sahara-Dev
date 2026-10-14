@@ -191,4 +191,6 @@ class FatherAgent:
         reply = (f"Your refund is Rs {balance:,.0f}." if outcome == "refund" else
                  f"You have Rs {balance:,.0f} to pay with your return." if outcome == "payable" else
                  "Nothing to pay and no refund.")
+        if result.get("draft"):
+            reply += " Below it is your IRIS filing draft: what to enter on each IRIS screen and the documents to keep."
         return _response("calculator", reply, state, result=result)

@@ -153,7 +153,7 @@ export default function Board({ answers, draft, onDraft, missing, errors, warnin
     const shown = items.length === 0 && min > 0 ? [{}] : items; // always show the first card when one is needed
     const listIssues = byField.get(pathKey(path)) ?? [];
     return (
-      <div className={styles.list} key={block.path}>
+      <div className={styles.list} key={block.path} data-list={block.path}>
         {block.title && <h4 className={styles.blockTitle}>{block.title}</h4>}
         {listIssues.map((i, n) => (
           <p key={n} className={styles.issue} role="alert">
@@ -162,7 +162,7 @@ export default function Board({ answers, draft, onDraft, missing, errors, warnin
         ))}
         {shown.length === 0 && block.empty && <p className={styles.emptyNote}>{block.empty}</p>}
         {shown.map((item, i) => (
-          <div className={styles.item} key={i}>
+          <div className={styles.item} key={i} data-item={i}>
             <div className={styles.itemHead}>
               <span className={styles.itemName}>
                 {(typeof item.label === "string" && item.label) || (typeof item.description === "string" && item.description) || `${block.itemName} ${i + 1}`}
@@ -205,7 +205,7 @@ export default function Board({ answers, draft, onDraft, missing, errors, warnin
     if (b.toggle) {
       const on = groupOn(b, draft);
       return (
-        <div className={`${styles.toggleGroup} ${on ? styles.toggleGroupOn : ""}`} key={b.toggle.path}>
+        <div className={`${styles.toggleGroup} ${on ? styles.toggleGroupOn : ""}`} key={b.toggle.path} data-group={b.toggle.path}>
           <label className={styles.toggle}>
             <input
               type="checkbox"
@@ -219,7 +219,7 @@ export default function Board({ answers, draft, onDraft, missing, errors, warnin
       );
     }
     return (
-      <div className={styles.group} key={b.path || "top"}>
+      <div className={styles.group} key={b.path || "top"} data-group={b.path || "top"}>
         {b.title && <h4 className={styles.blockTitle}>{b.title}</h4>}
         {b.note && <p className={styles.actionNote}>{b.note}</p>}
         {fields(b.fields, path, ((path.length ? getAt(draft, path) : draft) as Obj) ?? {})}

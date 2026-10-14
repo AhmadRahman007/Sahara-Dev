@@ -119,6 +119,7 @@ def test_board_with_golden_form_calculates(client):
     assert out["result"]["tax"]["balance"] == -47_185
     assert out["result"]["wealth"]["status"] == "balanced"
     assert "47,185" in out["reply"]
+    assert out["result"]["draft"]["balance"] == -47_185 and out["result"]["draft"]["documents"]
 
 
 def test_board_needs_confirmation_first(client):

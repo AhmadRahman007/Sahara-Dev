@@ -240,3 +240,168 @@ export function ResultCard({ result, onEdit }: { result: Obj; onEdit?: () => voi
     </div>
   );
 }
+
+// ─────────────────────────────── IRIS filing draft ───────────────────────────────
+interface DraftLine {
+  label: string;
+  value: number | string;
+  note?: string;
+}
+interface DraftSection {
+  id: string;
+  title: string;
+  where: string;
+  lines: DraftLine[];
+  note?: string;
+}
+export interface FilingDraft {
+  title: string;
+  outcome: string;
+  balance: number;
+  wealth_balanced: boolean;
+  deadline: string;
+  steps: string[];
+  sections: DraftSection[];
+  documents: { name: string; supports: string }[];
+  documents_note: string;
+  enter_yourself: string[];
+  checks: string[];
+  disclaimer: string;
+}
+
+const shown = (v: number | string) => (typeof v === "number" ? `Rs ${v.toLocaleString("en-US")}` : `Rs ${v}`);
+
+function esc(s: string): string {
+  return s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+}
+
+/** The draft as a standalone page the user can keep, print, or open next to IRIS. */
+function draftHtml(d: FilingDraft): string {
+  const list = (items: string[]) => `<ul>${items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>`;
+  const sections = d.sections
+    .map(
+      (s) => `<section><h2>${esc(s.title)}</h2><p class="where">In IRIS: ${esc(s.where)}</p>
+<table>${s.lines
+        .map((l) => `<tr><td>${esc(l.label)}${l.note ? `<div class="note">${esc(l.note)}</div>` : ""}</td><td class="num">${esc(shown(l.value))}</td></tr>`)
+        .join("")}</table>${s.note ? `<p class="note">${esc(s.note)}</p>` : ""}</section>`
+    )
+    .join("");
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(d.title)}</title><style>
+body{font-family:"IBM Plex Sans","Segoe UI",Arial,sans-serif;color:#14231d;max-width:820px;margin:32px auto;padding:0 16px;line-height:1.5}
+h1{font-size:26px;margin:0 0 4px}h2{font-size:17px;margin:28px 0 2px}.where,.note{color:#5a6a63;font-size:13px;margin:2px 0 8px}
+table{width:100%;border-collapse:collapse;font-size:14px}td{border-bottom:1px solid #dce4df;padding:7px 4px;vertical-align:top}
+td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
+.box{background:#f2f5f3;border-radius:10px;padding:12px 16px;margin:16px 0}li{margin:3px 0}
+@media print{body{margin:0}.box{border:1px solid #ccc}}
+</style></head><body>
+<h1>${esc(d.title)}</h1><p>${d.outcome === "refund" ? "Refund due" : d.outcome === "payable" ? "Tax payable" : "Balance"}: <strong>${esc(shown(Math.abs(d.balance)))}</strong>. Deadline: ${esc(d.deadline)}.</p>
+<div class="box"><strong>Steps in IRIS</strong><ol>${d.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol></div>
+${sections}
+<h2>Documents to keep</h2><p class="note">${esc(d.documents_note)}</p>
+<table>${d.documents.map((x) => `<tr><td>${esc(x.name)}</td><td>${esc(x.supports)}</td></tr>`).join("")}</table>
+<h2>Enter these yourself in IRIS</h2>${list(d.enter_yourself)}
+${d.checks.length ? `<h2>Check before filing</h2>${list(d.checks)}` : ""}
+<p class="note">${esc(d.disclaimer)}</p></body></html>`;
+}
+
+export function DraftCard({ draft }: { draft: FilingDraft }) {
+  function download() {
+    const blob = new Blob([draftHtml(draft)], { type: "text/html" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "SAHARA-IRIS-draft-2026.html";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  return (
+    <div className={`${styles.card} ${styles.draft}`}>
+      <div className={styles.draftHead}>
+        <div>
+          <h4 className={styles.cardTitle}>Your IRIS filing draft</h4>
+          <p className={styles.draftSub}>
+            What to enter on each IRIS screen, and the documents to keep. Deadline: {draft.deadline}.
+          </p>
+        </div>
+        <button type="button" className={styles.primaryBtn} onClick={download}>
+          Download draft
+        </button>
+      </div>
+
+      {!draft.wealth_balanced && (
+        <div className={styles.notice}>Your wealth statement doesn&apos;t balance yet. IRIS won&apos;t accept the return until it does.</div>
+      )}
+
+      <ol className={styles.draftSteps}>
+        {draft.steps.map((s, i) => (
+          <li key={i}>{s}</li>
+        ))}
+      </ol>
+
+      {draft.sections.map((s) => (
+        <details key={s.id} className={styles.draftSection}>
+          <summary>
+            <span>{s.title}</span>
+            <span className={styles.draftWhere}>{s.where}</span>
+          </summary>
+          <table className={styles.draftTable}>
+            <tbody>
+              {s.lines.map((l, i) => (
+                <tr key={i}>
+                  <td>
+                    {l.label}
+                    {l.note && <span className={styles.draftNote}>{l.note}</span>}
+                  </td>
+                  <td>{shown(l.value)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {s.note && <p className={styles.draftNote}>{s.note}</p>}
+        </details>
+      ))}
+
+      <details className={styles.draftSection} open>
+        <summary>
+          <span>Documents to keep</span>
+          <span className={styles.draftWhere}>Not uploaded; kept for six years</span>
+        </summary>
+        <ul className={styles.draftDocs}>
+          {draft.documents.map((d) => (
+            <li key={d.name}>
+              <span>{d.name}</span>
+              <span className={styles.draftNote}>{d.supports}</span>
+            </li>
+          ))}
+        </ul>
+        <p className={styles.draftNote}>{draft.documents_note}</p>
+      </details>
+
+      <details className={styles.draftSection}>
+        <summary>
+          <span>Enter these yourself in IRIS</span>
+          <span className={styles.draftWhere}>SAHARA doesn&apos;t collect them</span>
+        </summary>
+        <ul className={styles.draftDocs}>
+          {draft.enter_yourself.map((x) => (
+            <li key={x}>{x}</li>
+          ))}
+        </ul>
+      </details>
+
+      {draft.checks.length > 0 && (
+        <div className={styles.notice}>
+          <p className={styles.noticeTitle}>Check before filing</p>
+          <ul>
+            {draft.checks.map((c) => (
+              <li key={c}>{c}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <p className={styles.draftDisclaimer}>{draft.disclaimer}</p>
+    </div>
+  );
+}

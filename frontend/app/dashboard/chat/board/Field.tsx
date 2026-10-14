@@ -31,7 +31,9 @@ function AmountInput({ id, value, onChange, invalid }: { id: string; value: unkn
         autoComplete="off"
         value={shown}
         placeholder="0"
-        onFocus={() => setText(n === undefined ? "" : String(n))}
+        // Keep exactly what's shown when the field gets focus (changing it here would move the cursor
+        // and mix old and new digits); commas are ignored when the amount is read.
+        onFocus={() => setText(n === undefined ? "" : formatRs(n))}
         onChange={(e) => {
           setText(e.target.value);
           const parsed = parseAmount(e.target.value);
