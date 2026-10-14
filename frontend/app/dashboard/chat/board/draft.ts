@@ -5,7 +5,7 @@
 // document, which is exactly what the form accepts. Empty = not answered (never sent as 0).
 
 import type { Issue } from "@/lib/agent/types";
-import type { Answers, Block, FieldSpec, GroupBlock, ListBlock, Obj, SectionSpec } from "./spec";
+import { SECTIONS, type Answers, type Block, type FieldSpec, type GroupBlock, type ListBlock, type Obj, type SectionSpec } from "./spec";
 
 export type Path = (string | number)[];
 
@@ -198,8 +198,47 @@ export function fieldPaths(sections: SectionSpec[], draft: Obj): Set<string> {
 }
 
 // ─────────────────────────────── building the form to send ───────────────────────────────
-/** Drop empty strings and empty labels the form doesn't need; everything else is sent as is. */
-export function formToSend(draft: Obj, confirmed: boolean): Obj {
+/**
+ * Remove values the board no longer shows: a field hidden by an earlier choice (e.g. 231B typed in,
+ * then "bought" changed to "owned") or a list hidden by a "no" (e.g. electricity bills). Otherwise
+ * a figure the user can't see would still be sent and counted.
+ */
+export function pruneHidden(draft: Obj): Obj {
+  let out = draft;
+  const pruneItem = (item: Obj, fields: FieldSpec[]): Obj => {
+    let o = item;
+    for (const f of fields) {
+      if (f.when && !f.when(item) && o[f.key] !== undefined) {
+        o = { ...o };
+        delete o[f.key];
+      }
+    }
+    return o;
+  };
+  for (const section of SECTIONS) {
+    for (const b of section.blocks) {
+      if (b.type === "action") continue;
+      const path = toPath(b.path);
+      const current = path.length ? getAt(out, path) : out;
+      if (current === undefined) continue;
+      if (b.when && !b.when(out)) {
+        if (b.type === "list") out = setAt(out, path, undefined);
+        continue;
+      }
+      if (b.type === "list" && Array.isArray(current)) {
+        out = setAt(out, path, (current as Obj[]).map((it) => pruneItem(it ?? {}, b.fields)));
+      } else if (b.type === "group" && current && typeof current === "object") {
+        const pruned = pruneItem(current as Obj, b.fields);
+        out = path.length ? setAt(out, path, pruned) : pruned;
+      }
+    }
+  }
+  return out;
+}
+
+/** Drop hidden values and empty strings the form doesn't need; everything else is sent as is. */
+export function formToSend(rawDraft: Obj, confirmed: boolean): Obj {
+  const draft = pruneHidden(rawDraft);
   const clean = (v: unknown): unknown => {
     if (Array.isArray(v)) return v.map(clean);
     if (v && typeof v === "object") {

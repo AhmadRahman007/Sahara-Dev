@@ -273,3 +273,18 @@ def test_unknown_wealth_heading_rejected():
     data["wealth"]["assets"][0]["head"] = "crypto"
     with pytest.raises(ValidationError):
         TaxForm.model_validate(data)
+
+
+def test_tax_figure_that_does_not_fit_the_vehicle_is_refused():
+    # e.g. "bought" was picked first, 231B typed in, then changed to "owned": it must not count as tax paid
+    f = copy.deepcopy(GOLDEN)
+    f["vehicles"][0]["advance_tax_231b"] = 45000
+    r = run(TaxForm.model_validate(f))
+    assert r["status"] == "invalid"
+    assert [e["field"] for e in r["errors"]] == ["vehicles[0].advance_tax_231b"]
+
+
+def test_sale_figures_on_property_not_sold_are_refused():
+    f = copy.deepcopy(GOLDEN)
+    f["properties"][0]["advance_tax_236c"] = 10000
+    assert run(TaxForm.model_validate(f))["status"] == "invalid"

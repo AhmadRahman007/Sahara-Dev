@@ -247,6 +247,7 @@ def reconcile(case: TaxCase, result: Result, w: WealthInput) -> Reconciliation:
         status = "unexplained_increase"
         steps.append(f"Difference {fmt(gap)}: your wealth grew more than your income and inflows explain")
         hints = [
+            "A figure on the board entered too high, e.g. tax paid, Zakat or donations (check for an extra zero)",
             "A gift, inheritance or remittance received but not entered",
             "Money from selling something (and the gain) not entered",
             "A loan taken but not listed as a liability on 30 June 2026",

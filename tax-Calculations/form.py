@@ -475,6 +475,12 @@ def _check_vehicles(form, c):
         if v.kind == "car" and v.state in ("owned", "bought"):
             c.need(f"{p}.token_tax_234", v.token_tax_234,
                    f"{name}: income tax paid with the yearly token tax (on the token tax receipt); enter 0 if none.")
+        # A figure that doesn't fit what happened to the vehicle would be counted as tax paid: refuse it
+        if v.state and v.state != "bought" and val(v.advance_tax_231b):
+            c.err(f"{p}.advance_tax_231b", f"{name}: advance tax on registration or transfer (231B) is only paid "
+                                           "when you buy a vehicle, but this one wasn't bought this year.")
+        if v.state and v.state != "sold" and val(v.sale_price):
+            c.err(f"{p}.sale_price", f"{name}: a sale price is entered, but the vehicle wasn't sold this year.")
 
 
 def _check_properties(form, c):
@@ -503,6 +509,12 @@ def _check_properties(form, c):
                                                 "transfer challan. Check it before confirming 0.")
             c.need(f"{p}.bought_this_year", pr.bought_this_year,
                    f"{name}: did you also buy it during this tax year (after 1 July 2025)?")
+        if pr.state and pr.state != "bought" and val(pr.advance_tax_236k):
+            c.err(f"{p}.advance_tax_236k", f"{name}: advance tax on purchase (236K) is only paid when you buy a "
+                                           "property, but this one wasn't bought this year.")
+        if pr.state and pr.state != "sold" and (val(pr.advance_tax_236c) or val(pr.sale_price)):
+            c.err(f"{p}.advance_tax_236c" if val(pr.advance_tax_236c) else f"{p}.sale_price",
+                  f"{name}: sale figures are entered, but the property wasn't sold this year.")
 
 
 def _check_other_income(form, c):
