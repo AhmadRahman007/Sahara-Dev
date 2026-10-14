@@ -1,11 +1,12 @@
 "use client";
 
 // The filing conversation. Every message goes to the backend's single endpoint (/api/message ->
-// backend POST /message), which decides what to do with it: record an answer and ask the next
-// question, look up the tax law, open the board, or calculate. The backend's conversation state is
-// kept with each conversation in the browser and sent back with the next message.
+// backend POST /message), where the father agent decides what to do with it: record an answer and
+// ask the next question, answer from the tax law, open the board, check it, or calculate.
+// The backend's conversation state and the board draft are kept with each conversation in the
+// browser (IndexedDB) and the state is sent back with the next message.
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import {
@@ -14,79 +15,45 @@ import {
   getAllConversations,
   getMessages,
   deleteConversation,
+  updateConversationBoard,
   updateConversationState,
   type Conversation,
   type Message,
 } from "@/lib/chatDB";
 import {
   MAX_MESSAGE_CHARS,
-  type Calculation,
   type ConversationState,
   type Issue,
   type MessageRequest,
   type MessageResponse,
 } from "@/lib/agent/types";
-import AnswerBlock from "./AnswerBlock";
+import Board from "./board/Board";
+import { formToSend } from "./board/draft";
+import type { Answers, Obj } from "./board/spec";
+import { ConfirmCard, LawSources, QuestionCard, ReplyText, ResultCard } from "./Cards";
 import styles from "./chat.module.css";
 
 const CONFIRM_WINDOW_MS = 4000;
-const MAX_LISTED = 12;
+const SAVE_DELAY_MS = 600;
+const BOARD_ID = "sahara-board";
 
-function bullets(items: string[]): string {
-  const shown = items.slice(0, MAX_LISTED).map((i) => `- ${i}`);
-  if (items.length > MAX_LISTED) shown.push(`- …and ${items.length - MAX_LISTED} more`);
-  return shown.join("\n");
-}
-
-function messages(list: unknown): string[] {
-  return Array.isArray(list) ? list.map((i) => (typeof i === "string" ? i : (i as Issue).message)) : [];
-}
-
-/** Turn a backend reply into the message shown in the chat. */
 function toMessage(convId: number, r: MessageResponse): Message {
-  const parts = [r.reply];
-  let calculations: Calculation[] = [];
-  let warnings: string[] = [];
-
-  if (r.route === "board" && r.board) {
-    const errors = messages(r.board.errors);
-    if (errors.length) parts.push(`**Please fix:**\n${bullets(errors)}`);
-    const missing = messages(r.board.missing);
-    if (missing.length) parts.push(`**Still needed:**\n${bullets(missing)}`);
-  }
-  if (r.route === "confirm" && r.result) {
-    parts.push(`**Summary:**\n${bullets(messages(r.result.summary))}`);
-    warnings = messages(r.result.warnings);
-  }
-  if (r.route === "calculator" && r.result) {
-    const tax = r.result.tax as Calculation | null;
-    if (tax) {
-      calculations = [{ label: "Your income tax, tax year 2026", ...tax }];
-      warnings = messages(tax.notes);
-    }
-    const wealth = r.result.wealth as Calculation | null;
-    if (wealth) {
-      parts.push(
-        wealth.status === "balanced"
-          ? "Your wealth statement balances."
-          : `Your wealth statement is off by Rs ${Math.abs(Number(wealth.gap)).toLocaleString("en-PK")}. Things to check:\n${bullets(messages(wealth.hints))}`
-      );
-    }
-  }
-  if (r.question) parts.push(`**${r.question.text}**`);
-
   return {
     conversationId: convId,
     role: "assistant",
-    content: parts.join("\n\n"),
+    content: r.reply,
     route: r.route,
     question: r.question,
-    // No answer model yet: the sections found are shown as the sources.
-    citations: (r.law?.citations ?? []).map((c) => ({ ...c, cited: true })),
-    calculations,
-    warnings,
+    law: r.law,
+    board: r.board,
+    result: r.result,
     timestamp: new Date().toISOString(),
   };
+}
+
+function lastIndex<T>(list: T[], test: (x: T) => boolean): number {
+  for (let i = list.length - 1; i >= 0; i--) if (test(list[i])) return i;
+  return -1;
 }
 
 export default function ChatPage() {
@@ -95,14 +62,19 @@ export default function ChatPage() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [currentConvId, setCurrentConvId] = useState<number | null>(null);
   const [convState, setConvState] = useState<ConversationState>({});
+  const [draft, setDraft] = useState<Obj>({});
   const [chat, setChat] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const confirmTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const saveTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const endRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const lastCount = useRef(0);
 
-  // Sign-in check and past conversations.
+  // Sign-in check and past filings.
   useEffect(() => {
     (async () => {
       const { data } = await supabase.auth.getUser();
@@ -115,6 +87,7 @@ export default function ChatPage() {
     })();
     return () => {
       if (confirmTimeout.current) clearTimeout(confirmTimeout.current);
+      if (saveTimeout.current) clearTimeout(saveTimeout.current);
     };
   }, [router]);
 
@@ -123,56 +96,86 @@ export default function ChatPage() {
     getMessages(currentConvId).then(setChat);
   }, [currentConvId]);
 
+  // Scroll down when a new message arrives (not when the board is edited).
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (chat.length !== lastCount.current || loading) {
+      const grew = chat.length > lastCount.current;
+      lastCount.current = chat.length;
+      const newest = chat[chat.length - 1];
+      if (grew && !loading && newest?.route === "board" && newest.board) {
+        // let the board render, then show its top
+        setTimeout(() => document.getElementById(BOARD_ID)?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+      } else {
+        endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+      }
+    }
   }, [chat, loading]);
+
+  // Composer grows with its text.
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+  }, [input]);
 
   function openConversation(conv: Conversation) {
     setCurrentConvId(conv.id!);
     setConvState(conv.state ?? {});
+    setDraft(conv.board ?? {});
+    setSidebarOpen(false);
   }
 
   function newFiling() {
     setCurrentConvId(null);
     setConvState({});
+    setDraft({});
     setChat([]);
+    setSidebarOpen(false);
   }
 
-  /** Send one message to the backend. Empty text starts (or resumes) the conversation. */
-  async function send(rawText: string) {
-    const text = rawText.trim();
-    if (loading || text.length > MAX_MESSAGE_CHARS) return;
+  const changeDraft = useCallback(
+    (next: Obj) => {
+      setDraft(next);
+      if (currentConvId === null) return;
+      if (saveTimeout.current) clearTimeout(saveTimeout.current);
+      const id = currentConvId;
+      saveTimeout.current = setTimeout(() => updateConversationBoard(id, next), SAVE_DELAY_MS);
+    },
+    [currentConvId]
+  );
+
+  /** Send one message to the backend. Empty chat text starts (or resumes) the conversation. */
+  async function send(request: Omit<MessageRequest, "state">, shown?: string) {
+    if (loading) return;
+    const text = (request.text ?? "").trim();
+    if (text.length > MAX_MESSAGE_CHARS) return;
 
     let convId = currentConvId;
     let state = convState;
     if (convId === null) {
-      const title = `Tax return 2026 · ${new Date().toLocaleDateString("en-PK")}`;
+      const title = `Tax return 2026 · ${new Date().toLocaleDateString("en-PK", { day: "numeric", month: "short" })}`;
       convId = await createConversation(title);
       state = {};
       setCurrentConvId(convId);
       setConversations(await getAllConversations());
     }
 
-    if (text) {
-      const userMessage: Message = {
-        conversationId: convId,
-        role: "user",
-        content: text,
-        timestamp: new Date().toISOString(),
-      };
+    const userText = shown ?? text;
+    if (userText) {
+      const userMessage: Message = { conversationId: convId, role: "user", content: userText, timestamp: new Date().toISOString() };
       await saveMessage(userMessage);
       setChat((prev) => [...prev, userMessage]);
     }
     setInput("");
     setLoading(true);
 
-    const request: MessageRequest = { kind: "chat", text, state };
     let reply: Message;
     try {
       const res = await fetch("/api/message", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(request),
+        body: JSON.stringify({ ...request, text, state } satisfies MessageRequest),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Something went wrong. Please try again.");
@@ -195,6 +198,13 @@ export default function ChatPage() {
     setLoading(false);
   }
 
+  const sendText = (t: string) => {
+    if (t.trim()) send({ kind: "chat", text: t });
+  };
+  const checkBoard = () => send({ kind: "form", form: formToSend(draft, false) }, "Check my board");
+  const confirmBoard = () => send({ kind: "form", form: formToSend(draft, true) }, "Confirm and calculate");
+  const toBoard = () => document.getElementById(BOARD_ID)?.scrollIntoView({ behavior: "smooth", block: "start" });
+
   function handleDeleteClick(id: number) {
     if (pendingDeleteId === id) {
       if (confirmTimeout.current) clearTimeout(confirmTimeout.current);
@@ -211,138 +221,245 @@ export default function ChatPage() {
   }
 
   if (!ready) {
-    return <div className={styles.loadingScreen}>Loading</div>;
+    return (
+      <div className={`${styles.page} ${styles.loadingScreen}`}>
+        <span className={styles.dots} aria-label="Loading">
+          <i />
+          <i />
+          <i />
+        </span>
+      </div>
+    );
   }
+
+  // ─────────── what the board shows ───────────
+  const boardAt = lastIndex(chat, (m) => m.route === "board" && !!m.board);
+  const lastFormReply = lastIndex(chat, (m) => m.route === "board" || m.route === "confirm" || m.route === "calculator");
+  const boardMsg = boardAt >= 0 ? chat[boardAt] : null;
+  const atBoard = lastFormReply === boardAt && boardMsg?.board;
+  const checked = chat.some((m) => m.role === "user" && m.content === "Check my board");
+  // Before the first check, the board shows its own progress, not the backend's list of everything missing.
+  const missing: Issue[] = atBoard && checked ? boardMsg!.board!.missing ?? [] : [];
+  const errors: Issue[] = atBoard ? boardMsg!.board!.errors ?? [] : [];
+  const warnings: Issue[] = atBoard
+    ? boardMsg!.board!.warnings ?? []
+    : lastFormReply >= 0
+      ? ((chat[lastFormReply].result?.warnings as Issue[]) ?? [])
+      : [];
+  const answers = ((convState.form as Obj | undefined)?.answers as Answers) ?? (boardMsg?.board?.answers as Answers) ?? {};
+  const phase = convState.phase as string | undefined;
 
   const tooLong = input.length > MAX_MESSAGE_CHARS;
   const last = chat[chat.length - 1];
-  const quickReplies = !loading && last?.role === "assistant" && last.question ? last.question.options : [];
+  const placeholder =
+    phase === "board" || phase === "confirm"
+      ? "Ask about anything on the board…"
+      : phase === "calculated"
+        ? "Ask about your result or the tax law…"
+        : "Answer, or ask anything about your tax…";
 
   return (
     <div className={styles.page}>
-      {/* ── Conversations ── */}
-      <div className={styles.sidebar}>
-        <div className={styles.sidebarHeader}>
-          <h2 className={styles.sidebarTitle}>SAHARA</h2>
-          <button className={styles.newChatBtn} onClick={newFiling}>
-            New Filing
-          </button>
+      {/* ── Filings ── */}
+      <aside className={`${styles.sidebar} ${sidebarOpen ? styles.sidebarOpen : ""}`}>
+        <div className={styles.brand}>
+          <span className={styles.brandMark} aria-hidden>
+            S
+          </span>
+          <span className={styles.brandName}>SAHARA</span>
         </div>
-
+        <button className={styles.newBtn} onClick={newFiling}>
+          New filing
+        </button>
+        <p className={styles.sideLabel}>Your filings</p>
         <div className={styles.convList}>
+          {conversations.length === 0 && <p className={styles.sideEmpty}>Your filings will show here.</p>}
           {conversations.map((conv) => {
             const pending = pendingDeleteId === conv.id;
             return (
-              <div
-                key={conv.id}
-                className={`${styles.convItem} ${currentConvId === conv.id ? styles.convItemActive : ""}`}
-                onClick={() => openConversation(conv)}
-              >
-                <span className={styles.convTitle}>{conv.title}</span>
+              <div key={conv.id} className={`${styles.convItem} ${currentConvId === conv.id ? styles.convItemOn : ""}`}>
+                <button className={styles.convOpen} onClick={() => openConversation(conv)}>
+                  {conv.title}
+                </button>
                 <button
-                  className={`${styles.deleteBtn} ${pending ? styles.confirming : ""}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleDeleteClick(conv.id!);
-                  }}
+                  className={`${styles.deleteBtn} ${pending ? styles.deleteConfirm : ""}`}
+                  onClick={() => handleDeleteClick(conv.id!)}
+                  aria-label={pending ? "Confirm delete" : `Delete ${conv.title}`}
                 >
-                  {pending ? "confirm" : "×"}
+                  {pending ? "Delete?" : "×"}
                 </button>
               </div>
             );
           })}
         </div>
-
         <button className={styles.backBtn} onClick={() => router.push("/dashboard")}>
-          ← Back to Dashboard
+          Back to dashboard
         </button>
-      </div>
+      </aside>
+      {sidebarOpen && <button className={styles.scrim} aria-label="Close menu" onClick={() => setSidebarOpen(false)} />}
 
-      {/* ── Filing conversation ── */}
-      <div className={styles.chatArea}>
-        {chat.length === 0 && !loading ? (
-          <div className={styles.emptyState}>
-            <h1 className={styles.emptyTitle}>File your 2026 tax return</h1>
-            <p className={styles.emptySubtitle}>
-              SAHARA asks you a few questions, then you add your documents and figures. You can ask about the tax
-              law at any point; SAHARA answers from the Income Tax Ordinance and then carries on.
-            </p>
-            <div className={styles.suggestions}>
-              <button className={styles.suggestion} onClick={() => send("")}>
+      {/* ── Conversation ── */}
+      <main className={styles.main}>
+        <header className={styles.topbar}>
+          <button className={styles.menuBtn} onClick={() => setSidebarOpen(true)} aria-label="Open filings">
+            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden>
+              <path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            </svg>
+          </button>
+          <span className={styles.topTitle}>Tax return 2026</span>
+          <span className={styles.topPhase}>
+            {phase === "questions" || !phase
+              ? "Questions"
+              : phase === "board"
+                ? "Board"
+                : phase === "confirm"
+                  ? "Checking"
+                  : phase === "calculated"
+                    ? "Calculated"
+                    : "Ended"}
+          </span>
+        </header>
+
+        <div className={styles.scroll}>
+          {chat.length === 0 && !loading ? (
+            <div className={styles.welcome}>
+              <h1 className={styles.welcomeTitle}>Let&apos;s file your 2026 tax return</h1>
+              <p className={styles.welcomeText}>
+                For salaried people in Pakistan, for July 2025 to June 2026. Your documents are read on this device and
+                never uploaded.
+              </p>
+              <ol className={styles.steps}>
+                <li>
+                  <strong>A few yes / no questions</strong>
+                  <span>So SAHARA knows what applies to you.</span>
+                </li>
+                <li>
+                  <strong>Your board</strong>
+                  <span>The documents and figures your return needs, and nothing else.</span>
+                </li>
+                <li>
+                  <strong>Check and calculate</strong>
+                  <span>Confirm a summary, then see your refund or what&apos;s left to pay.</span>
+                </li>
+              </ol>
+              <button className={styles.startBtn} onClick={() => send({ kind: "chat", text: "" })}>
                 Start filing
               </button>
+              <p className={styles.welcomeFoot}>You can ask about the tax law at any point. SAHARA answers from the Income Tax Ordinance.</p>
             </div>
-          </div>
-        ) : (
-          <div className={styles.messages}>
-            {chat.map((msg, idx) => (
-              <div key={msg.id ?? idx} className={msg.role === "user" ? styles.userBlock : styles.assistantBlock}>
-                <span className={styles.messageLabel}>{msg.role === "user" ? "You" : "Sahara"}</span>
-                {msg.role === "user" ? (
-                  <div className={styles.userContent}>{msg.content}</div>
-                ) : msg.isError ? (
-                  <div className={`${styles.assistantContent} ${styles.errorContent}`}>{msg.content}</div>
-                ) : (
-                  <AnswerBlock
-                    messageKey={`m${msg.id ?? idx}`}
-                    answer={msg.content}
-                    citations={msg.citations ?? []}
-                    calculations={msg.calculations ?? []}
-                    warnings={msg.warnings ?? []}
-                  />
-                )}
-              </div>
-            ))}
-            {loading && (
-              <div className={styles.assistantBlock}>
-                <span className={styles.messageLabel}>Sahara</span>
-                <div className={styles.loadingText}>Thinking…</div>
-              </div>
-            )}
-            {quickReplies.length > 0 && (
-              <div className={styles.suggestions}>
-                {quickReplies.map((option) => (
-                  <button key={option} className={styles.suggestion} onClick={() => send(option)}>
-                    {option.charAt(0).toUpperCase() + option.slice(1)}
-                  </button>
-                ))}
-              </div>
-            )}
-            <div ref={messagesEndRef} />
-          </div>
-        )}
+          ) : (
+            <div className={styles.thread}>
+              {chat.map((msg, idx) => {
+                const isLast = idx === chat.length - 1;
+                if (msg.role === "user") {
+                  return (
+                    <div key={msg.id ?? idx} className={styles.userRow}>
+                      <div className={styles.userBubble}>{msg.content}</div>
+                    </div>
+                  );
+                }
+                return (
+                  <div key={msg.id ?? idx} className={`${styles.botRow} ${idx === boardAt ? styles.botRowWide : ""}`}>
+                    <span className={styles.avatar} aria-hidden>
+                      S
+                    </span>
+                    <div className={styles.botBody}>
+                      {msg.isError ? (
+                        <p className={styles.errorText}>{msg.content}</p>
+                      ) : (
+                        <>
+                          <ReplyText text={msg.content} />
+                          {msg.law && <LawSources citations={msg.law.citations ?? []} />}
+                          {msg.route === "handoff" && (
+                            <p className={styles.handoff}>SAHARA covers resident salaried people for now. Your answers stay saved here.</p>
+                          )}
+                          {msg.route === "confirm" && msg.result && (
+                            <ConfirmCard result={msg.result} active={isLast} busy={loading} onConfirm={confirmBoard} onEdit={toBoard} />
+                          )}
+                          {msg.route === "calculator" && msg.result && <ResultCard result={msg.result} onEdit={isLast ? toBoard : undefined} />}
+                          {idx === boardAt && (
+                            <div id={BOARD_ID} className={styles.boardWrap}>
+                              <Board
+                                answers={answers}
+                                draft={draft}
+                                onDraft={changeDraft}
+                                missing={missing}
+                                errors={errors}
+                                warnings={warnings}
+                                checked={checked}
+                                busy={loading}
+                                onCheck={checkBoard}
+                              />
+                            </div>
+                          )}
+                          {msg.route === "board" && idx !== boardAt && <p className={styles.pastQuestion}>Board updated below.</p>}
+                          {msg.question && (
+                            <QuestionCard question={msg.question} active={isLast && !loading} onAnswer={(a) => sendText(a)} />
+                          )}
+                        </>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+              {loading && (
+                <div className={styles.botRow}>
+                  <span className={styles.avatar} aria-hidden>
+                    S
+                  </span>
+                  <span className={styles.dots} aria-label="SAHARA is replying">
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                </div>
+              )}
+              {last?.isError && !loading && (
+                <button className={styles.retryBtn} onClick={() => send({ kind: "chat", text: "" })}>
+                  Try again
+                </button>
+              )}
+              <div ref={endRef} />
+            </div>
+          )}
+        </div>
 
         <form
-          className={styles.inputArea}
+          className={styles.composer}
           onSubmit={(e) => {
             e.preventDefault();
-            if (input.trim()) send(input);
+            sendText(input);
           }}
         >
-          <textarea
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                if (input.trim()) send(input);
-              }
-            }}
-            placeholder="Answer, or ask anything about your tax…"
-            className={styles.input}
-            rows={1}
-            disabled={loading}
-          />
-          <button type="submit" disabled={loading || !input.trim() || tooLong} className={styles.sendBtn}>
-            Send
-          </button>
-        </form>
-        {input.length > MAX_MESSAGE_CHARS - 200 && (
-          <p className={`${styles.charCount} ${tooLong ? styles.charCountOver : ""}`}>
-            {input.length} / {MAX_MESSAGE_CHARS}
+          <div className={styles.composerBox}>
+            <textarea
+              ref={inputRef}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  sendText(input);
+                }
+              }}
+              placeholder={placeholder}
+              aria-label="Message SAHARA"
+              rows={1}
+              disabled={loading || phase === "done"}
+            />
+            <button type="submit" className={styles.sendBtn} disabled={loading || !input.trim() || tooLong} aria-label="Send">
+              <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden>
+                <path d="M9 14V4M4.5 8.5 9 4l4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+          </div>
+          <p className={`${styles.composerNote} ${tooLong ? styles.composerOver : ""}`}>
+            {input.length > MAX_MESSAGE_CHARS - 200
+              ? `${input.length} / ${MAX_MESSAGE_CHARS}`
+              : "SAHARA explains the law and does the arithmetic. Check your return before you file it on IRIS."}
           </p>
-        )}
-      </div>
+        </form>
+      </main>
     </div>
   );
 }

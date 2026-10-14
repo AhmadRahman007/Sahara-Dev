@@ -1,4 +1,12 @@
-import type { Calculation, Citation, ConversationState, PendingQuestion, Route } from "@/lib/agent/types";
+import type {
+  BoardRequest,
+  Calculation,
+  Citation,
+  ConversationState,
+  LawResult,
+  PendingQuestion,
+  Route,
+} from "@/lib/agent/types";
 
 const CHAT_DB_NAME = "saharaChatDB";
 const CHAT_DB_VERSION = 1;
@@ -44,6 +52,8 @@ export interface Conversation {
   updatedAt: string;
   /** The backend's conversation state, sent back with the next message. */
   state?: ConversationState;
+  /** The board being filled in (tax-Calculations form shape); stays in the browser until Check. */
+  board?: Record<string, unknown>;
 }
 
 export interface Message {
@@ -59,6 +69,9 @@ export interface Message {
   citations?: Citation[];
   calculations?: Calculation[];
   warnings?: string[];
+  law?: LawResult | null;
+  board?: BoardRequest | null;
+  result?: Record<string, unknown> | null;
   isError?: boolean;
 }
 
@@ -160,6 +173,27 @@ export async function updateConversationState(id: number, state: ConversationSta
       const conv = getRequest.result;
       if (!conv) return resolve();
       conv.state = state;
+      conv.updatedAt = new Date().toISOString();
+      const updateRequest = store.put(conv);
+      updateRequest.onsuccess = () => resolve();
+      updateRequest.onerror = () => reject(updateRequest.error);
+    };
+    getRequest.onerror = () => reject(getRequest.error);
+  });
+}
+
+// Save the board draft
+export async function updateConversationBoard(id: number, board: Record<string, unknown>): Promise<void> {
+  const db = await openChatDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(CONVERSATIONS_STORE, "readwrite");
+    const store = tx.objectStore(CONVERSATIONS_STORE);
+    const getRequest = store.get(id);
+
+    getRequest.onsuccess = () => {
+      const conv = getRequest.result;
+      if (!conv) return resolve();
+      conv.board = board;
       conv.updatedAt = new Date().toISOString();
       const updateRequest = store.put(conv);
       updateRequest.onsuccess = () => resolve();

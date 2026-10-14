@@ -8,6 +8,10 @@ Run (from this folder):
     pip install -r requirements.txt
     uvicorn main:app --host 127.0.0.1 --port 8000
 
+Every message goes to the father agent (agent.py), which decides where it goes: the intake questions,
+the DRAG law search, or the board and the calculator. Its brain (brains.py) is Claude when
+ANTHROPIC_API_KEY is set in backend/.env, and simple rules otherwise.
+
 It uses the two engines next to it, unchanged:
     ../tax-Calculations   form checks and the tax calculator
     ../DRAG               tax-law search (see law.py for what it needs to run)
@@ -30,8 +34,10 @@ from fastapi import FastAPI                                     # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware              # noqa: E402
 from pydantic import BaseModel, Field                           # noqa: E402
 
-from conversation import Decider, LawSearch, RuleDecider, handle_message   # noqa: E402
-from law import DragLawSearch                                   # noqa: E402
+from agent import FatherAgent, LawSearch                        # noqa: E402
+from brains import Brain, load_env, make_brain                  # noqa: E402
+
+load_env(Path(__file__).resolve().parent / ".env")              # ANTHROPIC_API_KEY, SAHARA_MODEL (optional)
 
 
 class MessageIn(BaseModel):
@@ -42,7 +48,7 @@ class MessageIn(BaseModel):
 
 
 class MessageOut(BaseModel):
-    route: Literal["intake", "law", "board", "confirm", "calculator", "handoff"]
+    route: Literal["intake", "law", "chat", "board", "confirm", "calculator", "handoff"]
     reply: str
     question: Optional[dict[str, Any]] = None
     state: dict[str, Any]
@@ -52,7 +58,7 @@ class MessageOut(BaseModel):
     handoff_reason: Optional[str] = None
 
 
-def create_app(decider: Optional[Decider] = None, law: Optional[LawSearch] = None) -> FastAPI:
+def create_app(brain: Optional[Brain] = None, law: Optional[LawSearch] = None) -> FastAPI:
     app = FastAPI(title="SAHARA backend")
     app.add_middleware(
         CORSMiddleware,
@@ -61,16 +67,15 @@ def create_app(decider: Optional[Decider] = None, law: Optional[LawSearch] = Non
         allow_methods=["GET", "POST"],
         allow_headers=["*"],
     )
-    app.state.decider = decider or RuleDecider()
-    app.state.law = law or DragLawSearch()
+    app.state.agent = FatherAgent(brain or make_brain(), law)
 
     @app.get("/health")
     def health():
-        return {"status": "ok", "decider": type(app.state.decider).__name__}
+        return {"status": "ok", "brain": app.state.agent.brain.name}
 
     @app.post("/message", response_model=MessageOut)
     def message(body: MessageIn):
-        return handle_message(body.model_dump(), app.state.decider, app.state.law)
+        return app.state.agent.handle(body.model_dump())
 
     return app
 

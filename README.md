@@ -12,7 +12,7 @@ This is a Final Year Project (FYP). Development is ongoing.
 ```
 sahara-tax-ai/
 ├── frontend/           Next.js app: login, dashboard, the filing chat, document reading (all in the browser)
-├── backend/            The single API endpoint, POST /message: runs the filing conversation
+├── backend/            The single API endpoint, POST /message, and the father agent that routes every message
 ├── tax-Calculations/   The tax engine: form checks, income tax, refund / payable, wealth statement
 ├── DRAG/               The tax-law library and search (Ordinance, Rules, Finance Act, WHT card, SROs)
 └── pyrightconfig.json  Python type-checker settings for backend, tax-Calculations and DRAG
@@ -23,7 +23,7 @@ Each part has one job:
 | Part | Job | Uses AI? |
 |---|---|---|
 | `frontend/` | Screens. Reads documents in the browser; only answers and figures leave the device. | No |
-| `backend/` | Decides what each message is: an answer (keep collecting), a question (search the law), or the filled board (check and calculate). | Rules today; Claude API next |
+| `backend/` | The father agent: decides what each message is (an answer, a law question, small talk, or the filled board) and sends it to the right place. | Claude when `ANTHROPIC_API_KEY` is set; simple rules otherwise |
 | `tax-Calculations/` | Every number: taxable income, slabs, surcharge, credits, tax paid, refund or payable, wealth gap. | Never |
 | `DRAG/` | Finds the sections of the law that answer a question. | Search embeddings only |
 
@@ -35,10 +35,14 @@ Login -> Dashboard -> "Start Filing" -> Chat page
                                           ▼
                      frontend /api/message ──► backend POST /message
                                                   │
+                                            father agent (backend/agent.py)
                      answer to a question  ───────┤──► record it, ask the next question
-                     question about tax law ──────┤──► DRAG law search, then back to the pending question
-                     all questions answered ──────┤──► open the board (documents + fields to fill)
-                     board submitted ─────────────┘──► tax-Calculations: check → confirm → calculate
+                     question about tax law ──────┤──► DRAG law search, answer from the sections, back to the question
+                     small talk ──────────────────┤──► short reply, back to the question
+                     all questions answered ──────┤──► the board opens in the chat (documents + fields to fill)
+                     "Check my board" ────────────┤──► tax-Calculations checks it; what's missing is marked on the board
+                     everything filled in ────────┤──► summary to confirm in the chat
+                     "Confirm and calculate" ─────┘──► refund / payable and the wealth statement check
 ```
 
 The conversation state travels with every message (the frontend keeps it with the conversation in the
@@ -52,8 +56,9 @@ Next.js (App Router), Supabase for login.
 |---|---|
 | `app/page.tsx`, `app/auth/`, `app/privacy/` | Landing page, login / signup, privacy policy |
 | `app/dashboard/page.tsx` | Dashboard; **Start Filing** opens the chat |
-| `app/dashboard/chat/` | The filing conversation (talks to `/api/message`) |
-| `app/dashboard/intake/` | Document checklist pages (reading documents in the browser); to be reworked into the board |
+| `app/dashboard/chat/` | The filing conversation (talks to `/api/message`): question cards, law sources, confirm and result cards |
+| `app/dashboard/chat/board/` | The board shown inside the chat: sections from the yes / no answers (`spec.ts`), fields, document reading in the browser (`readDoc.ts`) |
+| `app/dashboard/intake/` | The older document checklist pages (replaced by the board in the chat) |
 | `app/api/message/route.ts` | Forwards messages to the backend (`BACKEND_API_URL`) |
 | `lib/agent/types.ts` | The `/message` contract (keep in step with `backend/`) |
 | `lib/chatDB.ts` | Conversations and their state, stored in the browser (IndexedDB) |
@@ -79,10 +84,12 @@ One endpoint for the whole conversation.
 
 | File | What it is |
 |---|---|
-| `main.py` | FastAPI app: `POST /message`, `GET /health` |
-| `conversation.py` | The decision: answer → intake, question → law, all answered → board, board → calculator. `RuleDecider` today; the Claude API plugs in as another decider |
+| `main.py` | FastAPI app: `POST /message`, `GET /health` (shows which brain is running) |
+| `agent.py` | The father agent: every message comes here and is sent to the intake, the law search, or the board / calculator |
+| `brains.py` | How the agent reads a message: `ClaudeBrain` (Claude API) or `RuleBrain` (no AI, also the fallback). Strips CNIC, phone, e-mail, IBAN and account numbers before anything goes to Claude |
+| `intake.py` | The yes / no questions and their order |
 | `law.py` | DRAG law search (closest sections with excerpts) |
-| `test_message.py` | Tests (no DRAG or Ollama needed) |
+| `test_message.py` | Tests (no DRAG, Ollama or API key needed) |
 
 ```bash
 cd backend
@@ -91,9 +98,14 @@ uvicorn main:app --host 127.0.0.1 --port 8000
 python -m pytest -q
 ```
 
+To switch the agent to Claude, copy `.env.example` to `.env` in `backend/` and put your key in it
+(`ANTHROPIC_API_KEY=...`). Restart the server; `GET /health` then shows `"brain": "claude"`. The key never
+goes in the code or the chat. Claude only reads the user's messages to route them and writes law answers
+from the sections DRAG finds; it never calculates.
+
 `POST /message` takes `{ "kind": "chat" | "form", "text": "...", "form": {...}, "state": {...} }` and returns
 `{ route, reply, question, state, law, board, result, handoff_reason }`, where `route` is one of
-`intake`, `law`, `board`, `confirm`, `calculator`, `handoff`. Start a conversation with empty text and `state: {}`.
+`intake`, `law`, `chat`, `board`, `confirm`, `calculator`, `handoff`. Start a conversation with empty text and `state: {}`.
 
 For the law search to work, DRAG needs its database and Ollama (see below). Without them the conversation
 still works and law questions reply that the search is unavailable.

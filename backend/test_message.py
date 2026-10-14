@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 import main  # sets up the import paths for tax-Calculations and DRAG
-from conversation import RuleDecider
+from brains import ClaudeBrain, Context, RuleBrain, redact
 from law import DragLawSearch
 
 GOLDEN = json.loads((main.ROOT / "tax-Calculations" / "golden_form.json").read_text())
@@ -30,7 +30,7 @@ class Client(TestClient):
 @pytest.fixture
 def client():
     law = FakeLaw()
-    c = Client(main.create_app(law=law))
+    c = Client(main.create_app(brain=RuleBrain(), law=law))
     c.law = law
     return c
 
@@ -149,6 +149,32 @@ def test_chat_answers_override_the_board(client):
     assert out["route"] == "calculator"
 
 
+def test_greeting_replies_and_comes_back(client):
+    s = say(client, {})["state"]
+    out = say(client, s, "salam")
+    assert out["route"] == "chat" and "Wa alaikum" in out["reply"]
+    assert out["question"]["id"] == "gates.resident" and out["state"] == s
+
+
+def test_confirm_then_calculate(client):
+    s = answer_all(client, GOLDEN_ANSWERS)["state"]
+    out = say(client, s, kind="form", form=dict(GOLDEN, confirmed=False))
+    assert out["route"] == "confirm" and out["state"]["phase"] == "confirm"
+    out = say(client, out["state"], kind="form", form=GOLDEN)
+    assert out["route"] == "calculator" and out["state"]["phase"] == "calculated"
+
+
+def test_board_before_questions_is_refused(client):
+    out = say(client, {}, kind="form", form=GOLDEN)
+    assert out["route"] == "intake" and out["question"]["id"] == "gates.resident"
+
+
+def test_resume_on_board_shows_board(client):
+    s = answer_all(client, GOLDEN_ANSWERS)["state"]
+    out = say(client, s)
+    assert out["route"] == "board" and out["board"]["answers"]["vehicles"] is True
+
+
 def test_question_during_board_goes_to_law(client):
     s = answer_all(client, GOLDEN_ANSWERS)["state"]
     out = say(client, s, "What counts as a medical allowance?")
@@ -156,15 +182,23 @@ def test_question_during_board_goes_to_law(client):
 
 
 # --- Pieces -----------------------------------------------------------------------------------------
+PENDING = {"id": "answers.filed_last_year", "text": "Did you file a tax return last year?"}
+CTX = Context("questions", PENDING, {"answers.filed_last_year": PENDING["text"],
+                                     "answers.vehicles": "Do you own ... a vehicle?",
+                                     "answers.property": "Do you own ... any property?"})
+
+
 @pytest.mark.parametrize("text, kind, value", [
     ("yes", "answer", True), ("Haan ji", "answer", True), ("no", "answer", False),
     ("nahi", "answer", False), ("I didn't", "answer", False), ("I did, last year", "answer", True),
-    ("What is a tax credit?", "question", None), ("how is rent taxed in pakistan", "question", None),
+    ("What is a tax credit?", "law", None), ("how is rent taxed in pakistan", "law", None),
+    ("hello", "chat", None), ("thanks!", "chat", None),
     ("", "unclear", None), ("maybe", "unclear", None),
 ])
-def test_rule_decider(text, kind, value):
-    d = RuleDecider().decide(text, "Did you file a tax return last year?")
-    assert d.kind == kind and d.value == value
+def test_rule_brain(text, kind, value):
+    t = RuleBrain().route(text, CTX)
+    assert t.kind == kind
+    assert t.answers == ({} if value is None else {"answers.filed_last_year": value})
 
 
 def test_law_search_unavailable_does_not_crash():
@@ -173,3 +207,74 @@ def test_law_search_unavailable_does_not_crash():
             raise ConnectionError("Ollama is not running")
     out = DragLawSearch(retriever=Broken()).search("anything")
     assert out["available"] is False and out["citations"] == []
+
+
+# --- Claude brain (with a fake API client: no key or network needed) ----------------------------------
+class Block:
+    def __init__(self, **kw):
+        self.__dict__.update(kw)
+
+
+class FakeClaude:
+    def __init__(self, route=None, text="", fail=False):
+        self.route, self.text, self.fail, self.calls = route, text, fail, []
+        self.messages = self
+
+    def create(self, **kw):
+        self.calls.append(kw)
+        if self.fail:
+            raise ConnectionError("no network")
+        if kw.get("tools"):
+            return Block(content=[Block(type="tool_use", input=self.route)])
+        return Block(content=[Block(type="text", text=self.text)])
+
+
+def claude_app(route=None, text="", fail=False):
+    fake, law = FakeClaude(route, text, fail), FakeLaw()
+    c = Client(main.create_app(brain=ClaudeBrain(client=fake, model="test"), law=law))
+    c.law = law
+    return c, fake
+
+
+def test_claude_answers_several_questions_at_once():
+    c, _ = claude_app({"kind": "answer", "answers": [{"question_id": "gates.resident", "value": True},
+                                                     {"question_id": "gates.pensioner", "value": False},
+                                                     {"question_id": "made.up", "value": True}]})
+    out = say(c, say(c, {})["state"], "I live here and I'm not retired")
+    assert out["state"]["form"]["gates"] == {"resident": True, "pensioner": False}
+    assert out["question"]["id"] == "gates.business_or_freelance"
+
+
+def test_claude_law_question_is_answered_from_drag_sections():
+    c, fake = claude_app({"kind": "law", "law_question": "Is a donation a tax credit?"},
+                         text="Yes, donations to approved bodies give a tax credit [1].")
+    s = say(c, {})["state"]
+    out = say(c, s, "do donations reduce my tax")
+    assert out["route"] == "law" and out["reply"].startswith("Yes, donations")
+    assert c.law.calls == ["Is a donation a tax credit?"]
+    assert "Charitable donations" in fake.calls[-1]["messages"][0]["content"]   # answer built from DRAG
+    assert out["question"]["id"] == "gates.resident" and out["state"] == s
+
+
+def test_claude_failure_falls_back_to_rules():
+    c, _ = claude_app(fail=True)
+    out = say(c, say(c, {})["state"], "yes")
+    assert out["state"]["form"]["gates"]["resident"] is True
+
+
+def test_personal_details_never_reach_claude():
+    c, fake = claude_app({"kind": "unclear"})
+    say(c, say(c, {})["state"], "my cnic is 35202-1234567-1, call 0300 1234567, a@b.com")
+    sent = fake.calls[-1]["messages"][0]["content"]
+    assert "35202" not in sent and "1234567" not in sent and "a@b.com" not in sent
+
+
+def test_redact():
+    assert redact("IBAN PK36SCBL0000001123456702 NTN 1234567-8") == "IBAN [IBAN] NTN [NTN]"
+
+
+def test_wealth_statement_needed_before_summary(client):
+    s = answer_all(client, GOLDEN_ANSWERS)["state"]
+    out = say(client, s, kind="form", form={k: v for k, v in GOLDEN.items() if k != "wealth"})
+    assert out["route"] == "board"
+    assert [m["field"] for m in out["board"]["missing"]] == ["wealth"]

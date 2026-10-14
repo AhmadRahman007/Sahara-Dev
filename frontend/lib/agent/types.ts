@@ -1,9 +1,9 @@
 // The contract with the SAHARA backend's single endpoint, POST /message (backend/main.py).
-// Keep these types in step with backend/main.py and backend/conversation.py.
+// Keep these types in step with backend/main.py and backend/agent.py (the father agent).
 // Never send name, CNIC, employee ID or other identity details: only answers and figures.
 
 /** What the backend decided to do with the message. */
-export type Route = "intake" | "law" | "board" | "confirm" | "calculator" | "handoff";
+export type Route = "intake" | "law" | "chat" | "board" | "confirm" | "calculator" | "handoff";
 
 /** Opaque conversation state: the backend returns it with every reply; send it back unchanged. */
 export type ConversationState = Record<string, unknown>;
@@ -22,6 +22,9 @@ export interface PendingQuestion {
   id: string; // e.g. "answers.vehicles"
   text: string;
   options: string[]; // ["yes", "no"]
+  /** Progress through the questions: "Question 5 of 16". */
+  step?: number;
+  total?: number;
 }
 
 /** A field the board still needs, or an error in it. */
@@ -48,15 +51,19 @@ export type Calculation = Record<string, unknown>;
 
 export interface LawResult {
   available: boolean;
-  /** Written answer; null until the answer model is connected. */
+  /** Written answer (from the sections found), or a note when there is none. */
   answer: string | null;
   citations: Citation[];
 }
 
 export interface BoardRequest {
-  form: Record<string, unknown>;
+  /** The yes / no answers: which sections the board shows. */
+  answers: Record<string, boolean>;
+  /** The form as last submitted (null when the board first opens). */
+  form: Record<string, unknown> | null;
   missing: Issue[];
   errors?: Issue[];
+  warnings?: Issue[];
 }
 
 export interface MessageResponse {

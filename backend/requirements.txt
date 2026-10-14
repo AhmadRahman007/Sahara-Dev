@@ -1,6 +1,8 @@
 fastapi
 uvicorn
 pydantic>=2
+# the father agent's brain (used when ANTHROPIC_API_KEY is set in .env)
+anthropic
 # DRAG law search
 chromadb
 requests

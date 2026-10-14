@@ -2,8 +2,8 @@
 Law search through DRAG (the tax-law library in ../DRAG).
 
 Uses DRAG's retriever to find the sections of the law closest to the user's question and returns
-them as citations with a short excerpt. No answer model is connected yet, so it does not write an
-answer; tomorrow the Claude API writes the answer from these same sections.
+them as citations with a short excerpt. The father agent's brain writes the answer from these
+sections (Claude when an API key is set; otherwise the sections are shown as they are).
 
 DRAG needs:
   - the law database: set CHROMA_PATH to a filled chroma_db folder
@@ -20,6 +20,7 @@ log = logging.getLogger("sahara.law")
 
 TOP_K = 5
 EXCERPT_CHARS = 400
+TEXT_CHARS = 2500          # what the answer model reads per section (never sent to the browser)
 
 
 def _excerpt(text: str) -> str:
@@ -60,5 +61,6 @@ class DragLawSearch:
                 "page_range": str(page) if page is not None else None,
                 "needs_verification": bool(c.needs_verification),
                 "excerpt": _excerpt(c.text),
+                "text": re.sub(r"\s+", " ", c.text or "").strip()[:TEXT_CHARS],
             })
         return {"available": True, "answer": None, "citations": citations}

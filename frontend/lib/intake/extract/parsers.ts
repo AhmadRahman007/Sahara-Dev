@@ -22,6 +22,8 @@ export const EXTRACTOR_FIELDS: Record<Exclude<ExtractorId, "attach-only">, Field
     { key: "employeeCnic", label: "Your CNIC on the certificate", type: "text", required: false },
     { key: "period", label: "Period covered", type: "text", required: true },
     { key: "grossSalary", label: "Gross salary for the year (PKR)", type: "amount", required: true },
+    { key: "basicSalary", label: "Basic salary for the year (PKR)", type: "amount", required: false },
+    { key: "medicalAllowance", label: "Medical allowance for the year (PKR)", type: "amount", required: false },
     { key: "taxDeducted", label: "Tax deducted by employer (PKR)", type: "amount", required: true },
   ],
   "bank-statement": [
@@ -317,6 +319,12 @@ function parseSalaryCertificate(text: string, ctx: ParseContext): ParseResult {
     /\bincome\s+tax\b/i,
   ], TAX_EXCLUDE);
 
+  const basic = findLabeledAmount(lines, [/\bbasic\s+(?:salary|pay)\b/i, /\bbasic\b/i], /tax|gross|total/i);
+  const medical = findLabeledAmount(lines, [/\bmedical\s+allowance\b/i, /\bmedical\b/i], /tax|reimburse/i);
+  if (basic && gross && Number(basic.value) > Number(gross.value)) {
+    warnings.push("The basic salary is larger than the gross salary, so one of them was probably misread.");
+  }
+
   if (gross && tax && Number(tax.value) > Number(gross.value)) {
     warnings.push("The tax figure is larger than the gross salary, so one of them was probably misread.");
   }
@@ -332,6 +340,8 @@ function parseSalaryCertificate(text: string, ctx: ParseContext): ParseResult {
       employeeCnic: cnicMatch ? { value: cnicMatch[0], confidence: "high" } : null,
       period,
       grossSalary: gross,
+      basicSalary: basic,
+      medicalAllowance: medical,
       taxDeducted: tax,
     }),
     warnings,

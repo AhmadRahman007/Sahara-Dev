@@ -1,0 +1,266 @@
+"""
+The father agent's "brain": what it uses to understand a message.
+
+A brain does two things and nothing else:
+  route(text, ctx)          -> Turn: is this an answer (to which questions, yes or no), a tax-law
+                               question, or small talk?
+  answer_law(q, citations)  -> a short answer written ONLY from the law sections DRAG found
+                               (None = just show the sections)
+
+It never calculates and never picks a tax rule: numbers come from tax-Calculations only.
+
+Two brains:
+  RuleBrain    simple rules, no AI. Used when no API key is set, and as the fallback if Claude fails.
+  ClaudeBrain  the Claude API. Used automatically when ANTHROPIC_API_KEY is set (in backend/.env).
+
+Privacy: before any text goes to Claude, `redact()` removes CNIC, NTN, phone, e-mail, IBAN and long
+account numbers. Only the user's chat message (or a law question) is sent; never documents or the form.
+"""
+from __future__ import annotations
+
+import logging
+import os
+import re
+from dataclasses import dataclass, field
+from typing import Any, Literal, Optional, Protocol
+
+log = logging.getLogger("sahara.brain")
+
+
+@dataclass
+class Context:
+    phase: str                               # "questions" | "board" | "calculated"
+    pending: Optional[dict]                  # the question on screen: {"id", "text"}
+    open_questions: dict[str, str]           # every unanswered question, in order
+
+
+@dataclass
+class Turn:
+    kind: Literal["answer", "law", "chat", "unclear"]
+    answers: dict[str, bool] = field(default_factory=dict)   # question id -> yes / no
+    law_question: Optional[str] = None                       # kind = "law": what to search for
+    reply: Optional[str] = None                              # kind = "chat": what to say
+
+
+class Brain(Protocol):
+    name: str
+
+    def route(self, text: str, ctx: Context) -> Turn: ...
+
+    def answer_law(self, question: str, citations: list[dict]) -> Optional[str]: ...
+
+
+# ----------------------------------------------------------------------------------------------
+# Privacy
+# ----------------------------------------------------------------------------------------------
+_REDACTIONS = [
+    (re.compile(r"\bPK\d{2}\s?[A-Z]{4}(?:\s?\d){16}\b", re.I), "[IBAN]"),
+    (re.compile(r"\b\d{5}-?\d{7}-?\d\b"), "[CNIC]"),
+    (re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+"), "[EMAIL]"),
+    (re.compile(r"(?:\+92|0092|\b0)3\d{2}[\s-]?\d{7}\b"), "[PHONE]"),
+    (re.compile(r"\bNTN\W{0,5}[A-Z]?\d{6,7}-?\d\b", re.I), "NTN [NTN]"),
+    (re.compile(r"\b\d{10,}\b"), "[NUMBER]"),
+]
+
+
+def redact(text: str) -> str:
+    for pattern, replacement in _REDACTIONS:
+        text = pattern.sub(replacement, text)
+    return text
+
+
+# ----------------------------------------------------------------------------------------------
+# Rules (no AI)
+# ----------------------------------------------------------------------------------------------
+YES = {"yes", "y", "yeah", "yep", "yup", "sure", "haan", "han", "ha", "ji", "jee", "jii", "correct", "right",
+       "true", "affirmative", "ok", "okay"}
+NO = {"no", "n", "nope", "nah", "nahi", "nahin", "na", "never", "none", "false", "not"}
+QUESTION_WORDS = {"what", "how", "why", "when", "which", "who", "where", "can", "could", "should", "would",
+                  "is", "are", "does", "do", "will", "kya", "kaise", "kab", "kyun", "kitna", "kitni"}
+GREETINGS = {"hi", "hello", "hey", "salam", "assalam", "assalamualaikum", "aoa", "salaam"}
+THANKS = {"thanks", "thank", "thx", "shukriya", "jazakallah"}
+HELP = {"help", "confused", "explain", "huh"}
+NEGATIONS = ("i didn't", "i did not", "i don't", "i do not", "i'm not", "i am not", "i haven't",
+             "i have not", "i wasn't", "i was not")
+AFFIRMATIONS = ("i did", "i do", "i am", "i have", "i was")
+
+
+class RuleBrain:
+    """Yes / no answers the question on screen; anything phrased as a question goes to the law search."""
+
+    name = "rules"
+
+    def route(self, text: str, ctx: Context) -> Turn:
+        t = text.strip().lower()
+        words = re.findall(r"[a-z']+", t)
+        if not words:
+            return Turn("unclear")
+        if "?" in t or (words[0] in QUESTION_WORDS and len(words) > 3):
+            return Turn("law", law_question=text.strip())
+        first = words[0]
+        if first in GREETINGS and len(words) <= 3:
+            return Turn("chat", reply="Wa alaikum assalam!" if first.startswith(("salam", "assalam", "aoa", "salaam"))
+                        else "Hello!")
+        if first in THANKS:
+            return Turn("chat", reply="You're welcome.")
+        if first in HELP and len(words) <= 4:
+            return Turn("chat", reply="Answer with yes or no. If you're unsure what a question means, ask me "
+                                      "about it, for example \"what counts as a vehicle?\"")
+        has_no = first in NO or t.startswith(NEGATIONS)
+        has_yes = not has_no and (first in YES or t.startswith(AFFIRMATIONS))
+        if ctx.pending and has_yes:
+            return Turn("answer", answers={ctx.pending["id"]: True})
+        if ctx.pending and has_no:
+            return Turn("answer", answers={ctx.pending["id"]: False})
+        return Turn("unclear")
+
+    def answer_law(self, question: str, citations: list[dict]) -> Optional[str]:
+        return None
+
+
+# ----------------------------------------------------------------------------------------------
+# Claude
+# ----------------------------------------------------------------------------------------------
+DEFAULT_MODEL = "claude-sonnet-5-5"
+MAX_LAW_SECTIONS = 5
+
+ROUTE_SYSTEM = """You are the routing step of SAHARA, an assistant that helps resident salaried \
+taxpayers in Pakistan file their income tax return for tax year 2026 (1 July 2025 - 30 June 2026).
+
+The app is asking the user yes / no questions. Decide what the user's message is and call the \
+route_message tool exactly once:
+
+- "answer": the message answers the question on screen, and possibly other open questions too \
+(e.g. "I have a car but no property" answers both the vehicle and property questions). Put every \
+question it clearly answers in `answers`, using only ids from the open-questions list. Never guess an \
+answer the user did not give. Urdu / Roman Urdu answers count ("haan", "nahi", "ji").
+- "law": the user asks something about tax, the law, a term, or what a question means. Put a clear, \
+self-contained version of their question in `law_question`.
+- "chat": greetings, thanks, or anything else. Put a short, friendly reply (one or two sentences) in \
+`reply`; do not answer tax questions here and never state tax amounts or rates.
+- "unclear": it may be an answer but you can't tell yes from no.
+
+You never calculate tax and never decide which tax rule applies."""
+
+LAW_SYSTEM = """You are SAHARA, explaining Pakistani income tax law (Income Tax Ordinance 2001 as \
+amended up to 31 July 2025, tax year 2026) to a salaried person in plain English.
+
+Answer the question using ONLY the numbered law sections provided. Cite them like [1], [2]. If the \
+sections don't answer the question, say so plainly and suggest what to ask instead. Keep it under \
+120 words. Do not calculate anyone's tax; the app's calculator does that. Do not invent sections, \
+rates or thresholds that are not in the provided text."""
+
+ROUTE_TOOL = {
+    "name": "route_message",
+    "description": "Record what the user's message is.",
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "kind": {"type": "string", "enum": ["answer", "law", "chat", "unclear"]},
+            "answers": {
+                "type": "array",
+                "items": {"type": "object",
+                          "properties": {"question_id": {"type": "string"}, "value": {"type": "boolean"}},
+                          "required": ["question_id", "value"]},
+            },
+            "law_question": {"type": "string"},
+            "reply": {"type": "string"},
+        },
+        "required": ["kind"],
+    },
+}
+
+
+class ClaudeBrain:
+    """Routes with the Claude API; falls back to the rules whenever the API call fails."""
+
+    name = "claude"
+
+    def __init__(self, client: Any = None, model: Optional[str] = None, fallback: Optional[Brain] = None):
+        if client is None:
+            import anthropic                       # only needed when a key is set
+            client = anthropic.Anthropic()         # reads ANTHROPIC_API_KEY
+        self.client = client
+        self.model = model or os.environ.get("SAHARA_MODEL", DEFAULT_MODEL)
+        self.fallback = fallback or RuleBrain()
+
+    def route(self, text: str, ctx: Context) -> Turn:
+        open_list = "\n".join(f"- {qid}: {q}" for qid, q in ctx.open_questions.items()) or "(none)"
+        on_screen = f'{ctx.pending["id"]}: {ctx.pending["text"]}' if ctx.pending else \
+            "(none - the user is filling in the board of documents and figures)"
+        prompt = (f"Question on screen: {on_screen}\n\nOpen questions:\n{open_list}\n\n"
+                  f"User's message:\n<message>\n{redact(text)}\n</message>")
+        try:
+            msg = self.client.messages.create(
+                model=self.model, max_tokens=400, system=ROUTE_SYSTEM,
+                tools=[ROUTE_TOOL], tool_choice={"type": "tool", "name": "route_message"},
+                messages=[{"role": "user", "content": prompt}],
+            )
+            data = next(b.input for b in msg.content if getattr(b, "type", None) == "tool_use")
+        except Exception as e:                     # network, key, quota, malformed reply ...
+            log.warning("Claude routing failed, using rules: %s", type(e).__name__)
+            return self.fallback.route(text, ctx)
+        return self._turn(data, ctx)
+
+    @staticmethod
+    def _turn(data: dict, ctx: Context) -> Turn:
+        kind = data.get("kind")
+        if kind == "answer":
+            answers = {a["question_id"]: bool(a["value"]) for a in data.get("answers") or []
+                       if isinstance(a, dict) and a.get("question_id") in ctx.open_questions
+                       and isinstance(a.get("value"), bool)}
+            return Turn("answer", answers=answers) if answers else Turn("unclear")
+        if kind == "law" and (data.get("law_question") or "").strip():
+            return Turn("law", law_question=data["law_question"].strip()[:500])
+        if kind == "chat" and (data.get("reply") or "").strip():
+            return Turn("chat", reply=data["reply"].strip()[:600])
+        return Turn("unclear")
+
+    def answer_law(self, question: str, citations: list[dict]) -> Optional[str]:
+        if not citations:
+            return None
+        sections = "\n\n".join(
+            f"[{c.get('index', i + 1)}] Section {c.get('section_id') or '?'}"
+            f"{' - ' + c['section_title'] if c.get('section_title') else ''} "
+            f"({c.get('source_document') or 'law'}):\n{c.get('text') or c.get('excerpt') or ''}"
+            for i, c in enumerate(citations[:MAX_LAW_SECTIONS]))
+        try:
+            msg = self.client.messages.create(
+                model=self.model, max_tokens=500, system=LAW_SYSTEM,
+                messages=[{"role": "user", "content":
+                           f"Law sections:\n{sections}\n\nQuestion: {redact(question)}"}],
+            )
+            text = "".join(getattr(b, "text", "") for b in msg.content).strip()
+            return text or None
+        except Exception as e:
+            log.warning("Claude law answer failed: %s", type(e).__name__)
+            return None
+
+
+# ----------------------------------------------------------------------------------------------
+# Choosing the brain
+# ----------------------------------------------------------------------------------------------
+def load_env(path) -> None:
+    """Read KEY=value lines from backend/.env into the environment (existing variables win)."""
+    try:
+        lines = open(path, encoding="utf-8").read().splitlines()
+    except OSError:
+        return
+    for line in lines:
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+
+
+def make_brain() -> Brain:
+    if os.environ.get("ANTHROPIC_API_KEY"):
+        try:
+            return ClaudeBrain()
+        except Exception as e:                     # SDK not installed, bad key format ...
+            log.warning("Claude unavailable, using rules: %s", e)
+    return RuleBrain()
+
+
+__all__ = ["Brain", "ClaudeBrain", "Context", "RuleBrain", "Turn", "make_brain", "load_env", "redact"]
