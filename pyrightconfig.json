@@ -31,5 +31,6 @@
         "DRAG/tools"
       ]
     }
-  ]
+  ],
+  "pythonVersion": "3.11"
 }

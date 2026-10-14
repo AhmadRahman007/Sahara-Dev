@@ -705,7 +705,7 @@ def summary(form: TaxForm) -> list[str]:
         lines.append(f"{f.children or 0} children" + (f"; school fees {fmt(val(f.school_fees_paid))}"
                                                       if f.children else "") + ".")
     for v in form.vehicles:
-        bits = [f"{(v.label or v.kind or 'vehicle').capitalize()}, {STATE_WORDS.get(v.state or "", "")}, "
+        bits = [f"{(v.label or v.kind or 'vehicle').capitalize()}, {STATE_WORDS.get(v.state or '', '')}, "
                 f"cost {fmt(val(v.cost))}"]
         if v.state == "sold":
             bits.append(f"sold for {fmt(val(v.sale_price))}")
@@ -715,7 +715,7 @@ def summary(form: TaxForm) -> list[str]:
             bits.append(f"token-tax income tax {fmt(val(v.token_tax_234))}")
         lines.append("; ".join(bits) + _src(v.cost, v.sale_price, v.advance_tax_231b, v.token_tax_234) + ".")
     for p in form.properties:
-        bits = [f"{(p.label or p.kind or 'property').capitalize()}, {STATE_WORDS.get(p.state or "", "")}, "
+        bits = [f"{(p.label or p.kind or 'property').capitalize()}, {STATE_WORDS.get(p.state or '', '')}, "
                 f"cost {fmt(val(p.cost))}"]
         if p.state == "sold":
             bits.append(f"sold for {fmt(val(p.sale_price))}" + (" (also bought this year)" if p.bought_this_year
