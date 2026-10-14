@@ -156,14 +156,14 @@ class Run:
             return
         p.screenshot(path=str(SHOTS / f"{self.name}-confirm.png"))
         p.get_by_role("button", name="Confirm and calculate").click()
-        p.get_by_text(re.compile("Refund due to you|To pay with your return|Nothing to pay")).last.wait_for(timeout=10000)
+        p.get_by_text(re.compile("You overpaid this much tax|Pay this before you file|Nothing to pay")).last.wait_for(timeout=10000)
         p.wait_for_timeout(500)
         p.screenshot(path=str(SHOTS / f"{self.name}-result.png"))
         figure = num(p.locator("[class*='resultFigure']").last.inner_text())
         label = p.locator("[class*='resultLabel']").last.inner_text()
         wealth = p.locator("[class*='wealthLine']").last.inner_text()
         exp = EXP[self.name]
-        ok_tax = figure == abs(exp["balance"]) and (("Refund" in label) == (exp["outcome"] == "refund"))
+        ok_tax = figure == abs(exp["balance"]) and (("overpaid" in label) == (exp["outcome"] == "refund"))
         ok_wealth = "balances" in wealth
         self.note(f"result: {label} Rs {figure:,} (expected {exp['outcome']} {abs(exp['balance']):,}) "
                   f"{'OK' if ok_tax else 'MISMATCH'}; wealth: {'balances' if ok_wealth else wealth[:120]}")

@@ -24,8 +24,6 @@ function getGreeting() {
   return 'Good Evening';
 }
 
-const STEPS = ['Documents', 'Review', 'Optimize', 'Submit'];
-
 export default function Dashboard() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
@@ -117,43 +115,25 @@ export default function Dashboard() {
           </p>
         </div>
 
-        {/* ── Tax Filing Status ── */}
-        <div className={styles.card}>
-          <div className={styles.filingCardHeader}>
-            <p className={styles.filingCardTitle}>
-              Tax Filing Status — 2024–2025
-            </p>
-            <p className={styles.filingCardSubtitle}>
-              Track your progress towards completing your tax return
-            </p>
-          </div>
-
-          {/* Progress bar */}
-          <div className={styles.progressRow}>
-            <span className={styles.progressLabel}>Data Gathering</span>
-            <span className={styles.progressPercent}>30% Complete</span>
-          </div>
-          <div className={styles.progressTrack}>
-            <div className={styles.progressFill} />
-          </div>
-
-          {/* Step indicators */}
-          <div className={styles.steps}>
-            {STEPS.map((step, i) => (
-              <div className={styles.step} key={step}>
-                <div className={`${styles.stepDot} ${i === 0 ? styles.stepDotActive : ''}`}>
-                  <div className={`${styles.stepDotInner} ${i === 0 ? styles.stepDotInnerActive : ''}`} />
-                </div>
-                <span className={`${styles.stepLabel} ${i === 0 ? styles.stepLabelActive : ''}`}>
-                  {step}
-                </span>
-              </div>
-            ))}
-          </div>
-
-          {/* CTA: filing happens in the chat */}
-          <a href="/dashboard/chat" className={styles.startBtn}>
-            Start Filing
+        {/* ── What to do ── */}
+        <div className={styles.actions}>
+          <a href="/dashboard/chat" className={styles.actionCard}>
+            <span className={styles.actionKicker}>Tax year 2026 · July 2025 to June 2026</span>
+            <span className={styles.actionTitle}>File my tax return</span>
+            <span className={styles.actionText}>
+              A few yes / no questions, then your documents and figures on one board. SAHARA works out your tax and
+              gives you a draft to enter in IRIS.
+            </span>
+            <span className={styles.actionGo}>Start filing</span>
+          </a>
+          <a href="/dashboard/wealth" className={`${styles.actionCard} ${styles.actionCardJohn}`}>
+            <span className={styles.actionKicker}>With John Days, wealth statement advisor</span>
+            <span className={styles.actionTitle}>Balance my wealth statement</span>
+            <span className={styles.actionText}>
+              Upload all your bank statements. John Days reads every transaction, shows what doesn&apos;t add up and how
+              to fix it within the law, and fills it into your return.
+            </span>
+            <span className={styles.actionGo}>Open John Days</span>
           </a>
         </div>
 

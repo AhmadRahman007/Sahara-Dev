@@ -41,7 +41,7 @@ def test_golden_salary_and_computation():
     assert comp["Taxable income"] == 2_870_500
     assert comp["Total tax chargeable"] == 270_215
     assert comp["Tax already deducted or paid"] == 317_400
-    assert comp["Refund due"] == 47_185
+    assert comp["Tax overpaid (refundable)"] == 47_185
     assert d["outcome"] == "refund" and d["balance"] == -47_185
 
 

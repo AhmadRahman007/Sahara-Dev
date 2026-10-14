@@ -199,3 +199,37 @@ def test_without_a_model_returns_closest_sections():
     resp = a.answer(req(q="What is a tax credit?"))
     assert resp.answer == NO_MODEL_ANSWER
     assert resp.citations and all(c.cited is False for c in resp.citations)
+
+
+# --- Gemini as the agents' model (fake client: no key or network needed) ----------------------
+def test_gemini_llm_converts_messages_and_redacts():
+    from gemini_llm import make_gemini_llm
+
+    class Reply:
+        text = "Donations to approved bodies give a tax credit [1]."
+
+    class Fake:
+        def __init__(self):
+            self.models, self.calls = self, []
+
+        def generate_content(self, model, contents, config):
+            self.calls.append((model, contents, config))
+            return Reply()
+
+    fake = Fake()
+    llm = make_gemini_llm(client=fake, model="test-model")
+    assert llm is not None
+    out = llm([{"role": "system", "content": "Rules"}, {"role": "user", "content": "CNIC 35202-1234567-1, donations?"},
+               {"role": "assistant", "content": "draft"}, {"role": "user", "content": "cite it"}])
+    assert out.startswith("Donations")
+    model, contents, config = fake.calls[0]
+    assert model == "test-model" and config.system_instruction == "Rules"
+    assert [c["role"] for c in contents] == ["user", "model", "user"]
+    assert "35202" not in contents[0]["parts"][0]["text"]
+
+
+def test_no_gemini_key_means_no_model(monkeypatch):
+    import gemini_llm
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setattr(gemini_llm, "_key_from_backend_env", lambda: None)
+    assert gemini_llm.make_gemini_llm() is None

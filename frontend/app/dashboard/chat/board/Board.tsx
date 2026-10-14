@@ -45,9 +45,11 @@ interface Props {
   checked: boolean;
   busy: boolean;
   onCheck: () => void;
+  /** A note shown under the title (e.g. figures filled in from John Days). */
+  notice?: string;
 }
 
-export default function Board({ answers, draft, onDraft, missing, errors, warnings, checked, busy, onCheck }: Props) {
+export default function Board({ answers, draft, onDraft, missing, errors, warnings, checked, busy, onCheck, notice }: Props) {
   const sections = useMemo(() => sectionsFor(answers), [answers]);
   const issues = [...missing.filter((i) => !filledIn(draft, i.field)), ...errors];
   // Open on the first section with something to fix (after a check), otherwise the first section.
@@ -246,6 +248,7 @@ export default function Board({ answers, draft, onDraft, missing, errors, warnin
           <span style={{ width: `${totals.total ? (100 * totals.done) / totals.total : 0}%` }} />
         </div>
       </header>
+      {notice && <p className={styles.notice}>{notice}</p>}
 
       <div className={styles.boardBody}>
         <nav className={styles.rail} aria-label="Board sections">

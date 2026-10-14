@@ -31,7 +31,8 @@ Each part has one job:
 ## How a filing works
 
 ```
-Login -> Dashboard -> "Start Filing" -> Chat page
+Login -> Dashboard -> "File my tax return"          -> the filing chat
+                  -> "Balance my wealth statement" -> John Days, the wealth statement advisor
                                           │  every message
                                           ▼
                      frontend /api/message ──► backend POST /message
@@ -58,7 +59,9 @@ Next.js (App Router), Supabase for login.
 | Path | What it is |
 |---|---|
 | `app/page.tsx`, `app/auth/`, `app/privacy/` | Landing page, login / signup, privacy policy |
-| `app/dashboard/page.tsx` | Dashboard; **Start Filing** opens the chat |
+| `app/dashboard/page.tsx` | Dashboard: **File my tax return** (the chat) or **Balance my wealth statement** (John Days) |
+| `app/dashboard/wealth/` | John Days: upload all bank statements, explain the highlighted transactions, see the gap and the legal fixes, "Use in my return" |
+| `lib/wealth/` | Reading every transaction from a statement and sorting it (`transactions.ts`); John Days' workspace in the browser (`store.ts`) |
 | `app/dashboard/chat/` | The filing conversation (talks to `/api/message`): question cards, law sources, confirm and result cards |
 | `app/dashboard/chat/board/` | The board shown inside the chat: sections from the yes / no answers (`spec.ts`), fields, document reading in the browser (`readDoc.ts`) |
 | `app/dashboard/intake/` | The older document checklist pages (replaced by the board in the chat) |
@@ -88,7 +91,8 @@ One endpoint for the whole conversation.
 | File | What it is |
 |---|---|
 | `main.py` | FastAPI app: `POST /message`, `GET /health` (shows which brain is running) |
-| `agent.py` | The father agent: every message comes here and is sent to the intake, the law search, or the board / calculator |
+| `agent.py` | The father agent: every message comes here and is sent to the intake, the law search, the board / calculator, or John Days |
+| `advisor.py` | John Days, the wealth statement advisor (`kind = "wealth"`): the check from tax-Calculations, the law from DRAG, the explanation from the AI |
 | `brains.py` | How the agent reads a message: `ClaudeBrain` (Claude API), `GeminiBrain` (Gemini API) or `RuleBrain` (no AI, also the fallback). Strips CNIC, phone, e-mail, IBAN and account numbers before anything goes to an AI API |
 | `intake.py` | The yes / no questions and their order |
 | `law.py` | DRAG law search (closest sections with excerpts) |
@@ -110,7 +114,8 @@ products, so test it with made-up figures.
 
 `POST /message` takes `{ "kind": "chat" | "form", "text": "...", "form": {...}, "state": {...} }` and returns
 `{ route, reply, question, state, law, board, result, handoff_reason }`, where `route` is one of
-`intake`, `law`, `chat`, `board`, `confirm`, `calculator`, `handoff`. Start a conversation with empty text and `state: {}`.
+`intake`, `law`, `chat`, `board`, `confirm`, `calculator`, `handoff`, `wealth`. John Days' messages use
+`{ "kind": "wealth", "text": "...", "wealth": {accounts, assets, liabilities, totals, review, telecom_tax, electricity_tax}, "state": {} }`. Start a conversation with empty text and `state: {}`.
 
 For the law search to work, DRAG needs its database and Ollama (see below). Without them the conversation
 still works and law questions reply that the search is unavailable.
@@ -124,11 +129,12 @@ Pure Python, no AI. Every rule is taken from the Income Tax Ordinance as amended
 | `tables.py` | TY2026 slabs (and TY2023–2025 for arrears), surcharge, caps and rates, with their sections |
 | `calculator.py` | Income tax: employers, exemptions, deductions, credits, other income, advance taxes, arrears, refund / payable, hand-offs |
 | `wealth.py` | Wealth statement under the IRIS headings (assets, liabilities, 15 expense heads; the "Donation, Zakat, tax" head is computed, never typed) and the reconciliation: the gap and what to check (never adjusts figures) |
+| `wealth_check.py` | John Days' arithmetic: the wealth statement worked out from bank statements (money in / out), the gap, likely causes with the law sections, legal ways to pay less tax, and the handover to the return |
 | `iris.py` | The IRIS filing draft: the figures for each IRIS screen (salary, property, allowances, credits, final and adjustable taxes, computation, wealth statement, reconciliation), the documents to keep (s.174: six years) and what to enter yourself |
 | `form.py` | The form contract: unanswered ≠ zero, required fields, contradictions, warnings, confirm summary, `run()` |
 | `golden_form.json` | The reference person as a filled form (refund Rs 47,185; wealth balances at Rs 7,913,500) |
 | `examples.py` | Worked examples: `python examples.py` |
-| `test_*.py` | 154 tests: `python -m pytest -q` |
+| `test_*.py` | 164 tests: `python -m pytest -q` |
 
 ## DRAG/
 
@@ -141,7 +147,8 @@ The tax-law library. Left as it was, except that the local Ollama chat model was
 | `processed/` | The parsed law (pages, tagged chunks, tables, audit reports) |
 | `chroma_db_backup_*/` | The search database (6,078 chunks) |
 | `agents/retriever.py` | Hybrid search (vectors + keywords), reranking, pinned sections; used by `backend/law.py` |
-| `agents/` (other files) | The older question-answering agents and their `/chat` server, now with no built-in model |
+| `agents/gemini_llm.py` | Gemini as the agents' answer model (used when `GEMINI_API_KEY` is set, also read from `backend/.env`) |
+| `agents/` (other files) | The question-answering agents and their `/chat` server |
 
 To run the law search: install [Ollama](https://ollama.com), `ollama pull nomic-embed-text`, and point
 `CHROMA_PATH` at a filled database, e.g. `DRAG/chroma_db_backup_20261009_142106`

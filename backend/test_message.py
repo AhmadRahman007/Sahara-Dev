@@ -326,3 +326,56 @@ def test_brain_chosen_from_keys(monkeypatch):
     assert make_brain().name == "rules"
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     assert make_brain().name == "gemini"
+
+
+# --- John Days, the wealth statement advisor (kind = "wealth") ------------------------------------
+WS = {"accounts": [{"name": "Meezan ••6702", "opening": 500000, "closing": 1400000}],
+      "assets": [{"head": "precious_possession", "description": "Gold", "opening": 300000, "closing": 300000}],
+      "totals": {"salary": 2400000, "exp_other": 1200000, "zakat": 12500, "donation": 20000,
+                 "cash_withdrawal": 267500}}
+
+
+def wealth(client, ws, text=""):
+    return say(client, {}, text, kind="wealth", wealth=ws)
+
+
+def test_john_days_greets_before_statements(client):
+    out = wealth(client, {})
+    assert out["route"] == "wealth" and "John Days" in out["reply"] and out["wealth"] is None
+
+
+def test_john_days_balanced_with_handover(client):
+    out = wealth(client, WS)
+    w = out["wealth"]
+    assert w["status"] == "balanced" and w["gap"] == 0
+    assert w["handover"]["wealth"]["assets"][0]["closing"] == 1400000
+    assert "balances" in out["reply"]
+    tip_sections = {s["section"] for t in w["tips"] for s in t["sections"]}
+    assert {"60", "61"} <= tip_sections
+    assert w["tips"][0]["law"][0]["section_id"] == "61"          # law text from DRAG attached (fake here)
+
+
+def test_john_days_highlights_unexplained_money(client):
+    ws = dict(WS, accounts=[{"name": "Meezan ••6702", "opening": 500000, "closing": 1900000}],
+              totals=dict(WS["totals"], unexplained_in=500000),
+              review=[{"id": "t9", "date": "2026-02-10", "description": "IBFT from M Aslam", "amount": 500000,
+                       "direction": "in", "category": "unexplained_in", "flag": "from whom?"}])
+    out = wealth(client, ws)
+    assert out["wealth"]["status"] == "needs_explaining"
+    assert out["wealth"]["findings"][0]["txn_ids"] == ["t9"]
+    assert "highlighted 1 transaction" in out["reply"]
+
+
+def test_john_days_uses_the_ai_to_explain():
+    c, fake = gemini_app(text="Your statement balances. Claim your Zakat under section 60.")
+    out = wealth(c, WS, "kya mera statement theek hai?")
+    assert out["reply"].startswith("Your statement balances")
+    sent = fake.calls[-1]["contents"]
+    assert '"status": "balanced"' in sent and "kya mera statement" in sent
+    assert "John Days" in fake.calls[-1]["config"].system_instruction
+
+
+def test_john_days_does_not_touch_the_filing_conversation(client):
+    s = say(client, {})["state"]
+    out = say(client, s, kind="wealth", wealth=WS)
+    assert out["route"] == "wealth" and out["state"]["form"] == s["form"]      # answers untouched

@@ -51,6 +51,8 @@ class Brain(Protocol):
 
     def answer_law(self, question: str, citations: list[dict]) -> Optional[str]: ...
 
+    def advise(self, question: str, facts: dict) -> Optional[str]: ...
+
 
 # ----------------------------------------------------------------------------------------------
 # Privacy
@@ -119,6 +121,9 @@ class RuleBrain:
     def answer_law(self, question: str, citations: list[dict]) -> Optional[str]:
         return None
 
+    def advise(self, question: str, facts: dict) -> Optional[str]:
+        return None
+
 
 # ----------------------------------------------------------------------------------------------
 # Claude
@@ -152,6 +157,20 @@ Answer the question using ONLY the numbered law sections provided. Cite them lik
 sections don't answer the question, say so plainly and suggest what to ask instead. Keep it under \
 120 words. Do not calculate anyone's tax; the app's calculator does that. Do not invent sections, \
 rates or thresholds that are not in the provided text."""
+
+JOHN_DAYS_SYSTEM = """You are John Days, SAHARA's wealth statement advisor for salaried taxpayers in \
+Pakistan (tax year 2026: 1 July 2025 - 30 June 2026). You help the user make their wealth statement (s.116) \
+balance before they file, honestly.
+
+You are given the result of a check done by code: the gap, the money in and out, findings (what probably \
+causes the gap, with transaction ids and law sections) and tips (legal ways to pay less tax). Rules:
+- Never invent or change a number; only use the figures given. Never do arithmetic beyond pointing at them.
+- Never suggest hiding money, inventing expenses, or changing a figure just to make it balance. The fix is \
+always to find the real missing or wrong item.
+- When you mention the law, use only the sections given in the facts, and the law excerpts if provided.
+- Be warm, short and specific: say what to do next, in plain English (under 150 words). Use the user's \
+words if they wrote in Roman Urdu. Refer to highlighted transactions by date and amount.
+- You are not a lawyer or tax adviser; for anything unusual, suggest a tax professional."""
 
 ROUTE_TOOL = {
     "name": "route_message",
@@ -202,7 +221,7 @@ class ModelBrain:
     def _route_call(self, prompt: str) -> dict:
         raise NotImplementedError
 
-    def _text_call(self, prompt: str) -> str:
+    def _text_call(self, prompt: str, system: str = "") -> str:
         raise NotImplementedError
 
     def route(self, text: str, ctx: Context) -> Turn:
@@ -248,6 +267,19 @@ class ModelBrain:
             return None
 
 
+    def advise(self, question: str, facts: dict) -> Optional[str]:
+        """John Days' reply: explain the wealth-statement check (computed by code) and answer the user."""
+        try:
+            text = self._text_call(
+                f"Facts from the check (computed by code; never change these numbers):\n{json.dumps(facts)}\n\n"
+                f"User's message:\n<message>\n{redact(question) or '(none - summarise the check)'}\n</message>",
+                system=JOHN_DAYS_SYSTEM).strip()
+            return text or None
+        except Exception as e:
+            log.warning("%s advice failed: %s", self.name, type(e).__name__)
+            return None
+
+
 class ClaudeBrain(ModelBrain):
     """The Claude API (ANTHROPIC_API_KEY)."""
 
@@ -269,8 +301,8 @@ class ClaudeBrain(ModelBrain):
         )
         return next(b.input for b in msg.content if getattr(b, "type", None) == "tool_use")
 
-    def _text_call(self, prompt: str) -> str:
-        msg = self.client.messages.create(model=self.model, max_tokens=500, system=LAW_SYSTEM,
+    def _text_call(self, prompt: str, system: str = "") -> str:
+        msg = self.client.messages.create(model=self.model, max_tokens=700, system=system or LAW_SYSTEM,
                                           messages=[{"role": "user", "content": prompt}])
         return "".join(getattr(b, "text", "") for b in msg.content)
 
@@ -301,9 +333,9 @@ class GeminiBrain(ModelBrain):
                                                 config=self._config(ROUTE_SYSTEM, json_reply=True))
         return json.loads(r.text or "{}")
 
-    def _text_call(self, prompt: str) -> str:
+    def _text_call(self, prompt: str, system: str = "") -> str:
         r = self.client.models.generate_content(model=self.model, contents=prompt,
-                                                config=self._config(LAW_SYSTEM, json_reply=False))
+                                                config=self._config(system or LAW_SYSTEM, json_reply=False))
         return r.text or ""
 
 

@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
     return fail(400, "The request couldn't be read.");
   }
 
-  const kind = body.kind === "form" ? "form" : "chat";
+  const kind = body.kind === "form" ? "form" : body.kind === "wealth" ? "wealth" : "chat";
   const text = typeof body.text === "string" ? body.text.trim() : "";
   if (text.length > MAX_MESSAGE_CHARS) {
     return fail(400, `Please keep your message under ${MAX_MESSAGE_CHARS} characters.`);
@@ -31,6 +31,7 @@ export async function POST(req: NextRequest) {
     kind,
     text,
     form: kind === "form" ? body.form ?? {} : undefined,
+    wealth: kind === "wealth" ? body.wealth ?? {} : undefined,
     state: body.state && typeof body.state === "object" ? body.state : {},
   };
 

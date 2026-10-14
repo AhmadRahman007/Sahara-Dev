@@ -12,6 +12,17 @@ tax-Calculations.
 | C_first_time_other_income | first return, rent (s.155), bank tax certificate (final tax + Zakat), donation, car sold, electricity tax (s.235) | payable Rs 164,372 |
 | D_high_earner | surcharge, house with home loan (s.63A), donation, pension fund, bank loan, gift from father | refund Rs 26,653 |
 
+Plus a real-life case where tax is payable (`case_e.py`, `run_case_e.py`): Bilal changed jobs in January,
+rents out an inherited flat, bought a car, got Rs 500,000 from his father and gave his sister Rs 100,000.
+Two full-year bank statements (170 transactions) go through **John Days** first: 167 are sorted
+automatically, the 3 that need him are highlighted, he explains them, adds what he owns, and the statement
+balances. "Use in my return" fills the filing board, and the return comes out at **Rs 310,126 payable**
+(the second employer deducted too little), with the wealth statement balancing.
+
+```
+python case_e.py && python run_case_e.py
+```
+
 Run (backend on :8000 and frontend on :3000, signed in or with sign-in stubbed):
 
 ```

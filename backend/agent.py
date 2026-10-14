@@ -5,6 +5,7 @@ The father agent: takes in every message from the user and decides where it goes
         │
         ▼
     FatherAgent.handle(body)
+        ├─ kind = "wealth" (the wealth statement advisor) ──► John Days (advisor.py)
         ├─ kind = "form" (the board was submitted) ──► tax-Calculations: check → confirm → calculate
         └─ kind = "chat": the brain reads the message (brains.py)
               ├─ "answer"  ──► record the yes / no answer(s), ask the next question (intake.py)
@@ -30,7 +31,7 @@ from brains import Brain, Context, RuleBrain
 from form import TaxForm, check, run          # tax-Calculations
 from intake import gate_handoff, next_question, open_questions, record, script
 
-Route = Literal["intake", "law", "chat", "board", "confirm", "calculator", "handoff"]
+Route = Literal["intake", "law", "chat", "board", "confirm", "calculator", "handoff", "wealth"]
 
 
 class LawSearch(Protocol):
@@ -39,7 +40,7 @@ class LawSearch(Protocol):
 
 def _response(route: Route, reply: str, state: dict, **extra: Any) -> dict:
     out = {"route": route, "reply": reply, "question": None, "state": state,
-           "law": None, "board": None, "result": None, "handoff_reason": None}
+           "law": None, "board": None, "result": None, "handoff_reason": None, "wealth": None}
     out.update(extra)
     return out
 
@@ -51,9 +52,14 @@ class FatherAgent:
             from law import DragLawSearch
             law = DragLawSearch()
         self.law: LawSearch = law
+        from advisor import JohnDays
+        self.john = JohnDays(self.brain, law)         # the wealth statement advisor (kind = "wealth")
 
     # ------------------------------------------------------------------------------------------
     def handle(self, body: dict) -> dict:
+        if body.get("kind") == "wealth":               # John Days has his own conversation
+            out = self.john.handle(body, dict(body.get("state") or {}))
+            return _response("wealth", out["reply"], out["state"], wealth=out["wealth"])
         state = dict(body.get("state") or {})
         state.setdefault("phase", "questions")
         state.setdefault("form", {"gates": {}, "answers": {}})
@@ -188,9 +194,11 @@ class FatherAgent:
         state["phase"] = "calculated"
         outcome = result["tax"]["outcome"]
         balance = abs(result["tax"]["balance"])
-        reply = (f"Your refund is Rs {balance:,.0f}." if outcome == "refund" else
-                 f"You have Rs {balance:,.0f} to pay with your return." if outcome == "payable" else
-                 "Nothing to pay and no refund.")
+        reply = (f"You overpaid Rs {balance:,.0f} in tax this year. It shows as a refund in your return, but FBR "
+                 "doesn't pay it automatically: you can apply for it in IRIS within three years (s.170)."
+                 if outcome == "refund" else
+                 f"You need to pay Rs {balance:,.0f} before you file your return." if outcome == "payable" else
+                 "Nothing to pay: the tax already deducted covers your tax for the year.")
         if result.get("draft"):
             reply += " Below it is your IRIS filing draft: what to enter on each IRIS screen and the documents to keep."
         return _response("calculator", reply, state, result=result)

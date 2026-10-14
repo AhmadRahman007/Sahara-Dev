@@ -28,7 +28,8 @@ import {
   type MessageResponse,
 } from "@/lib/agent/types";
 import Board from "./board/Board";
-import { formToSend } from "./board/draft";
+import { applyHandover, formToSend } from "./board/draft";
+import { handoverFor } from "@/lib/wealth/store";
 import type { Answers, Obj } from "./board/spec";
 import { ConfirmCard, DraftCard, LawSources, QuestionCard, ReplyText, ResultCard, type FilingDraft } from "./Cards";
 import styles from "./chat.module.css";
@@ -63,6 +64,8 @@ export default function ChatPage() {
   const [currentConvId, setCurrentConvId] = useState<number | null>(null);
   const [convState, setConvState] = useState<ConversationState>({});
   const [draft, setDraft] = useState<Obj>({});
+  const [userId, setUserId] = useState<string | null>(null);
+  const [johnNote, setJohnNote] = useState<string | undefined>(undefined);
   const [chat, setChat] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -83,6 +86,7 @@ export default function ChatPage() {
         return;
       }
       setConversations(await getAllConversations());
+      setUserId(data.user.id);
       setReady(true);
     })();
     return () => {
@@ -144,6 +148,30 @@ export default function ChatPage() {
     },
     [currentConvId]
   );
+
+  // When the board is open, fill the wealth statement (and what John Days found) from a balanced
+  // wealth statement the user chose to use. Only empty places are filled.
+  const boardOpen = chat.some((m) => m.route === "board" && !!m.board);
+  useEffect(() => {
+    if (!boardOpen || !userId || currentConvId === null) return;
+    let cancelled = false;
+    handoverFor(userId).then((h) => {
+      if (cancelled || !h) return;
+      const answers = ((convState.form as Obj | undefined)?.answers as Answers) ?? {};
+      setDraft((current) => {
+        const next = applyHandover(current, h, answers);
+        if (!next) return current;
+        updateConversationBoard(currentConvId, next);
+        return next;
+      });
+      setJohnNote(
+        `Your wealth statement, and the Zakat, donations and gifts John Days found, are filled in from your balanced wealth statement${h.savedAt ? ` (${new Date(h.savedAt).toLocaleDateString("en-PK")})` : ""}. Check them.`
+      );
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [boardOpen, userId, currentConvId, convState]);
 
   /** Send one message to the backend. Empty chat text starts (or resumes) the conversation. */
   async function send(request: Omit<MessageRequest, "state">, shown?: string) {
@@ -390,6 +418,7 @@ export default function ChatPage() {
                                 checked={checked}
                                 busy={loading}
                                 onCheck={checkBoard}
+                                notice={johnNote}
                               />
                             </div>
                           )}

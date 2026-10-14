@@ -106,7 +106,7 @@ export function amountsIn(line: string): string[] {
   return out;
 }
 
-interface Found {
+export interface Found {
   value: string;
   confidence: "high" | "low";
 }
@@ -237,7 +237,7 @@ const KNOWN_BANKS: [RegExp, string][] = [
   [/NayaPay/i, "NayaPay"],
 ];
 
-function findBank(text: string): Found | null {
+export function findBank(text: string): Found | null {
   // Earliest mention wins: a statement's own bank appears in its header.
   let best: { index: number; name: string } | null = null;
   for (const [re, name] of KNOWN_BANKS) {

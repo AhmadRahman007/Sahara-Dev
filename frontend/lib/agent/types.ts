@@ -3,17 +3,19 @@
 // Never send name, CNIC, employee ID or other identity details: only answers and figures.
 
 /** What the backend decided to do with the message. */
-export type Route = "intake" | "law" | "chat" | "board" | "confirm" | "calculator" | "handoff";
+export type Route = "intake" | "law" | "chat" | "board" | "confirm" | "calculator" | "handoff" | "wealth";
 
 /** Opaque conversation state: the backend returns it with every reply; send it back unchanged. */
 export type ConversationState = Record<string, unknown>;
 
 export interface MessageRequest {
-  kind: "chat" | "form";
+  kind: "chat" | "form" | "wealth";
   /** What the user typed (kind = "chat"). Empty text starts or resumes the conversation. */
   text?: string;
   /** The filled-in board (kind = "form"), in the tax-Calculations TaxForm shape. */
   form?: Record<string, unknown>;
+  /** John Days' workspace (kind = "wealth"): balances, category totals, rows to explain. */
+  wealth?: Record<string, unknown>;
   state: ConversationState;
 }
 
@@ -76,6 +78,49 @@ export interface MessageResponse {
   /** The form layer's result (summary, warnings, tax, wealth) once the board is submitted. */
   result: Record<string, unknown> | null;
   handoff_reason: string | null;
+  /** John Days' check (kind = "wealth"). */
+  wealth?: WealthCheck | null;
+}
+
+export interface WealthLaw {
+  section_id?: string | null;
+  section_title?: string | null;
+  excerpt?: string | null;
+}
+
+export interface WealthFinding {
+  kind: string;
+  severity: "fix" | "check" | "tip";
+  title: string;
+  detail: string;
+  amount: number;
+  txn_ids: string[];
+  sections: { section: string; why: string }[];
+  fix?: string | null;
+  law?: WealthLaw[];
+}
+
+export interface WealthCheck {
+  status: "balanced" | "needs_explaining" | "gap";
+  opening_net_assets: number;
+  inflows: Record<string, number>;
+  outflows: Record<string, number>;
+  expected_closing: number;
+  declared_closing: number;
+  gap: number;
+  gap_after_explaining: number;
+  unexplained_in: number;
+  unexplained_out: number;
+  findings: WealthFinding[];
+  tips: WealthFinding[];
+  handover: {
+    wealth: {
+      assets: { head: string; description: string; opening: number; closing: number }[];
+      liabilities: { head: string; description: string; opening: number; closing: number }[];
+      expenses: Record<string, number>;
+    };
+    found: Record<string, number>;
+  } | null;
 }
 
 export const MAX_MESSAGE_CHARS = 2000;

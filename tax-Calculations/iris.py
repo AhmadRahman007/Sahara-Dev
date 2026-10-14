@@ -198,10 +198,11 @@ def filing_draft(form: TaxForm, result: dict) -> dict:
     comp.append(_line("Total tax chargeable", _n(tax["total_tax"])))
     comp.append(_line("Tax already deducted or paid", _n(tax["tax_paid"])))
     balance = _n(tax["balance"])
-    comp.append(_line("Refund due" if balance < 0 else "Tax payable with the return" if balance > 0 else "Balance",
-                      abs(balance),
+    comp.append(_line("Tax overpaid (refundable)" if balance < 0 else "Tax payable with the return" if balance > 0
+                      else "Balance", abs(balance),
                       "Pay it by creating a PSID in IRIS before submitting" if balance > 0 else
-                      "Claimed through the return; IRIS may ask for your IBAN" if balance < 0 else None))
+                      "Not paid automatically: apply for the refund in IRIS within three years (s.170); FBR "
+                      "first sets it off against any other tax you owe" if balance < 0 else None))
     sections.append({"id": "computation", "title": "Computation (IRIS works this out; check it matches)",
                      "where": "Computation screen", "lines": comp})
 
@@ -269,6 +270,8 @@ def filing_draft(form: TaxForm, result: dict) -> dict:
             "Enter each section below on its IRIS screen; IRIS works out the computation.",
             "Fill the wealth statement (116) and check the unreconciled amount is 0.",
             "If tax is payable, create a PSID and pay it before you submit.",
+            "If you overpaid, the return shows the refund; apply for it separately in IRIS (s.170) if you want "
+            "it paid out.",
             "Submit both the return and the wealth statement, then download the acknowledgement.",
         ],
         "sections": sections,

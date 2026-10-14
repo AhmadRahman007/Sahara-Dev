@@ -3,7 +3,7 @@ server.py  (put in DRAG/agents/)
 
 Local FastAPI service the Next.js app calls. Bound to 127.0.0.1 so nothing leaves the machine.
 Request bodies are never logged (they contain financial figures).
-No answer model is built in (the Ollama chat model was removed); see base_agent.py.
+The answer model is Gemini when GEMINI_API_KEY is set (gemini_llm.py); otherwise none (base_agent.py).
 
 Run:   uvicorn server:app --host 127.0.0.1 --port 8000
 Check: http://127.0.0.1:8000/health      Docs: http://127.0.0.1:8000/docs
@@ -17,6 +17,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from base_agent import LLM_MODEL, AgentError
+from gemini_llm import make_gemini_llm
 from orchestrator import Orchestrator
 from schemas import ChatRequest, ChatResponse
 
@@ -27,7 +28,7 @@ def create_app(orchestrator=None) -> FastAPI:
         if orchestrator is not None:
             app.state.orch = orchestrator
         else:
-            orch = Orchestrator()
+            orch = Orchestrator(llm=make_gemini_llm())     # Gemini if GEMINI_API_KEY is set, else no model
             orch.warm_up()                  # fails fast if chroma_db is missing
             app.state.orch = orch
         yield
@@ -42,7 +43,8 @@ def create_app(orchestrator=None) -> FastAPI:
 
     @app.get("/health")
     def health():
-        return {"status": "ok", "model": LLM_MODEL}
+        llm = getattr(app.state.orch, "_llm", None)
+        return {"status": "ok", "model": getattr(llm, "model_name", LLM_MODEL)}
 
     @app.post("/chat", response_model=ChatResponse)
     def chat(req: ChatRequest):             # sync def: FastAPI runs it in a thread, so a slow search or model cannot block the server

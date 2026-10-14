@@ -3,5 +3,6 @@ requests
 pydantic>=2
 fastapi
 uvicorn
+google-genai          # Gemini as the answer model (gemini_llm.py), used when GEMINI_API_KEY is set
 # tests only:
 httpx

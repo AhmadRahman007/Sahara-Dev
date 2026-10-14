@@ -671,3 +671,11 @@
     transition: none;
   }
 }
+
+.notice {
+  padding: 10px 24px;
+  background: var(--c-pine-tint);
+  color: var(--c-pine);
+  font-size: 13.5px;
+  border-bottom: 1px solid var(--c-line);
+}

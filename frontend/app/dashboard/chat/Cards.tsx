@@ -145,7 +145,14 @@ export function ResultCard({ result, onEdit }: { result: Obj; onEdit?: () => voi
   if (!tax) return null;
   const balance = typeof tax.balance === "number" ? tax.balance : 0;
   const outcome = tax.outcome as string;
-  const headline = outcome === "refund" ? "Refund due to you" : outcome === "payable" ? "To pay with your return" : "Nothing to pay";
+  const headline =
+    outcome === "refund" ? "You overpaid this much tax" : outcome === "payable" ? "Pay this before you file" : "Nothing to pay";
+  const sub =
+    outcome === "refund"
+      ? "Shown as a refund in your return. FBR doesn't pay it automatically: apply in IRIS within three years (s.170)."
+      : outcome === "payable"
+        ? "Create a PSID in IRIS and pay it before you submit your return."
+        : "The tax already deducted covers your tax for the year.";
   const rows: [string, unknown][] = [
     ["Taxable income", tax.taxable_income],
     ["Tax for the year", tax.total_tax],
@@ -159,7 +166,7 @@ export function ResultCard({ result, onEdit }: { result: Obj; onEdit?: () => voi
       <div className={`${styles.resultHero} ${outcome === "payable" ? styles.resultPay : ""}`}>
         <span className={styles.resultLabel}>{headline}</span>
         <span className={styles.resultFigure}>{rs(Math.abs(balance))}</span>
-        <span className={styles.resultYear}>Tax year 2026 (July 2025 to June 2026)</span>
+        <span className={styles.resultYear}>{sub}</span>
       </div>
 
       <dl className={styles.resultRows}>
@@ -295,7 +302,7 @@ td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;fon
 .box{background:#f2f5f3;border-radius:10px;padding:12px 16px;margin:16px 0}li{margin:3px 0}
 @media print{body{margin:0}.box{border:1px solid #ccc}}
 </style></head><body>
-<h1>${esc(d.title)}</h1><p>${d.outcome === "refund" ? "Refund due" : d.outcome === "payable" ? "Tax payable" : "Balance"}: <strong>${esc(shown(Math.abs(d.balance)))}</strong>. Deadline: ${esc(d.deadline)}.</p>
+<h1>${esc(d.title)}</h1><p>${d.outcome === "refund" ? "Tax overpaid (claimable from FBR, s.170)" : d.outcome === "payable" ? "Tax to pay before filing" : "Balance"}: <strong>${esc(shown(Math.abs(d.balance)))}</strong>. Deadline: ${esc(d.deadline)}.</p>
 <div class="box"><strong>Steps in IRIS</strong><ol>${d.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol></div>
 ${sections}
 <h2>Documents to keep</h2><p class="note">${esc(d.documents_note)}</p>

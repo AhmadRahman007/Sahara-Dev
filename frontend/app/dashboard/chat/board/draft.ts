@@ -258,13 +258,17 @@ export function formToSend(rawDraft: Obj, confirmed: boolean): Obj {
 // ─────────────────────────────── shortcuts ───────────────────────────────
 /** Wealth-statement items for the vehicles and property already on the board (not yet listed). */
 export function assetsFromAnswers(draft: Obj): Obj[] {
-  const existing = ((getAt(draft, ["wealth", "assets"]) as Obj[] | undefined) ?? []).map((a) => `${a.head}|${a.description}`);
+  const listed = (getAt(draft, ["wealth", "assets"]) as Obj[] | undefined) ?? [];
+  const existing = listed.map((a) => `${a.head}|${a.description}`);
+  // also already listed if an asset of the same kind has the same cost (e.g. filled in by John Days)
+  const sameCost = (head: string, cost?: number) =>
+    cost !== undefined && listed.some((a) => a.head === head && (amountValue(a.closing) === cost || amountValue(a.opening) === cost));
   const out: Obj[] = [];
   const add = (head: string, items: Obj[] | undefined, fallback: string) => {
     (items ?? []).forEach((it, i) => {
       const description = (typeof it.label === "string" && it.label.trim()) || `${fallback} ${i + 1}`;
-      if (existing.includes(`${head}|${description}`)) return;
       const cost = amountValue(it.cost);
+      if (existing.includes(`${head}|${description}`) || sameCost(head, cost)) return;
       const state = it.state;
       out.push({
         head,
@@ -281,4 +285,38 @@ export function assetsFromAnswers(draft: Obj): Obj[] {
 
 export function listMin(block: ListBlock, draft: Obj, answers: Answers): number {
   return block.min ? block.min(draft, answers) : 0;
+}
+
+// ─────────────────────────────── from John Days ───────────────────────────────
+interface HandoverLike {
+  wealth: { assets: Obj[]; liabilities: Obj[]; expenses: Record<string, number> };
+  found: Record<string, number>;
+}
+
+/**
+ * Fill the board from a balanced wealth statement (John Days). Only empty places are filled: anything
+ * the user has already typed is kept. Returns null when there was nothing to fill.
+ */
+export function applyHandover(draft: Obj, h: HandoverLike, answers: Answers): Obj | null {
+  let d = draft;
+  const empty = (path: Path) => getAt(d, path) === undefined;
+  const put = (path: Path, v: unknown) => {
+    if (empty(path)) d = setAt(d, path, v);
+  };
+  if (empty(["wealth"])) d = setAt(d, ["wealth"], { assets: h.wealth.assets, liabilities: h.wealth.liabilities, expenses: h.wealth.expenses });
+  const f = h.found;
+  if (answers.zakat_donations_pension) {
+    put(["contributions", "zakat_deducted"], f.zakat_deducted ?? 0);
+    put(["contributions", "donations"], f.donations ?? 0);
+    put(["contributions", "vps_contribution"], f.vps_contribution ?? 0);
+  }
+  if (answers.gifts) {
+    put(["gifts", "gifts_given"], f.gifts_given ?? 0);
+    if (f.gifts_received && !((getAt(d, ["gifts", "gifts_received"]) as Obj[] | undefined) ?? []).length) {
+      d = setAt(d, ["gifts", "gifts_received"], [{ label: "Received by bank transfer", amount: f.gifts_received, through_bank: true }]);
+    }
+  }
+  if (answers.other_income && f.remittances) put(["other_income", "remittances"], f.remittances);
+  if (f.telecom_tax_paid) put(["bills", "telecom_tax_paid"], f.telecom_tax_paid);
+  return d === draft ? null : d;
 }

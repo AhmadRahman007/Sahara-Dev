@@ -41,14 +41,15 @@ load_env(Path(__file__).resolve().parent / ".env")              # ANTHROPIC_API_
 
 
 class MessageIn(BaseModel):
-    kind: Literal["chat", "form"] = "chat"
+    kind: Literal["chat", "form", "wealth"] = "chat"
     text: str = Field(default="", max_length=2000)      # what the user typed (kind = "chat")
     form: Optional[dict[str, Any]] = None                # the board, filled in (kind = "form")
+    wealth: Optional[dict[str, Any]] = None              # John Days' workspace (kind = "wealth")
     state: dict[str, Any] = Field(default_factory=dict)  # returned by the previous reply; {} to start
 
 
 class MessageOut(BaseModel):
-    route: Literal["intake", "law", "chat", "board", "confirm", "calculator", "handoff"]
+    route: Literal["intake", "law", "chat", "board", "confirm", "calculator", "handoff", "wealth"]
     reply: str
     question: Optional[dict[str, Any]] = None
     state: dict[str, Any]
@@ -56,6 +57,7 @@ class MessageOut(BaseModel):
     board: Optional[dict[str, Any]] = None
     result: Optional[dict[str, Any]] = None
     handoff_reason: Optional[str] = None
+    wealth: Optional[dict[str, Any]] = None              # John Days' check: gap, findings, tips, handover
 
 
 def create_app(brain: Optional[Brain] = None, law: Optional[LawSearch] = None) -> FastAPI:
