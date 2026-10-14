@@ -106,11 +106,11 @@ Pure Python, no AI. Every rule is taken from the Income Tax Ordinance as amended
 |---|---|
 | `tables.py` | TY2026 slabs (and TY2023–2025 for arrears), surcharge, caps and rates, with their sections |
 | `calculator.py` | Income tax: employers, exemptions, deductions, credits, other income, advance taxes, arrears, refund / payable, hand-offs |
-| `wealth.py` | Wealth-statement reconciliation: the gap and what to check (never adjusts figures) |
+| `wealth.py` | Wealth statement under the IRIS headings (assets, liabilities, 15 expense heads; the "Donation, Zakat, tax" head is computed, never typed) and the reconciliation: the gap and what to check (never adjusts figures) |
 | `form.py` | The form contract: unanswered ≠ zero, required fields, contradictions, warnings, confirm summary, `run()` |
 | `golden_form.json` | The reference person as a filled form (refund Rs 47,185; wealth balances at Rs 7,913,500) |
 | `examples.py` | Worked examples: `python examples.py` |
-| `test_*.py` | 136 tests: `python -m pytest -q` |
+| `test_*.py` | 147 tests: `python -m pytest -q` |
 
 ## DRAG/
 

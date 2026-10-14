@@ -233,3 +233,43 @@ def test_tax_calculates_without_wealth():
     r = go(data)
     assert r["status"] == "calculated" and r["wealth"] is None
     assert "wealth" in fields(r["wealth_missing"])
+
+
+# --- Wealth statement (IRIS headings) --------------------------------------------------------------------
+def test_wealth_result_has_iris_views():
+    w = go(GOLDEN)["wealth"]
+    assert w["assets_by_head"]["Property (non-business)"] == {"opening": 0, "closing": 3_000_000}
+    assert w["iris_expenses_total"] == 1_526_900
+
+
+def test_wealth_item_needs_head_and_both_dates():
+    data = form()
+    data["wealth"]["assets"].append({"description": "Prize bonds"})
+    r = go(data)
+    assert {"wealth.assets[5].head", "wealth.assets[5].opening", "wealth.assets[5].closing"} <= fields(r["wealth_missing"])
+    assert r["status"] == "calculated" and r["wealth"] is None        # tax still calculated; wealth waits
+
+
+def test_every_expense_head_must_be_answered():
+    data = form()
+    del data["wealth"]["expenses"]["club"]
+    assert "wealth.expenses.club" in fields(go(data)["wealth_missing"])
+
+
+def test_wealth_warns_when_owned_vehicle_not_listed():
+    data = form()
+    data["wealth"]["assets"] = [a for a in data["wealth"]["assets"] if a["head"] != "motor_vehicle"]
+    assert any("vehicle" in w["message"] for w in go(data)["warnings"])
+
+
+def test_wealth_warns_when_no_bank_or_cash():
+    data = form()
+    data["wealth"]["assets"] = [a for a in data["wealth"]["assets"] if a["head"] != "cash"]
+    assert any("bank account" in w["message"] for w in go(data)["warnings"])
+
+
+def test_unknown_wealth_heading_rejected():
+    data = form()
+    data["wealth"]["assets"][0]["head"] = "crypto"
+    with pytest.raises(ValidationError):
+        TaxForm.model_validate(data)

@@ -29,7 +29,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 import tables as T
 from calculator import (Arrear, Employer, HandOff, Property, Receipt, TaxCase, Vehicle, calculate,
                         exempt_medical, fmt, slab_tax, whole)
-from wealth import WealthInput, reconcile
+from wealth import ASSET_HEADS, EXPENSE_HEADS, LIABILITY_HEADS, WealthInput, WealthItem, reconcile
 
 
 # ---------------------------------------------------------------------------------------
@@ -214,12 +214,51 @@ class Bills(_Strict):                               # always asked
     electricity_bills: list[ElectricityBill] = []
 
 
+AssetHead = Literal["property", "business_capital", "equipment", "animal", "investment", "motor_vehicle",
+                    "precious_possession", "household_effects", "personal_items", "cash", "other", "in_others_name"]
+LiabilityHead = Literal["mortgage", "loan", "advance_received", "payable"]
+
+
+class AssetItemForm(_Strict):
+    """One asset under its IRIS heading, at cost. Bought this year: opening 0. Sold / given away: closing 0."""
+    head: Optional[AssetHead] = None
+    description: str = ""                           # e.g. "Meezan Bank current account", "Plot, DHA Lahore"
+    opening: Amt = None                             # 30 June 2025
+    closing: Amt = None                             # 30 June 2026
+
+
+class LiabilityItemForm(_Strict):
+    head: Optional[LiabilityHead] = None
+    description: str = ""
+    opening: Amt = None
+    closing: Amt = None
+
+
+class ExpensesForm(_Strict):
+    """Personal expenses for the year under the IRIS heads. Tax, Zakat, donations, pension contributions and
+    home-loan markup are NOT entered here: they come from the tax calculation."""
+    rent: Amt = None
+    rates_taxes: Amt = None
+    vehicle: Amt = None
+    travel: Amt = None
+    electricity: Amt = None
+    water: Amt = None
+    gas: Amt = None
+    telephone: Amt = None
+    insurance_security: Amt = None
+    medical: Amt = None
+    education: Amt = None
+    club: Amt = None
+    functions: Amt = None
+    annuity_insurance_other: Amt = None             # life insurance, annuity, other profit on debt
+    other: Amt = None
+    family_contribution: Amt = None                 # paid for you by family members
+
+
 class WealthForm(_Strict):
-    opening_assets: dict[str, Amount] = {}          # 30 June 2025, at cost
-    closing_assets: dict[str, Amount] = {}          # 30 June 2026, at cost
-    opening_liabilities: dict[str, Amount] = {}
-    closing_liabilities: dict[str, Amount] = {}
-    household_expenses: dict[str, Amount] = {}      # by category
+    assets: list[AssetItemForm] = []
+    liabilities: list[LiabilityItemForm] = []
+    expenses: ExpensesForm = ExpensesForm()
     other_inflows: Amt = None
     other_outflows: Amt = None
 
@@ -577,16 +616,51 @@ def _check_wealth(form, c):
         c.wealth_missing.append(Issue("wealth", "Fill in your wealth statement: what you owned and owed on "
                                                 "30 June 2025 and 30 June 2026, and your household expenses."))
         return
-    last_year = " These must match the closing figures on last year's wealth statement." \
+    miss = lambda field, message: c.wealth_missing.append(Issue(field, message))
+    last_year = " The 30 June 2025 figures must match the closing figures on last year's wealth statement." \
         if form.answers.filed_last_year else ""
-    if not w.opening_assets:
-        c.wealth_missing.append(Issue("wealth.opening_assets", "What you owned on 30 June 2025 (bank balances, "
-                                      "cash, vehicles, property, gold...), at what you paid." + last_year))
-    if not w.closing_assets:
-        c.wealth_missing.append(Issue("wealth.closing_assets", "What you owned on 30 June 2026, at what you paid."))
-    if not w.household_expenses:
-        c.wealth_missing.append(Issue("wealth.household_expenses", "Your household expenses for the year (rent, "
-                                      "utilities, food, school fees, travel, fuel, etc.)."))
+
+    if not w.assets:
+        miss("wealth.assets", "Add everything you owned on 30 June 2025 or 30 June 2026 (bank accounts, cash, "
+                              "vehicles, property, gold, investments...), at what you paid." + last_year)
+    for i, a in enumerate(w.assets):
+        p, name = f"wealth.assets[{i}]", a.description or f"Asset {i + 1}"
+        if a.head is None:
+            miss(f"{p}.head", f"{name}: which heading (property, vehicle, cash / bank, investment, gold...)?")
+        if a.opening is None:
+            miss(f"{p}.opening", f"{name}: value on 30 June 2025 at cost; 0 if you got it during the year.")
+        if a.closing is None:
+            miss(f"{p}.closing", f"{name}: value on 30 June 2026 at cost; 0 if you sold or gave it away.")
+    for i, x in enumerate(w.liabilities):
+        p, name = f"wealth.liabilities[{i}]", x.description or f"Liability {i + 1}"
+        if x.head is None:
+            miss(f"{p}.head", f"{name}: mortgage, loan, advance received or payable?")
+        if x.opening is None:
+            miss(f"{p}.opening", f"{name}: amount owed on 30 June 2025; 0 if taken during the year.")
+        if x.closing is None:
+            miss(f"{p}.closing", f"{name}: amount owed on 30 June 2026; 0 if repaid.")
+
+    for code, label in EXPENSE_HEADS.items():
+        if getattr(w.expenses, code) is None:
+            miss(f"wealth.expenses.{code}", f"Personal expenses for the year: {label}; enter 0 if none.")
+    if w.expenses.family_contribution is None:
+        miss("wealth.expenses.family_contribution",
+             "Expenses paid for you by family members (if you live with family); enter 0 if none.")
+
+    # Cross-checks with the answers (warnings: the user may have a reason)
+    heads = {a.head for a in w.assets}
+    held = lambda items: [x for x in items if x.state in ("owned", "bought")]
+    if held(form.vehicles) and "motor_vehicle" not in heads:
+        c.warn("wealth.assets", "You own a vehicle, but no vehicle is listed in your wealth statement.")
+    if held(form.properties) and "property" not in heads:
+        c.warn("wealth.assets", "You own property, but no property is listed in your wealth statement.")
+    if w.assets and "cash" not in heads:
+        c.warn("wealth.assets", "No bank account or cash is listed. Add every bank account with its 30 June "
+                                "balances, and cash in hand.")
+    if form.answers.other_assets and not heads & {"cash", "precious_possession", "investment"}:
+        c.warn("wealth.assets", "You said you have cash, gold, shares or prize bonds, but none are listed.")
+    # Spouse / children's assets ("in_others_name") are only needed if they hold any and don't file
+    # their own return, so their absence is not flagged.
 
 
 # ---------------------------------------------------------------------------------------
@@ -650,13 +724,15 @@ def to_case(form: TaxForm) -> TaxCase:
 def to_wealth(form: TaxForm) -> WealthInput:
     w = form.wealth
     assert w is not None, "to_wealth needs a wealth section"
-    values = lambda d: {k: v.value for k, v in d.items()}
     g = form.gifts or Gifts()
     oi = form.other_income or OtherIncome()
+    item = lambda x: WealthItem(x.head or "other", x.description, val(x.opening), val(x.closing))
     return WealthInput(
-        opening_assets=values(w.opening_assets), closing_assets=values(w.closing_assets),
-        opening_liabilities=values(w.opening_liabilities), closing_liabilities=values(w.closing_liabilities),
-        household_expenses=values(w.household_expenses),
+        assets=[item(a) for a in w.assets],
+        liabilities=[WealthItem(x.head or "loan", x.description, val(x.opening), val(x.closing))
+                     for x in w.liabilities],
+        expenses={code: val(getattr(w.expenses, code)) for code in EXPENSE_HEADS},
+        family_contribution=val(w.expenses.family_contribution),
         inheritance=val(g.inheritance) if form.answers.gifts else ZERO,
         gifts_given=val(g.gifts_given) if form.answers.gifts else ZERO,
         remittances=val(oi.remittances) if form.answers.other_income else ZERO,

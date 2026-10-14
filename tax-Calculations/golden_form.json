@@ -23,18 +23,58 @@
   "employers": [
     {
       "label": "Employer",
-      "gross_salary": {"value": 3060000, "source": {"kind": "document", "document": "Salary certificate", "quote": "Gross salary 3,060,000"}},
-      "basic_salary": {"value": 1800000, "source": {"kind": "document", "document": "Salary certificate", "quote": "Basic salary 1,800,000"}},
-      "medical_allowance": {"value": 180000, "source": {"kind": "document", "document": "Salary certificate", "quote": "Medical allowance 180,000"}},
+      "gross_salary": {
+        "value": 3060000,
+        "source": {
+          "kind": "document",
+          "document": "Salary certificate",
+          "quote": "Gross salary 3,060,000"
+        }
+      },
+      "basic_salary": {
+        "value": 1800000,
+        "source": {
+          "kind": "document",
+          "document": "Salary certificate",
+          "quote": "Basic salary 1,800,000"
+        }
+      },
+      "medical_allowance": {
+        "value": 180000,
+        "source": {
+          "kind": "document",
+          "document": "Salary certificate",
+          "quote": "Medical allowance 180,000"
+        }
+      },
       "medical_reimbursed": false,
-      "tax_deducted": {"value": 272400, "source": {"kind": "document", "document": "Salary certificate", "quote": "Income tax deducted 272,400"}}
+      "tax_deducted": {
+        "value": 272400,
+        "source": {
+          "kind": "document",
+          "document": "Salary certificate",
+          "quote": "Income tax deducted 272,400"
+        }
+      }
     }
   ],
   "vehicles": [
-    {"label": "Car", "kind": "car", "state": "owned", "cost": 1800000, "token_tax_234": 0}
+    {
+      "label": "Car",
+      "kind": "car",
+      "state": "owned",
+      "cost": 1800000,
+      "token_tax_234": 0
+    }
   ],
   "properties": [
-    {"label": "Plot", "kind": "plot", "state": "bought", "cost": 3000000, "advance_tax_236k": 45000}
+    {
+      "label": "Plot",
+      "kind": "plot",
+      "state": "bought",
+      "cost": 3000000,
+      "advance_tax_236k": 45000
+    }
   ],
   "contributions": {
     "zakat_deducted": 9500,
@@ -46,9 +86,57 @@
     "electricity_tax_charged": false
   },
   "wealth": {
-    "opening_assets": {"Bank": 4080400, "Car": 1800000, "Gold": 300000, "Household effects": 200000},
-    "closing_assets": {"Bank": 2613500, "Car": 1800000, "Gold": 300000, "Household effects": 200000, "Plot": 3000000},
-    "household_expenses": {"All household expenses": 1200000}
+    "assets": [
+      {
+        "head": "cash",
+        "description": "Bank account",
+        "opening": 4080400,
+        "closing": 2613500
+      },
+      {
+        "head": "motor_vehicle",
+        "description": "Car",
+        "opening": 1800000,
+        "closing": 1800000
+      },
+      {
+        "head": "precious_possession",
+        "description": "Gold",
+        "opening": 300000,
+        "closing": 300000
+      },
+      {
+        "head": "household_effects",
+        "description": "Furniture and appliances",
+        "opening": 200000,
+        "closing": 200000
+      },
+      {
+        "head": "property",
+        "description": "Plot",
+        "opening": 0,
+        "closing": 3000000
+      }
+    ],
+    "liabilities": [],
+    "expenses": {
+      "rent": 0,
+      "rates_taxes": 0,
+      "vehicle": 240000,
+      "travel": 60000,
+      "electricity": 180000,
+      "water": 12000,
+      "gas": 36000,
+      "telephone": 48000,
+      "insurance_security": 0,
+      "medical": 60000,
+      "education": 0,
+      "club": 0,
+      "functions": 84000,
+      "annuity_insurance_other": 0,
+      "other": 480000,
+      "family_contribution": 0
+    }
   },
   "confirmed": true
 }
