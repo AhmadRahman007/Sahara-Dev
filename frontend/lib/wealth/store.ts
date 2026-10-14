@@ -97,3 +97,10 @@ export async function handoverFor(userId: string): Promise<Handover | null> {
     return null;
   }
 }
+
+/** Start over: forget the statements, everything entered, the chat and the handover to the return. */
+export async function resetWorkspace(userId: string): Promise<WealthWorkspace> {
+  const fresh = emptyWorkspace(userId);
+  await saveWorkspace(fresh);
+  return fresh;
+}

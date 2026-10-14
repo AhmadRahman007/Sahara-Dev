@@ -646,3 +646,34 @@
     display: none;
   }
 }
+
+.resetBtn {
+  border: 1px solid var(--c-line-strong);
+  background: var(--c-panel);
+  border-radius: 8px;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--c-muted);
+  cursor: pointer;
+}
+
+.resetBtn:hover {
+  color: var(--c-red);
+  border-color: var(--c-red);
+}
+
+.resetConfirm {
+  color: #fff;
+  background: var(--c-red);
+  border-color: var(--c-red);
+}
+
+.resetConfirm:hover {
+  color: #fff;
+}
+
+.resetBtn:focus-visible {
+  outline: 2px solid var(--c-pine);
+  outline-offset: 2px;
+}

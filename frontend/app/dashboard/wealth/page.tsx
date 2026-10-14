@@ -27,7 +27,7 @@ import {
   type Category,
   type Transaction,
 } from "@/lib/wealth/transactions";
-import { emptyWorkspace, loadWorkspace, saveWorkspace, type ItemRow, type WealthWorkspace } from "@/lib/wealth/store";
+import { emptyWorkspace, loadWorkspace, resetWorkspace, saveWorkspace, type ItemRow, type WealthWorkspace } from "@/lib/wealth/store";
 import styles from "./wealth.module.css";
 
 const ASSET_HEADS: [string, string][] = [
@@ -50,6 +50,17 @@ const LIABILITY_HEADS: [string, string][] = [
   ["advance_received", "Advance received"],
 ];
 const CHECK_DELAY_MS = 700;
+
+function greeting() {
+  return {
+    role: "john" as const,
+    at: new Date().toISOString(),
+    text:
+      "Hi, I'm **John Days**, your wealth statement advisor. Upload the statements of **all** your bank accounts " +
+      "for 1 July 2025 to 30 June 2026 (JazzCash and Easypaisa too). I'll read every transaction here in your " +
+      "browser, sort them, and show you exactly what's needed to make your wealth statement balance.",
+  };
+}
 
 const rs = (n: number) => `Rs ${Math.round(n).toLocaleString("en-US")}`;
 const newId = () => Math.random().toString(36).slice(2, 10);
@@ -190,6 +201,7 @@ export default function WealthPage() {
   const [reading, setReading] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const checkTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const chatEnd = useRef<HTMLDivElement>(null);
@@ -205,18 +217,7 @@ export default function WealthPage() {
       } catch {
         saved = emptyWorkspace(data.user.id);
       }
-      if (!saved.chat.length) {
-        saved.chat = [
-          {
-            role: "john",
-            at: new Date().toISOString(),
-            text:
-              "Hi, I'm **John Days**, your wealth statement advisor. Upload the statements of **all** your bank accounts " +
-              "for 1 July 2025 to 30 June 2026 (JazzCash and Easypaisa too). I'll read every transaction here in your " +
-              "browser, sort them, and show you exactly what's needed to make your wealth statement balance.",
-          },
-        ];
-      }
+      if (!saved.chat.length) saved.chat = [greeting()];
       setWs(saved);
     })();
   }, [router]);
@@ -387,6 +388,28 @@ export default function WealthPage() {
             <p className={styles.role}>Wealth statement advisor · tax year 2026</p>
           </div>
         </div>
+        <button
+          type="button"
+          className={`${styles.resetBtn} ${confirmReset ? styles.resetConfirm : ""}`}
+          onClick={async () => {
+            if (!confirmReset) {
+              setConfirmReset(true);
+              setTimeout(() => setConfirmReset(false), 4000);
+              return;
+            }
+            if (checkTimer.current) clearTimeout(checkTimer.current);
+            const fresh = await resetWorkspace(ws.userId);
+            fresh.chat = [greeting()];
+            await saveWorkspace(fresh);
+            setWs(fresh);
+            setCheck(null);
+            setSaved(false);
+            setShowAll(false);
+            setConfirmReset(false);
+          }}
+        >
+          {confirmReset ? "Click again to erase everything" : "Start over"}
+        </button>
         <span className={`${styles.pill} ${status === "balanced" ? styles.pillOk : check ? styles.pillWarn : ""}`}>
           {checking ? "Checking…" : statusText}
         </span>
