@@ -157,7 +157,8 @@ def prompt_for(batch: list[dict]) -> str:
         if m.get("source_type") == "wht_card":
             # the rate card's motor vehicle tax rows were parsed as "section 1001"; they are section 234
             # (Division III of Part IV of the First Schedule)
-            text = text.replace("Under section 1001 ", "Under section 234 ")
+            text = text.replace("Under section 1001 (", "Under section 234 (tax collected every year with the motor "
+                                "vehicle token tax, not at registration; ")
             sec = "234" if str(sec) == "1001" else sec
         if len(text) > MAX_CHUNK_CHARS:
             text = text[:MAX_CHUNK_CHARS] + " ..."
