@@ -36,5 +36,29 @@ top 5. MRR@10 is the average of 1 / rank of the first right answer.
 | System | Recall@1 | Recall@5 | Recall@10 | MRR@10 | Section Recall@5 |
 |---|---|---|---|---|---|
 | Keywords only (BM25) | 0.233 | 0.500 | 0.567 | 0.351 | 0.661 |
-| nomic-embed-text vectors | (run on laptop) | | | | |
-| DRAG today (hybrid) | (run on laptop) | | | | |
+| nomic-embed-text vectors only | 0.400 | 0.650 | 0.733 | 0.499 | 0.746 |
+| **DRAG today (hybrid, as the app runs)** | **0.350** | **0.633** | **0.750** | **0.482** | **0.763** |
+
+## Step 2: training data (questions for every law chunk)
+
+`gen_questions.py` sends the 4,049 useful chunks (no amendment footnotes, fragments, garbled text or duplicates)
+to Claude Sonnet 5.5 in batches of 10. For each chunk it writes 2-3 questions a taxpayer would ask: a plain one,
+a concrete situation, and one in Roman Urdu when the chunk matters to individuals. Estimated cost: about $5
+(it stops at `--budget`, default $7). Only public law text is sent.
+
+Needs `pip install anthropic` and `ANTHROPIC_API_KEY=...` in `backend/.env`.
+
+```bash
+cd training/retriever
+python gen_questions.py --dry-run        # what it will send, and the cost estimate
+python gen_questions.py --limit 20       # trial: read data/synthetic_raw.jsonl and check the questions
+python gen_questions.py                  # everything (resumable: run again to continue or retry)
+python split_synthetic.py                # clean + split by section: data/train.jsonl, val.jsonl, test_synthetic.jsonl
+python evaluate.py --system drag --name drag   # re-run the baseline: now also on the synthetic test set
+```
+
+Free alternative: `--provider gemini --workers 1` (needs `GEMINI_API_KEY`; slower, rate limited).
+
+**Split:** by section, 80 / 10 / 10. Every question about a section lands in the same split, so the synthetic test
+set only contains law the model never trained on. Chunks without a section label are grouped with their
+neighbours in the database.

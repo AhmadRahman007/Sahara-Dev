@@ -1,0 +1,315 @@
+"""
+Training data for the law search model: questions a taxpayer would ask, written by an LLM for each law chunk.
+
+For every useful chunk of the DRAG database (no amendment footnotes, fragments, garbled OCR or duplicates), the
+model writes 2-3 questions that the chunk answers, in the words a Pakistani taxpayer would use (plain English,
+a scenario, and Roman Urdu where it fits). Each (question -> chunk) pair is one training example.
+
+    python gen_questions.py --dry-run           # show the first prompt and the cost estimate, call nothing
+    python gen_questions.py --limit 20          # a small trial run (look at data/synthetic_raw.jsonl)
+    python gen_questions.py                     # everything (stops at --budget dollars)
+    python split_synthetic.py                   # then: clean and split into train / val / test
+
+Provider and key (read from the environment or backend/.env, never typed in the chat):
+    --provider claude   ANTHROPIC_API_KEY   model claude-sonnet-5-5 (default)
+    --provider gemini   GEMINI_API_KEY      model gemini-2.5-flash-lite (free tier: slower, rate limited)
+
+Resumable: results are appended to data/synthetic_raw.jsonl after every batch; running again skips chunks
+already done. Only public law text is sent: no user data is involved.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import random
+import re
+import sys
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
+from common import DATA, ROOT, load_corpus
+
+RAW = DATA / "synthetic_raw.jsonl"
+BATCH = 10                  # chunks per request
+MAX_CHUNK_CHARS = 1800      # long chunks are cut for the prompt (the training pair keeps the full chunk)
+
+# $ per million tokens (input, output), standard API pricing, checked 15 Oct 2026
+PRICES = {"claude-sonnet-5-5": (2.0, 10.0), "claude-haiku-5-5": (0.10, 0.50), "gemini": (0.0, 0.0)}
+
+SOURCE_NAMES = {"ordinance": "Income Tax Ordinance 2001", "rules": "Income Tax Rules 2002",
+                "wht_card": "Withholding Tax Rate Card (FY2025-26)", "finance_act": "Finance Act 2026",
+                "sro": "FBR notification (SRO)"}
+
+SYSTEM = """You write training data for a search engine over Pakistani income tax law (tax year 2026). \
+The users are ordinary Pakistani taxpayers - mostly salaried people - who ask in plain words, not legal language.
+
+You get numbered chunks of law. For EACH chunk write questions that the chunk answers, as real users would type \
+them into a tax assistant:
+- Write 2 questions per chunk; write 3 if the chunk matters to individuals (salary, rent, bank profit, vehicles, \
+property, bills, gifts, filing, refunds, penalties, deductions, credits).
+- Make them different from each other: one short and plain ("Is my medical allowance taxable?"), one a concrete \
+situation ("I sold a plot I bought six months ago, how much tax is taken at the registry?").
+- If the chunk matters to individuals, make ONE of the questions Roman Urdu as Pakistanis type it \
+("gari ki registration pe kitna advance tax lagta hai?"). Otherwise English only.
+- Each question must be answerable from THAT chunk. Do not copy its sentences; use everyday words. Mention a \
+section number in at most one question, and only if a user plausibly would.
+- Do not include the answer. Do not number the questions.
+- Skip a chunk (skip = true, no questions) if it cannot answer any realistic question: a bare definition \
+fragment, a list item with no context, procedural text about FBR's internal administration that no taxpayer \
+would search for, or text too garbled to understand.
+
+Return the result with the record_questions tool."""
+
+TOOL = {
+    "name": "record_questions",
+    "description": "Record the questions written for each chunk.",
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "items": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "chunk": {"type": "integer", "description": "the chunk number"},
+                        "skip": {"type": "boolean"},
+                        "questions": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "text": {"type": "string"},
+                                    "style": {"type": "string", "enum": ["plain", "scenario", "roman_urdu"]},
+                                },
+                                "required": ["text", "style"],
+                            },
+                        },
+                    },
+                    "required": ["chunk", "skip", "questions"],
+                },
+            }
+        },
+        "required": ["items"],
+    },
+}
+
+# ------------------------------------------------------------------------------------------------
+# Which chunks
+# ------------------------------------------------------------------------------------------------
+AMEND = re.compile(r"(substituted|inserted|omitted|added|re-?numbered|renumbered)\s+(by|through|vide)\s+(the\s+)?"
+                   r"(Finance|Tax Laws)", re.I)
+JUNK = re.compile(r"if this clause defines one|else null|read as follows", re.I)
+ORDER = {"wht_card": 0, "ordinance": 1, "finance_act": 2, "sro": 3, "rules": 4}   # most useful first
+
+
+def clean(t: str) -> str:
+    return re.sub(r"\s+", " ", t or "").strip()
+
+
+def norm(t: str) -> str:
+    return re.sub(r"\W+", "", (t or "").lower())
+
+
+def eligible(c: dict) -> bool:
+    t = clean(c["text"])
+    if len(t) < 120 or JUNK.search(t):
+        return False
+    if AMEND.search(t) and len(t) < 400:
+        return False
+    return sum(ch.isalpha() for ch in t) / len(t) >= 0.6
+
+
+def select(corpus: list[dict]) -> list[dict]:
+    """Useful chunks, one per distinct text, most useful sources first."""
+    seen, out = set(), []
+    for c in corpus:
+        if not eligible(c):
+            continue
+        key = norm(c["text"])
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(c)
+    random.Random(7).shuffle(out)
+    out.sort(key=lambda c: ORDER.get(c["meta"].get("source_type"), 9))
+    return out
+
+
+def prompt_for(batch: list[dict]) -> str:
+    parts = []
+    for i, c in enumerate(batch, start=1):
+        m = c["meta"]
+        head = SOURCE_NAMES.get(m.get("source_type"), m.get("source_type") or "law")
+        sec = m.get("resolved_section") or m.get("section_id") or ""
+        title = m.get("resolved_title") or ""
+        text = clean(c["text"])
+        if len(text) > MAX_CHUNK_CHARS:
+            text = text[:MAX_CHUNK_CHARS] + " ..."
+        parts.append(f"[{i}] {head}, section {sec}{' - ' + title if title else ''}\n{text}")
+    return "Chunks:\n\n" + "\n\n".join(parts)
+
+
+# ------------------------------------------------------------------------------------------------
+# Providers
+# ------------------------------------------------------------------------------------------------
+def key_from_env(name: str) -> str | None:
+    if os.environ.get(name):
+        return os.environ[name]
+    env = ROOT / "backend" / ".env"
+    try:
+        for line in env.read_text(encoding="utf-8").splitlines():
+            if line.strip().startswith(name + "="):
+                return line.split("=", 1)[1].strip().strip('"').strip("'") or None
+    except OSError:
+        pass
+    return None
+
+
+class Claude:
+    def __init__(self, model: str):
+        import anthropic
+        key = key_from_env("ANTHROPIC_API_KEY")
+        if not key:
+            raise SystemExit("ANTHROPIC_API_KEY not found (environment or backend/.env)")
+        self.client = anthropic.Anthropic(api_key=key, max_retries=6)
+        self.model = model
+
+    def call(self, prompt: str) -> tuple[list[dict], int, int]:
+        msg = self.client.messages.create(
+            model=self.model, max_tokens=4000, system=SYSTEM, temperature=0.7,
+            tools=[TOOL], tool_choice={"type": "tool", "name": "record_questions"},
+            messages=[{"role": "user", "content": prompt}])
+        data = next(b.input for b in msg.content if getattr(b, "type", None) == "tool_use")
+        return data.get("items") or [], msg.usage.input_tokens, msg.usage.output_tokens
+
+
+class Gemini:
+    def __init__(self, model: str):
+        from google import genai
+        key = key_from_env("GEMINI_API_KEY")
+        if not key:
+            raise SystemExit("GEMINI_API_KEY not found (environment or backend/.env)")
+        self.client = genai.Client(api_key=key)
+        self.model = model
+
+    def call(self, prompt: str) -> tuple[list[dict], int, int]:
+        from google.genai import types
+        schema = {"type": "OBJECT", "properties": {"items": {"type": "ARRAY", "items": {"type": "OBJECT", "properties": {
+            "chunk": {"type": "INTEGER"}, "skip": {"type": "BOOLEAN"},
+            "questions": {"type": "ARRAY", "items": {"type": "OBJECT", "properties": {
+                "text": {"type": "STRING"}, "style": {"type": "STRING", "enum": ["plain", "scenario", "roman_urdu"]}},
+                "required": ["text", "style"]}}}, "required": ["chunk", "skip", "questions"]}}}, "required": ["items"]}
+        for attempt in range(6):
+            try:
+                r = self.client.models.generate_content(
+                    model=self.model, contents=prompt,
+                    config=types.GenerateContentConfig(system_instruction=SYSTEM, temperature=0.7,
+                                                       response_mime_type="application/json",
+                                                       response_schema=types.Schema.model_validate(schema)))
+                u = r.usage_metadata
+                return (json.loads(r.text or "{}").get("items") or [], getattr(u, "prompt_token_count", 0) or 0,
+                        getattr(u, "candidates_token_count", 0) or 0)
+            except Exception as e:                       # free tier: 429 rate limits
+                if "429" in str(e) or "RESOURCE_EXHAUSTED" in str(e):
+                    time.sleep(min(60, 8 * (attempt + 1)))
+                    continue
+                raise
+        raise RuntimeError("Gemini kept refusing (rate limit). Try again later or lower --workers.")
+
+
+# ------------------------------------------------------------------------------------------------
+def done_ids() -> set[str]:
+    if not RAW.exists():
+        return set()
+    return {json.loads(line)["chunk_id"] for line in RAW.open(encoding="utf-8") if line.strip()}
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--provider", choices=["claude", "gemini"], default="claude")
+    ap.add_argument("--model", help="default: claude-sonnet-5-5 / gemini-2.5-flash-lite")
+    ap.add_argument("--limit", type=int, help="only this many chunks (a trial run)")
+    ap.add_argument("--budget", type=float, default=7.0, help="stop when the estimated cost reaches this many dollars")
+    ap.add_argument("--workers", type=int, default=4, help="requests at the same time (Gemini free tier: use 1)")
+    ap.add_argument("--dry-run", action="store_true", help="print the first prompt and the estimate; call nothing")
+    args = ap.parse_args()
+
+    model = args.model or ("claude-sonnet-5-5" if args.provider == "claude" else "gemini-2.5-flash-lite")
+    price_in, price_out = PRICES.get(model, PRICES["gemini"] if args.provider == "gemini" else (2.0, 10.0))
+
+    chunks = select(load_corpus())
+    skip = done_ids()
+    todo = [c for c in chunks if c["id"] not in skip]
+    if args.limit:
+        todo = todo[:args.limit]
+    batches = [todo[i:i + BATCH] for i in range(0, len(todo), BATCH)]
+    est_in = sum(len(prompt_for(b)) / 3.6 + len(SYSTEM) / 3.6 + 350 for b in batches)
+    est_out = sum(len(b) * 2.6 * 28 + 60 for b in batches)
+    est = est_in / 1e6 * price_in + est_out / 1e6 * price_out
+    print(f"{len(chunks)} useful chunks, {len(skip)} already done, {len(todo)} to do in {len(batches)} requests")
+    print(f"model {model}: estimated ~{est_in / 1e6:.2f}M tokens in, ~{est_out / 1e6:.2f}M out, about ${est:.2f}")
+    if args.dry_run:
+        print("\n--- system ---\n" + SYSTEM + "\n\n--- first request ---\n" + (prompt_for(batches[0]) if batches else ""))
+        return
+    if not batches:
+        print("nothing to do")
+        return
+
+    llm = Claude(model) if args.provider == "claude" else Gemini(model)
+    lock = threading.Lock()
+    spent = {"in": 0, "out": 0, "q": 0, "skipped": 0, "failed": 0}
+    stop = threading.Event()
+
+    def cost() -> float:
+        return spent["in"] / 1e6 * price_in + spent["out"] / 1e6 * price_out
+
+    def work(batch: list[dict]) -> None:
+        if stop.is_set():
+            return
+        try:
+            items, tin, tout = llm.call(prompt_for(batch))
+        except Exception as e:
+            with lock:
+                spent["failed"] += 1
+                print(f"  request failed ({type(e).__name__}: {str(e)[:120]}); those chunks will be retried next run")
+            return
+        by_num = {it.get("chunk"): it for it in items if isinstance(it, dict)}
+        rows = []
+        for i, c in enumerate(batch, start=1):
+            it = by_num.get(i)
+            if it is None:
+                continue                                  # not answered: retried next run
+            qs = [q for q in (it.get("questions") or []) if isinstance(q, dict) and clean(q.get("text", ""))]
+            rows.append({"chunk_id": c["id"], "skip": bool(it.get("skip")) or not qs,
+                         "questions": [{"text": clean(q["text"]), "style": q.get("style", "plain")} for q in qs],
+                         "model": model})
+        with lock:
+            with RAW.open("a", encoding="utf-8") as f:
+                for r in rows:
+                    f.write(json.dumps(r, ensure_ascii=False) + "\n")
+            spent["in"] += tin
+            spent["out"] += tout
+            spent["q"] += sum(len(r["questions"]) for r in rows)
+            spent["skipped"] += sum(1 for r in rows if r["skip"])
+            if cost() >= args.budget:
+                stop.set()
+
+    DATA.mkdir(parents=True, exist_ok=True)
+    t0 = time.time()
+    with ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
+        futures = [pool.submit(work, b) for b in batches]
+        for n, _ in enumerate(as_completed(futures), start=1):
+            if n % 10 == 0 or n == len(futures):
+                print(f"  {n}/{len(futures)} requests, {spent['q']} questions, {spent['skipped']} chunks skipped, "
+                      f"${cost():.2f} so far, {time.time() - t0:.0f}s", flush=True)
+    if stop.is_set():
+        print(f"Stopped at the budget (${args.budget:.2f}). Run again with a higher --budget to continue.")
+    if spent["failed"]:
+        print(f"{spent['failed']} requests failed; run the same command again to retry them.")
+    print(f"Done: {spent['q']} questions, cost about ${cost():.2f}. Next: python split_synthetic.py")
+
+
+if __name__ == "__main__":
+    sys.exit(main())
