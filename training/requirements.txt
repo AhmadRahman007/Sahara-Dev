@@ -1,0 +1,5 @@
+# evaluation against the DRAG database
+chromadb
+requests
+# fine-tuning and evaluating embedding models (Colab installs these itself)
+sentence-transformers
