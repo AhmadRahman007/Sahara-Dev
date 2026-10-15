@@ -14,8 +14,13 @@ Provider and key (read from the environment or backend/.env, never typed in the 
     --provider claude   ANTHROPIC_API_KEY   model claude-sonnet-5-5 (default)
     --provider gemini   GEMINI_API_KEY      model gemini-2.5-flash-lite (free tier: slower, rate limited)
 
-Resumable: results are appended to data/synthetic_raw.jsonl after every batch; running again skips chunks
-already done. Only public law text is sent: no user data is involved.
+Resumable: every batch is written to data/synthetic_raw.jsonl (and flushed to disk) as soon as it comes back, and
+the money spent is kept in data/gen_progress.json. If the run stops for any reason (error, Ctrl+C, internet or
+power cut), run the same command again: it continues with the chunks not done yet, and --budget counts what was
+already spent. Ctrl+C waits for requests already sent, so nothing that was paid for is lost.
+    python gen_questions.py --status            # how far it got and what it has cost
+
+Only public law text is sent: no user data is involved.
 """
 from __future__ import annotations
 
@@ -27,11 +32,12 @@ import re
 import sys
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 
 from common import DATA, ROOT, load_corpus
 
 RAW = DATA / "synthetic_raw.jsonl"
+PROGRESS = DATA / "gen_progress.json"     # money spent so far, across all runs
 BATCH = 10                  # chunks per request
 MAX_CHUNK_CHARS = 1800      # long chunks are cut for the prompt (the training pair keeps the full chunk)
 
@@ -249,10 +255,55 @@ class Gemini:
 
 
 # ------------------------------------------------------------------------------------------------
-def done_ids() -> set[str]:
+def read_raw() -> list[dict]:
+    """Every saved result. A line cut off by a crash or power cut is dropped (its chunks are simply redone)."""
     if not RAW.exists():
-        return set()
-    return {json.loads(line)["chunk_id"] for line in RAW.open(encoding="utf-8") if line.strip()}
+        return []
+    rows, bad = [], 0
+    for line in RAW.open(encoding="utf-8", errors="replace"):
+        if not line.strip():
+            continue
+        try:
+            r = json.loads(line)
+            if "chunk_id" in r:
+                rows.append(r)
+                continue
+        except json.JSONDecodeError:
+            pass
+        bad += 1
+    if bad:                                               # rewrite the file without the broken line(s)
+        tmp = RAW.with_suffix(".tmp")
+        tmp.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
+        os.replace(tmp, RAW)
+        print(f"Repaired {RAW.name}: removed {bad} incomplete line(s) left by an interrupted run.")
+    return rows
+
+
+def done_ids() -> set[str]:
+    return {r["chunk_id"] for r in read_raw()}
+
+
+def load_progress() -> dict:
+    try:
+        return json.loads(PROGRESS.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {"cost": 0.0, "tokens_in": 0, "tokens_out": 0, "requests": 0}
+
+
+def save_progress(p: dict) -> None:
+    tmp = PROGRESS.with_suffix(".tmp")
+    tmp.write_text(json.dumps(p, indent=1), encoding="utf-8")
+    os.replace(tmp, PROGRESS)                             # never left half-written
+
+
+def append_rows(rows: list[dict]) -> None:
+    """One write per batch, flushed to disk before the next request counts as done."""
+    if not rows:
+        return
+    with RAW.open("a", encoding="utf-8") as f:
+        f.write("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
+        f.flush()
+        os.fsync(f.fileno())
 
 
 def main() -> None:
@@ -263,8 +314,10 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--provider", choices=["claude", "gemini"], default="claude")
     ap.add_argument("--model", help="default: claude-sonnet-5-5 / gemini-2.5-flash-lite")
-    ap.add_argument("--limit", type=int, help="only this many chunks (a trial run)")
-    ap.add_argument("--budget", type=float, default=7.0, help="stop when the estimated cost reaches this many dollars")
+    ap.add_argument("--limit", type=int, help="do only this many more chunks, then stop")
+    ap.add_argument("--budget", type=float, default=7.0,
+                    help="stop when the total spent (all runs together) reaches this many dollars")
+    ap.add_argument("--status", action="store_true", help="show progress and money spent so far; call nothing")
     ap.add_argument("--workers", type=int, default=2, help="requests at the same time (Gemini free tier: use 1)")
     ap.add_argument("--trial", type=int, help="a trial on this many chunks picked across all sources; prints them")
     ap.add_argument("--dry-run", action="store_true", help="print the first prompt and the estimate; call nothing")
@@ -275,6 +328,13 @@ def main() -> None:
 
     chunks = select(load_corpus())
     skip = done_ids()
+    progress = load_progress()
+    if args.status:
+        rows = read_raw()
+        print(f"{len(skip)} of {len(chunks)} chunks done, {sum(len(r['questions']) for r in rows)} questions saved, "
+              f"{sum(1 for r in rows if r['skip'])} chunks skipped by the model")
+        print(f"spent so far: ${progress['cost']:.2f} in {progress['requests']} requests (budget ${args.budget:.2f})")
+        return
     todo = [c for c in chunks if c["id"] not in skip]
     if args.trial:
         by_src: dict[str, list[dict]] = {}
@@ -294,6 +354,8 @@ def main() -> None:
     est_out = sum(len(b) * 2.6 * 28 + 60 for b in batches)
     est = est_in / 1e6 * price_in + est_out / 1e6 * price_out
     print(f"{len(chunks)} useful chunks, {len(skip)} already done, {len(todo)} to do in {len(batches)} requests")
+    if progress["cost"]:
+        print(f"already spent in earlier runs: ${progress['cost']:.2f} (budget ${args.budget:.2f} for all runs together)")
     print(f"model {model}: estimated ~{est_in / 1e6:.2f}M tokens in, ~{est_out / 1e6:.2f}M out, about ${est:.2f}")
     if args.dry_run:
         print("\n--- system ---\n" + SYSTEM + "\n\n--- first request ---\n" + (prompt_for(batches[0]) if batches else ""))
@@ -301,14 +363,27 @@ def main() -> None:
     if not batches:
         print("nothing to do")
         return
+    if progress["cost"] >= args.budget:
+        print(f"The budget is used up (${progress['cost']:.2f} of ${args.budget:.2f}). "
+              "Run again with a higher --budget to continue.")
+        return
 
     llm = Claude(model) if args.provider == "claude" else Gemini(model)
     lock = threading.Lock()
     spent = {"in": 0, "out": 0, "q": 0, "skipped": 0, "failed": 0}
     stop = threading.Event()
 
-    def cost() -> float:
+    def cost() -> float:                                   # this run
         return spent["in"] / 1e6 * price_in + spent["out"] / 1e6 * price_out
+
+    base = dict(progress)
+
+    def record_spend() -> None:                            # call with the lock held
+        progress.update(cost=round(base["cost"] + cost(), 6), tokens_in=base["tokens_in"] + spent["in"],
+                        tokens_out=base["tokens_out"] + spent["out"], requests=progress["requests"] + 1)
+        save_progress(progress)
+        if progress["cost"] >= args.budget:
+            stop.set()
 
     def work(batch: list[dict]) -> None:
         if stop.is_set():
@@ -319,6 +394,7 @@ def main() -> None:
             with lock:
                 spent["in"] += t.tin
                 spent["out"] += t.tout
+                record_spend()
                 spent["failed"] += 1
                 print("  the model declined one request; those chunks will be retried next run")
             return
@@ -326,7 +402,8 @@ def main() -> None:
             with lock:
                 spent["in"] += t.tin
                 spent["out"] += t.tout
-            if len(batch) > 1:                          # smaller batches fit
+                record_spend()
+            if len(batch) > 1 and not stop.is_set():                          # smaller batches fit
                 work(batch[:len(batch) // 2])
                 work(batch[len(batch) // 2:])
             return
@@ -348,32 +425,49 @@ def main() -> None:
                          "questions": [{"text": clean(q["text"]), "style": q.get("style", "plain")} for q in qs],
                          "model": model})
         with lock:
-            with RAW.open("a", encoding="utf-8") as f:
-                for r in rows:
-                    f.write(json.dumps(r, ensure_ascii=False) + "\n")
+            append_rows(rows)                              # saved first, then counted
             spent["in"] += tin
             spent["out"] += tout
             spent["q"] += sum(len(r["questions"]) for r in rows)
             spent["skipped"] += sum(1 for r in rows if r["skip"])
-            if cost() >= args.budget:
-                stop.set()
+            record_spend()
 
     DATA.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
+    interrupted = False
     with ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
-        futures = [pool.submit(work, b) for b in batches]
-        for n, _ in enumerate(as_completed(futures), start=1):
-            if n % 10 == 0 or n == len(futures):
-                print(f"  {n}/{len(futures)} requests, {spent['q']} questions, {spent['skipped']} chunks skipped, "
-                      f"${cost():.2f} so far, {time.time() - t0:.0f}s", flush=True)
+        pending = {pool.submit(work, b) for b in batches}
+        n = 0
+        try:
+            while pending:
+                # short waits so Ctrl+C is noticed straight away (also on Windows)
+                finished, pending = wait(pending, timeout=1, return_when=FIRST_COMPLETED)
+                for _ in finished:
+                    n += 1
+                    if n % 10 == 0 or n == len(batches):
+                        print(f"  {n}/{len(batches)} requests, {spent['q']} questions, {spent['skipped']} chunks "
+                              f"skipped, ${cost():.2f} this run (${progress['cost']:.2f} in total), "
+                              f"{time.time() - t0:.0f}s", flush=True)
+        except KeyboardInterrupt:
+            interrupted = True
+            stop.set()
+            for f in pending:
+                f.cancel()                                 # not sent yet: nothing to pay for
+            print("\nStopping: waiting for the requests already sent so their answers are saved "
+                  "(you have paid for them)...", flush=True)
+    if interrupted:
+        print(f"Stopped. Saved everything finished so far; ${progress['cost']:.2f} spent in total. "
+              "Run the same command to continue from here.")
+        return
     if stop.is_set():
-        print(f"Stopped at the budget (${args.budget:.2f}). Run again with a higher --budget to continue.")
+        print(f"Stopped at the budget (${progress['cost']:.2f} of ${args.budget:.2f}). "
+              "Run again with a higher --budget to continue.")
     if spent["failed"]:
         print(f"{spent['failed']} requests failed; run the same command again to retry them.")
     if args.trial:
         ids = {c["id"] for c in todo}
         by_id = {c["id"]: c for c in todo}
-        for r in ([json.loads(x) for x in RAW.open(encoding="utf-8")] if RAW.exists() else []):
+        for r in read_raw():
             if r["chunk_id"] in ids:
                 c = by_id[r["chunk_id"]]
                 print(f"\n[{c['meta'].get('source_type')}] {clean(c['text'])[:220]}")

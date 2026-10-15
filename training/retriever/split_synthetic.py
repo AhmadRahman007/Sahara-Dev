@@ -69,7 +69,8 @@ def main() -> None:
     for c in corpus:
         same_text[norm(c["text"])].append(c["id"])
 
-    rows = read_jsonl(RAW)
+    from gen_questions import read_raw
+    rows = read_raw()          # tolerant of a line cut off by an interrupted run
     latest = {r["chunk_id"]: r for r in rows}         # if a chunk was generated twice, keep the last
     seen_q: set[str] = set()
     out = {"train": [], "val": [], "test": []}
