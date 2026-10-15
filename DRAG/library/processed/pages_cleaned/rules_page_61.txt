@@ -1,0 +1,59 @@
+CHAPTER - II             DETERMINATION OF INCOME - HEADS OF INCOME
+
+       (p)        Pledge call
+
+                  (i)    Details of the transaction
+
+                         When a borrower defaults in payment to the lender, and
+
+                           [securities] were pledged as collateral, the borrower is entitled to
+                         transfer such securities from the person in default to his own
+                         account.
+                  (ii)   Tax treatment
+                         When the securities are transferred from the account of person
+                         in default to the lender’s account, such transfer will be treated as
+                         disposal for tax purposes. The system price (day-end price) will
+                         be taken as deemed consideration for the purpose of
+                         computation of capital and tax thereon. Since no proceeds will be
+                         due to the person in default, thus, NCCPL may not be able to
+                         collect tax from such person. However, NCCPL shall report such
+                         capital gain and the amount tax, if any, in the statements.
+
+           [(q) Disposal of bonus shares
+
+                  (i)    Details of the transaction.-
+
+                         A company issues bonus shares to its shareholders, which are
+                         subsequently sold by the shareholder in the market.
+
+                  [(ii) Tax Treatment.–
+
+    The word “shares” substituted by the SRO 1145(I)/2016 dated 7th December, 2016.
+
+    The word “shares” substituted by the SRO 1145(I)/2016 dated 7th December, 2016.
+
+    The word “shares” substituted by the SRO 1145(I)/2016 dated 7th December, 2016.
+
+    Clause (q) substituted by SRO 161(I)/2015, dated February 23, 2015.
+
+    Sub-clause (ii) and (iii) substituted by SRO 1956(I)/2022 dated 24.10.2022. Substituted sub-
+    clauses (ii) and (iii) read as follows:
+    “(ii) Tax treatment.-
+          Effective from July 1, 2014 for computation of capital gain tax, the cost of bonus shares
+          would be the price prevailing on first day of book closure (ex-bonus price). Subsequently,
+          when such bonus shares are disposed of, such cost will be taken for computation of
+          capital gain and tax thereon. Similarly, the cost of old shares would remain same before
+          and after bonus shares are issued, and when the old shares are disposed of, such cost
+          will be taken for computation of capital gain and tax thereon, even if these are sold prior
+          to the crediting of bonus shares in the shareholder’s account, but after the date of
+          entitlement of bonus shares.
+    (iii) Example:-
+          A, being a client of a broker, has 4 shares of company A in his account. He acquired
+          these shares on the 1st January, 2015 at Rs.20 per share. On the same day i.e. 01-01-
+          2015, the company declared bonus shares @ 25%, and date of entitlement of the shares
+          was declared as 1-04-2015 and the shares were to be credited in the account of A on 15-
+          5-2015. The market value (ex-bonus price) of these shares on 31-03-2015 is Rs.25 per
+          share. He disposed of 2 shares on the 15th April, 2015 at Rs.20 per share and the
+          remaining 3 shares (including bonus share) @ Rs.20 on the 18th May 2015.
+
+Income Tax Rules, 2002                                                                           49

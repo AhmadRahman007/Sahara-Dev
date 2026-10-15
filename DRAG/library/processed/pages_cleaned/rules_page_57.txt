@@ -1,0 +1,50 @@
+CHAPTER - II           DETERMINATION OF INCOME - HEADS OF INCOME
+
+                       specified time or cancelled before time in which case the
+                       Depository issues shares to the GDR holder.
+
+                (ii)   Tax treatment
+
+                       When the person deposits shares into the Depository and get
+                       issued GDRs, the shares will be taken as disposed of and
+                       consequently, capital gain will be required to be computed. Since
+                       the value of GDRs issued will not be available to NCCPL,
+                       therefore, the market price (day-end price) of the date of transfer
+                       shall be taken as consideration received by the person for the
+                       purpose of computation and collection of capital gain tax.
+
+                       Similarly, when GDRs are converted into shares, the deposit of
+                       shares in the person’s account shall not be a taxable event, being
+                       an acquisition of shares. However, as the value for which GDRs
+                       converted into shares will not be available with NCCPL,
+                       therefore, the cost of acquisition for such shares shall be taken
+                       the market price (day- end price) of the date on which the shares
+                       are deposited.
+
+         (k)    Gift (to family members or to members other than family
+                members)
+
+                (i)    Details of the transaction
+
+                       Securities may be transferred from an investor’s account to
+                       another account belonging to his family or another member not
+                       belonging to family by reason of a gift, by use of reason code
+                       established under Central Depository System or similar code in
+                       Asset Management Companies and PMEX system.
+
+                (ii)   Tax treatment
+
+                       In accordance with section 79 of the Ordinance, no gain or loss is
+                       recognized on disposal of an asset by reason of a gift of the
+                       asset. Accordingly, such transfer will not attract capital gain tax.
+                       The date of acquisition and cost of the securities shall remain
+                       same in the hands of transferee as were in the hands of
+                       transferor.
+
+         (l)    Reversal of erroneous transfers
+
+                (i)    Details of the transaction
+
+    Inserted by the SRO 1145(I)/2016 dated 7th December, 2016.
+
+Income Tax Rules, 2002                                                                  45

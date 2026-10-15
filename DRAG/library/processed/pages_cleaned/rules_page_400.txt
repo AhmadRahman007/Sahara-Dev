@@ -1,0 +1,53 @@
+CHAPTER - XIX                             MISCELLANEOUS
+
+of the Ordinance, as the case may be, and the competent authority may issue
+direction to conduct e-audit, the following procedure shall be adopted, namely:—
+
+        (a)   the cases selected for e-audit under sub-rule (1) shall be processed
+              through Automated Case Selection System which will create an
+              assignment for issuing notices through Iris to the taxpayer against
+              selection of cases for audit;
+
+        (b)   for issuance of notices, Automated Case Selection System will
+              configure the:-
+
+              (i)    list of officers of Inland Revenue to whom the case can be
+                     assigned; and
+
+              (ii)   list of the cases to be marked across the jurisdiction; and
+                     thereafter, intimate to the concerned Commissioner IR where the
+                     case has been assigned by the Automated Case Selection
+                     System;
+
+        (c)   the concerned Commissioner Inland Revenue to whom the case has
+              been assigned by the Automated Case Selection System shall serve a
+              notice under sub-section (1) of section 177 of Income Tax Ordinance,
+              2001, specifying the reasons for selection of his case for audit;
+
+        (d)   a taxpayer shall produce the record or documents including books of
+              accounts maintained under Income Tax Ordinance, 2001 through Iris
+              or electronic data carrier notified by the Board;
+
+        (e)   a taxpayer shall not be required to appear either personally or through
+              authorized representative in connection with any proceedings under e-
+              audit before the officer of Inland Revenue. In case of any explanation
+              required by the taxpayer or officer of Inland Revenue, requests for
+              personal hearing, shall be made through Iris and may be allowed to
+              do so in assigned Jurisdiction and such hearings shall be conducted
+              exclusively through video links from personal computer system or any
+              of the nearest Tax Facilitation Centre situated at the premises of the
+              different Tax Offices, as the case may be;
+
+        (f)   an Audit Officer to whom the case is assigned, after considering all the
+              information, documents or evidence, if finds no discrepancy and have
+              no conclusive proof against taxpayer may close the audit and send it
+              to the Automated Case Selection System;
+
+        (g)   after examination of record and after obtaining taxpayers’ explanation
+              on all the issues raised, if the Audit Officer to whom the case is
+              assigned, does not agree with the declared version and proposes
+              order for assessment of tax, shall prepare an audit report, containing
+              audit observations/ findings and forward the report to taxpayer through
+              Iris and Automated Case Selection System simultaneously;
+
+Income Tax Rules, 2002                                                           388

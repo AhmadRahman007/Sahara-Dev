@@ -1,0 +1,362 @@
+processed/pages/rules_page_13.txt:1:CHAPTER - I
+processed/pages/rules_page_14.txt:1:CHAPTER - I
+processed/pages/rules_page_15.txt:1:CHAPTER - II            DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_16.txt:1:CHAPTER - II         DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_17.txt:1:CHAPTER - II               DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_18.txt:1:CHAPTER - II             DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_19.txt:1:CHAPTER - II      DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_20.txt:1:CHAPTER - II               DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_21.txt:1:CHAPTER - II           DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_22.txt:1:CHAPTER - II       DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_23.txt:1:CHAPTER - II           DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_24.txt:1:CHAPTER - II           DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_25.txt:1:CHAPTER - II             DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_26.txt:1:CHAPTER - II          DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_27.txt:1:CHAPTER - II            DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_28.txt:1:CHAPTER - II            DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_29.txt:1:CHAPTER - II         DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_30.txt:1:CHAPTER - II    DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_31.txt:1:CHAPTER - II           DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_32.txt:1:CHAPTER - II      DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_33.txt:1:CHAPTER - II               DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_34.txt:1:CHAPTER - II                 DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_35.txt:1:CHAPTER - II             DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_36.txt:1:CHAPTER - II         DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_37.txt:1:CHAPTER - II              DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_38.txt:1:CHAPTER - II          DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_39.txt:1:CHAPTER - II        DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_40.txt:1:CHAPTER - II          DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_41.txt:1:CHAPTER - II       DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_42.txt:1:CHAPTER - II           DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_43.txt:1:CHAPTER - II          DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_44.txt:1:CHAPTER - II            DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_45.txt:1:CHAPTER - II       DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_46.txt:1:CHAPTER - II               DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_47.txt:1:CHAPTER - II                   DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_48.txt:1:CHAPTER - II                    DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_49.txt:1:CHAPTER - II            DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_50.txt:1:CHAPTER - II            DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_51.txt:1:CHAPTER - II             DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_52.txt:1:CHAPTER - II       DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_53.txt:1:CHAPTER - II        DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_54.txt:1:CHAPTER - II          DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_55.txt:1:CHAPTER - II           DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_56.txt:1:CHAPTER - II               DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_57.txt:1:CHAPTER - II           DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_58.txt:1:CHAPTER - II            DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_59.txt:1:CHAPTER - II              DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_60.txt:1:CHAPTER - II       DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_61.txt:1:CHAPTER - II             DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_62.txt:1:CHAPTER - II        DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_63.txt:1:CHAPTER - II    DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_64.txt:1:CHAPTER - II           DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_65.txt:1:CHAPTER - II              DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_66.txt:1:CHAPTER - II         DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_67.txt:1:CHAPTER - II         DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_68.txt:1:CHAPTER - II         DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_69.txt:1:CHAPTER - II            DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_70.txt:1:CHAPTER - II           DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_71.txt:1:CHAPTER - II       DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_72.txt:1:CHAPTER - II              DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_74.txt:1:CHAPTER - II                DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_75.txt:1:CHAPTER - II                   DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_76.txt:1:CHAPTER - II              DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_77.txt:1:CHAPTER - II                DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_78.txt:1:CHAPTER - II                  DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_79.txt:1:CHAPTER - II            DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_80.txt:15:Chapter,-
+processed/pages/rules_page_80.txt:1:CHAPTER - II            DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_81.txt:1:CHAPTER - II        DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_82.txt:1:CHAPTER - II       DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_83.txt:1:CHAPTER - II         DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_84.txt:1:CHAPTER - II       DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_85.txt:1:CHAPTER - II       DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_86.txt:1:CHAPTER - II         DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_87.txt:1:CHAPTER - II       DETERMINATION OF INCOME - HEADS OF INCOME
+processed/pages/rules_page_88.txt:1:CHAPTER - III                PERSONS
+processed/pages/rules_page_89.txt:1:CHAPTER - IV        TAXATION OF FOREIGN-SOURCE INCOME OF
+processed/pages/rules_page_90.txt:1:CHAPTER - IV                 TAXATION OF FOREIGN-SOURCE INCOME OF
+processed/pages/rules_page_91.txt:1:CHAPTER - IV        TAXATION OF FOREIGN-SOURCE INCOME OF
+processed/pages/rules_page_92.txt:1:CHAPTER - V                TAXATION OF NON-RESIDENTS
+processed/pages/rules_page_93.txt:1:CHAPTER - V                TAXATION OF NON-RESIDENTS
+processed/pages/rules_page_94.txt:1:CHAPTER - V                   TAXATION OF NON-RESIDENTS
+processed/pages/rules_page_95.txt:1:CHAPTER - V                TAXATION OF NON-RESIDENTS
+processed/pages/rules_page_96.txt:1:CHAPTER - V                 TAXATION OF NON-RESIDENTS
+processed/pages/rules_page_97.txt:1:CHAPTER - V                   TAXATION OF NON-RESIDENTS
+processed/pages/rules_page_98.txt:1:CHAPTER - V               TAXATION OF NON-RESIDENTS
+processed/pages/rules_page_99.txt:1:CHAPTER - V                TAXATION OF NON-RESIDENTS
+processed/pages/rules_page_100.txt:1:CHAPTER - V                TAXATION OF NON-RESIDENTS
+processed/pages/rules_page_101.txt:1:CHAPTER - V                  TAXATION OF NON-RESIDENTS
+processed/pages/rules_page_102.txt:1:CHAPTER - V                 TAXATION OF NON-RESIDENTS
+processed/pages/rules_page_103.txt:1:CHAPTER - V             TAXATION OF NON-RESIDENTS
+processed/pages/rules_page_104.txt:1:CHAPTER - V                   TAXATION OF NON-RESIDENTS
+processed/pages/rules_page_105.txt:1:CHAPTER - V                 TAXATION OF NON-RESIDENTS
+processed/pages/rules_page_106.txt:1:CHAPTER - V               TAXATION OF NON-RESIDENTS
+processed/pages/rules_page_107.txt:1:CHAPTER - V          TAXATION OF NON-RESIDENTS
+processed/pages/rules_page_108.txt:1:CHAPTER - V             TAXATION OF NON-RESIDENTS
+processed/pages/rules_page_109.txt:1:CHAPTER - V               TAXATION OF NON-RESIDENTS
+processed/pages/rules_page_110.txt:1:CHAPTER - V             TAXATION OF NON-RESIDENTS
+processed/pages/rules_page_111.txt:1:CHAPTER - V               TAXATION OF NON-RESIDENTS
+processed/pages/rules_page_112.txt:1:CHAPTER - V           TAXATION OF NON-RESIDENTS
+processed/pages/rules_page_113.txt:1:CHAPTER - V           TAXATION OF NON-RESIDENTS
+processed/pages/rules_page_114.txt:1:CHAPTER - V                  TAXATION OF NON-RESIDENTS
+processed/pages/rules_page_115.txt:1:CHAPTER - V                TAXATION OF NON-RESIDENTS
+processed/pages/rules_page_116.txt:1:CHAPTER - V       TAXATION OF NON-RESIDENTS
+processed/pages/rules_page_117.txt:1:CHAPTER - V             TAXATION OF NON-RESIDENTS
+processed/pages/rules_page_118.txt:1:CHAPTER - V                TAXATION OF NON-RESIDENTS
+processed/pages/rules_page_119.txt:1:CHAPTER - V              TAXATION OF NON-RESIDENTS
+processed/pages/rules_page_120.txt:1:CHAPTER - V                TAXATION OF NON-RESIDENTS
+processed/pages/rules_page_121.txt:1:CHAPTER – VI                              TRANSFER PRICING
+processed/pages/rules_page_122.txt:1:CHAPTER – VI                            TRANSFER PRICING
+processed/pages/rules_page_123.txt:1:CHAPTER – VI                           TRANSFER PRICING
+processed/pages/rules_page_124.txt:1:CHAPTER – VI                           TRANSFER PRICING
+processed/pages/rules_page_125.txt:2:CHAPTER – VIA                        REPORTING REQUIREMENTS
+processed/pages/rules_page_126.txt:2:CHAPTER – VIA                       REPORTING REQUIREMENTS
+processed/pages/rules_page_127.txt:2:CHAPTER – VIA                           REPORTING REQUIREMENTS
+processed/pages/rules_page_128.txt:2:CHAPTER – VIA                     REPORTING REQUIREMENTS
+processed/pages/rules_page_129.txt:2:CHAPTER – VIA                        REPORTING REQUIREMENTS
+processed/pages/rules_page_130.txt:2:CHAPTER – VIA                         REPORTING REQUIREMENTS
+processed/pages/rules_page_131.txt:20:chapter shall be filed not later than twelve months after the last day of the reporting
+processed/pages/rules_page_131.txt:2:CHAPTER – VIA                          REPORTING REQUIREMENTS
+processed/pages/rules_page_132.txt:2:CHAPTER – VIA                      REPORTING REQUIREMENTS
+processed/pages/rules_page_133.txt:2:CHAPTER – VIA                      REPORTING REQUIREMENTS
+processed/pages/rules_page_134.txt:2:CHAPTER – VIA                        REPORTING REQUIREMENTS
+processed/pages/rules_page_135.txt:2:CHAPTER – VIA                        REPORTING REQUIREMENTS
+processed/pages/rules_page_136.txt:2:CHAPTER – VIA                      REPORTING REQUIREMENTS
+processed/pages/rules_page_137.txt:2:CHAPTER – VIA                        REPORTING REQUIREMENTS
+processed/pages/rules_page_138.txt:2:CHAPTER – VIA              REPORTING REQUIREMENTS
+processed/pages/rules_page_139.txt:2:CHAPTER – VIA              REPORTING REQUIREMENTS
+processed/pages/rules_page_140.txt:2:CHAPTER – VIA                        REPORTING REQUIREMENTS
+processed/pages/rules_page_141.txt:1:CHAPTER - VII               RECORDS AND BOOKS OF ACCOUNTS
+processed/pages/rules_page_142.txt:1:CHAPTER - VII                      RECORDS AND BOOKS OF ACCOUNTS
+processed/pages/rules_page_143.txt:1:CHAPTER - VII                    RECORDS AND BOOKS OF ACCOUNTS
+processed/pages/rules_page_144.txt:1:CHAPTER - VII                    RECORDS AND BOOKS OF ACCOUNTS
+processed/pages/rules_page_145.txt:1:CHAPTER - VII                       RECORDS AND BOOKS OF ACCOUNTS
+processed/pages/rules_page_146.txt:1:CHAPTER - VII                       RECORDS AND BOOKS OF ACCOUNTS
+processed/pages/rules_page_147.txt:1:CHAPTER - VII                    RECORDS AND BOOKS OF ACCOUNTS
+processed/pages/rules_page_148.txt:1:CHAPTER - VII                    RECORDS AND BOOKS OF ACCOUNTS
+processed/pages/rules_page_149.txt:1:CHAPTER - VII                  RECORDS AND BOOKS OF ACCOUNTS
+processed/pages/rules_page_150.txt:1:CHAPTER - VIIA                           ONLINE INTEGRATION OF BUSINESSES
+processed/pages/rules_page_151.txt:1:CHAPTER - VIIA              ONLINE INTEGRATION OF BUSINESSES
+processed/pages/rules_page_152.txt:1:CHAPTER - VIIA                   ONLINE INTEGRATION OF BUSINESSES
+processed/pages/rules_page_153.txt:1:CHAPTER - VIIA                 ONLINE INTEGRATION OF BUSINESSES
+processed/pages/rules_page_154.txt:1:CHAPTER - VIIA                 ONLINE INTEGRATION OF BUSINESSES
+processed/pages/rules_page_155.txt:1:CHAPTER - VIIA                ONLINE INTEGRATION OF BUSINESSES
+processed/pages/rules_page_156.txt:1:CHAPTER - VIIA                ONLINE INTEGRATION OF BUSINESSES
+processed/pages/rules_page_157.txt:1:CHAPTER - VIIA                      ONLINE INTEGRATION OF BUSINESSES
+processed/pages/rules_page_158.txt:1:CHAPTER - VIII                    RETURNS, EMPLOYER'S CERTIFICATE,
+processed/pages/rules_page_159.txt:1:CHAPTER - VIII             RETURNS, EMPLOYER'S CERTIFICATE,
+processed/pages/rules_page_160.txt:1:CHAPTER - VIII            RETURNS, EMPLOYER'S CERTIFICATE,
+processed/pages/rules_page_161.txt:1:CHAPTER - VIII                   RETURNS, EMPLOYER'S CERTIFICATE,
+processed/pages/rules_page_162.txt:1:CHAPTER - VIII                            RETURNS, EMPLOYER'S CERTIFICATE,
+processed/pages/rules_page_163.txt:1:CHAPTER - VIII       RETURNS, EMPLOYER'S CERTIFICATE,
+processed/pages/rules_page_164.txt:1:CHAPTER - VIII                              RETURNS, EMPLOYER'S CERTIFICATE,
+processed/pages/rules_page_165.txt:1:CHAPTER - VIII                 RETURNS, EMPLOYER'S CERTIFICATE,
+processed/pages/rules_page_166.txt:1:CHAPTER - VIIIA                         BANKING     COMPANIES                                                        REPORTING
+processed/pages/rules_page_167.txt:1:CHAPTER - VIIIA                       BANKING     COMPANIES                                                    REPORTING
+processed/pages/rules_page_168.txt:1:CHAPTER - VIIIA         BANKING     COMPANIES                          REPORTING
+processed/pages/rules_page_169.txt:1:CHAPTER - VIIIA        BANKING     COMPANIES                       REPORTING
+processed/pages/rules_page_170.txt:1:CHAPTER - IX                  CERTIFICATES,    STATEMENTS      AND
+processed/pages/rules_page_171.txt:1:CHAPTER - IX           CERTIFICATES,    STATEMENTS      AND
+processed/pages/rules_page_172.txt:1:CHAPTER - IX               CERTIFICATES,    STATEMENTS      AND
+processed/pages/rules_page_173.txt:1:CHAPTER - IX             CERTIFICATES,    STATEMENTS      AND
+processed/pages/rules_page_174.txt:1:CHAPTER - IX          CERTIFICATES,    STATEMENTS      AND
+processed/pages/rules_page_175.txt:1:CHAPTER - IX                 CERTIFICATES,    STATEMENTS      AND
+processed/pages/rules_page_176.txt:1:CHAPTER - IX            CERTIFICATES,    STATEMENTS      AND
+processed/pages/rules_page_177.txt:1:CHAPTER - IX     CERTIFICATES,    STATEMENTS      AND
+processed/pages/rules_page_178.txt:1:CHAPTER - IX     CERTIFICATES,    STATEMENTS      AND
+processed/pages/rules_page_179.txt:1:CHAPTER - IX     CERTIFICATES,    STATEMENTS      AND
+processed/pages/rules_page_180.txt:1:CHAPTER - IX     CERTIFICATES,    STATEMENTS      AND
+processed/pages/rules_page_181.txt:1:CHAPTER - IX                   CERTIFICATES,    STATEMENTS      AND
+processed/pages/rules_page_182.txt:1:CHAPTER - IX                     CERTIFICATES,    STATEMENTS      AND
+processed/pages/rules_page_183.txt:1:CHAPTER - IX               CERTIFICATES,    STATEMENTS      AND
+processed/pages/rules_page_184.txt:1:CHAPTER - IX                   CERTIFICATES,    STATEMENTS      AND
+processed/pages/rules_page_185.txt:1:CHAPTER - IX            CERTIFICATES,    STATEMENTS      AND
+processed/pages/rules_page_186.txt:1:CHAPTER - IX                            CERTIFICATES,    STATEMENTS      AND
+processed/pages/rules_page_187.txt:1:CHAPTER - IX                     CERTIFICATES,    STATEMENTS      AND
+processed/pages/rules_page_188.txt:1:CHAPTER - X                  PRESCRIBED FORMS
+processed/pages/rules_page_189.txt:2:CHAPTER - XI
+processed/pages/rules_page_190.txt:2:CHAPTER - XI
+processed/pages/rules_page_191.txt:2:CHAPTER - XI
+processed/pages/rules_page_192.txt:2:CHAPTER - XI
+processed/pages/rules_page_193.txt:1:CHAPTER - XII                    APPEALS
+processed/pages/rules_page_194.txt:1:CHAPTER - XII                  APPEALS
+processed/pages/rules_page_195.txt:1:CHAPTER - XII                 APPEALS
+processed/pages/rules_page_196.txt:1:CHAPTER - XII               APPEALS
+processed/pages/rules_page_197.txt:1:CHAPTER - XII                  APPEALS
+processed/pages/rules_page_198.txt:1:CHAPTER - XII                 APPEALS
+processed/pages/rules_page_199.txt:1:CHAPTER - XII                APPEALS
+processed/pages/rules_page_200.txt:1:CHAPTER - XII             APPEALS
+processed/pages/rules_page_201.txt:1:CHAPTER - XII    APPEALS
+processed/pages/rules_page_202.txt:1:CHAPTER - XII               APPEALS
+processed/pages/rules_page_203.txt:1:CHAPTER - XII               APPEALS
+processed/pages/rules_page_204.txt:1:CHAPTER - XII           APPEALS
+processed/pages/rules_page_205.txt:1:CHAPTER - XII             APPEALS
+processed/pages/rules_page_206.txt:1:CHAPTER - XII                APPEALS
+processed/pages/rules_page_207.txt:1:CHAPTER - XII           APPEALS
+processed/pages/rules_page_208.txt:1:CHAPTER - XII                   APPEALS
+processed/pages/rules_page_209.txt:1:CHAPTER - XII             APPEALS
+processed/pages/rules_page_210.txt:1:CHAPTER - XII      APPEALS
+processed/pages/rules_page_211.txt:1:CHAPTER - XIIA            COMMON REPORTING STANDARD
+processed/pages/rules_page_212.txt:1:CHAPTER - XIIA       COMMON REPORTING STANDARD
+processed/pages/rules_page_213.txt:1:CHAPTER - XIIA         COMMON REPORTING STANDARD
+processed/pages/rules_page_214.txt:1:CHAPTER - XIIA       COMMON REPORTING STANDARD
+processed/pages/rules_page_215.txt:1:CHAPTER - XIIA           COMMON REPORTING STANDARD
+processed/pages/rules_page_216.txt:1:CHAPTER - XIIA          COMMON REPORTING STANDARD
+processed/pages/rules_page_217.txt:1:CHAPTER - XIIA         COMMON REPORTING STANDARD
+processed/pages/rules_page_218.txt:1:CHAPTER - XIIA         COMMON REPORTING STANDARD
+processed/pages/rules_page_219.txt:1:CHAPTER - XIIA         COMMON REPORTING STANDARD
+processed/pages/rules_page_220.txt:1:CHAPTER - XIIA         COMMON REPORTING STANDARD
+processed/pages/rules_page_221.txt:1:CHAPTER - XIIA       COMMON REPORTING STANDARD
+processed/pages/rules_page_222.txt:1:CHAPTER - XIIA        COMMON REPORTING STANDARD
+processed/pages/rules_page_223.txt:1:CHAPTER - XIIA            COMMON REPORTING STANDARD
+processed/pages/rules_page_224.txt:1:CHAPTER - XIIA            COMMON REPORTING STANDARD
+processed/pages/rules_page_225.txt:1:CHAPTER - XIIA              COMMON REPORTING STANDARD
+processed/pages/rules_page_226.txt:1:CHAPTER - XIIA          COMMON REPORTING STANDARD
+processed/pages/rules_page_227.txt:1:CHAPTER - XIIA   COMMON REPORTING STANDARD
+processed/pages/rules_page_228.txt:1:CHAPTER - XIIA         COMMON REPORTING STANDARD
+processed/pages/rules_page_229.txt:1:CHAPTER - XIIA              COMMON REPORTING STANDARD
+processed/pages/rules_page_230.txt:1:CHAPTER - XIIA          COMMON REPORTING STANDARD
+processed/pages/rules_page_231.txt:1:CHAPTER - XIIA          COMMON REPORTING STANDARD
+processed/pages/rules_page_232.txt:1:CHAPTER - XIIA        COMMON REPORTING STANDARD
+processed/pages/rules_page_233.txt:1:CHAPTER - XIIA           COMMON REPORTING STANDARD
+processed/pages/rules_page_234.txt:1:CHAPTER - XIIA             COMMON REPORTING STANDARD
+processed/pages/rules_page_235.txt:1:CHAPTER - XIIA         COMMON REPORTING STANDARD
+processed/pages/rules_page_236.txt:1:CHAPTER - XIIA         COMMON REPORTING STANDARD
+processed/pages/rules_page_237.txt:1:CHAPTER - XIIA         COMMON REPORTING STANDARD
+processed/pages/rules_page_238.txt:1:CHAPTER - XIIA        COMMON REPORTING STANDARD
+processed/pages/rules_page_239.txt:1:CHAPTER - XIIA         COMMON REPORTING STANDARD
+processed/pages/rules_page_240.txt:1:CHAPTER - XIIA            COMMON REPORTING STANDARD
+processed/pages/rules_page_241.txt:1:CHAPTER - XIIA            COMMON REPORTING STANDARD
+processed/pages/rules_page_242.txt:1:CHAPTER - XIIA             COMMON REPORTING STANDARD
+processed/pages/rules_page_243.txt:1:CHAPTER - XIIA       COMMON REPORTING STANDARD
+processed/pages/rules_page_244.txt:1:CHAPTER - XIIA         COMMON REPORTING STANDARD
+processed/pages/rules_page_245.txt:1:CHAPTER - XIIA                 COMMON REPORTING STANDARD
+processed/pages/rules_page_250.txt:1:CHAPTER - XIII                               TAXPAYERS’ REGISTRATION
+processed/pages/rules_page_251.txt:1:CHAPTER - XIII                           TAXPAYERS’ REGISTRATION
+processed/pages/rules_page_252.txt:1:CHAPTER - XIII                         TAXPAYERS’ REGISTRATION
+processed/pages/rules_page_253.txt:1:CHAPTER - XIII                       TAXPAYERS’ REGISTRATION
+processed/pages/rules_page_254.txt:1:CHAPTER - XIII                         TAXPAYERS’ REGISTRATION
+processed/pages/rules_page_255.txt:1:CHAPTER - XIII                      TAXPAYERS’ REGISTRATION
+processed/pages/rules_page_256.txt:1:CHAPTER - XIII                      TAXPAYERS’ REGISTRATION
+processed/pages/rules_page_257.txt:1:CHAPTER - XIII                        TAXPAYERS’ REGISTRATION
+processed/pages/rules_page_258.txt:1:CHAPTER - XIII                  TAXPAYERS’ REGISTRATION
+processed/pages/rules_page_259.txt:1:CHAPTER - XIII                   TAXPAYERS’ REGISTRATION
+processed/pages/rules_page_260.txt:1:CHAPTER - XIIIA                 RECORD OF BENEFICIAL OWNERS
+processed/pages/rules_page_261.txt:1:CHAPTER - XIIIA              RECORD OF BENEFICIAL OWNERS
+processed/pages/rules_page_262.txt:1:CHAPTER - XIIIA                   RECORD OF BENEFICIAL OWNERS
+processed/pages/rules_page_263.txt:1:CHAPTER - XIIIA               RECORD OF BENEFICIAL OWNERS
+processed/pages/rules_page_264.txt:1:CHAPTER - XIIIA               RECORD OF BENEFICIAL OWNERS
+processed/pages/rules_page_265.txt:1:CHAPTER - XIIIA              RECORD OF BENEFICIAL OWNERS
+processed/pages/rules_page_266.txt:1:CHAPTER - XIIIA          RECORD OF BENEFICIAL OWNERS
+processed/pages/rules_page_267.txt:1:CHAPTER - XIIIA          RECORD OF BENEFICIAL OWNERS
+processed/pages/rules_page_268.txt:1:CHAPTER - XIIIA               RECORD OF BENEFICIAL OWNERS
+processed/pages/rules_page_269.txt:1:CHAPTER - XIIIA               RECORD OF BENEFICIAL OWNERS
+processed/pages/rules_page_270.txt:1:CHAPTER - XIIIA             RECORD OF BENEFICIAL OWNERS
+processed/pages/rules_page_271.txt:2:CHAPTER - XIV
+processed/pages/rules_page_272.txt:2:CHAPTER - XIV
+processed/pages/rules_page_273.txt:2:CHAPTER - XIV
+processed/pages/rules_page_274.txt:2:CHAPTER - XIV
+processed/pages/rules_page_275.txt:2:CHAPTER - XIV
+processed/pages/rules_page_276.txt:2:CHAPTER - XIV
+processed/pages/rules_page_277.txt:2:CHAPTER – XV           SUPERANNUATION FUNDS AND APPROVED
+processed/pages/rules_page_278.txt:2:CHAPTER – XV               SUPERANNUATION FUNDS AND APPROVED
+processed/pages/rules_page_279.txt:2:CHAPTER – XV              SUPERANNUATION FUNDS AND APPROVED
+processed/pages/rules_page_280.txt:2:CHAPTER – XV                  SUPERANNUATION FUNDS AND APPROVED
+processed/pages/rules_page_281.txt:2:CHAPTER – XV               SUPERANNUATION FUNDS AND APPROVED
+processed/pages/rules_page_282.txt:2:CHAPTER – XV                SUPERANNUATION FUNDS AND APPROVED
+processed/pages/rules_page_283.txt:2:CHAPTER – XV          SUPERANNUATION FUNDS AND APPROVED
+processed/pages/rules_page_284.txt:2:CHAPTER – XV               SUPERANNUATION FUNDS AND APPROVED
+processed/pages/rules_page_285.txt:2:CHAPTER – XV            SUPERANNUATION FUNDS AND APPROVED
+processed/pages/rules_page_286.txt:2:CHAPTER – XV                SUPERANNUATION FUNDS AND APPROVED
+processed/pages/rules_page_287.txt:2:CHAPTER – XV            SUPERANNUATION FUNDS AND APPROVED
+processed/pages/rules_page_288.txt:2:CHAPTER – XV                     SUPERANNUATION FUNDS AND APPROVED
+processed/pages/rules_page_289.txt:2:CHAPTER – XV                          SUPERANNUATION FUNDS AND APPROVED
+processed/pages/rules_page_290.txt:2:CHAPTER – XV          SUPERANNUATION FUNDS AND APPROVED
+processed/pages/rules_page_291.txt:2:CHAPTER – XV               SUPERANNUATION FUNDS AND APPROVED
+processed/pages/rules_page_292.txt:2:CHAPTER – XV               SUPERANNUATION FUNDS AND APPROVED
+processed/pages/rules_page_293.txt:2:CHAPTER – XV               SUPERANNUATION FUNDS AND APPROVED
+processed/pages/rules_page_294.txt:2:CHAPTER – XV                 SUPERANNUATION FUNDS AND APPROVED
+processed/pages/rules_page_295.txt:2:CHAPTER – XV                SUPERANNUATION FUNDS AND APPROVED
+processed/pages/rules_page_296.txt:2:CHAPTER – XV               SUPERANNUATION FUNDS AND APPROVED
+processed/pages/rules_page_297.txt:2:CHAPTER – XV         SUPERANNUATION FUNDS AND APPROVED
+processed/pages/rules_page_298.txt:1:CHAPTER - XVI               INCOME TAX RECOVERY RULES
+processed/pages/rules_page_299.txt:1:CHAPTER - XVI               INCOME TAX RECOVERY RULES
+processed/pages/rules_page_300.txt:1:CHAPTER - XVI               INCOME TAX RECOVERY RULES
+processed/pages/rules_page_301.txt:1:CHAPTER - XVI           INCOME TAX RECOVERY RULES
+processed/pages/rules_page_302.txt:1:CHAPTER - XVI               INCOME TAX RECOVERY RULES
+processed/pages/rules_page_303.txt:1:CHAPTER - XVI              INCOME TAX RECOVERY RULES
+processed/pages/rules_page_304.txt:1:CHAPTER - XVI              INCOME TAX RECOVERY RULES
+processed/pages/rules_page_305.txt:1:CHAPTER - XVI               INCOME TAX RECOVERY RULES
+processed/pages/rules_page_306.txt:1:CHAPTER - XVI              INCOME TAX RECOVERY RULES
+processed/pages/rules_page_307.txt:1:CHAPTER - XVI               INCOME TAX RECOVERY RULES
+processed/pages/rules_page_308.txt:1:CHAPTER - XVI         INCOME TAX RECOVERY RULES
+processed/pages/rules_page_309.txt:1:CHAPTER - XVI                INCOME TAX RECOVERY RULES
+processed/pages/rules_page_310.txt:1:CHAPTER - XVI              INCOME TAX RECOVERY RULES
+processed/pages/rules_page_311.txt:1:CHAPTER - XVI               INCOME TAX RECOVERY RULES
+processed/pages/rules_page_312.txt:1:CHAPTER - XVI              INCOME TAX RECOVERY RULES
+processed/pages/rules_page_313.txt:1:CHAPTER - XVI               INCOME TAX RECOVERY RULES
+processed/pages/rules_page_314.txt:1:CHAPTER - XVI              INCOME TAX RECOVERY RULES
+processed/pages/rules_page_315.txt:1:CHAPTER - XVI               INCOME TAX RECOVERY RULES
+processed/pages/rules_page_316.txt:1:CHAPTER - XVI         INCOME TAX RECOVERY RULES
+processed/pages/rules_page_317.txt:1:CHAPTER - XVI              INCOME TAX RECOVERY RULES
+processed/pages/rules_page_318.txt:1:CHAPTER - XVI             INCOME TAX RECOVERY RULES
+processed/pages/rules_page_319.txt:1:CHAPTER - XVI               INCOME TAX RECOVERY RULES
+processed/pages/rules_page_320.txt:1:CHAPTER - XVI              INCOME TAX RECOVERY RULES
+processed/pages/rules_page_321.txt:1:CHAPTER - XVI               INCOME TAX RECOVERY RULES
+processed/pages/rules_page_322.txt:1:CHAPTER - XVI                INCOME TAX RECOVERY RULES
+processed/pages/rules_page_323.txt:1:CHAPTER - XVI              INCOME TAX RECOVERY RULES
+processed/pages/rules_page_324.txt:1:CHAPTER - XVI              INCOME TAX RECOVERY RULES
+processed/pages/rules_page_325.txt:1:CHAPTER - XVI                INCOME TAX RECOVERY RULES
+processed/pages/rules_page_326.txt:1:CHAPTER - XVI               INCOME TAX RECOVERY RULES
+processed/pages/rules_page_327.txt:1:CHAPTER - XVI               INCOME TAX RECOVERY RULES
+processed/pages/rules_page_328.txt:1:CHAPTER - XVI              INCOME TAX RECOVERY RULES
+processed/pages/rules_page_329.txt:1:CHAPTER - XVI              INCOME TAX RECOVERY RULES
+processed/pages/rules_page_330.txt:2:CHAPTER - XVIA
+processed/pages/rules_page_331.txt:2:CHAPTER - XVIA
+processed/pages/rules_page_332.txt:2:CHAPTER - XVIA
+processed/pages/rules_page_333.txt:1:CHAPTER - XVIB              REFUND
+processed/pages/rules_page_334.txt:1:CHAPTER - XVIB         REFUND
+processed/pages/rules_page_335.txt:1:CHAPTER - XVII                            NON-PROFIT ORGANIZATIONS
+processed/pages/rules_page_336.txt:1:CHAPTER - XVII                        NON-PROFIT ORGANIZATIONS
+processed/pages/rules_page_337.txt:1:CHAPTER - XVII                                NON-PROFIT ORGANIZATIONS
+processed/pages/rules_page_338.txt:1:CHAPTER - XVII                       NON-PROFIT ORGANIZATIONS
+processed/pages/rules_page_339.txt:1:CHAPTER - XVII                            NON-PROFIT ORGANIZATIONS
+processed/pages/rules_page_340.txt:1:CHAPTER - XVII                         NON-PROFIT ORGANIZATIONS
+processed/pages/rules_page_341.txt:1:CHAPTER - XVII                          NON-PROFIT ORGANIZATIONS
+processed/pages/rules_page_342.txt:1:CHAPTER - XVII                               NON-PROFIT ORGANIZATIONS
+processed/pages/rules_page_343.txt:1:CHAPTER - XVII                         NON-PROFIT ORGANIZATIONS
+processed/pages/rules_page_344.txt:1:CHAPTER - XVII                               NON-PROFIT ORGANIZATIONS
+processed/pages/rules_page_345.txt:1:CHAPTER - XVII                          NON-PROFIT ORGANIZATIONS
+processed/pages/rules_page_346.txt:1:CHAPTER - XVII                           NON-PROFIT ORGANIZATIONS
+processed/pages/rules_page_347.txt:1:CHAPTER - XVII                          NON-PROFIT ORGANIZATIONS
+processed/pages/rules_page_348.txt:1:CHAPTER - XVII                          NON-PROFIT ORGANIZATIONS
+processed/pages/rules_page_349.txt:1:CHAPTER - XVII                      NON-PROFIT ORGANIZATIONS
+processed/pages/rules_page_350.txt:1:CHAPTER - XVII                      NON-PROFIT ORGANIZATIONS
+processed/pages/rules_page_351.txt:1:CHAPTER - XVII                          NON-PROFIT ORGANIZATIONS
+processed/pages/rules_page_352.txt:1:CHAPTER - XVII                        NON-PROFIT ORGANIZATIONS
+processed/pages/rules_page_353.txt:1:CHAPTER - XVII                             NON-PROFIT ORGANIZATIONS
+processed/pages/rules_page_354.txt:1:CHAPTER - XVII                          NON-PROFIT ORGANIZATIONS
+processed/pages/rules_page_355.txt:1:CHAPTER - XVII                              NON-PROFIT ORGANIZATIONS
+processed/pages/rules_page_356.txt:1:CHAPTER - XVII                    NON-PROFIT ORGANIZATIONS
+processed/pages/rules_page_357.txt:1:CHAPTER - XVII                            NON-PROFIT ORGANIZATIONS
+processed/pages/rules_page_358.txt:1:CHAPTER - XVIIA                   GREEN FIELD INDUSTRIAL UNDERTAKING
+processed/pages/rules_page_359.txt:1:CHAPTER - XVIIA               GREEN FIELD INDUSTRIAL UNDERTAKING
+processed/pages/rules_page_360.txt:1:CHAPTER - XVIIA                 GREEN FIELD INDUSTRIAL UNDERTAKING
+processed/pages/rules_page_360.txt:27:Chapter, for seeking certification to the effect that process or technology used by the
+processed/pages/rules_page_361.txt:1:CHAPTER - XVIIA                  GREEN FIELD INDUSTRIAL UNDERTAKING
+processed/pages/rules_page_362.txt:1:CHAPTER - XVIII                     TAX CLEARANCE CERTIFICATE
+processed/pages/rules_page_363.txt:1:CHAPTER - XVIII                  TAX CLEARANCE CERTIFICATE
+processed/pages/rules_page_364.txt:1:CHAPTER - XVIII                           TAX CLEARANCE CERTIFICATE
+processed/pages/rules_page_365.txt:1:CHAPTER - XVIII                           TAX CLEARANCE CERTIFICATE
+processed/pages/rules_page_366.txt:1:CHAPTER - XVIII                         TAX CLEARANCE CERTIFICATE
+processed/pages/rules_page_371.txt:1:CHAPTER - XIX                           MISCELLANEOUS
+processed/pages/rules_page_381.txt:1:CHAPTER - XIX                             MISCELLANEOUS
+processed/pages/rules_page_386.txt:1:CHAPTER - XIX                            MISCELLANEOUS
+processed/pages/rules_page_387.txt:1:CHAPTER - XIX                             MISCELLANEOUS
+processed/pages/rules_page_389.txt:1:CHAPTER - XIX                             MISCELLANEOUS
+processed/pages/rules_page_392.txt:1:CHAPTER - XIX                            MISCELLANEOUS
+processed/pages/rules_page_393.txt:1:CHAPTER - XIX                          MISCELLANEOUS
+processed/pages/rules_page_398.txt:1:CHAPTER - XIX                              MISCELLANEOUS
+processed/pages/rules_page_400.txt:1:CHAPTER - XIX                             MISCELLANEOUS
+processed/pages/rules_page_403.txt:1:CHAPTER - XIX                       MISCELLANEOUS

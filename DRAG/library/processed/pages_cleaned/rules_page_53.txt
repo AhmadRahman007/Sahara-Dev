@@ -1,0 +1,47 @@
+CHAPTER - II        DETERMINATION OF INCOME - HEADS OF INCOME
+
+            (iii)   Example
+
+                    A holding 51% shares in company ABC (51,000 shares acquired
+                    at Rs.10). He negotiated a price of Rs.30 per share with a foreign
+                    investor who intends to hold company ABC. The transaction is
+                    reported to the stock exchange through the broker. In case the
+                    market price of such shares on that date of transaction is Rs.25,
+                    the capital gain shall be computed at the price of Rs.30 being
+                    higher of reported selling price and market price. Gain will be
+                    computed at Rs.20 per share (Rs.30 less Rs.10).
+
+                    In case the market price of such shares on that date of
+                    transaction is Rs.35, the capital gain shall be computed at the
+                    price of Rs.35 being higher of reported selling price and market
+                    price. In this case gain will be computed at Rs.25 per share
+                    (Rs.35 less Rs.10).
+
+      (e)   Transfer owing to acquisition
+
+            (i)     Details of the transaction
+
+                    Certain transactions in listed securities, fulfilling the rules and
+                    regulations, are entered into to acquire voting shares and
+                    takeovers under the Listed Companies (Substantial Acquisition of
+                    Voting Shares and Takeovers) Ordinance, 2002. Such
+                    transaction may be entered into at negotiated price or may be
+                    executed through the pricing mechanism of stock exchange.
+
+            (ii)    Tax treatment
+
+                    The actual selling price, negotiated or quoted, whichever is
+                    higher, in accordance with the provisions of relevant laws, as
+                    reduced by the cost of securities on FIFO basis, shall be taken as
+                    capital gain or loss and considering the example given in clause
+                    (a)(iii), any taxable gain shall attract collection of tax at applicable
+                    rate.
+
+      (f)   Buy-back of shares
+
+            (i)     Details of the transaction
+
+                    Pursuant to section 95A of the Companies Ordinance, 1984, a
+                    company may buy back its shares from its shareholders. If an
+
+Income Tax Rules, 2002                                                                  41

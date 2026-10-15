@@ -8,7 +8,7 @@ Systems:
     bm25          keyword search only (no model). Runs anywhere.
     vector        DRAG's vector search only: nomic-embed-text through Ollama over the stored embeddings.
     drag          DRAG exactly as the app uses it today: vectors + keywords + reranking + pins
-                  (DRAG/agents/retriever.py). Needs Ollama running with nomic-embed-text.
+                  (DRAG/search/retriever.py). Needs Ollama running with nomic-embed-text.
     st:<model>    a sentence-transformers model (a Hugging Face name or a folder, e.g. the fine-tuned one):
                   embeds the whole corpus with it and searches by cosine similarity.
     rerank:<search model>,<reranker>
@@ -44,7 +44,7 @@ KS = (1, 3, 5, 10)
 TOP = 10
 TEST_SETS = {"handwritten": DATA / "test_handwritten.jsonl", "synthetic": DATA / "test_synthetic.jsonl"}
 
-sys.path.insert(0, str(ROOT / "DRAG" / "agents"))
+sys.path.insert(0, str(ROOT / "DRAG" / "search"))
 
 
 # ------------------------------------------------------------------------------------------------

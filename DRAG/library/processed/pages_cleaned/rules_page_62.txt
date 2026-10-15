@@ -1,0 +1,50 @@
+CHAPTER - II        DETERMINATION OF INCOME - HEADS OF INCOME
+
+          Bonus Share Entitlement prior to the 1st July, 2014 or from 1st July,
+          2018 onwards: -
+
+          Where bonus share entitlement is prior to the first day of July, 2014 or
+          from the first day of July, 2018 onwards, the cost of such shares shall
+          be computed by spreading the cost of old shares over the old shares
+          plus the bonus shares taken together. This cost of a share shall be the
+          same for the old shares and the new shares. Subsequently, when such
+          bonus shares are disposed of, such cost shall be taken for computation
+          of capital gain and tax thereon. Similarly, the cost of old shares shall be
+          taken the same as for bonus shares, and when the old shares are
+          disposed of, such cost shall be taken for computation of capital gain and
+          tax thereon, even if these are sold prior to the crediting of bonus shares
+          in the shareholder's account, but after the date of entitlement of bonus
+          shares.
+
+       The cost of acquisition is deemed to include 0.50% of the acquisition cost as incidental
+       expenses incurred and sale proceeds are deemed to include 0.5% of the consideration
+       as incidental expenses.
+       NCCPL shall collect CGT as per following example (below rates are hypothetical and
+       used solely for understanding purposes, therefore, rate as per Division VII of Part I of
+       First Schedule will be applicable in case of actual transactions):
+
+                      Purchases /Acquisitions                          Disposal
+                              No. of                         15 Apr    18 May
+               Date           shares    Price      Cost*      2015      2015       Total
+       1-Jan-15                    4        20         80        2                      2
+
+                            Bonus shares issued @ 25%
+       1-Jan-15             (Date of entitlement 01-04-15)                    3         3
+                            (Date of credit 15-05-2015)
+
+       1-Apr-15                    4        20         80
+
+       15-May-15                   1        25         25
+
+                                                                 2            3         5]
+
+       Selling price per share                                  20           20
+
+       Sale proceed                                             40           60       100
+
+       Less: Cost                                               40           65       105
+
+                                                                 0           (5)       (5)
+                                                                                             ”
+
+Income Tax Rules, 2002                                                                       50

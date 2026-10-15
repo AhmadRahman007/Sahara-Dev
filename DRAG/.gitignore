@@ -1,9 +1,11 @@
+# Paths here are relative to DRAG/.
 
-# Large source PDFs - keep locally, don't bloat repo
-DRAG/source_docs/
+# The law PDFs: large, kept on your own machine (see pipelines/PIPELINE.txt)
+library/source_docs/
+library/source_docs*/
 
-# Raw per-page extractions - regenerable from source PDFs, don't commit
-DRAG/processed/pages/
+# Trained search models (about 1.6 GB, from Google Drive): never committed
+models/
 
-# Vector store - regenerable from tagged chunks
-DRAG/vector_store/
+__pycache__/
+.pytest_cache/

@@ -14,7 +14,8 @@ sahara-tax-ai/
 ├── frontend/           Next.js app: login, dashboard, the filing chat, document reading (all in the browser)
 ├── backend/            The single API endpoint, POST /message, and the father agent that routes every message
 ├── tax-Calculations/   The tax engine: form checks, income tax, refund / payable, wealth statement
-├── DRAG/               The tax-law library and search (Ordinance, Rules, Finance Act, WHT card, SROs)
+├── DRAG/               The tax-law library (library/), its search (search/) and the pipelines that built it (pipelines/)
+├── training/           Training and evaluation of SAHARA's own search models (see training/README.md)
 ├── e2e/                End-to-end tests: four people, real documents, the real chat in a browser
 └── pyrightconfig.json  Python type-checker settings for backend, tax-Calculations, e2e and DRAG
 ```
@@ -138,22 +139,18 @@ Pure Python, no AI. Every rule is taken from the Income Tax Ordinance as amended
 
 ## DRAG/
 
-The tax-law library. Left as it was, except that the local Ollama chat model was removed from `agents/`
-(the Claude API replaces it); Ollama is still used for search embeddings (`nomic-embed-text`).
+The tax-law library and its search. Details: `DRAG/README.md`; how the library was built: `DRAG/pipelines/PIPELINE.txt`.
 
 | Path | What it is |
 |---|---|
-| `parse_*.py`, `tagger_agent.py`, `merge_tagged_sources.py`, `load_chroma.py`, `tools/` | Pipeline that turns the law PDFs into tagged, searchable chunks |
-| `processed/` | The parsed law (pages, tagged chunks, tables, audit reports) |
-| `chroma_db_backup_*/` | The search database (6,078 chunks) |
-| `agents/retriever.py` | Hybrid search (vectors + keywords), reranking, pinned sections; used by `backend/law.py` |
-| `agents/gemini_llm.py` | Gemini as the agents' answer model (used when `GEMINI_API_KEY` is set, also read from `backend/.env`) |
-| `agents/` (other files) | The question-answering agents and their `/chat` server |
+| `search/retriever.py` | The law search the app uses (through `backend/law.py`): vectors + keywords, reranking, pinned sections |
+| `library/chroma_db/` | The search database (6,078 chunks) |
+| `library/processed/` | Everything the pipelines produced: page text, parsed and tagged chunks, tax tables, reports |
+| `pipelines/` | The scripts that built the library, one folder per source (ordinance, rules, finance_act, wht_card, sros) plus `shared/` |
+| `models/` | The trained search models (not in git; copied from Google Drive) |
 
-To run the law search: install [Ollama](https://ollama.com), `ollama pull nomic-embed-text`, and point
-`CHROMA_PATH` at a filled database, e.g. `DRAG/chroma_db_backup_20261009_142106`
-(or rebuild `DRAG/chroma_db` with `python load_chroma.py` while Ollama is running).
-The parse scripts' optional Gemini step needs `pip install google-genai` and `GEMINI_API_KEY`.
+To run the law search: install [Ollama](https://ollama.com) and `ollama pull nomic-embed-text`. The database
+`DRAG/library/chroma_db` is used by default (set `CHROMA_PATH` only to use another one).
 
 ## Knowledge base sources
 

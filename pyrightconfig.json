@@ -4,15 +4,15 @@
     "**/node_modules",
     "**/__pycache__",
     "**/.venv",
-    "DRAG/processed",
-    "DRAG/chroma_db*"
+    "DRAG/library",
+    "DRAG/models"
   ],
   "executionEnvironments": [
     {
       "root": "backend",
       "extraPaths": [
         "tax-Calculations",
-        "DRAG/agents"
+        "DRAG/search"
       ]
     },
     {
@@ -25,17 +25,20 @@
       ]
     },
     {
-      "root": "DRAG/agents",
+      "root": "training",
       "extraPaths": [
-        "DRAG/tools"
+        "training/retriever",
+        "DRAG/search"
       ]
     },
     {
-      "root": "DRAG",
-      "extraPaths": [
-        "DRAG/agents",
-        "DRAG/tools"
-      ]
+      "root": "DRAG/search"
+    },
+    {
+      "root": "DRAG/pipelines/ordinance"
+    },
+    {
+      "root": "DRAG/pipelines"
     }
   ],
   "pythonVersion": "3.11"

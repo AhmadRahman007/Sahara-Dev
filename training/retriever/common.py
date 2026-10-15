@@ -6,7 +6,7 @@ Shared helpers for the retriever training and evaluation.
     open_collection()  the Chroma collection, opened from a temporary COPY so the database file in
                        the repo is never modified (Chroma rewrites its sqlite file when it opens it)
 
-The database is DRAG/chroma_db_backup_20261009_142106 unless CHROMA_PATH is set.
+The database is DRAG/library/chroma_db unless CHROMA_PATH is set.
 """
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = Path(os.environ.get("SAHARA_DATA") or Path(__file__).resolve().parent / "data")   # override: tests / Colab
-DEFAULT_CHROMA = ROOT / "DRAG" / "chroma_db_backup_20261009_142106"
+DEFAULT_CHROMA = ROOT / "DRAG" / "library" / "chroma_db"
 COLLECTION = "tax_chunks"
 
 

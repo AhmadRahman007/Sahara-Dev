@@ -1,0 +1,45 @@
+CHAPTER - XIIA         COMMON REPORTING STANDARD
+
+      (x)   “Cash Value Insurance Contract” means an Insurance Contract
+            (other than an indemnity reinsurance contract between two insurance
+            companies) that has a Cash Value;
+
+      (y)   “Cash Value” means the greater of (a) the amount that the
+            policyholder is entitled to receive upon surrender or termination of the
+            contract (determined without reduction for any surrender charge or
+            policy loan), and (b) the amount the policyholder can borrow under or
+            with regard to the contract. Notwithstanding the foregoing, the term
+            “Cash Value” does not include an amount payable under an Insurance
+            Contract-
+
+            (i)     solely by reason of the death of an individual insured under a life
+                    insurance contract;
+
+            (ii)    as a personal injury or sickness benefit or other benefit providing
+                    indemnification of an economic loss incurred upon the
+                    occurrence of the event insured against;
+
+            (iii)   as a refund of a previously paid premium (less cost of insurance
+                    charges whether or not actually imposed) under an Insurance
+                    Contract (other than an investment-linked life insurance contract
+                    or an Annuity Contract) due to cancellation or termination of the
+                    contract, decrease in risk exposure during the effective period of
+
+                    the contract, or arising from the correction of a posting or similar
+                    error with regard to the premium for the contract;
+
+            (iv)    as a policyholder dividend (other than a termination dividend)
+                    provided that the dividend relates to an Insurance Contract under
+                    which the only benefits payable are described in sub-clause (ii) of
+                    clause (y); or
+
+            (v)     as a return of an advance premium or premium deposit for an
+                    Insurance Contract for which the premium is payable at least
+                    annually if the amount of the advance premium or premium
+                    deposit does not exceed the next annual premium that will be
+                    payable under the contract;
+
+      (z)   “Preexisting Account” means a Financial Account maintained by a
+            Reporting Financial Institution on or before the 30th June, 2017;
+
+Income Tax Rules, 2002                                                             207

@@ -1,0 +1,5 @@
+# DRAG law search (search/retriever.py)
+chromadb
+requests          # query embeddings through Ollama (nomic-embed-text)
+# tests: python -m pytest -q
+pytest

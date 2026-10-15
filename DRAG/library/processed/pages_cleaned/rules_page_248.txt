@@ -1,0 +1,34 @@
+CHAPTER - XIIA               COMMON REPORTING STANDARD
+
+                                                              FORM-C
+
+                                                [See rule
+                                                39A(1)(d)]
+                                       CASH WITHDRAWL STATEMENT
+                            REPORTING BANKING COMPANY: ______________________________
+                            BANKING COMPANY OFFICER: ________________________________
+
+                 INFORMATION IN RESPECT OF CASH WITHDRAWL EXCEEDING RUPEES ONE
+                       MILLION OR MORE DURING THE MONTH OF:_______________
+
+S.    CNIC/N/    NTN    Name      Resident/   Address   Tel   Account   Account    Business/    Section   Amount of     Amount    Remarks
+No     Cop /               /        Non                 No    Opening     No      Profession/                cash        of tax
+      Passport         Title of   resident1                    Date     (IBAN)    Occupation              withdrawal   deducted
+        No.            Account                                                                            during the
+                                                                                                            month
+
+(1)     (2)      (3)     (4)         (5)        (6)     (7)     (8)       (9)        (10)        (11)        (12)        (13)      (14)
+
+                                                              VERIFICATION
+
+                           I, the undersigned, solemnly declare that to the best of my knowledge and
+                           belief, the information given in this statement is correct and complete;
+
+                           I, further declare that I am competent to make his declaration and verify it in
+                           my capacity as nominee of the reporting Banking Company _____________.
+
+                 Signature. _________________________________
+                 Name _____________________________________
+                 CNIC _____________________________________
+
+                 Income Tax Rules, 2002                                                                         236

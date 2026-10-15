@@ -1,0 +1,44 @@
+CHAPTER - II       DETERMINATION OF INCOME - HEADS OF INCOME
+
+    30         5,000,000
+    31         2,500,000                                                           8,854,167
+                                  Time Weighted Average = Total
+                                                                                          :]
+                                  product/No of days
+
+          [(z) Free of Payment transactions (transactions executed outside
+               Pakistan).
+              Certain foreign institutional investors holding shares may sell through
+              negotiated deal at a price agreed with the buyer outside Pakistan e.g. a
+              strategic sale and purchase of shares to acquire or dispose of
+              controlling shares. Such transactions are reported to respective
+              clearing member of foreign institutional investors to transfer the shares
+              from seller account to buyer account. In such transactions, respective
+              clearing member does not know the transaction price and merely
+              transfers shares from one account to other on the instructions of its
+              foreign client.
+              Respective clearing member receiving the instructions from foreign
+              institutional investors shall be responsible to report such transactions in
+              the negotiated deal market at the relevant stock exchange through a
+              stock broker in the manner prescribed by such stock exchange or
+              through reporting interface provided by NCCPL for this purpose. The
+              price reported as selling price or the market price (day-end price of the
+              date of transaction), whichever is higher, shall be taken into account to
+              compute capital gain on the basis of holding period of such securities
+              as illustrated in clause (d).
+      (za) Capital gains on disposal of debt security
+              Tax treatment
+              By including debt securities in the definition of security in section 37A,
+              the gain or loss on disposal of debt securities shall be computed,
+              collected and paid as provided in Eighth Schedule, unless opted out
+              with the approval of Commissioner. However companies shall not be
+              subject to this regime and will continue to be taxed as in the past with
+              the rates applicable to the companies and not the rates as amended in
+              Division VII of Part I of First Schedule. Individuals on the other hand
+              shall be subject to mechanism as laid down in the Eighth Schedule to
+              the Ordinance, in respect of debt securities for which settlements are
+              undertaken by NCCPL.]
+
+1   Clauses “(z) and (za)” inserted by SRO 161(I)/2015, dated February 23, 2015.
+
+Income Tax Rules, 2002                                                                   59

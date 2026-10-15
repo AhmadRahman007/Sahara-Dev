@@ -1,13 +1,12 @@
 """
-Law search through DRAG (the tax-law library in ../DRAG).
+Law search through DRAG (the tax-law library in ../DRAG: search/ and library/).
 
 Uses DRAG's retriever to find the sections of the law closest to the user's question and returns
 them as citations with a short excerpt. The father agent's brain writes the answer from these
 sections (Claude when an API key is set; otherwise the sections are shown as they are).
 
 DRAG needs:
-  - the law database: set CHROMA_PATH to a filled chroma_db folder
-    (e.g. DRAG/chroma_db_backup_20261009_142106 until DRAG/chroma_db is rebuilt)
+  - the law database: DRAG/library/chroma_db (used by default; CHROMA_PATH overrides it)
   - Ollama running with the nomic-embed-text model (search embeddings)
 If either is missing, search() says the law search is unavailable instead of failing the request.
 """
@@ -34,7 +33,7 @@ class DragLawSearch:
 
     def _get(self):
         if self._retriever is None:
-            from retriever import Retriever  # DRAG/agents/retriever.py
+            from retriever import Retriever  # DRAG/search/retriever.py
             self._retriever = Retriever()
         return self._retriever
 
@@ -46,7 +45,7 @@ class DragLawSearch:
             return {"available": False, "answer": "The tax-law search isn't available right now.",
                     "citations": []}
 
-        from base_agent import section_label  # DRAG/agents/base_agent.py
+        from retriever import section_label  # DRAG/search/retriever.py
         citations = []
         for i, c in enumerate(result.chunks, start=1):
             md = c.metadata or {}

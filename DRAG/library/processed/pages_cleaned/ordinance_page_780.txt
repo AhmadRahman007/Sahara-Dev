@@ -1,0 +1,51 @@
+Twelfth Schedule_____________________________________
+8504.2100       Having a power handling capacity not exceeding 650 kVA
+8504.2200       Having a power handling capacity exceeding 650 kVA but not exceeding 10,000
+                kVA
+8504.2300       Having a power handling capacity exceeding 10,000 kVA
+8504.3400       Having a power handling capacity exceeding 500 kVA
+8504.5000       Other inductors
+                Industrial or laboratory electric furnaces and ovens (including those functioning
+85.14           by induction or dielectric loss); other industrial or laboratory equipment for the
+                heat treatment of materials by induction or dielectric loss.
+                Electric (including electrically heated gas), laser or other light or photon beam,
+85.15           ultrasonic, electron beam, magnetic pulse or plasma arc soldering, brazing or
+                welding machines and apparatus, whether or not capable of cutting; electric
+                machines and apparatus for hot spraying of metals or cermets.
+8543.3000       - Machines and apparatus for electroplating, electrolysis or electrophoresis
+85.45 (Except   Carbon electrodes, carbon brushes, lamp carbons, battery carbons and other
+8545.1100 and   articles of graphite or other carbon, with or without metal, of a kind used for
+8545.9020)      electrical
+                purposes.
+85.46           Electrical insulators of any material.
+                Insulating fittings for electrical machines, appliances or equipment, being fittings
+                wholly of insulating material apart from any minor components of metal (for
+85.47           example, threaded sockets) incorporated during moulding solely for purposes of
+                assembly,
+                other than insulators of heading 85.46; electrical conduit tubing and joints
+                therefor, of base metal lined with insulating material.
+89052000        - Floating Or Submersible Drilling Or Production Platforms
+
+                                            Part II
+  PCT CODE                                             DESCRIPTION
+    (1)                                                    (2)
+                Skins and other parts of birds, with their feathers or down, feathers and parts of
+                feathers (whether or not with trimmed edges) and down, not further worked than
+ 05.05
+                cleaned, disinfected or treated for preservation; powder and waste of feathers or parts
+                of feathers.
+                Bones and horn- cores, unworked, defatted, simply prepared (but not cut to shape),
+ 05.06
+                treated with acid or degelatinised; powder and waste of these products.
+                Ivory, tortoise- shell, whalebone and whalebone hair, horns, antlers, hooves, nails,
+ 05.07          claws and beaks, unworked or simply prepared but not cut to shape; powder and
+                waste of these products.
+                Coral and similar materials, unworked or simply prepared but not otherwise worked;
+ 05.08          shells of molluscs, crustaceans or echinoderms and cuttle- bone, unworked or simply
+                prepared but not cut to shape, powder and waste thereof.
+                Ambergris, castoreum, civet and musk; cantharides; bile, whether or not dried; glands
+ 0510.0000      and other animal products used in the preparation of pharmaceutical products, fresh,
+                chilled, frozen or otherwise provisionally preserved.
+                Animal products not elsewhere specified or included; dead animals of Chapter 1 or 3,
+ 05.11
+                unfit for human consumption.

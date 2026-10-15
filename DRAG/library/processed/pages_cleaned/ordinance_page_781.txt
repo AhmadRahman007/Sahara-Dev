@@ -1,0 +1,50 @@
+Twelfth Schedule_____________________________________
+       
+     [ ]
+     [ ]
+     07.04             Cabbages, cauliflowers, kohlrabi, kale and similar edible brassicas, fresh or chilled.
+     07.05             Lettuce (Lactuca sativa) and chicory (Cichorium spp.), fresh or chilled.
+                       Carrots, turnips, salad beetroot, salsify, celeriac, radishes and similar edible roots,
+     07.06
+                       fresh or chilled.
+     0707.0000         Cucumbers and gherkins fresh or chilled.
+     07.08             Leguminous vegetables, shelled or unshelled, fresh or chilled.
+                       Vegetables provisionally preserved (for example, by sulphur dioxide gas, in brine, in
+     07.11             sulphur water or in other preservative solutions), but unsuitable in that state for
+                       immediate consumption.
+     07.13             Dried leguminous vegetables, shelled, whether or not skinned or split.
+     10.02             Rye.
+     10.03             Barley.
+     10.04             Oats.
+     10.05             Maize (corn).
+     [ ]
+     11.08             Starches; inulin.
+     12.01             Soya beans, whether or not broken.
+     12.05             Rape or colza seeds, whether or not broken.
+     1206.0000         Sunflower seeds, whether or not broken.
+     12.07             Other oil seeds and oleaginous fruits, whether or not broken.
+     12.09             Seeds, fruit and spores, of a kind used for sowing.
+                       Hop cones, fresh or dried, whether or not ground, powdered or in the form of pellets;
+     12.10
+                       lupulin.
+                       Plants and parts of plants (including seeds and fruits), of a kind used primarily in
+     12.11             perfumery, in pharmacy or for insecticidal, fungicidal or similar purposes, fresh,
+                       chilled, frozen or dried, whether or not cut, crushed or powdered.
+     15.02             Fats of bovine animals, sheep or goats, other than those of heading 15.03.
+     15.07             Soya- bean oil and its fractions, whether or not refined, but not chemically modified.
+     15.11             Palm oil and its fractions, whether or not refined, but not chemically modified.
+                       Animal or vegetable fats and oils and their fractions, boiled, oxidised,
+                       dehydrated, sulphurised, blown, polymerised by heat in vacuum or in inert gas
+     1518.0000         or otherwise chemically modified, excluding those of heading 15.16; inedible
+                       mixtures or preparations of animal or vegetable fats or oils or of fractions of
+                       different fats or oils of
+                       this Chapter, not elsewhere specified or included.
+     18.03             Cocoa paste, whether or not defatted.
+
+     The PCT Codes 07.01, 0702.000, 07.03, 1006.1010 and 27.01 and entries relating thereto omitted
+     by the Finance Act, 2022. The omitted PCT Codes read as follows:
+          “07.01          Potatoes, fresh or chilled.
+          0702.0000       Tomatoes, fresh or chilled.
+          07.03           Onions, shallots, garlic, leeks and other alliaceous vegetables, fresh or chilled.
+          1006.1010       Seed for sowing
+          27.01           Coal; briquettes, ovoids and similar solid fuels manufactured from coal.”
