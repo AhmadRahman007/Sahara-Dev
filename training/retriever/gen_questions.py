@@ -6,7 +6,7 @@ model writes 2-3 questions that the chunk answers, in the words a Pakistani taxp
 a scenario, and Roman Urdu where it fits). Each (question -> chunk) pair is one training example.
 
     python gen_questions.py --dry-run           # show the first prompt and the cost estimate, call nothing
-    python gen_questions.py --limit 20          # a small trial run (look at data/synthetic_raw.jsonl)
+    python gen_questions.py --trial 20          # a small trial across all sources; prints the questions
     python gen_questions.py                     # everything (stops at --budget dollars)
     python split_synthetic.py                   # then: clean and split into train / val / test
 
@@ -60,39 +60,39 @@ section number in at most one question, and only if a user plausibly would.
 fragment, a list item with no context, procedural text about FBR's internal administration that no taxpayer \
 would search for, or text too garbled to understand.
 
-Return the result with the record_questions tool."""
+Answer with JSON: one item per chunk, in order, with "chunk" set to the chunk's number in square brackets."""
 
-TOOL = {
-    "name": "record_questions",
-    "description": "Record the questions written for each chunk.",
-    "input_schema": {
-        "type": "object",
-        "properties": {
+# The reply's JSON shape (structured outputs: every object needs additionalProperties false and all keys required)
+SCHEMA = {
+    "type": "object",
+    "properties": {
+        "items": {
+            "type": "array",
             "items": {
-                "type": "array",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "chunk": {"type": "integer", "description": "the chunk number"},
-                        "skip": {"type": "boolean"},
-                        "questions": {
-                            "type": "array",
-                            "items": {
-                                "type": "object",
-                                "properties": {
-                                    "text": {"type": "string"},
-                                    "style": {"type": "string", "enum": ["plain", "scenario", "roman_urdu"]},
-                                },
-                                "required": ["text", "style"],
+                "type": "object",
+                "properties": {
+                    "chunk": {"type": "integer", "description": "the chunk number shown in square brackets"},
+                    "skip": {"type": "boolean"},
+                    "questions": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "text": {"type": "string"},
+                                "style": {"type": "string", "enum": ["plain", "scenario", "roman_urdu"]},
                             },
+                            "required": ["text", "style"],
+                            "additionalProperties": False,
                         },
                     },
-                    "required": ["chunk", "skip", "questions"],
                 },
-            }
-        },
-        "required": ["items"],
+                "required": ["chunk", "skip", "questions"],
+                "additionalProperties": False,
+            },
+        }
     },
+    "required": ["items"],
+    "additionalProperties": False,
 }
 
 # ------------------------------------------------------------------------------------------------
@@ -100,7 +100,7 @@ TOOL = {
 # ------------------------------------------------------------------------------------------------
 AMEND = re.compile(r"(substituted|inserted|omitted|added|re-?numbered|renumbered)\s+(by|through|vide)\s+(the\s+)?"
                    r"(Finance|Tax Laws)", re.I)
-JUNK = re.compile(r"if this clause defines one|else null|read as follows", re.I)
+JUNK = re.compile(r"if this clause defines one|else null|read as follows|withholding tax rate is not specified", re.I)
 ORDER = {"wht_card": 0, "ordinance": 1, "finance_act": 2, "sro": 3, "rules": 4}   # most useful first
 
 
@@ -143,11 +143,20 @@ def prompt_for(batch: list[dict]) -> str:
         m = c["meta"]
         head = SOURCE_NAMES.get(m.get("source_type"), m.get("source_type") or "law")
         sec = m.get("resolved_section") or m.get("section_id") or ""
+        if m.get("source_type") == "wht_card":           # internal ids like WHT_149_p1_10 -> 149
+            hit = re.match(r"WHT_(\d+[A-Z]*(?:\([^)]*\))*)", str(sec))
+            sec = hit.group(1) if hit else ""
         title = m.get("resolved_title") or ""
         text = clean(c["text"])
+        if m.get("source_type") == "wht_card":
+            # the rate card's motor vehicle tax rows were parsed as "section 1001"; they are section 234
+            # (Division III of Part IV of the First Schedule)
+            text = text.replace("Under section 1001 ", "Under section 234 ")
+            sec = "234" if str(sec) == "1001" else sec
         if len(text) > MAX_CHUNK_CHARS:
             text = text[:MAX_CHUNK_CHARS] + " ..."
-        parts.append(f"[{i}] {head}, section {sec}{' - ' + title if title else ''}\n{text}")
+        label = f", section {sec}" if sec and str(sec).upper() != "UNKNOWN" else ""
+        parts.append(f"[{i}] {head}{label}{' - ' + title if title else ''}\n{text}")
     return "Chunks:\n\n" + "\n\n".join(parts)
 
 
@@ -167,6 +176,18 @@ def key_from_env(name: str) -> str | None:
     return None
 
 
+class Truncated(Exception):
+    """The reply hit the length limit: the batch is split in two and retried (tokens still counted)."""
+
+    def __init__(self, tin: int, tout: int):
+        super().__init__("reply cut off at the length limit")
+        self.tin, self.tout = tin, tout
+
+
+class Refused(Truncated):
+    """The model declined the request (billed, no usable output): logged, retried on the next run."""
+
+
 class Claude:
     def __init__(self, model: str):
         import anthropic
@@ -177,12 +198,20 @@ class Claude:
         self.model = model
 
     def call(self, prompt: str) -> tuple[list[dict], int, int]:
+        # Structured outputs (output_config.format): the reply is JSON that matches SCHEMA. Forced tool calls are
+        # rejected by Sonnet 5.5, and `temperature` is no longer accepted by the SDK.
+        # effort "low": writing questions needs little reasoning, and thinking tokens are billed as output.
         msg = self.client.messages.create(
-            model=self.model, max_tokens=4000, system=SYSTEM, temperature=0.7,
-            tools=[TOOL], tool_choice={"type": "tool", "name": "record_questions"},
+            model=self.model, max_tokens=8000, system=SYSTEM,
+            output_config={"effort": "low", "format": {"type": "json_schema", "schema": SCHEMA}},
             messages=[{"role": "user", "content": prompt}])
-        data = next(b.input for b in msg.content if getattr(b, "type", None) == "tool_use")
-        return data.get("items") or [], msg.usage.input_tokens, msg.usage.output_tokens
+        tin, tout = msg.usage.input_tokens, msg.usage.output_tokens
+        if msg.stop_reason == "max_tokens":
+            raise Truncated(tin, tout)
+        if msg.stop_reason == "refusal":
+            raise Refused(tin, tout)
+        text = next(b.text for b in msg.content if getattr(b, "type", None) == "text")
+        return json.loads(text).get("items") or [], tin, tout
 
 
 class Gemini:
@@ -227,12 +256,17 @@ def done_ids() -> set[str]:
 
 
 def main() -> None:
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")   # Windows consoles
+    except Exception:
+        pass
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--provider", choices=["claude", "gemini"], default="claude")
     ap.add_argument("--model", help="default: claude-sonnet-5-5 / gemini-2.5-flash-lite")
     ap.add_argument("--limit", type=int, help="only this many chunks (a trial run)")
     ap.add_argument("--budget", type=float, default=7.0, help="stop when the estimated cost reaches this many dollars")
-    ap.add_argument("--workers", type=int, default=4, help="requests at the same time (Gemini free tier: use 1)")
+    ap.add_argument("--workers", type=int, default=2, help="requests at the same time (Gemini free tier: use 1)")
+    ap.add_argument("--trial", type=int, help="a trial on this many chunks picked across all sources; prints them")
     ap.add_argument("--dry-run", action="store_true", help="print the first prompt and the estimate; call nothing")
     args = ap.parse_args()
 
@@ -242,7 +276,18 @@ def main() -> None:
     chunks = select(load_corpus())
     skip = done_ids()
     todo = [c for c in chunks if c["id"] not in skip]
-    if args.limit:
+    if args.trial:
+        by_src: dict[str, list[dict]] = {}
+        for c in todo:
+            by_src.setdefault(c["meta"].get("source_type"), []).append(c)
+        picked, i = [], 0
+        while len(picked) < args.trial and any(by_src.values()):
+            for src in list(by_src):
+                if by_src[src] and len(picked) < args.trial:
+                    picked.append(by_src[src].pop(random.Random(i).randrange(len(by_src[src]))))
+                    i += 1
+        todo = picked
+    elif args.limit:
         todo = todo[:args.limit]
     batches = [todo[i:i + BATCH] for i in range(0, len(todo), BATCH)]
     est_in = sum(len(prompt_for(b)) / 3.6 + len(SYSTEM) / 3.6 + 350 for b in batches)
@@ -270,12 +315,29 @@ def main() -> None:
             return
         try:
             items, tin, tout = llm.call(prompt_for(batch))
+        except Refused as t:
+            with lock:
+                spent["in"] += t.tin
+                spent["out"] += t.tout
+                spent["failed"] += 1
+                print("  the model declined one request; those chunks will be retried next run")
+            return
+        except Truncated as t:
+            with lock:
+                spent["in"] += t.tin
+                spent["out"] += t.tout
+            if len(batch) > 1:                          # smaller batches fit
+                work(batch[:len(batch) // 2])
+                work(batch[len(batch) // 2:])
+            return
         except Exception as e:
             with lock:
                 spent["failed"] += 1
-                print(f"  request failed ({type(e).__name__}: {str(e)[:120]}); those chunks will be retried next run")
+                print(f"  request failed ({type(e).__name__}: {str(e)[:160]}); those chunks will be retried next run")
             return
-        by_num = {it.get("chunk"): it for it in items if isinstance(it, dict)}
+        nums = [it.get("chunk") for it in items if isinstance(it, dict)]
+        shift = 1 if nums and 0 in nums and len(batch) not in nums else 0     # model counted from 0
+        by_num = {it.get("chunk") + shift: it for it in items if isinstance(it, dict) and isinstance(it.get("chunk"), int)}
         rows = []
         for i, c in enumerate(batch, start=1):
             it = by_num.get(i)
@@ -308,6 +370,21 @@ def main() -> None:
         print(f"Stopped at the budget (${args.budget:.2f}). Run again with a higher --budget to continue.")
     if spent["failed"]:
         print(f"{spent['failed']} requests failed; run the same command again to retry them.")
+    if args.trial:
+        ids = {c["id"] for c in todo}
+        by_id = {c["id"]: c for c in todo}
+        for r in ([json.loads(x) for x in RAW.open(encoding="utf-8")] if RAW.exists() else []):
+            if r["chunk_id"] in ids:
+                c = by_id[r["chunk_id"]]
+                print(f"\n[{c['meta'].get('source_type')}] {clean(c['text'])[:220]}")
+                if r["skip"]:
+                    print("   -> skipped")
+                for q in r["questions"]:
+                    print(f"   -> ({q['style']}) {q['text']}")
+    if args.trial and todo and cost() > 0:
+        rest = len(select(load_corpus())) - len(done_ids())
+        print(f"\nThis trial cost ${cost():.3f} for {len(todo)} chunks: the remaining {rest} chunks would cost about "
+              f"${cost() / len(todo) * rest:.2f}.")
     print(f"Done: {spent['q']} questions, cost about ${cost():.2f}. Next: python split_synthetic.py")
 
 

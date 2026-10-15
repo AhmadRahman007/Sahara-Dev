@@ -51,7 +51,7 @@ Needs `pip install anthropic` and `ANTHROPIC_API_KEY=...` in `backend/.env`.
 ```bash
 cd training/retriever
 python gen_questions.py --dry-run        # what it will send, and the cost estimate
-python gen_questions.py --limit 20       # trial: read data/synthetic_raw.jsonl and check the questions
+python gen_questions.py --trial 20       # trial across all sources: prints the questions + projected full cost
 python gen_questions.py                  # everything (resumable: run again to continue or retry)
 python split_synthetic.py                # clean + split by section: data/train.jsonl, val.jsonl, test_synthetic.jsonl
 python evaluate.py --system drag --name drag   # re-run the baseline: now also on the synthetic test set
