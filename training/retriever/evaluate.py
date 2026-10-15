@@ -11,6 +11,8 @@ Systems:
                   (DRAG/agents/retriever.py). Needs Ollama running with nomic-embed-text.
     st:<model>    a sentence-transformers model (a Hugging Face name or a folder, e.g. the fine-tuned one):
                   embeds the whole corpus with it and searches by cosine similarity.
+    rerank:<search model>,<reranker>
+                  two stages, as the app will run: the search model's top 20, re-scored by the reranker.
 
 Metrics (higher is better):
     Recall@k   share of questions with a right answer in the top k (k = 1, 3, 5, 10). The app shows 5.
@@ -21,6 +23,7 @@ Usage:
     python evaluate.py --system bm25
     python evaluate.py --system st:BAAI/bge-small-en-v1.5
     python evaluate.py --system st:models/sahara-bge-small --name finetuned
+    python evaluate.py --system rerank:models/sahara-bge-base,models/sahara-reranker --name base+reranker
     python evaluate.py --compare                          # one table of every saved result
 
 Results go to results/<name>.json (summary + every question's top 10).
@@ -34,7 +37,7 @@ import time
 from collections import defaultdict
 from pathlib import Path
 
-from common import DATA, ROOT, load_corpus, open_collection, read_jsonl, section_key
+from common import DATA, ROOT, doc_text, load_corpus, model_prompts, open_collection, read_jsonl, section_key
 
 RESULTS = Path(__file__).resolve().parent / "results"
 KS = (1, 3, 5, 10)
@@ -47,12 +50,6 @@ sys.path.insert(0, str(ROOT / "DRAG" / "agents"))
 # ------------------------------------------------------------------------------------------------
 # Search systems: each is a function question -> [(chunk_id, metadata)] best first
 # ------------------------------------------------------------------------------------------------
-def doc_text(c: dict) -> str:
-    """What a chunk looks like to a search system: its text plus its section heading, as in DRAG's keyword index."""
-    title = c["meta"].get("resolved_title") or ""
-    return f"{c['text']} {title}".strip()
-
-
 def bm25_system(corpus: list[dict]):
     from retriever import LexicalIndex
     idx = LexicalIndex([c["id"] for c in corpus], [doc_text(c) for c in corpus])
@@ -80,11 +77,11 @@ def drag_system():
     return search
 
 
-def st_system(model_name: str, corpus: list[dict], batch_size: int = 64):
+def st_system(model_name: str, corpus: list[dict], batch_size: int = 64, top: int = TOP):
     import numpy as np
     from sentence_transformers import SentenceTransformer
     model = SentenceTransformer(model_name, trust_remote_code=True)
-    q_prompt, d_prompt = prompts_for(model_name)
+    q_prompt, d_prompt = model_prompts(model, model_name)
     t = time.time()
     docs = model.encode([d_prompt + doc_text(c) for c in corpus], batch_size=batch_size, normalize_embeddings=True,
                         show_progress_bar=True, convert_to_numpy=True)
@@ -95,21 +92,27 @@ def st_system(model_name: str, corpus: list[dict], batch_size: int = 64):
     def search(q):
         v = model.encode([q_prompt + q], normalize_embeddings=True, convert_to_numpy=True)[0]
         scores = docs @ v
-        top = np.argsort(-scores)[:TOP]
-        return [(ids[i], meta[i]) for i in top]
+        best = np.argsort(-scores)[:top]
+        return [(ids[i], meta[i]) for i in best]
     return search
 
 
-def prompts_for(model_name: str) -> tuple[str, str]:
-    """Some models expect a prefix on queries / documents."""
-    name = model_name.lower()
-    if "nomic" in name:
-        return "search_query: ", "search_document: "
-    if "bge" in name and "fine" not in name and "sahara" not in name:
-        return "Represent this sentence for searching relevant passages: ", ""
-    if "e5" in name:
-        return "query: ", "passage: "
-    return "", ""
+RERANK_CANDIDATES = 20
+
+
+def rerank_system(spec: str, corpus: list[dict]):
+    from sentence_transformers.cross_encoder import CrossEncoder
+    search_name, reranker_name = spec.split(",", 1)
+    first = st_system(search_name, corpus, top=RERANK_CANDIDATES)
+    reranker = CrossEncoder(reranker_name)
+    text = {c["id"]: doc_text(c) for c in corpus}
+
+    def search(q):
+        cands = first(q)
+        scores = reranker.predict([(q, text[cid]) for cid, _ in cands], batch_size=32, show_progress_bar=False)
+        order = sorted(range(len(cands)), key=lambda i: -float(scores[i]))
+        return [cands[i] for i in order][:TOP]
+    return search
 
 
 # ------------------------------------------------------------------------------------------------
@@ -154,6 +157,19 @@ def score(questions: list[dict], search) -> dict:
 
 
 # ------------------------------------------------------------------------------------------------
+ORDER = ["bm25", "vector", "drag", "bge_small_untrained", "bge_small_finetuned", "bge_base_untrained",
+         "bge_base_finetuned", "base_finetuned+reranker_untrained", "base_finetuned+reranker_finetuned"]
+
+
+def short(system: str) -> str:
+    """Model folders shown by their last name: st:/content/drive/.../sahara-bge-base -> st:sahara-bge-base."""
+    head, _, rest = system.partition(":")
+    if not rest:
+        return system
+    return head + ":" + ",".join(x.rstrip("/").split("/")[-1] if "/" in x and not x.startswith("BAAI/") else x
+                                 for x in rest.split(","))
+
+
 def table(names: list[str]) -> str:
     cols = ["chunk_recall@1", "chunk_recall@5", "chunk_recall@10", "chunk_mrr@10", "section_recall@5", "section_mrr@10"]
     lines = []
@@ -171,14 +187,15 @@ def table(names: list[str]) -> str:
         lines.append(f"\n### {test} test set ({rows[0][2]['n']} questions)\n")
         lines.append("| name | system | " + " | ".join(cols) + " |")
         lines.append("|---" * (len(cols) + 2) + "|")
+        rows.sort(key=lambda r: (ORDER.index(r[0]) if r[0] in ORDER else len(ORDER), r[0]))
         for n, system, o in rows:
-            lines.append(f"| {n} | {system} | " + " | ".join(f"{o.get(c, 0):.3f}" for c in cols) + " |")
+            lines.append(f"| {n} | {short(system)} | " + " | ".join(f"{o.get(c, 0):.3f}" for c in cols) + " |")
     return "\n".join(lines)
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--system", help="bm25 | vector | drag | st:<model name or folder>")
+    ap.add_argument("--system", help="bm25 | vector | drag | st:<model> | rerank:<search model>,<reranker>")
     ap.add_argument("--name", help="name for the saved result (default: from the system)")
     ap.add_argument("--tests", default="handwritten,synthetic", help="which test sets to run (if present)")
     ap.add_argument("--compare", action="store_true", help="print a table of all saved results")
@@ -200,10 +217,12 @@ def main() -> None:
         search = drag_system()
     elif s.startswith("st:"):
         search = st_system(s[3:], corpus)
+    elif s.startswith("rerank:"):
+        search = rerank_system(s[7:], corpus)
     else:
         ap.error(f"unknown system {s}")
 
-    name = args.name or s.replace("st:", "").replace("/", "_")
+    name = args.name or s.replace("st:", "").replace("rerank:", "rerank_").replace("/", "_").replace(",", "+")
     report = {"name": name, "system": s, "date": time.strftime("%Y-%m-%d %H:%M"), "tests": {}}
     for test in args.tests.split(","):
         path = TEST_SETS.get(test)
@@ -214,6 +233,8 @@ def main() -> None:
         report["tests"][test] = score(questions, search)
         o = report["tests"][test]["overall"]
         print("  " + "  ".join(f"{k}={v}" for k, v in o.items()))
+    import platform
+    report["machine"] = platform.platform()
     if not report["tests"]:
         raise SystemExit("no test set found in data/ (run build_handwritten_test.py first)")
     RESULTS.mkdir(exist_ok=True)

@@ -62,3 +62,34 @@ Free alternative: `--provider gemini --workers 1` (needs `GEMINI_API_KEY`; slowe
 **Split:** by section, 80 / 10 / 10. Every question about a section lands in the same split, so the synthetic test
 set only contains law the model never trained on. Chunks without a section label are grouped with their
 neighbours in the database.
+
+## Step 3: train in Colab (about 1-1.5 hours on a free T4)
+
+On the laptop, after `split_synthetic.py`:
+
+```bash
+cd training/retriever
+python make_colab_zip.py          # -> sahara_retriever.zip (code + data + the laptop baseline results)
+git add data results && git commit -m "Training data" && git push dev Prototype   # keep the data with the code
+```
+
+Then in Colab: File -> Upload notebook -> `training/retriever/colab/train_sahara_models.ipynb`;
+Runtime -> Change runtime type -> **T4 GPU**; Runtime -> **Run all**; upload `sahara_retriever.zip` when asked.
+
+The notebook (each step is saved to Google Drive `MyDrive/sahara/`; after a disconnect, Run all again and finished
+steps are skipped):
+
+| Step | What | Script |
+|---|---|---|
+| Baselines | bge-base and bge-small before training, on the same tests | `evaluate.py --system st:...` |
+| Stage 1 | fine-tune bge-base (and bge-small): contrastive loss (CachedMultipleNegativesRankingLoss, batch 128) with one mined hard negative per question, 3 epochs, lr 2e-5, best epoch by validation MRR@10 | `train_embedder.py` |
+| Stage 2 | fine-tune bge-reranker-base on the search model's top 20: right chunk = 1, its hardest wrong chunks = 0, binary cross-entropy, 2 epochs | `train_reranker.py` |
+| Results | one table: BM25, nomic, DRAG today, each model before / after training, search + reranker | `evaluate.py --compare` |
+| Download | `sahara_models.zip` (models + results), also kept in Drive | |
+
+Both training scripts write `training_log.json` next to the model: settings, data sizes, validation scores
+before and after, the loss curve.
+
+**Tested before use:** every script and the whole notebook were run end to end on small stand-in models
+(memorisation checks: search model validation MRR 0.006 -> 0.809, reranker beat the search model's order on the
+same candidates), including a full rerun that skipped every finished step.
