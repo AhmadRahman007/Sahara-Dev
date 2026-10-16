@@ -339,7 +339,9 @@ class Retriever:
         # with the same model: SAHARA's own model if recorded, otherwise nomic-embed-text through Ollama.
         info = getattr(self.col, "metadata", None) or {}
         self.embed_model: str | None = info.get("embed_model") if isinstance(info, Mapping) else None
-        self.reranker_name: str | None = (os.environ.get("SAHARA_RERANK_MODEL") or "sahara-reranker") \
+        # ... and the reranker trained with it (recorded since version 2; older databases: sahara-reranker)
+        recorded = info.get("rerank_model") if isinstance(info, Mapping) else None
+        self.reranker_name: str | None = (os.environ.get("SAHARA_RERANK_MODEL") or recorded or "sahara-reranker") \
             if (self.embed_model and RERANK_ON) else None
 
     def embed_query(self, text: str) -> list[float]:

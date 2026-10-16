@@ -25,6 +25,7 @@ Only public law text is sent: no user data is involved.
 from __future__ import annotations
 
 import argparse
+from pathlib import Path
 import json
 import os
 import random
@@ -67,6 +68,52 @@ fragment, a list item with no context, procedural text about FBR's internal admi
 would search for, or text too garbled to understand.
 
 Answer with JSON: one item per chunk, in order, with "chunk" set to the chunk's number in square brackets."""
+
+SYSTEM_MAIN = SYSTEM
+
+SYSTEM_ROMAN_URDU = """You write training data for a search engine over Pakistani income tax law (tax year 2026). \
+Its users are ordinary Pakistanis, who often type in Roman Urdu: Urdu written in English letters, mixed with English \
+tax words, as in a WhatsApp message.
+
+For EACH numbered chunk write 2 questions in Roman Urdu that the chunk answers:
+- One short and direct ("gari ke token tax ke saath kitna advance tax lagta hai?"), one about a personal situation \
+("maine january mein plot khareeda hai, registry pe kitna tax katega?").
+- Write naturally: mix English tax words (tax, filer, non-filer, return, salary, refund, NTN, FBR, challan) with Urdu, \
+and vary spellings the way people do (gari/gaari, khareedna/kharidna, paise/paisay, kya/kia, mein/main).
+- Be specific to what THIS chunk says (buying vs selling, filer vs non-filer, salary vs rent ...), so the question \
+points to this chunk and not to a similar one.
+- Do not copy the chunk's sentences, do not include the answer, and mention a section number only if a user plausibly \
+would.
+- Skip a chunk (skip = true, no questions) only if no ordinary person would ever ask about it.
+
+Answer with JSON: one item per chunk, in order, with "chunk" set to the chunk's number in square brackets, and \
+"style" set to "roman_urdu" for every question."""
+
+SYSTEM_SHORT = SYSTEM_MAIN.replace(
+    "You get numbered chunks of law.",
+    "You get numbered chunks of law. These chunks are SHORT: single provisions, definitions or rules. Write only "
+    "1 or 2 questions per chunk, and skip bare cross-references (\"X means X as defined in section Y\") and anything "
+    "too fragmentary to answer a real question.")
+
+# --mode: main (the first run), roman_urdu (more Roman Urdu for chunks that matter to individuals),
+#         short (meaningful chunks under 120 characters, which the main run filtered out)
+MODES = {
+    "main":       {"raw": "synthetic_raw.jsonl",            "progress": "gen_progress.json"},
+    "roman_urdu": {"raw": "synthetic_raw_roman_urdu.jsonl", "progress": "gen_progress_roman_urdu.json"},
+    "short":      {"raw": "synthetic_raw_short.jsonl",      "progress": "gen_progress_short.json"},
+}
+RAW_FILES = [DATA / m["raw"] for m in MODES.values()]
+
+
+MODE = "main"
+
+
+def set_mode(mode: str) -> None:
+    global RAW, PROGRESS, SYSTEM, MODE
+    MODE = mode
+    RAW, PROGRESS = DATA / MODES[mode]["raw"], DATA / MODES[mode]["progress"]
+    SYSTEM = {"main": SYSTEM_MAIN, "roman_urdu": SYSTEM_ROMAN_URDU, "short": SYSTEM_SHORT}[mode]
+
 
 # The reply's JSON shape (structured outputs: every object needs additionalProperties false and all keys required)
 SCHEMA = {
@@ -141,6 +188,38 @@ def select(corpus: list[dict]) -> list[dict]:
     random.Random(7).shuffle(out)
     out.sort(key=lambda c: ORDER.get(c["meta"].get("source_type"), 9))
     return out
+
+
+def select_short(corpus: list[dict]) -> list[dict]:
+    """Chunks of 50-119 characters that state a rule (the main run needed 120+): one per distinct text,
+    leaving out texts the main run already covered."""
+    seen = {norm(c["text"]) for c in select(corpus)}
+    out = []
+    for c in corpus:
+        t = clean(c["text"])
+        if not 50 <= len(t) < 120 or JUNK.search(t) or AMEND.search(t):
+            continue
+        if sum(ch.isalpha() for ch in t) / len(t) < 0.7:
+            continue
+        if not re.search(r"\b(shall|is|are|means|may|be|tax)\b", t, re.I):
+            continue
+        k = norm(t)
+        if k in seen:
+            continue
+        seen.add(k)
+        out.append(c)
+    return out
+
+
+def select_roman_urdu(corpus: list[dict]) -> list[dict]:
+    """Chunks that matter to individuals: those the main run wrote a Roman Urdu question for."""
+    wanted = {r["chunk_id"] for r in read_raw(DATA / MODES["main"]["raw"])
+              if any(q.get("style") == "roman_urdu" for q in r.get("questions") or [])}
+    return [c for c in select(corpus) if c["id"] in wanted]
+
+
+def chunks_for(mode: str, corpus: list[dict]) -> list[dict]:
+    return {"main": select, "short": select_short, "roman_urdu": select_roman_urdu}[mode](corpus)
 
 
 def prompt_for(batch: list[dict]) -> str:
@@ -256,12 +335,13 @@ class Gemini:
 
 
 # ------------------------------------------------------------------------------------------------
-def read_raw() -> list[dict]:
+def read_raw(path: Path | None = None) -> list[dict]:
     """Every saved result. A line cut off by a crash or power cut is dropped (its chunks are simply redone)."""
-    if not RAW.exists():
+    path = path or RAW
+    if not path.exists():
         return []
     rows, bad = [], 0
-    for line in RAW.open(encoding="utf-8", errors="replace"):
+    for line in path.open(encoding="utf-8", errors="replace"):
         if not line.strip():
             continue
         try:
@@ -273,10 +353,10 @@ def read_raw() -> list[dict]:
             pass
         bad += 1
     if bad:                                               # rewrite the file without the broken line(s)
-        tmp = RAW.with_suffix(".tmp")
+        tmp = path.with_suffix(".tmp")
         tmp.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
-        os.replace(tmp, RAW)
-        print(f"Repaired {RAW.name}: removed {bad} incomplete line(s) left by an interrupted run.")
+        os.replace(tmp, path)
+        print(f"Repaired {path.name}: removed {bad} incomplete line(s) left by an interrupted run.")
     return rows
 
 
@@ -313,21 +393,28 @@ def main() -> None:
     except Exception:
         pass
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--mode", choices=list(MODES), default="main",
+                    help="main | roman_urdu (2 more Roman Urdu questions per chunk that matters to individuals) | "
+                         "short (meaningful chunks under 120 characters); each has its own files and budget")
     ap.add_argument("--provider", choices=["claude", "gemini"], default="claude")
     ap.add_argument("--model", help="default: claude-sonnet-5-5 / gemini-2.5-flash-lite")
     ap.add_argument("--limit", type=int, help="do only this many more chunks, then stop")
-    ap.add_argument("--budget", type=float, default=7.0,
-                    help="stop when the total spent (all runs together) reaches this many dollars")
+    ap.add_argument("--budget", type=float,
+                    help="stop when this mode's total spent (all its runs together) reaches this many dollars "
+                         "(default: main 7.00, roman_urdu 2.30, short 0.70)")
     ap.add_argument("--status", action="store_true", help="show progress and money spent so far; call nothing")
     ap.add_argument("--workers", type=int, default=2, help="requests at the same time (Gemini free tier: use 1)")
     ap.add_argument("--trial", type=int, help="a trial on this many chunks picked across all sources; prints them")
     ap.add_argument("--dry-run", action="store_true", help="print the first prompt and the estimate; call nothing")
     args = ap.parse_args()
 
+    set_mode(args.mode)
+    if args.budget is None:
+        args.budget = {"main": 7.0, "roman_urdu": 2.3, "short": 0.7}[args.mode]
     model = args.model or ("claude-sonnet-5-5" if args.provider == "claude" else "gemini-2.5-flash-lite")
     price_in, price_out = PRICES.get(model, PRICES["gemini"] if args.provider == "gemini" else (2.0, 10.0))
 
-    chunks = select(load_corpus())
+    chunks = chunks_for(args.mode, load_corpus())
     skip = done_ids()
     progress = load_progress()
     if args.status:
@@ -423,7 +510,7 @@ def main() -> None:
                 continue                                  # not answered: retried next run
             qs = [q for q in (it.get("questions") or []) if isinstance(q, dict) and clean(q.get("text", ""))]
             rows.append({"chunk_id": c["id"], "skip": bool(it.get("skip")) or not qs,
-                         "questions": [{"text": clean(q["text"]), "style": q.get("style", "plain")} for q in qs],
+                         "questions": [{"text": clean(q["text"]), "style": "roman_urdu" if MODE == "roman_urdu" else q.get("style", "plain")} for q in qs],
                          "model": model})
         with lock:
             append_rows(rows)                              # saved first, then counted
@@ -477,7 +564,7 @@ def main() -> None:
                 for q in r["questions"]:
                     print(f"   -> ({q['style']}) {q['text']}")
     if args.trial and todo and cost() > 0:
-        rest = len(select(load_corpus())) - len(done_ids())
+        rest = len(chunks_for(args.mode, load_corpus())) - len(done_ids())
         print(f"\nThis trial cost ${cost():.3f} for {len(todo)} chunks: the remaining {rest} chunks would cost about "
               f"${cost() / len(todo) * rest:.2f}.")
     print(f"Done: {spent['q']} questions, cost about ${cost():.2f}. Next: python split_synthetic.py")

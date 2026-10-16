@@ -70,6 +70,10 @@ def main() -> None:
     ap.add_argument("--mine-top", type=int, default=30)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--max-train", type=int, help="use only this many training questions (quick tests)")
+    ap.add_argument("--train-file", default="train.jsonl", help="training questions, in data/ (v2: train_all_v2.jsonl)")
+    ap.add_argument("--no-val", action="store_true",
+                    help="production run: train every epoch with no validation (the training file already holds the "
+                         "validation questions); score the result with evaluate.py on the hand-written test")
     args = ap.parse_args()
 
     import torch
@@ -89,8 +93,8 @@ def main() -> None:
     by_id = {c["id"]: c for c in corpus}
     ids = [c["id"] for c in corpus]
     texts = {c["id"]: doc_text(c) for c in corpus}
-    train = read_jsonl(DATA / "train.jsonl")
-    val = read_jsonl(DATA / "val.jsonl")
+    train = read_jsonl(DATA / args.train_file)
+    val = [] if args.no_val else read_jsonl(DATA / "val.jsonl")
     if args.max_train:
         random.shuffle(train)
         train = train[:args.max_train]
@@ -111,8 +115,9 @@ def main() -> None:
             batch_size=128 if cuda else 32, show_progress_bar=False, write_csv=False)
 
     t0 = time.time()
-    before = evaluator("val")(model)
-    print("validation BEFORE training: " + ", ".join(f"{k.split('_', 1)[1]} {v:.3f}" for k, v in before.items()
+    before = evaluator("val")(model) if val else {}
+    if before:
+        print("validation BEFORE training: " + ", ".join(f"{k.split('_', 1)[1]} {v:.3f}" for k, v in before.items()
                                                     if "mrr" in k or "recall@" in k))
 
     # 1. hard negatives
@@ -146,23 +151,24 @@ def main() -> None:
         batch_sampler=BatchSamplers.NO_DUPLICATES,
         prompts={"anchor": q_prompt, "positive": d_prompt, **{f"negative_{k + 1}": d_prompt
                                                                for k in range(args.negatives)}},
-        eval_strategy="epoch",
-        save_strategy="epoch",
+        eval_strategy="epoch" if val else "no",
+        save_strategy="epoch" if val else "no",         # production run: no checkpoints (nothing to choose from)
         save_total_limit=1,
-        load_best_model_at_end=True,
-        metric_for_best_model="eval_val_cosine_mrr@10",
+        load_best_model_at_end=bool(val),
+        metric_for_best_model="eval_val_cosine_mrr@10" if val else None,
         greater_is_better=True,
         logging_steps=10,
         report_to="none",
         seed=args.seed,
     )
     trainer = SentenceTransformerTrainer(model=model, args=targs, train_dataset=dataset, loss=loss,
-                                         evaluator=evaluator("val"))
+                                         evaluator=evaluator("val") if val else None)
     trainer.train()
 
     # 3. the best epoch, scored again, saved with its prompts
-    after = evaluator("val")(model)
-    print("validation AFTER training:  " + ", ".join(f"{k.split('_', 1)[1]} {v:.3f}" for k, v in after.items()
+    after = evaluator("val")(model) if val else {}
+    if after:
+        print("validation AFTER training:  " + ", ".join(f"{k.split('_', 1)[1]} {v:.3f}" for k, v in after.items()
                                                     if "mrr" in k or "recall@" in k))
     model.prompts = {"query": q_prompt, "document": d_prompt}
     model.save(str(out))

@@ -151,6 +151,22 @@ def test_sahara_database_searches_as_measured(monkeypatch):
     assert "ordinance:2" in ids                                      # with SAHARA_HYBRID the keyword hit is back
 
 
+def test_reranker_follows_the_database(monkeypatch):
+    """The database records the reranker trained with its search model (v2); old databases use sahara-reranker;
+    SAHARA_RERANK_MODEL overrides both."""
+    monkeypatch.setattr(retriever, "RERANK_ON", True)
+    monkeypatch.delenv("SAHARA_RERANK_MODEL", raising=False)
+    col = FakeCol([("ordinance:1", "x", ordinance_meta("1"))], dense_order=["ordinance:1"])
+    col.metadata = {"embed_model": "sahara-bge-base"}
+    assert Retriever(col=col).reranker_name == "sahara-reranker"
+    col.metadata = {"embed_model": "sahara-bge-base-v2", "rerank_model": "sahara-reranker-v2"}
+    assert Retriever(col=col).reranker_name == "sahara-reranker-v2"
+    monkeypatch.setenv("SAHARA_RERANK_MODEL", "other")
+    assert Retriever(col=col).reranker_name == "other"
+    col.metadata = {}
+    assert Retriever(col=col).reranker_name is None              # the old nomic database: no reranker
+
+
 def test_identical_chunks_are_shown_once():
     rows = [("ordinance:1", "TABLE holding period rates", ordinance_meta("236C")),
             ("ordinance:2", "TABLE  holding period rates", ordinance_meta("236C")),     # same text, other id

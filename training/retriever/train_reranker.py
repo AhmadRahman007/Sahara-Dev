@@ -52,6 +52,10 @@ def main() -> None:
     ap.add_argument("--max-len", type=int, default=384)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--max-train", type=int, help="use only this many training questions (quick tests)")
+    ap.add_argument("--train-file", default="train.jsonl", help="training questions, in data/ (v2: train_all_v2.jsonl)")
+    ap.add_argument("--no-val", action="store_true",
+                    help="production run: train every epoch with no validation (the training file already holds the "
+                         "validation questions); score the result with evaluate.py on the hand-written test")
     args = ap.parse_args()
 
     import torch
@@ -73,8 +77,8 @@ def main() -> None:
     texts = [doc_text(c) for c in corpus]
     section = [section_key(c["meta"], c["id"]) for c in corpus]
     pos_of = {cid: i for i, cid in enumerate(ids)}
-    train = read_jsonl(DATA / "train.jsonl")
-    val = read_jsonl(DATA / "val.jsonl")
+    train = read_jsonl(DATA / args.train_file)
+    val = [] if args.no_val else read_jsonl(DATA / "val.jsonl")
     if args.max_train:
         random.shuffle(train)
         train = train[:args.max_train]
@@ -86,7 +90,7 @@ def main() -> None:
     doc_emb = retriever.encode([d_prompt + t for t in texts], batch_size=batch, normalize_embeddings=True,
                                convert_to_numpy=True, show_progress_bar=True)
     train_top = retrieve(retriever, q_prompt, [r["question"] for r in train], doc_emb, args.candidates, batch)
-    val_top = retrieve(retriever, q_prompt, [r["question"] for r in val], doc_emb, args.candidates, batch)
+    val_top = retrieve(retriever, q_prompt, [r["question"] for r in val], doc_emb, args.candidates, batch) if val else []
     del retriever
     if cuda:
         torch.cuda.empty_cache()
@@ -116,12 +120,13 @@ def main() -> None:
         samples.append({"query": r["question"], "positive": [texts[pos_of[g]] for g in gold if g in pos_of],
                         "documents": [texts[i] for i in cand]})
     evaluator = CrossEncoderRerankingEvaluator(samples=samples, at_k=10, always_rerank_positives=False,
-                                               name="val", batch_size=64, write_csv=False)
+                                               name="val", batch_size=64, write_csv=False) if val else None
 
     model = CrossEncoder(args.base, num_labels=1, max_length=args.max_len)
     t0 = time.time()
-    before = evaluator(model)
-    print("validation BEFORE training (search model order vs reranked): " +
+    before = evaluator(model) if evaluator else {}
+    if before:
+        print("validation BEFORE training (search model order vs reranked): " +
           ", ".join(f"{k} {v:.3f}" for k, v in before.items() if "mrr" in k or "ndcg" in k))
 
     out = Path(args.out)
@@ -133,11 +138,11 @@ def main() -> None:
         warmup_steps=args.warmup,          # a float = share of the steps (Transformers v5)
         weight_decay=0.01,
         fp16=cuda,
-        eval_strategy="epoch",
-        save_strategy="epoch",
+        eval_strategy="epoch" if val else "no",
+        save_strategy="epoch" if val else "no",         # production run: no checkpoints (nothing to choose from)
         save_total_limit=1,
-        load_best_model_at_end=True,
-        metric_for_best_model="eval_val_mrr@10",
+        load_best_model_at_end=bool(val),
+        metric_for_best_model="eval_val_mrr@10" if val else None,
         greater_is_better=True,
         logging_steps=20,
         report_to="none",
@@ -148,8 +153,9 @@ def main() -> None:
                                   loss=BinaryCrossEntropyLoss(model, pos_weight=pos_weight), evaluator=evaluator)
     trainer.train()
 
-    after = evaluator(model)
-    print("validation AFTER training: " + ", ".join(f"{k} {v:.3f}" for k, v in after.items()
+    after = evaluator(model) if evaluator else {}
+    if after:
+        print("validation AFTER training: " + ", ".join(f"{k} {v:.3f}" for k, v in after.items()
                                                      if "mrr" in k or "ndcg" in k))
     model.save(str(out))
     log = {"base": args.base, "retriever": args.retriever, "settings": vars(args), "train_questions": len(train),

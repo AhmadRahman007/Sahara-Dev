@@ -14,9 +14,18 @@ Ordinance sub-sections) are grouped with their neighbours in the database (conse
 provision), so near-identical neighbours can't leak across the split either.
 
 A question's right answers are its chunk plus any chunk with exactly the same text (the database has duplicates).
+
+    python split_synthetic.py --v2
+
+Version 2 (the production models): also reads the extra runs of gen_questions.py (--mode roman_urdu, --mode short)
+and writes data/train_all_v2.jsonl: EVERY question, from all three splits, for training the models the app ships
+with. The v1 files above are rewritten exactly as before (from the main run only), so the v1 results stay
+reproducible. A model trained on train_all_v2 can no longer be scored on test_synthetic (it has seen those
+sections); it is scored on the hand-written test set, whose questions it has never seen.
 """
 from __future__ import annotations
 
+import argparse
 import collections
 import hashlib
 import json
@@ -61,6 +70,9 @@ def good_question(q: str) -> bool:
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--v2", action="store_true", help="also write data/train_all_v2.jsonl from all generation runs")
+    args = ap.parse_args()
     if not RAW.exists():
         raise SystemExit("data/synthetic_raw.jsonl not found: run gen_questions.py first")
     corpus = load_corpus()
@@ -69,9 +81,16 @@ def main() -> None:
     for c in corpus:
         same_text[norm(c["text"])].append(c["id"])
 
-    from gen_questions import read_raw
-    rows = read_raw()          # tolerant of a line cut off by an interrupted run
+    from gen_questions import RAW_FILES, read_raw
+    rows = read_raw(RAW)       # tolerant of a line cut off by an interrupted run
     latest = {r["chunk_id"]: r for r in rows}         # if a chunk was generated twice, keep the last
+    out, stats = build(latest, by_id, same_text)
+    write_v1(out, stats)
+    if args.v2:
+        write_v2(latest, by_id, same_text, RAW_FILES, read_raw)
+
+
+def build(latest: dict, by_id: dict, same_text: dict) -> tuple[dict, collections.Counter]:
     seen_q: set[str] = set()
     out = {"train": [], "val": [], "test": []}
     stats = collections.Counter()
@@ -101,7 +120,10 @@ def main() -> None:
                                "style": q.get("style", "plain"), "source_type": c["meta"].get("source_type"),
                                "group": g})
             stats[f"{split} questions"] += 1
+    return out, stats
 
+
+def write_v1(out: dict, stats: collections.Counter) -> None:
     write_jsonl(DATA / "train.jsonl", out["train"])
     write_jsonl(DATA / "val.jsonl", out["val"])
     # the test file in the shape evaluate.py reads
@@ -118,6 +140,34 @@ def main() -> None:
     styles = collections.Counter(r["style"] for r in out["train"])
     print("  train styles: " + ", ".join(f"{k} {v}" for k, v in styles.most_common()))
     print(json.dumps({s: len(v) for s, v in out.items()}))
+
+
+def write_v2(latest: dict, by_id: dict, same_text: dict, raw_files, read_raw) -> None:
+    """Every question from every run (main + roman_urdu + short), all splits together."""
+    merged: dict[str, dict] = {cid: {"chunk_id": cid, "skip": r.get("skip"), "questions": list(r.get("questions") or [])}
+                               for cid, r in latest.items()}
+    extra = collections.Counter()
+    for path in raw_files[1:]:
+        if not path.exists():
+            print(f"  (no {path.name}: that run has not been done)")
+            continue
+        for r in {x["chunk_id"]: x for x in read_raw(path)}.values():
+            if r.get("skip") or not r.get("questions"):
+                continue
+            m = merged.setdefault(r["chunk_id"], {"chunk_id": r["chunk_id"], "skip": False, "questions": []})
+            if m.get("skip"):                       # the main run skipped it, this run did not
+                m["skip"], m["questions"] = False, []
+            m["questions"].extend(r["questions"])
+            extra[path.name] += len(r["questions"])
+    out, stats = build(merged, by_id, same_text)
+    rows = out["train"] + out["val"] + out["test"]
+    write_jsonl(DATA / "train_all_v2.jsonl", rows)
+    print("\nversion 2 (all runs, all splits):")
+    for k, v in extra.items():
+        print(f"  questions from {k}: {v}")
+    styles = collections.Counter(r["style"] for r in rows)
+    print(f"  data/train_all_v2.jsonl: {len(rows)} questions over {len({r['chunk_id'] for r in rows})} chunks "
+          f"({', '.join(f'{k} {v}' for k, v in styles.most_common())})")
 
 
 if __name__ == "__main__":

@@ -93,3 +93,51 @@ before and after, the loss curve.
 **Tested before use:** every script and the whole notebook were run end to end on small stand-in models
 (memorisation checks: search model validation MRR 0.006 -> 0.809, reranker beat the search model's order on the
 same candidates), including a full rerun that skipped every finished step.
+
+### Version 1 results (hand-written test, 60 questions, in the app on the laptop)
+
+| System | Recall@1 | Recall@5 | Recall@10 | MRR@10 | Section Recall@5 |
+|---|---|---|---|---|---|
+| DRAG before (nomic, hybrid) | 0.350 | 0.633 | 0.750 | 0.482 | 0.763 |
+| **SAHARA v1 (bge-base fine-tuned + reranker fine-tuned)** | **0.617** | **0.867** | **0.917** | **0.709** | **0.915** |
+
+On the held-out synthetic test (565 questions, sections never trained on): Recall@5 0.885, MRR@10 0.738.
+
+## Step 4: version 2, the production models
+
+Version 1 was the experiment: 20% of the law's sections were held out to prove the training generalises. Of its 8
+misses on the hand-written test, 3 were sections held out of training, 2 were Roman Urdu, 1 was a short provision
+that never got questions. Version 2 fixes exactly those:
+
+- **more Roman Urdu:** 2 more Roman Urdu questions for each of the 1,229 chunks that matter to individuals
+  (`--mode roman_urdu`, about $2);
+- **short provisions:** questions for the 433 meaningful chunks under 120 characters that the first run filtered
+  out (`--mode short`, about $0.5);
+- **all the data:** trained on every question (train + validation + synthetic test, `data/train_all_v2.jsonl`)
+  with the settings version 1 chose (3 epochs, 2 for the reranker), so no section of the law is left out.
+
+Version 2 is scored on the hand-written test only (none of its questions are in any training data). It can't be
+scored on the synthetic test: it has seen those sections. The v1 files and results are not changed.
+
+```bash
+cd training/retriever
+python gen_questions.py --mode short --dry-run        # cost estimate (each mode has its own files and budget)
+python gen_questions.py --mode short                  # ~5 min, stops at $0.70
+python gen_questions.py --mode roman_urdu             # ~15 min, stops at $2.30 (resumable, like the main run)
+python split_synthetic.py --v2                        # v1 files unchanged + data/train_all_v2.jsonl
+python make_colab_zip.py --v2                         # -> sahara_retriever_v2.zip
+git add data && git commit -m "v2 training data" && git push dev Prototype
+```
+
+Colab: upload `training/retriever/colab/train_sahara_models_v2.ipynb`, T4 GPU, Run all, upload
+`sahara_retriever_v2.zip`. It trains `sahara-bge-base-v2` and `sahara-reranker-v2` on Colab's disk (no checkpoints;
+each finished model is copied to Drive), scores them next to v1, and downloads `sahara_models_v2.zip`.
+
+On the laptop: put both folders in `DRAG/models/` (next to v1), then
+
+```bash
+cd DRAG/search
+python build_index.py --model sahara-bge-base-v2 --force   # the database records sahara-reranker-v2 with it
+```
+
+Going back to v1: `python build_index.py --force` (the v1 models stay in `DRAG/models/`).

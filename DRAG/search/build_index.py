@@ -3,6 +3,7 @@ Build the law search database with SAHARA's own search model (run once, after co
 
     cd DRAG/search
     python build_index.py                  # DRAG/models/sahara-bge-base -> DRAG/library/chroma_db_sahara
+    python build_index.py --model sahara-bge-base-v2 --force      # version 2 (reranker: sahara-reranker-v2)
 
 Reads every chunk (text + tags) from the original database, DRAG/library/chroma_db (opened from a temporary copy,
 so it is never changed), embeds it with the trained model exactly as in training (chunk text + section heading),
@@ -30,6 +31,8 @@ from retriever import (COLLECTION, MODELS_DIR, NOMIC_CHROMA_PATH, SAHARA_CHROMA_
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--model", default="sahara-bge-base", help="folder name in DRAG/models (or a path)")
+    ap.add_argument("--reranker", help="reranker folder in DRAG/models that goes with this model (default: "
+                                       "sahara-reranker, or sahara-reranker-v2 for a -v2 search model)")
     ap.add_argument("--source", default=NOMIC_CHROMA_PATH, help="database to copy the chunks from")
     ap.add_argument("--out", default=SAHARA_CHROMA_PATH)
     ap.add_argument("--batch", type=int, default=32)
@@ -42,6 +45,9 @@ def main() -> None:
     model_path = Path(args.model) if Path(args.model).exists() else MODELS_DIR / args.model
     if not model_path.exists():
         raise SystemExit(f"Model not found: {model_path}\nCopy the trained models into DRAG/models first.")
+    reranker = args.reranker or ("sahara-reranker-v2" if model_path.name.endswith("-v2") else "sahara-reranker")
+    if not (MODELS_DIR / reranker).exists():
+        print(f"NOTE: {MODELS_DIR / reranker} not found: the search will run without a reranker until it is there.")
     out = Path(args.out)
     if out.exists():
         if not args.force:
@@ -71,13 +77,14 @@ def main() -> None:
     # 3. the new database: cosine distance, and the name of the model that built it
     client = chromadb.PersistentClient(path=str(out))
     col = client.create_collection(COLLECTION, metadata={"hnsw:space": "cosine", "embed_model": model_path.name,
+                                                         "rerank_model": reranker,
                                                          "built": time.strftime("%Y-%m-%d %H:%M")})
     step = 1000
     for i in range(0, len(ids), step):
         col.add(ids=ids[i:i + step], embeddings=vectors[i:i + step].tolist(), documents=docs[i:i + step],
                 metadatas=metas[i:i + step])
     assert col.count() == len(ids), (col.count(), len(ids))
-    print(f"wrote {col.count()} chunks to {out}")
+    print(f"wrote {col.count()} chunks to {out}  (search model {model_path.name}, reranker {reranker})")
 
     # 4. a quick check: a question should find its law
     from retriever import Retriever

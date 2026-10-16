@@ -158,7 +158,8 @@ def score(questions: list[dict], search) -> dict:
 
 # ------------------------------------------------------------------------------------------------
 ORDER = ["bm25", "vector", "drag", "bge_small_untrained", "bge_small_finetuned", "bge_base_untrained",
-         "bge_base_finetuned", "base_finetuned+reranker_untrained", "base_finetuned+reranker_finetuned"]
+         "bge_base_finetuned", "base_finetuned+reranker_untrained", "base_finetuned+reranker_finetuned",
+         "sahara_app", "v2_base", "v2_base+v2_reranker"]
 
 
 def short(system: str) -> str:

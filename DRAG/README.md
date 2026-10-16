@@ -42,6 +42,11 @@ answer law questions, and John Days to attach the law to his findings.
 3. The search then uses it automatically: questions are embedded with `sahara-bge-base`, the best 20 chunks are
    re-scored by `sahara-reranker`, and the top 5 go to the answer model. `SAHARA_RERANK=0` switches the reranker off.
 
+**Version 2** (trained on all the data, see `training/README.md` step 4): copy `sahara-bge-base-v2` and
+`sahara-reranker-v2` into `DRAG/models/`, then `python build_index.py --model sahara-bge-base-v2 --force`. The
+database records both models, so the search picks the matching reranker. `python build_index.py --force` goes back
+to version 1.
+
 Without `library/chroma_db_sahara`, the original `library/chroma_db` is used (nomic-embed-text through Ollama).
 `CHROMA_PATH` in `backend/.env` picks a database explicitly.
 
