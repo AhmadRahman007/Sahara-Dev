@@ -1,0 +1,1384 @@
+{
+ "name": "v2_base+v2_reranker",
+ "system": "rerank:/content/v2_models/sahara-bge-base-v2,/content/v2_models/sahara-reranker-v2",
+ "date": "2026-10-16 14:51",
+ "tests": {
+  "handwritten": {
+   "overall": {
+    "n": 60,
+    "chunk_recall@1": 0.6167,
+    "chunk_recall@3": 0.8667,
+    "chunk_recall@5": 0.9167,
+    "chunk_recall@10": 0.95,
+    "chunk_mrr@10": 0.7474,
+    "section_recall@1": 0.6949,
+    "section_recall@3": 0.9322,
+    "section_recall@5": 0.9661,
+    "section_recall@10": 0.9831,
+    "section_mrr@10": 0.8153
+   },
+   "by_topic": {
+    "bills": {
+     "n": 3,
+     "chunk_recall@1": 0.6667,
+     "chunk_recall@3": 1.0,
+     "chunk_recall@5": 1.0,
+     "chunk_recall@10": 1.0,
+     "chunk_mrr@10": 0.7778,
+     "section_recall@1": 0.6667,
+     "section_recall@3": 1.0,
+     "section_recall@5": 1.0,
+     "section_recall@10": 1.0,
+     "section_mrr@10": 0.7778
+    },
+    "credits": {
+     "n": 4,
+     "chunk_recall@1": 0.75,
+     "chunk_recall@3": 0.75,
+     "chunk_recall@5": 0.75,
+     "chunk_recall@10": 0.75,
+     "chunk_mrr@10": 0.75,
+     "section_recall@1": 0.75,
+     "section_recall@3": 0.75,
+     "section_recall@5": 0.75,
+     "section_recall@10": 0.75,
+     "section_mrr@10": 0.75
+    },
+    "deductions": {
+     "n": 3,
+     "chunk_recall@1": 1.0,
+     "chunk_recall@3": 1.0,
+     "chunk_recall@5": 1.0,
+     "chunk_recall@10": 1.0,
+     "chunk_mrr@10": 1.0,
+     "section_recall@1": 1.0,
+     "section_recall@3": 1.0,
+     "section_recall@5": 1.0,
+     "section_recall@10": 1.0,
+     "section_mrr@10": 1.0
+    },
+    "filing": {
+     "n": 12,
+     "chunk_recall@1": 0.5833,
+     "chunk_recall@3": 0.8333,
+     "chunk_recall@5": 0.9167,
+     "chunk_recall@10": 0.9167,
+     "chunk_mrr@10": 0.7153,
+     "section_recall@1": 0.6667,
+     "section_recall@3": 0.9167,
+     "section_recall@5": 1.0,
+     "section_recall@10": 1.0,
+     "section_mrr@10": 0.8125
+    },
+    "gifts": {
+     "n": 3,
+     "chunk_recall@1": 1.0,
+     "chunk_recall@3": 1.0,
+     "chunk_recall@5": 1.0,
+     "chunk_recall@10": 1.0,
+     "chunk_mrr@10": 1.0,
+     "section_recall@1": 1.0,
+     "section_recall@3": 1.0,
+     "section_recall@5": 1.0,
+     "section_recall@10": 1.0,
+     "section_mrr@10": 1.0
+    },
+    "profit": {
+     "n": 2,
+     "chunk_recall@1": 0.5,
+     "chunk_recall@3": 0.5,
+     "chunk_recall@5": 0.5,
+     "chunk_recall@10": 1.0,
+     "chunk_mrr@10": 0.5833,
+     "section_recall@1": 1.0,
+     "section_recall@3": 1.0,
+     "section_recall@5": 1.0,
+     "section_recall@10": 1.0,
+     "section_mrr@10": 1.0
+    },
+    "property": {
+     "n": 5,
+     "chunk_recall@1": 0.6,
+     "chunk_recall@3": 0.8,
+     "chunk_recall@5": 0.8,
+     "chunk_recall@10": 1.0,
+     "chunk_mrr@10": 0.7286,
+     "section_recall@1": 0.6,
+     "section_recall@3": 1.0,
+     "section_recall@5": 1.0,
+     "section_recall@10": 1.0,
+     "section_mrr@10": 0.8
+    },
+    "rent": {
+     "n": 3,
+     "chunk_recall@1": 0.0,
+     "chunk_recall@3": 0.6667,
+     "chunk_recall@5": 1.0,
+     "chunk_recall@10": 1.0,
+     "chunk_mrr@10": 0.4,
+     "section_recall@1": 0.3333,
+     "section_recall@3": 1.0,
+     "section_recall@5": 1.0,
+     "section_recall@10": 1.0,
+     "section_mrr@10": 0.6667
+    },
+    "roman_urdu": {
+     "n": 7,
+     "chunk_recall@1": 0.2857,
+     "chunk_recall@3": 0.7143,
+     "chunk_recall@5": 0.8571,
+     "chunk_recall@10": 0.8571,
+     "chunk_mrr@10": 0.5119,
+     "section_recall@1": 0.4286,
+     "section_recall@3": 0.7143,
+     "section_recall@5": 0.8571,
+     "section_recall@10": 1.0,
+     "section_mrr@10": 0.5976
+    },
+    "salary": {
+     "n": 12,
+     "chunk_recall@1": 0.8333,
+     "chunk_recall@3": 1.0,
+     "chunk_recall@5": 1.0,
+     "chunk_recall@10": 1.0,
+     "chunk_mrr@10": 0.9167,
+     "section_recall@1": 0.9091,
+     "section_recall@3": 1.0,
+     "section_recall@5": 1.0,
+     "section_recall@10": 1.0,
+     "section_mrr@10": 0.9545
+    },
+    "vehicles": {
+     "n": 4,
+     "chunk_recall@1": 0.5,
+     "chunk_recall@3": 1.0,
+     "chunk_recall@5": 1.0,
+     "chunk_recall@10": 1.0,
+     "chunk_mrr@10": 0.7083,
+     "section_recall@1": 0.5,
+     "section_recall@3": 1.0,
+     "section_recall@5": 1.0,
+     "section_recall@10": 1.0,
+     "section_mrr@10": 0.7083
+    },
+    "wealth": {
+     "n": 2,
+     "chunk_recall@1": 0.5,
+     "chunk_recall@3": 1.0,
+     "chunk_recall@5": 1.0,
+     "chunk_recall@10": 1.0,
+     "chunk_mrr@10": 0.75,
+     "section_recall@1": 0.5,
+     "section_recall@3": 1.0,
+     "section_recall@5": 1.0,
+     "section_recall@10": 1.0,
+     "section_mrr@10": 0.75
+    }
+   },
+   "seconds_per_question": 0.326,
+   "questions": [
+    {
+     "qid": "hw001",
+     "topic": "salary",
+     "question": "Is my salary taxable, and under which head of income is it charged?",
+     "chunk_rank": 2,
+     "section_rank": 2,
+     "has_sections": true,
+     "top": [
+      "ordinance:na:derived:15",
+      "ordinance:12(1):250",
+      "ordinance:101(1):824",
+      "ordinance:(2)(2):245",
+      "rules:3:1",
+      "ordinance:15(5):274",
+      "ordinance:(1):259",
+      "ordinance:(2):1296",
+      "ordinance:(14):3593",
+      "ordinance:(10):3589"
+     ]
+    },
+    {
+     "qid": "hw002",
+     "topic": "salary",
+     "question": "What counts as salary? Does it include allowances, bonus and perks from my employer?",
+     "chunk_rank": 1,
+     "section_rank": 1,
+     "has_sections": true,
+     "top": [
+      "ordinance:12(2):251",
+      "ordinance:(h):3298",
+      "rules:3:1",
+      "ordinance:2(55):180",
+      "ordinance:(5)(1):255",
+      "ordinance:(14):3593",
+      "ordinance:(11):3590",
+      "ordinance:(10):3589",
+      "ordinance:(12):3591",
+      "ordinance:101(1):824"
+     ]
+    },
+    {
+     "qid": "hw003",
+     "topic": "salary",
+     "question": "How does my employer decide how much tax to deduct from my salary every month?",
+     "chunk_rank": 1,
+     "section_rank": 1,
+     "has_sections": true,
+     "top": [
+      "ordinance:149(1):1294",
+      "ordinance:(b):3257",
+      "ordinance:(2):1296",
+      "ordinance:12(2):251",
+      "ordinance:(6)(1):256",
+      "ordinance:(1A):2296",
+      "ordinance:(2A):2308",
+      "ordinance:(2):2307",
+      "ordinance:(12):3591",
+      "rules:3:1"
+     ]
+    },
+    {
+     "qid": "hw004",
+     "topic": "salary",
+     "question": "Is the medical allowance I get from my employer tax free?",
+     "chunk_rank": 1,
+     "section_rank": 1,
+     "has_sections": true,
+     "top": [
+      "ordinance:(139):3796",
+      "ordinance:(139)(c):3797",
+      "ordinance:(39)(39):2587",
+      "ordinance:(5):521",
+      "ordinance:(53A)(iv):2594",
+      "ordinance:12(2):251",
+      "rules:3:1",
+      "ordinance:(53A)(iii):2593",
+      "ordinance:(5)(1):255",
+      "ordinance:na:derived:19"
+     ]
+    },
+    {
+     "qid": "hw005",
+     "topic": "salary",
+     "question": "What are the income tax rates for salaried people this year?",
+     "chunk_rank": 1,
+     "section_rank": 1,
+     "has_sections": true,
+     "top": [
+      "wht_card:WHT_149_p1_12:12",
+      "ordinance:(1):2302",
+      "ordinance:(2):2307",
+      "ordinance:(2A):2308",
+      "ordinance:(1):2305",
+      "ordinance:4(1):124",
+      "ordinance:(1A):2296",
+      "ordinance:(2):2314",
+      "ordinance:(2):1296",
+      "ordinance:(2):2306"
+     ]
+    },
+    {
+     "qid": "hw006",
+     "topic": "salary",
+     "question": "Do the salaried tax rates apply to me only if most of my income is salary?",
+     "chunk_rank": 2,
+     "section_rank": 1,
+     "has_sections": true,
+     "top": [
+      "ordinance:(1A):2296",
+      "ordinance:(2):2307",
+      "ordinance:(2A):2308",
+      "ordinance:(7)(a):257",
+      "ordinance:(1):2302",
+      "ordinance:149(1):1294",
+      "rules:128(i):2403",
+      "ordinance:(2):1296",
+      "ordinance:(6)(1):256",
+      "ordinance:12(1):250"
+     ]
+    },
+    {
+     "qid": "hw007",
+     "topic": "salary",
+     "question": "My taxable income is more than 10 million rupees. Do I have to pay a surcharge?",
+     "chunk_rank": 1,
+     "section_rank": 1,
+     "has_sections": true,
+     "top": [
+      "ordinance:2(4AB):130",
+      "finance_act:5(2)(b):11",
+      "ordinance:2:131",
+      "ordinance:(3)(b):221",
+      "ordinance:(a):1606",
+      "wht_card:WHT_149(IA)_p1_17:17",
+      "ordinance:(13):1705",
+      "rules:(ab):2204",
+      "ordinance:(1B):1694",
+      "ordinance:(a):3768"
+     ]
+    },
+    {
+     "qid": "hw008",
+     "topic": "salary",
+     "question": "I received arrears of last year's salary. Can they be taxed at last year's rates?",
+     "chunk_rank": 1,
+     "section_rank": 1,
+     "has_sections": true,
+     "top": [
+      "ordinance:(7)(a):257",
+      "ordinance:(6)(1):256",
+      "ordinance:12(1):250",
+      "ordinance:na:derived:9",
+      "rules:128(i):2403",
+      "rules:ITR2002_R7:2256",
+      "ordinance:(b):3257",
+      "ordinance:110(1):913",
+      "ordinance:149(1):1294",
+      "ordinance:(2):1296"
+     ]
+    },
+    {
+     "qid": "hw009",
+     "topic": "salary",
+     "question": "My employer gave me an interest-free loan. Is that taxable for me?",
+     "chunk_rank": 1,
+     "section_rank": 1,
+     "has_sections": true,
+     "top": [
+      "ordinance:(7)(1):260",
+      "ordinance:(e):3289",
+      "ordinance:(d):3294",
+      "ordinance:(6):3324",
+      "ordinance:(9)(3):262",
+      "ordinance:[64A]:539",
+      "ordinance:151(1):1299",
+      "ordinance:(8)(2):261",
+      "ordinance:3(3):536",
+      "ordinance:(76):2691"
+     ]
+    },
+    {
+     "qid": "hw010",
+     "topic": "salary",
+     "question": "My company provides me a house to live in. How is that taxed?",
+     "chunk_rank": 1,
+     "section_rank": 1,
+     "has_sections": true,
+     "top": [
+      "ordinance:(14):3593",
+      "ordinance:(12):3591",
+      "ordinance:(11):3590",
+      "ordinance:(f):279",
+      "ordinance:na:derived:26",
+      "rules:201:1873",
+      "ordinance:(1):1381",
+      "ordinance:(1):3641",
+      "ordinance:X(3):1382",
+      "rules:(baad):1144"
+     ]
+    },
+    {
+     "qid": "hw011",
+     "topic": "salary",
+     "question": "My employer waived a loan I owed them. Is the waived amount taxable?",
+     "chunk_rank": 1,
+     "section_rank": null,
+     "has_sections": false,
+     "top": [
+      "ordinance:(9)(3):262",
+      "ordinance:(7)(1):260",
+      "ordinance:(6):3324",
+      "ordinance:(10):3589",
+      "ordinance:(6)(6):1199",
+      "ordinance:(167):1912",
+      "ordinance:(3)(3):1196",
+      "ordinance:(5)(5):1198",
+      "rules:Default of repayment of installments:1726",
+      "ordinance:(2):3364"
+     ]
+    },
+    {
+     "qid": "hw012",
+     "topic": "salary",
+     "question": "I got shares under my company's employee share scheme. Are they taxed as salary?",
+     "chunk_rank": 1,
+     "section_rank": 1,
+     "has_sections": true,
+     "top": [
+      "ordinance:14(2):264",
+      "ordinance:14(3):265",
+      "ordinance:(5):267",
+      "ordinance:(4):266",
+      "ordinance:14(1):263",
+      "ordinance:(6):268",
+      "ordinance:(5)(1):255",
+      "ordinance:12(1):250",
+      "ordinance:12(2):251",
+      "ordinance:(iii) omitted by the Finance Act, 2008.:2572"
+     ]
+    },
+    {
+     "qid": "hw013",
+     "topic": "deductions",
+     "question": "Can I get tax relief for my children's school fees?",
+     "chunk_rank": 1,
+     "section_rank": 1,
+     "has_sections": true,
+     "top": [
+      "ordinance:(4):520",
+      "ordinance:(89):3152",
+      "ordinance:(5):521",
+      "ordinance:(60D):1788",
+      "ordinance:(53A)(ii):2592",
+      "ordinance:(64A):1789",
+      "ordinance:(64AB):1790",
+      "ordinance:(6):3719",
+      "ordinance:(la)(b)(v):322",
+      "ordinance:na:derived:19"
+     ]
+    },
+    {
+     "qid": "hw014",
+     "topic": "deductions",
+     "question": "Which parent can claim the allowance for children's tuition fees?",
+     "chunk_rank": 1,
+     "section_rank": 1,
+     "has_sections": true,
+     "top": [
+      "ordinance:(4):520",
+      "ordinance:(60D):1788",
+      "ordinance:(89):3152",
+      "ordinance:(5):521",
+      "ordinance:UNKNOWN:2242",
+      "ordinance:(64A):1789",
+      "ordinance:(64AB):1790",
+      "ordinance:(16):2544",
+      "ordinance:na:derived:19",
+      "ordinance:(53A)(ii):2592"
+     ]
+    },
+    {
+     "qid": "hw015",
+     "topic": "deductions",
+     "question": "Is the school fee allowance taken into account when my employer deducts tax monthly?",
+     "chunk_rank": 1,
+     "section_rank": 1,
+     "has_sections": true,
+     "top": [
+      "ordinance:(5):521",
+      "ordinance:(60D):1788",
+      "ordinance:(4):520",
+      "ordinance:(64A):1789",
+      "ordinance:(64AB):1790",
+      "ordinance:(la)(b)(v):322",
+      "ordinance:(6):3719",
+      "ordinance:(89):3152",
+      "ordinance:na:derived:19",
+      "ordinance:(60B):1787"
+     ]
+    },
+    {
+     "qid": "hw016",
+     "topic": "credits",
+     "question": "Do I get a tax credit for donations to a charity?",
+     "chunk_rank": 1,
+     "section_rank": 1,
+     "has_sections": true,
+     "top": [
+      "ordinance:(1):522",
+      "ordinance:(3)(a):733",
+      "ordinance:(2)(2):523",
+      "ordinance:na:derived:64",
+      "ordinance:na:derived:73",
+      "ordinance:na:derived:70",
+      "ordinance:(4)(b):739",
+      "ordinance:na:derived:66",
+      "ordinance:na:derived:62",
+      "ordinance:na:derived:69"
+     ]
+    },
+    {
+     "qid": "hw017",
+     "topic": "credits",
+     "question": "How is the tax credit on charitable donations calculated?",
+     "chunk_rank": 1,
+     "section_rank": 1,
+     "has_sections": true,
+     "top": [
+      "ordinance:(2)(2):523",
+      "ordinance:(1):522",
+      "ordinance:(3)(a):733",
+      "ordinance:na:derived:62",
+      "ordinance:na:derived:70",
+      "ordinance:63(1):527",
+      "ordinance:(4)(b):739",
+      "ordinance:(4)(d):741",
+      "ordinance:(2):531",
+      "ordinance:5(5):746"
+     ]
+    },
+    {
+     "qid": "hw018",
+     "topic": "credits",
+     "question": "Is there any tax benefit for contributing to a voluntary pension scheme?",
+     "chunk_rank": null,
+     "section_rank": null,
+     "has_sections": true,
+     "top": [
+      "ordinance:(23A):2556",
+      "ordinance:(23A)(a):2557",
+      "ordinance:(23A)(c):2559",
+      "ordinance:(23A)(d):2560",
+      "ordinance:(23A)(b):2558",
+      "ordinance:(23B):2567",
+      "ordinance:2(13B):36",
+      "ordinance:1(3D):13",
+      "ordinance:2(3C):12",
+      "ordinance:(23B) omitted by the Finance Act, 2022.:2568"
+     ]
+    },
+    {
+     "qid": "hw019",
+     "topic": "credits",
+     "question": "I pay markup on a house loan from a bank. Can I claim a tax credit?",
+     "chunk_rank": 1,
+     "section_rank": 1,
+     "has_sections": true,
+     "top": [
+      "ordinance:63A(1):534",
+      "ordinance:[64A]:539",
+      "rules:(ah):829",
+      "ordinance:(168)(2):1915",
+      "ordinance:4(4):537",
+      "ordinance:3(3):536",
+      "rules:(vi):1424",
+      "ordinance:151(1):1299",
+      "rules:(ab):1627",
+      "rules:6:832"
+     ]
+    },
+    {
+     "qid": "hw020",
+     "topic": "rent",
+     "question": "I rent out my flat. How is the rent I receive taxed?",
+     "chunk_rank": 5,
+     "section_rank": 1,
+     "has_sections": true,
+     "top": [
+      "ordinance:na:derived:26",
+      "ordinance:(1):1381",
+      "ordinance:(1):3641",
+      "rules:(baad):1144",
+      "ordinance:na:derived:25",
+      "ordinance:15(2):270",
+      "ordinance:16(1):290",
+      "ordinance:16(3):292",
+      "ordinance:na:derived:17",
+      "ordinance:18(2):296"
+     ]
+    },
+    {
+     "qid": "hw021",
+     "topic": "rent",
+     "question": "What expenses can I deduct from my rental income?",
+     "chunk_rank": 2,
+     "section_rank": 2,
+     "has_sections": true,
+     "top": [
+      "ordinance:17:294",
+      "ordinance:(h):281",
+      "ordinance:15A(1):278",
+      "ordinance:(1):1381",
+      "ordinance:(1):3641",
+      "rules:(4):10",
+      "ordinance:(la)(b)(v):322",
+      "rules:(ad):1135",
+      "ordinance:70:590",
+      "ordinance:(h):313"
+     ]
+    },
+    {
+     "qid": "hw022",
+     "topic": "rent",
+     "question": "My tenant is a company and deducts tax from my rent. What rate applies?",
+     "chunk_rank": 2,
+     "section_rank": 2,
+     "has_sections": true,
+     "top": [
+      "ordinance:(4):2463",
+      "wht_card:WHT_155_p1_117:117",
+      "wht_card:WHT_155_p1_116:116",
+      "ordinance:(v):2379",
+      "ordinance:(3):2453",
+      "ordinance:(1AAA):2452",
+      "ordinance:(2):2451",
+      "ordinance:(3):3754",
+      "wht_card:WHT_155_p1_115:115",
+      "ordinance:(1):1381"
+     ]
+    },
+    {
+     "qid": "hw023",
+     "topic": "profit",
+     "question": "How is the profit on my bank savings account taxed?",
+     "chunk_rank": 6,
+     "section_rank": 1,
+     "has_sections": true,
+     "top": [
+      "ordinance:151(1):1299",
+      "ordinance:(a):2445",
+      "ordinance:(a):3748",
+      "ordinance:(ii):3822",
+      "ordinance:na:derived:60",
+      "ordinance:(2)(2):219",
+      "ordinance:(5AA):2804",
+      "ordinance:(7):2809",
+      "rules:(3):1723",
+      "ordinance:(3):715"
+     ]
+    },
+    {
+     "qid": "hw024",
+     "topic": "profit",
+     "question": "Does the bank reduce my Zakat before deducting tax on my profit?",
+     "chunk_rank": 1,
+     "section_rank": 1,
+     "has_sections": true,
+     "top": [
+      "ordinance:(1):1300",
+      "rules:(baac):1143",
+      "ordinance:(6):1473",
+      "ordinance:(1):3354",
+      "ordinance:30.(1):365",
+      "ordinance:(v):3344",
+      "ordinance:(2):3364",
+      "ordinance:(3A):2874",
+      "ordinance:(111)(111):3174",
+      "ordinance:30.(2):366"
+     ]
+    },
+    {
+     "qid": "hw025",
+     "topic": "bills",
+     "question": "Is the tax deducted on my mobile phone and internet bills adjustable?",
+     "chunk_rank": 3,
+     "section_rank": 3,
+     "has_sections": true,
+     "top": [
+      "ordinance:(2):3710",
+      "ordinance:(4):2225",
+      "wht_card:WHT_236_p1_171:171",
+      "ordinance:(4):1298",
+      "ordinance:(9):3722",
+      "ordinance:(4):2213",
+      "ordinance:(a):3768",
+      "wht_card:WHT_236_p1_170:170",
+      "ordinance:(2):3728",
+      "ordinance:(3):3725"
+     ]
+    },
+    {
+     "qid": "hw026",
+     "topic": "bills",
+     "question": "Why is income tax charged on my electricity bill?",
+     "chunk_rank": 1,
+     "section_rank": 1,
+     "has_sections": true,
+     "top": [
+      "ordinance:(1):2210",
+      "ordinance:(a):2217",
+      "ordinance:(2):2211",
+      "ordinance:(1A):2214",
+      "ordinance:(c):2219",
+      "ordinance:na:derived:57",
+      "ordinance:(b):2218",
+      "ordinance:(1A):2215",
+      "ordinance:(4):2216",
+      "ordinance:(2):2498"
+     ]
+    },
+    {
+     "qid": "hw027",
+     "topic": "bills",
+     "question": "Can I adjust the advance tax collected on my electricity bill against my income tax?",
+     "chunk_rank": 1,
+     "section_rank": 1,
+     "has_sections": true,
+     "top": [
+      "ordinance:(4):2213",
+      "ordinance:(1):2210",
+      "ordinance:(b):2218",
+      "ordinance:(c):2219",
+      "ordinance:(3):3725",
+      "ordinance:(4):2216",
+      "ordinance:(9):3722",
+      "ordinance:na:derived:56",
+      "ordinance:(a):2217",
+      "ordinance:(5):2181"
+     ]
+    },
+    {
+     "qid": "hw028",
+     "topic": "vehicles",
+     "question": "How much advance tax is charged when I register a new 1300cc car?",
+     "chunk_rank": 1,
+     "section_rank": 1,
+     "has_sections": true,
+     "top": [
+      "wht_card:WHT_231B_p1_124:124",
+      "wht_card:WHT_1001_p3_154:154",
+      "wht_card:WHT_231B_p1_125:125",
+      "wht_card:WHT_1001_p3_153:153",
+      "wht_card:WHT_1001_p3_160:160",
+      "wht_card:WHT_1001_p3_161:161",
+      "wht_card:WHT_148_p3_132:132",
+      "wht_card:WHT_1001_p3_155:155",
+      "wht_card:WHT_231B(2)_p1_187:187",
+      "wht_card:WHT_231B_p1_122:122"
+     ]
+    },
+    {
+     "qid": "hw029",
+     "topic": "vehicles",
+     "question": "Is the advance tax I paid on registering my car adjustable against my income tax?",
+     "chunk_rank": 2,
+     "section_rank": 2,
+     "has_sections": true,
+     "top": [
+      "ordinance:234(5):3681",
+      "ordinance:(5):2181",
+      "ordinance:(5)(5):1277",
+      "ordinance:(2A):2178",
+      "ordinance:(231B):2176",
+      "ordinance:234(1):3676",
+      "ordinance:(3):3725",
+      "ordinance:(9):3722",
+      "ordinance:(3):3706",
+      "ordinance:(3):3701"
+     ]
+    },
+    {
+     "qid": "hw030",
+     "topic": "vehicles",
+     "question": "What is the advance tax collected along with the yearly token tax on my car?",
+     "chunk_rank": 3,
+     "section_rank": 3,
+     "has_sections": true,
+     "top": [
+      "ordinance:(3):2179",
+      "ordinance:(1A):3762",
+      "ordinance:234(1):3676",
+      "ordinance:(231B)(1A):2177",
+      "ordinance:(8):1270",
+      "ordinance:234(2):3677",
+      "ordinance:(5):2181",
+      "ordinance:234(5):3681",
+      "ordinance:(2):3813",
+      "ordinance:(4):3812"
+     ]
+    },
+    {
+     "qid": "hw031",
+     "topic": "vehicles",
+     "question": "Do I still pay advance tax with the token tax once my car is more than ten years old?",
+     "chunk_rank": 1,
+     "section_rank": 1,
+     "has_sections": true,
+     "top": [
+      "ordinance:234(2A):3678",
+      "ordinance:234(3):3679",
+      "ordinance:234(4):3680",
+      "ordinance:(1A):3762",
+      "ordinance:(4):2180",
+      "ordinance:234(1):3676",
+      "ordinance:(2):3813",
+      "ordinance:(4):3812",
+      "ordinance:(3):3694",
+      "ordinance:234(5):3681"
+     ]
+    },
+    {
+     "qid": "hw032",
+     "topic": "property",
+     "question": "How much advance tax do I pay when buying a plot?",
+     "chunk_rank": 7,
+     "section_rank": 2,
+     "has_sections": true,
+     "top": [
+      "ordinance:(1):3727",
+      "ordinance:(3):2250",
+      "ordinance:(1):2387",
+      "ordinance:(2):2514",
+      "ordinance:(3):2251",
+      "ordinance:(1):2524",
+      "wht_card:WHT_236KPurchaseofImmovableProperty_p2_181:181",
+      "ordinance:(2):2388",
+      "ordinance:(5):2391",
+      "ordinance:(4):2390"
+     ]
+    },
+    {
+     "qid": "hw033",
+     "topic": "property",
+     "question": "Can the advance tax I paid on buying property be adjusted?",
+     "chunk_rank": 1,
+     "section_rank": 1,
+     "has_sections": true,
+     "top": [
+      "ordinance:(2):2249",
+      "ordinance:(2):2231",
+      "ordinance:236A.(2):2227",
+      "ordinance:(2):3728",
+      "ordinance:(3):2251",
+      "ordinance:(3):3725",
+      "ordinance:(7):1268",
+      "ordinance:(6)(6):403",
+      "ordinance:(3):2250",
+      "ordinance:(5C):1257"
+     ]
+    },
+    {
+     "qid": "hw034",
+     "topic": "property",
+     "question": "What tax is collected when I sell my house?",
+     "chunk_rank": 2,
+     "section_rank": 2,
+     "has_sections": true,
+     "top": [
+      "ordinance:(1):2524",
+      "ordinance:(1):2229",
+      "ordinance:(3):2250",
+      "ordinance:(3):3774",
+      "ordinance:(2):2231",
+      "ordinance:(2):2514",
+      "ordinance:153(2):1339",
+      "ordinance:(1):3894",
+      "ordinance:(1):3727",
+      "ordinance:141(4)(b):1205"
+     ]
+    },
+    {
+     "qid": "hw035",
+     "topic": "property",
+     "question": "If I buy and sell a property in the same tax year, is the advance tax a minimum tax?",
+     "chunk_rank": 1,
+     "section_rank": 1,
+     "has_sections": true,
+     "top": [
+      "ordinance:(2):2231",
+      "ordinance:236A.(2):2227",
+      "ordinance:(3):3713",
+      "ordinance:(2):1818",
+      "ordinance:(2):2249",
+      "ordinance:(3):2251",
+      "ordinance:(c):928",
+      "ordinance:(4):3692",
+      "ordinance:(3):2250",
+      "ordinance:(1):3727"
+     ]
+    },
+    {
+     "qid": "hw036",
+     "topic": "property",
+     "question": "Is the gain on selling a plot taxable?",
+     "chunk_rank": 1,
+     "section_rank": 1,
+     "has_sections": true,
+     "top": [
+      "ordinance:na:derived:35",
+      "ordinance:na:derived:34",
+      "ordinance:(12):848",
+      "ordinance:38(2):417",
+      "ordinance:(2):1800",
+      "ordinance:(114AA):2734",
+      "ordinance:(114B):2731",
+      "ordinance:(9A):2852",
+      "ordinance:na:derived:22",
+      "ordinance:79(1):633"
+     ]
+    },
+    {
+     "qid": "hw037",
+     "topic": "gifts",
+     "question": "My father gave me money as a gift. Is it taxable?",
+     "chunk_rank": 1,
+     "section_rank": 1,
+     "has_sections": true,
+     "top": [
+      "ordinance:(3):423",
+      "ordinance:(Ia):424",
+      "rules:(h):1148",
+      "rules:13B(1):142",
+      "ordinance:79(1):633",
+      "ordinance:(4A)(4A):401",
+      "rules:210F:1897",
+      "ordinance:(Provided also that the provisions of this clause shall apply only if donation is paid by a\ncrossed cheque drawn on a bank.):2640",
+      "rules:NFE Distribution Prohibition:1437",
+      "ordinance:90.(4):677"
+     ]
+    },
+    {
+     "qid": "hw038",
+     "topic": "gifts",
+     "question": "Who counts as a relative for income tax purposes?",
+     "chunk_rank": 1,
+     "section_rank": 1,
+     "has_sections": true,
+     "top": [
+      "ordinance:(5) (i)(a):659",
+      "ordinance:(5):658",
+      "ordinance:(5) (i)(b):660",
+      "rules:78B(au):2421",
+      "ordinance:80(1):3902",
+      "rules:(2)(c):1917",
+      "rules:(ab):1923",
+      "rules:(3):1632",
+      "ordinance:2(e):163",
+      "rules:(2)(f):1920"
+     ]
+    },
+    {
+     "qid": "hw039",
+     "topic": "gifts",
+     "question": "I took a loan from a friend in cash. Can it be treated as my income?",
+     "chunk_rank": 1,
+     "section_rank": 1,
+     "has_sections": true,
+     "top": [
+      "ordinance:(3):423",
+      "ordinance:90.(4):677",
+      "ordinance:(a):586",
+      "ordinance:(168)(1)(a):1913",
+      "ordinance:90.(3):676",
+      "ordinance:90.(1):674",
+      "ordinance:(c):588",
+      "ordinance:2(2):133",
+      "ordinance:29(3):362",
+      "ordinance:90.(5):678"
+     ]
+    },
+    {
+     "qid": "hw040",
+     "topic": "filing",
+     "question": "Who is required to file an income tax return?",
+     "chunk_rank": 1,
+     "section_rank": 1,
+     "has_sections": true,
+     "top": [
+      "ordinance:114(1):933",
+      "ordinance:114(ab):935",
+      "ordinance:114(a):934",
+      "ordinance:(4):944",
+      "ordinance:114B(1):949",
+      "ordinance:114(ae):937",
+      "ordinance:114B(4):952",
+      "ordinance:114(ac):936",
+      "ordinance:(3):961",
+      "ordinance:(7):3587"
+     ]
+    },
+    {
+     "qid": "hw041",
+     "topic": "filing",
+     "question": "What is the last date for a salaried person to file the income tax return?",
+     "chunk_rank": 1,
+     "section_rank": 1,
+     "has_sections": true,
+     "top": [
+      "ordinance:(a):1830",
+      "ordinance:(a):1829",
+      "ordinance:(3):1826",
+      "ordinance:(3):1828",
+      "ordinance:137(1):1170",
+      "ordinance:(8):258",
+      "ordinance:(2)(b):981",
+      "rules:(4):1215",
+      "ordinance:(5):1831",
+      "ordinance:(4):3444"
+     ]
+    },
+    {
+     "qid": "hw042",
+     "topic": "filing",
+     "question": "Can I revise my return after filing it if I made a mistake?",
+     "chunk_rank": 1,
+     "section_rank": 1,
+     "has_sections": true,
+     "top": [
+      "ordinance:(6):947",
+      "ordinance:(4A):963",
+      "ordinance:2(1):948",
+      "ordinance:(2A):1415",
+      "ordinance:(85):3144",
+      "finance_act:5(16)(c):30",
+      "ordinance:(3)(3):1041",
+      "ordinance:(221):2073",
+      "ordinance:(2):1016",
+      "ordinance:(135):3634"
+     ]
+    },
+    {
+     "qid": "hw043",
+     "topic": "filing",
+     "question": "Do I have to submit a wealth statement with my tax return?",
+     "chunk_rank": 1,
+     "section_rank": 1,
+     "has_sections": true,
+     "top": [
+      "ordinance:(2):970",
+      "ordinance:(4B):964",
+      "ordinance:116(1):967",
+      "ordinance:(1):1833",
+      "ordinance:116(5):968",
+      "ordinance:(4):1827",
+      "ordinance:(1)(1):979",
+      "ordinance:(5):965",
+      "ordinance:(6):966",
+      "ordinance:(4):962"
+     ]
+    },
+    {
+     "qid": "hw044",
+     "topic": "filing",
+     "question": "When do I need to file a foreign income and assets statement?",
+     "chunk_rank": 1,
+     "section_rank": 1,
+     "has_sections": true,
+     "top": [
+      "ordinance:116A.(1A):972",
+      "ordinance:116A.(1):971",
+      "rules:(36A):1223",
+      "ordinance:116A.(2):973",
+      "ordinance:(1)(1):979",
+      "ordinance:116(1):967",
+      "ordinance:Filing of Withholding Statement:1412",
+      "ordinance:116(5):968",
+      "ordinance:(1A):1555",
+      "ordinance:(2)(ii):916"
+     ]
+    },
+    {
+     "qid": "hw045",
+     "topic": "filing",
+     "question": "What is the penalty for filing my tax return late?",
+     "chunk_rank": 3,
+     "section_rank": 1,
+     "has_sections": true,
+     "top": [
+      "ordinance:(1B):1556",
+      "ordinance:(1):1544",
+      "ordinance:(1):1542",
+      "ordinance:(3):1546",
+      "ordinance:(6):1956",
+      "ordinance:182(1):1539",
+      "ordinance:(1A):1543",
+      "ordinance:182(3):1541",
+      "ordinance:(2):1545",
+      "ordinance:182(2):1540"
+     ]
+    },
+    {
+     "qid": "hw046",
+     "topic": "filing",
+     "question": "How do I claim a refund of the extra tax deducted from me?",
+     "chunk_rank": 1,
+     "section_rank": 1,
+     "has_sections": true,
+     "top": [
+      "ordinance:170(1):1445",
+      "ordinance:170(3):1448",
+      "ordinance:(9):1476",
+      "ordinance:170A.:1452",
+      "ordinance:171.:1455",
+      "ordinance:(a):1458",
+      "rules:12(12):263",
+      "rules:ITR2002_R73_(2E):2236",
+      "ordinance:(1):1453",
+      "ordinance:170(4):1449"
+     ]
+    },
+    {
+     "qid": "hw047",
+     "topic": "filing",
+     "question": "How long must I keep my salary certificates and tax records?",
+     "chunk_rank": 4,
+     "section_rank": 4,
+     "has_sections": true,
+     "top": [
+      "rules:Minimum Documents and Records for Taxpayers Deriving Income from Salary:1132",
+      "rules:(ab):1259",
+      "rules:29(4):1111",
+      "ordinance:174(3):1486",
+      "rules:29(5):1112",
+      "ordinance:108(3)(d):890",
+      "rules:(i):1129",
+      "ordinance:(2):1504",
+      "ordinance:108(4):891",
+      "ordinance:174(1):1484"
+     ]
+    },
+    {
+     "qid": "hw048",
+     "topic": "filing",
+     "question": "Who is a resident individual for tax purposes?",
+     "chunk_rank": 2,
+     "section_rank": 2,
+     "has_sections": true,
+     "top": [
+      "rules:14(1):718",
+      "ordinance:82(a):651",
+      "ordinance:81(1):649",
+      "ordinance:1(53):109",
+      "rules:(ak):1429",
+      "ordinance:82(d):654",
+      "ordinance:1(51):107",
+      "ordinance:82(ab):652",
+      "ordinance:82(b):653",
+      "ordinance:1(52):108"
+     ]
+    },
+    {
+     "qid": "hw049",
+     "topic": "filing",
+     "question": "What is the active taxpayers list?",
+     "chunk_rank": 2,
+     "section_rank": 2,
+     "has_sections": true,
+     "top": [
+      "rules:81B.2(2):1613",
+      "ordinance:181A.(2):1530",
+      "rules:(5):1616",
+      "ordinance:181A.(1):1529",
+      "wht_card:WHT_152_p3_57:57",
+      "wht_card:WHT_152_p3_59:59",
+      "wht_card:WHT_152_p3_58:58",
+      "wht_card:WHT_152_p3_60:60",
+      "ordinance:(1A):3895",
+      "ordinance:::1607"
+     ]
+    },
+    {
+     "qid": "hw050",
+     "topic": "filing",
+     "question": "How do I register with FBR and get a national tax number?",
+     "chunk_rank": null,
+     "section_rank": 2,
+     "has_sections": true,
+     "top": [
+      "rules:[80B]:1570",
+      "ordinance:181(3):1528",
+      "rules:National Tax Number Quotation:1626",
+      "rules:13(13):1189",
+      "rules:83:1625",
+      "ordinance:181C.(1):1532",
+      "rules:13.3(3):1610",
+      "rules:(4):1607",
+      "rules:(2):1605",
+      "rules:(3):1606"
+     ]
+    },
+    {
+     "qid": "hw051",
+     "topic": "filing",
+     "question": "Do I have to pay advance tax in quarterly instalments?",
+     "chunk_rank": 1,
+     "section_rank": 1,
+     "has_sections": true,
+     "top": [
+      "ordinance:(5):1254",
+      "ordinance:(5A):1255",
+      "ordinance:(6):1258",
+      "ordinance:(4A):1247",
+      "ordinance:(5):3482",
+      "ordinance:(6B):1263",
+      "ordinance:(6A):1262",
+      "ordinance:234(2):3677",
+      "ordinance:(5C):1257",
+      "ordinance:(4):1172"
+     ]
+    },
+    {
+     "qid": "hw052",
+     "topic": "wealth",
+     "question": "Can FBR tax money in my bank account that I cannot explain?",
+     "chunk_rank": 2,
+     "section_rank": 2,
+     "has_sections": true,
+     "top": [
+      "ordinance:(5):2876",
+      "ordinance:111(1):914",
+      "ordinance:(4)(4):920",
+      "ordinance:(5):924",
+      "ordinance:(2)(3):1423",
+      "ordinance:(5)(5):923",
+      "ordinance:(1)(1)(d):957",
+      "ordinance:(61):3115",
+      "ordinance:(5):1507",
+      "ordinance:(81A):3139"
+     ]
+    },
+    {
+     "qid": "hw053",
+     "topic": "wealth",
+     "question": "My brother sends me money from abroad through the bank. Can it be treated as unexplained income?",
+     "chunk_rank": 1,
+     "section_rank": 1,
+     "has_sections": true,
+     "top": [
+      "ordinance:(4)(4):920",
+      "ordinance:(5):2876",
+      "ordinance:(2):917",
+      "ordinance:(2)(ii):916",
+      "ordinance:111(1):914",
+      "ordinance:(4A)(4A):921",
+      "ordinance:(2)(i):915",
+      "ordinance:(4B):3446",
+      "ordinance:(5)(5):923",
+      "ordinance:(5):924"
+     ]
+    },
+    {
+     "qid": "hw054",
+     "topic": "roman_urdu",
+     "question": "salary pe tax kitna katega is saal?",
+     "chunk_rank": 4,
+     "section_rank": 4,
+     "has_sections": true,
+     "top": [
+      "ordinance:(2):1296",
+      "ordinance:149(1):1294",
+      "ordinance:(13):3592",
+      "ordinance:(2):2307",
+      "ordinance:(2A):2308",
+      "ordinance:(11):3590",
+      "ordinance:(1A):2296",
+      "ordinance:(12):3591",
+      "ordinance:(10):3589",
+      "ordinance:(1):259"
+     ]
+    },
+    {
+     "qid": "hw055",
+     "topic": "roman_urdu",
+     "question": "meri gari ki registration pe jo advance tax diya wo adjust ho sakta hai?",
+     "chunk_rank": 2,
+     "section_rank": 2,
+     "has_sections": true,
+     "top": [
+      "ordinance:234(5):3681",
+      "ordinance:(5):2181",
+      "ordinance:(2A):2178",
+      "ordinance:(231B):2176",
+      "ordinance:(3):3725",
+      "ordinance:(9):3722",
+      "ordinance:(2):2249",
+      "ordinance:(3):3701",
+      "ordinance:(3):3706",
+      "rules:ITR2002_R82_(1):2246"
+     ]
+    },
+    {
+     "qid": "hw056",
+     "topic": "roman_urdu",
+     "question": "plot khareedne pe kitna advance tax lagta hai",
+     "chunk_rank": null,
+     "section_rank": 10,
+     "has_sections": true,
+     "top": [
+      "ordinance:(1):2387",
+      "ordinance:(1):3727",
+      "ordinance:(2):2514",
+      "ordinance:(7):2393",
+      "ordinance:(3):2389",
+      "ordinance:(6):2392",
+      "ordinance:(5):2391",
+      "ordinance:(4):2390",
+      "ordinance:(2):2388",
+      "ordinance:(3):2250"
+     ]
+    },
+    {
+     "qid": "hw057",
+     "topic": "roman_urdu",
+     "question": "return late file karne pe jurmana kitna hai",
+     "chunk_rank": 2,
+     "section_rank": 1,
+     "has_sections": true,
+     "top": [
+      "ordinance:(1B):1556",
+      "ordinance:(1):1542",
+      "ordinance:(1):1544",
+      "ordinance:(1):1605",
+      "ordinance:182(1):1539",
+      "ordinance:(3):1546",
+      "ordinance:(1A):1543",
+      "ordinance:(2):1545",
+      "ordinance:182(3):1541",
+      "ordinance:182(2):1540"
+     ]
+    },
+    {
+     "qid": "hw058",
+     "topic": "roman_urdu",
+     "question": "bachon ki school fees pe tax mein koi chhoot milti hai?",
+     "chunk_rank": 3,
+     "section_rank": 3,
+     "has_sections": true,
+     "top": [
+      "ordinance:(6):3719",
+      "ordinance:(89):3152",
+      "ordinance:(60D):1788",
+      "ordinance:UNKNOWN:2242",
+      "ordinance:(6):2245",
+      "ordinance:(4):520",
+      "ordinance:(5):521",
+      "ordinance:na:derived:19",
+      "rules:(ab):730",
+      "ordinance:(c):3603"
+     ]
+    },
+    {
+     "qid": "hw059",
+     "topic": "roman_urdu",
+     "question": "bhai ne bahar se bank ke through paise bheje, kya un pe tax lagega?",
+     "chunk_rank": 1,
+     "section_rank": 1,
+     "has_sections": true,
+     "top": [
+      "ordinance:(4)(4):920",
+      "ordinance:(61):3115",
+      "rules:(h):1148",
+      "ordinance:(1):3730",
+      "ordinance:(1):2254",
+      "ordinance:(Provided also that the provisions of this clause shall apply only if donation is paid by a\ncrossed cheque drawn on a bank.):2640",
+      "ordinance:(101):3170",
+      "rules:43(b):1261",
+      "ordinance:(5)(5):1198",
+      "ordinance:(3):3428"
+     ]
+    },
+    {
+     "qid": "hw060",
+     "topic": "roman_urdu",
+     "question": "abbu ne gift mein paise diye hain, kya ye income mein count hoga?",
+     "chunk_rank": 1,
+     "section_rank": 1,
+     "has_sections": true,
+     "top": [
+      "ordinance:(3):423",
+      "ordinance:(Ia):424",
+      "ordinance:(2)(2):523",
+      "ordinance:(4A)(4A):401",
+      "ordinance:(a):586",
+      "ordinance:90.(4):677",
+      "ordinance:79(1):633",
+      "ordinance:90.(3):676",
+      "ordinance:(b):587",
+      "ordinance:90.(7):680"
+     ]
+    }
+   ]
+  }
+ },
+ "machine": "Linux-6.6.122+-x86_64-with-glibc2.39"
+}
