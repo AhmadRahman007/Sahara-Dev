@@ -19,7 +19,7 @@ DRAG/
 │       ├── all_tagged_chunks.json   all sources merged: what was loaded into the database
 │       └── *_report.json, *.txt     run reports and page-selection records
 ├── search/                THE SEARCH THE APP USES
-│   ├── retriever.py       hybrid search: vectors + keywords, source boosts, recent-law slots, pinned tables,
+│   ├── retriever.py       SAHARA's search model (or the old hybrid search on chroma_db), agent filters, pins,
 │   │                      then SAHARA's reranker
 │   ├── audience.py        who each chunk is for, from the pipelines' tags: what each law agent may show
 │   ├── build_index.py     builds library/chroma_db_sahara with the trained search model (run once)

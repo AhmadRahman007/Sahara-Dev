@@ -14,7 +14,7 @@ from __future__ import annotations
 import sys
 import time
 
-import main                       # loads backend/.env and the import paths for DRAG and tax-Calculations
+import main  # noqa: F401  (loads backend/.env and the import paths for DRAG and tax-Calculations)
 from brains import make_brain
 from law import DragLawSearch
 

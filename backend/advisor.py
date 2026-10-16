@@ -8,7 +8,7 @@ numbers removed), and the other assets and liabilities. Then:
 
     tax-Calculations/wealth_check.py   does the arithmetic: the gap, what probably causes it, tips
     DRAG law search                    finds the text of the sections each finding relies on
-    the brain (Gemini / Claude)        explains it in plain words and answers the user's question;
+    the brain (Gemini)                 explains it in plain words and answers the user's question;
                                        with no AI key, a plain summary is written by code
 
 John Days never changes a figure to make the statement balance.

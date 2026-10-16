@@ -23,6 +23,7 @@ class FakeCol:
     def __init__(self, rows, dense_order):
         self.rows = {i: (t, m) for i, t, m in rows}
         self.order = dense_order
+        self.metadata: dict = {}                    # a collection's own metadata (the model that built it)
 
     def query(self, query_embeddings, n_results, where=None, include=None):
         ids = [i for i in self.order if _ok(self.rows[i][1], where)][:n_results]

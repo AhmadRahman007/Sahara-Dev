@@ -27,7 +27,7 @@ sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "tax-Calculations"))
 from brains import Context, RuleBrain  # noqa: E402
 from classifier import ClassifierRouter, MODEL_PATH  # noqa: E402
-from intake import open_questions, script  # noqa: E402
+from intake import script  # noqa: E402
 
 DATA = HERE / "data"
 RESULTS = HERE / "results"
@@ -85,7 +85,10 @@ def evaluate(name: str) -> dict:
                    for name in ("train.jsonl", "val.jsonl") for l in (DATA / name).open(encoding="utf-8")}
     router, rules = ClassifierRouter(MODEL_PATH), RuleBrain()
 
-    preds = [max((p := router.model.proba(r["text"])), key=p.get) for r in rows]
+    preds = []
+    for r in rows:
+        p = router.model.proba(r["text"])
+        preds.append(max(p, key=lambda k: p[k]))
     gold = [r["label"] for r in rows]
     acc = sum(a == b for a, b in zip(preds, gold)) / len(rows)
     f1 = f1_score(gold, preds, average="macro", labels=LABELS, zero_division=0)

@@ -43,6 +43,20 @@ class DragLawSearch:
             self._retriever = Retriever()
         return self._retriever
 
+    def warm_up(self) -> None:
+        """Open the database and load the search model and reranker (about 10-15 s on a laptop), so the first
+        question is answered at full speed. Failures are only logged: search() reports them when asked."""
+        try:
+            r = self._get()
+            r.embed_query("warm up")
+            name = getattr(r, "reranker_name", None)
+            if name:
+                from retriever import load_reranker
+                load_reranker(str(name))
+            log.info("law search ready: %s + %s", getattr(r, "embed_model", None), getattr(r, "reranker_name", None))
+        except Exception as e:
+            log.warning("law search not ready: %s", e)
+
     def search(self, question: str, agent: str | None = None) -> dict:
         """agent: force a law agent ("salaried" ...); by default the orchestrator picks one."""
         from orchestrator import AGENTS

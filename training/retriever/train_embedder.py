@@ -90,7 +90,6 @@ def main() -> None:
     print(f"GPU: {torch.cuda.get_device_name(0) if cuda else 'none (CPU: only for tests, it is slow)'}")
 
     corpus = load_corpus()
-    by_id = {c["id"]: c for c in corpus}
     ids = [c["id"] for c in corpus]
     texts = {c["id"]: doc_text(c) for c in corpus}
     train = read_jsonl(DATA / args.train_file)

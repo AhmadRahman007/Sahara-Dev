@@ -31,7 +31,7 @@ import hashlib
 import json
 import re
 
-from common import DATA, load_corpus, read_jsonl, section_key, write_jsonl
+from common import DATA, load_corpus, section_key, write_jsonl
 
 RAW = DATA / "synthetic_raw.jsonl"
 SPLIT = {"train": 80, "val": 10, "test": 10}     # percent of groups

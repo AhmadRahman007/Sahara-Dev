@@ -61,8 +61,20 @@ class MessageOut(BaseModel):
     wealth: Optional[dict[str, Any]] = None              # John Days' check: gap, findings, tips, handover
 
 
-def create_app(brain: Optional[Brain] = None, law: Optional[LawSearch] = None) -> FastAPI:
-    app = FastAPI(title="SAHARA backend")
+def create_app(brain: Optional[Brain] = None, law: Optional[LawSearch] = None, warm_up: bool = False) -> FastAPI:
+    """warm_up: load the law search and its models in the background now, so the first law question doesn't
+    wait for them (the server itself starts at once)."""
+    from contextlib import asynccontextmanager
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        # runs when the server starts (uvicorn), not when the app object is merely created (tests)
+        if warm_up and hasattr(app.state.agent.law, "warm_up"):
+            import threading
+            threading.Thread(target=app.state.agent.law.warm_up, daemon=True).start()
+        yield
+
+    app = FastAPI(title="SAHARA backend", lifespan=lifespan)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=os.environ.get("SAHARA_ALLOWED_ORIGINS",
@@ -83,4 +95,4 @@ def create_app(brain: Optional[Brain] = None, law: Optional[LawSearch] = None) -
     return app
 
 
-app = create_app()
+app = create_app(warm_up=True)

@@ -3,7 +3,7 @@
 // Every field path is a path in the tax-Calculations form (TaxForm in tax-Calculations/form.py), so
 // the board's draft is sent to the backend as it is. A section is shown only when the user answered
 // "yes" to its question in the chat (or always, for salary, bills and the wealth statement).
-// Keep in step with tax-Calculations/form.py and claude/sahara-board-spec.md.
+// Keep in step with tax-Calculations/form.py.
 
 export type Obj = Record<string, unknown>;
 export type Answers = Record<string, boolean | undefined>;

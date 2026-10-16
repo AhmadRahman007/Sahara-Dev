@@ -44,7 +44,7 @@ class LawAgent:
     pins: tuple[str, ...] = ()    # sections this agent always brings (chunk ids in the law database)
 
     def public(self, confidence: Optional[float] = None) -> dict:
-        out = {"name": self.name, "title": self.title}
+        out: dict[str, object] = {"name": self.name, "title": self.title}
         if confidence is not None:
             out["confidence"] = round(confidence, 2)
         return out
@@ -95,7 +95,7 @@ class Orchestrator:
         if self.model is None or not (question or "").strip():
             return AGENTS["general"], None
         p = self.model.proba(question)
-        best = max(p, key=p.get)
+        best = max(p, key=lambda k: p[k])
         if best not in AGENTS or p[best] < AGENT_MIN:
             return AGENTS["general"], p.get(best)
         return AGENTS[best], p[best]

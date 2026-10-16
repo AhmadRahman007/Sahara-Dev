@@ -15,7 +15,7 @@ sahara-tax-ai/
 ├── backend/            The single API endpoint, POST /message, and the father agent that routes every message
 ├── tax-Calculations/   The tax engine: form checks, income tax, refund / payable, wealth statement
 ├── DRAG/               The tax-law library (library/), its search (search/) and the pipelines that built it (pipelines/)
-├── training/           Training and evaluation of SAHARA's own search models (see training/README.md)
+├── training/           SAHARA's trained models: law search + reranker, message router, orchestrator (training/README.md)
 ├── e2e/                End-to-end tests: four people, real documents, the real chat in a browser
 └── pyrightconfig.json  Python type-checker settings for backend, tax-Calculations, e2e and DRAG
 ```
@@ -25,9 +25,9 @@ Each part has one job:
 | Part | Job | Uses AI? |
 |---|---|---|
 | `frontend/` | Screens. Reads documents in the browser; only answers and figures leave the device. | No |
-| `backend/` | The father agent: decides what each message is (an answer, a law question, small talk, or the filled board) and sends it to the right place. | Claude or Gemini when an API key is set; simple rules otherwise |
+| `backend/` | The father agent: decides what each message is (an answer, a law question, small talk, or the filled board) and sends it to the right place; the orchestrator sends law questions to the salaried, business or freelancer agent. | SAHARA's trained classifiers decide (no LLM); Gemini only writes law answers from the sections found |
 | `tax-Calculations/` | Every number: taxable income, slabs, surcharge, credits, tax paid, refund or payable, wealth gap. | Never |
-| `DRAG/` | Finds the sections of the law that answer a question. | Search embeddings only |
+| `DRAG/` | Finds the sections of the law that answer a question. | SAHARA's trained search model and reranker |
 
 ## How a filing works
 
@@ -40,7 +40,9 @@ Login -> Dashboard -> "File my tax return"          -> the filing chat
                                                   │
                                             father agent (backend/agent.py)
                      answer to a question  ───────┤──► record it, ask the next question
-                     question about tax law ──────┤──► DRAG law search, answer from the sections, back to the question
+                     question about tax law ──────┤──► orchestrator picks the law agent ──► DRAG law search
+                                                  │    (SAHARA's search model + reranker) ──► Gemini answers from
+                                                  │    the sections found ──► back to the question
                      small talk ──────────────────┤──► short reply, back to the question
                      all questions answered ──────┤──► the board opens in the chat (documents + fields to fill)
                      "Check my board" ────────────┤──► tax-Calculations checks it; what's missing is marked on the board
@@ -98,11 +100,12 @@ One endpoint for the whole conversation.
 | `orchestrator.py` | **The orchestrator and the three law agents**: a trained classifier (`models/sahara-orchestrator.json`, trained in `training/orchestrator/`) sends each law question to the salaried, business, freelancer or general agent; each searches DRAG showing only the law tagged for its taxpayer, and the answer model writes for that taxpayer |
 | `classifier.py` | **SAHARA's trained message classifier** (8 kinds, English + Roman Urdu; trained in `training/router/`, model in `models/sahara-router.json`, runs without scikit-learn), several answers in one message, safety checks before recording an answer |
 | `try_router.py` | Type messages in the terminal and see what the router decides, with the classifier's probabilities |
-| `brains.py` | `SaharaBrain`: routing by `router.py`, law answers and John Days' explanations by Gemini (`GEMINI_API_KEY`), else Claude, else sources only. Strips CNIC, phone, e-mail, IBAN and account numbers before anything goes to an AI API |
+| `brains.py` | `SaharaBrain`: routing by `router.py`, law answers and John Days' explanations by Gemini (`GEMINI_API_KEY`; without it the sections are shown). Busy Gemini (503): retries, then backup Gemini models. Strips CNIC, phone, e-mail, IBAN and account numbers before anything goes to Gemini. `RuleBrain`: the keyword rules (fallback and baseline) |
 | `ask.py` | Ask a law question from the terminal: `python ask.py "Is my medical allowance taxable?"` |
 | `intake.py` | The yes / no questions and their order |
-| `law.py` | DRAG law search (closest sections with excerpts) |
-| `test_message.py` | Tests (no DRAG, Ollama or API key needed) |
+| `law.py` | DRAG law search through the chosen law agent (closest sections with excerpts) |
+| `models/` | The router's and the orchestrator's trained models (small JSON files, in git) |
+| `test_*.py` | Tests: the conversation, the router, the orchestrator (no database, model download or API key needed) |
 
 ```bash
 cd backend
@@ -111,20 +114,19 @@ uvicorn main:app --host 127.0.0.1 --port 8000
 python -m pytest -q
 ```
 
-To switch the agent to an AI model, copy `.env.example` to `.env` in `backend/` and put a key in it:
-`ANTHROPIC_API_KEY=...` for Claude, or `GEMINI_API_KEY=...` for Gemini (Claude wins if both are set).
-Restart the server; `GET /health` then shows `"brain": "claude"` or `"gemini"`. Keys never go in the code
-or the chat. The model only reads the user's messages to route them and writes law answers from the
-sections DRAG finds; it never calculates. Gemini's free tier may use what it's sent to improve Google's
-products, so test it with made-up figures.
+For written law answers, copy `.env.example` to `.env` in `backend/` and put your Gemini key in it:
+`GEMINI_API_KEY=...`. Restart the server; `GET /health` then shows `"brain": "sahara-router+gemini"`. Keys never
+go in the code or the chat. Gemini never routes messages and never calculates: it only writes the answer from
+the law sections DRAG found (and John Days' explanations from his check). Gemini's free tier may use what it's
+sent to improve Google's products, so test it with made-up figures.
 
 `POST /message` takes `{ "kind": "chat" | "form", "text": "...", "form": {...}, "state": {...} }` and returns
 `{ route, reply, question, state, law, board, result, handoff_reason }`, where `route` is one of
 `intake`, `law`, `chat`, `board`, `confirm`, `calculator`, `handoff`, `wealth`. John Days' messages use
 `{ "kind": "wealth", "text": "...", "wealth": {accounts, assets, liabilities, totals, review, telecom_tax, electricity_tax}, "state": {} }`. Start a conversation with empty text and `state: {}`.
 
-For the law search to work, DRAG needs its database and Ollama (see below). Without them the conversation
-still works and law questions reply that the search is unavailable.
+For the law search to work, DRAG needs SAHARA's search models and the database built with them (see DRAG/
+below). Without them the conversation still works and law questions reply that the search is unavailable.
 
 ## tax-Calculations/
 
@@ -148,14 +150,16 @@ The tax-law library and its search. Details: `DRAG/README.md`; how the library w
 
 | Path | What it is |
 |---|---|
-| `search/retriever.py` | The law search the app uses (through `backend/law.py`): vectors + keywords, reranking, pinned sections |
-| `library/chroma_db/` | The search database (6,078 chunks) |
+| `search/retriever.py` | The law search the app uses (through `backend/law.py`): SAHARA's search model, each law agent's tag filter (`search/audience.py`), SAHARA's reranker, pinned sections |
+| `library/chroma_db_sahara/` | The search database built with SAHARA's model (`search/build_index.py`; not in git) |
+| `library/chroma_db/` | The original database (6,078 chunks, nomic-embed-text): the source of the chunks, and the baseline |
 | `library/processed/` | Everything the pipelines produced: page text, parsed and tagged chunks, tax tables, reports |
 | `pipelines/` | The scripts that built the library, one folder per source (ordinance, rules, finance_act, wht_card, sros) plus `shared/` |
 | `models/` | The trained search models (not in git; copied from Google Drive) |
 
-To run the law search: install [Ollama](https://ollama.com) and `ollama pull nomic-embed-text`. The database
-`DRAG/library/chroma_db` is used by default (set `CHROMA_PATH` only to use another one).
+To run the law search: copy the trained models into `DRAG/models/` (`sahara-bge-base-v2`, `sahara-reranker-v2`),
+then `cd DRAG/search` and `python build_index.py --model sahara-bge-base-v2 --force` (a few minutes, once). The
+app then uses `DRAG/library/chroma_db_sahara` automatically.
 
 ## Knowledge base sources
 

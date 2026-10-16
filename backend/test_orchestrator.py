@@ -110,3 +110,10 @@ def test_the_freelancer_agents_sections_exist_in_the_law_library():
     ids = {json.loads(line)["id"] for line in corpus.open(encoding="utf-8")}
     for agent in AGENTS.values():
         assert set(agent.pins) <= ids, agent.name
+
+
+def test_warm_up_never_raises():
+    class Broken:
+        def embed_query(self, text):
+            raise ConnectionError("database missing")
+    DragLawSearch(retriever=Broken(), orchestrator=Orchestrator()).warm_up()     # only logged

@@ -215,7 +215,7 @@ class ClassifierRouter:
                 return self._clarify(ctx)
             return Turn("unclear")
         p = self.model.proba(t)
-        label = max(p, key=p.get)
+        label = max(p, key=lambda k: p[k])
         self.last = {"label": label, "p": round(p[label], 3)}
 
         if label in ("yes", "no"):

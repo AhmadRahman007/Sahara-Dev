@@ -52,7 +52,7 @@ to Claude Sonnet 5.5 in batches of 10. For each chunk it writes 2-3 questions a 
 a concrete situation, and one in Roman Urdu when the chunk matters to individuals. Estimated cost: about $5
 (it stops at `--budget`, default $7). Only public law text is sent.
 
-Needs `pip install anthropic` and `ANTHROPIC_API_KEY=...` in `backend/.env`.
+Needs `pip install anthropic` and `ANTHROPIC_API_KEY=...` in `backend/.env` (only for generating this data: the app itself uses Gemini and never calls Claude).
 
 ```bash
 cd training/retriever

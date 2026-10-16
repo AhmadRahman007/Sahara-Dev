@@ -1,8 +1,7 @@
 fastapi
 uvicorn
 pydantic>=2
-# law answers: Gemini (GEMINI_API_KEY in .env), or Claude (ANTHROPIC_API_KEY)
-anthropic
+# law answers and John Days' explanations: Gemini (GEMINI_API_KEY in .env)
 google-genai
 # DRAG law search
 chromadb

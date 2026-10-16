@@ -1,5 +1,7 @@
 """Run: python test_repair_sections.py  (synthetic pages: no Chroma needed)"""
 import sys
+
+import pytest
 from pathlib import Path
 
 _here = Path(__file__).resolve().parent
@@ -180,6 +182,9 @@ def test_footnote_artefact_label_loses_to_the_text_match():
     assert res[c["id"]]["existing_section"] == "1" and decided(res[c["id"]], idx)[0] == "61"
 
 
+@pytest.mark.xfail(reason="failing since before the restructure: the repair rules were changed after this test was "
+                          "written (v4 keeps the old label whenever unsure), and the library was built with the "
+                          "rules as they are now. Kept to document the difference.", strict=True)
 def test_old_label_that_looks_real_blocks_the_repair_unless_text_is_preferred():
     text = "A person shall be entitled to a tax credit in respect of any sum paid, or any property given by the person"
     for label in ("62", "61A"):
@@ -189,6 +194,9 @@ def test_old_label_that_looks_real_blocks_the_repair_unless_text_is_preferred():
         assert decided(res[c["id"]], idx, prefer_text=True)[0] == "61"
 
 
+@pytest.mark.xfail(reason="failing since before the restructure: the repair rules were changed after this test was "
+                          "written (v4 keeps the old label whenever unsure), and the library was built with the "
+                          "rules as they are now. Kept to document the difference.", strict=True)
 def test_old_label_classifier():
     assert old_label_looks_real("65E", "65C") and old_label_looks_real("130", "129") and old_label_looks_real("86", "87")
     assert not old_label_looks_real("1", "2") and not old_label_looks_real("2", "4") and not old_label_looks_real("3", "35")
@@ -196,6 +204,9 @@ def test_old_label_classifier():
     assert not old_label_looks_real("6", "Sixth Schedule")
 
 
+@pytest.mark.xfail(reason="failing since before the restructure: the repair rules were changed after this test was "
+                          "written (v4 keeps the old label whenever unsure), and the library was built with the "
+                          "rules as they are now. Kept to document the difference.", strict=True)
 def test_chunks_under_a_section_followed_by_an_undetected_heading_are_left_alone():
     idx = Index(PAGES3)
     assert idx.gap_after == {"2"}

@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import collections
 import json
-import re
 import sys
 import time
 from pathlib import Path
@@ -54,6 +53,10 @@ def old_orchestrator(q: str) -> str:
 def weak_keywords(q: str) -> str:
     hits = from_words(q)
     return next(iter(hits)) if len(hits) == 1 else "general"
+
+
+def top(p: dict[str, float]) -> str:
+    return max(p, key=lambda k: p[k])
 
 
 def read(name: str) -> list[dict]:
@@ -96,7 +99,7 @@ def main() -> None:
     systems = {
         "old DRAG orchestrator (keywords)": [old_orchestrator(r["text"]) for r in test],
         "weak-label keywords": [weak_keywords(r["text"]) for r in test],
-        "SAHARA orchestrator (trained)": [max((p := mine.proba(r["text"])), key=p.get) for r in test],
+        "SAHARA orchestrator (trained)": [top(mine.proba(r["text"])) for r in test],
     }
     print(f"\nhand-labelled test ({len(test)} questions):\n")
     print(f"| {'system':34s} | accuracy | macro-F1 |")

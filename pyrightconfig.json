@@ -5,7 +5,8 @@
     "**/__pycache__",
     "**/.venv",
     "DRAG/library",
-    "DRAG/models"
+    "DRAG/models",
+    "DRAG/agents/legacy"
   ],
   "executionEnvironments": [
     {
@@ -28,6 +29,10 @@
       "root": "training",
       "extraPaths": [
         "training/retriever",
+        "training/router",
+        "training/orchestrator",
+        "backend",
+        "tax-Calculations",
         "DRAG/search"
       ]
     },

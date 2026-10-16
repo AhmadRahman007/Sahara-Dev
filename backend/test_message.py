@@ -6,9 +6,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 import main  # sets up the import paths for tax-Calculations and DRAG
-import json as _json
 
-from brains import ClaudeBrain, Context, GeminiBrain, RuleBrain, make_brain, redact
+from brains import Context, GeminiBrain, RuleBrain, SaharaBrain, make_brain, redact
 from law import DragLawSearch
 
 GOLDEN = json.loads((main.ROOT / "tax-Calculations" / "golden_form.json").read_text())
@@ -37,7 +36,7 @@ def client():
     return c
 
 
-def say(client: Client, state, text="", **extra):
+def say(client: TestClient, state, text="", **extra):
     r = client.post("/message", json={"text": text, "state": state, **extra})
     assert r.status_code == 200, r.text
     return r.json()
@@ -212,63 +211,53 @@ def test_law_search_unavailable_does_not_crash():
     assert out["available"] is False and out["citations"] == []
 
 
-# --- Claude brain (with a fake API client: no key or network needed) ----------------------------------
+# --- Gemini, the answer model (with a fake API client: no key or network needed) --------------------
 class Block:
     def __init__(self, **kw):
         self.__dict__.update(kw)
 
 
-class FakeClaude:
-    def __init__(self, route=None, text="", fail=False):
-        self.route, self.text, self.fail, self.calls = route, text, fail, []
-        self.messages = self
+class FakeGemini:
+    def __init__(self, text="", fail=False):
+        self.text, self.fail, self.calls = text, fail, []
+        self.models = self
 
-    def create(self, **kw):
-        self.calls.append(kw)
+    def generate_content(self, model, contents, config):
+        self.calls.append({"contents": contents, "config": config})
         if self.fail:
             raise ConnectionError("no network")
-        if kw.get("tools"):
-            return Block(content=[Block(type="tool_use", input=self.route)])
-        return Block(content=[Block(type="text", text=self.text)])
+        return Block(text=self.text)
 
 
-def claude_app(route=None, text="", fail=False):
-    fake, law = FakeClaude(route, text, fail), FakeLaw()
-    c = Client(main.create_app(brain=ClaudeBrain(client=fake, model="test"), law=law))
+def gemini_app(text="", fail=False):
+    """The father agent with the keyword rules routing and Gemini writing (the app uses the trained router)."""
+    fake, law = FakeGemini(text, fail), FakeLaw()
+    c = Client(main.create_app(brain=SaharaBrain(RuleBrain(), GeminiBrain(client=fake, model="test")), law=law))
     c.law = law
     return c, fake
 
 
-def test_claude_answers_several_questions_at_once():
-    c, _ = claude_app({"kind": "answer", "answers": [{"question_id": "gates.resident", "value": True},
-                                                     {"question_id": "gates.pensioner", "value": False},
-                                                     {"question_id": "made.up", "value": True}]})
-    out = say(c, say(c, {})["state"], "I live here and I'm not retired")
-    assert out["state"]["form"]["gates"] == {"resident": True, "pensioner": False}
-    assert out["question"]["id"] == "gates.business_or_freelance"
-
-
-def test_claude_law_question_is_answered_from_drag_sections():
-    c, fake = claude_app({"kind": "law", "law_question": "Is a donation a tax credit?"},
-                         text="Yes, donations to approved bodies give a tax credit [1].")
+def test_law_question_is_answered_from_drag_sections():
+    c, fake = gemini_app(text="Yes, donations to approved bodies give a tax credit [1].")
     s = say(c, {})["state"]
-    out = say(c, s, "do donations reduce my tax")
+    out = say(c, s, "do donations reduce my tax?")
     assert out["route"] == "law" and out["reply"].startswith("Yes, donations")
-    assert c.law.calls == ["Is a donation a tax credit?"]
-    assert "Charitable donations" in fake.calls[-1]["messages"][0]["content"]   # answer built from DRAG
+    assert c.law.calls == ["do donations reduce my tax?"]
+    assert "Charitable donations" in fake.calls[-1]["contents"]                # the answer is built from DRAG
     assert out["question"]["id"] == "gates.resident" and out["state"] == s
 
 
-def test_claude_failure_falls_back_to_rules():
-    c, _ = claude_app(fail=True)
-    out = say(c, say(c, {})["state"], "yes")
-    assert out["state"]["form"]["gates"]["resident"] is True
+def test_gemini_failure_shows_the_sections():
+    c, _ = gemini_app(fail=True)
+    out = say(c, say(c, {})["state"], "what is a tax credit?")
+    assert out["route"] == "law" and out["reply"].startswith("Here are the sections")
+    assert out["law"]["citations"]
 
 
-def test_personal_details_never_reach_claude():
-    c, fake = claude_app({"kind": "unclear"})
-    say(c, say(c, {})["state"], "my cnic is 35202-1234567-1, call 0300 1234567, a@b.com")
-    sent = fake.calls[-1]["messages"][0]["content"]
+def test_personal_details_never_reach_gemini():
+    c, fake = gemini_app(text="ok")
+    say(c, say(c, {})["state"], "what tax applies? my cnic is 35202-1234567-1, call 0300 1234567, a@b.com")
+    sent = fake.calls[-1]["contents"]
     assert "35202" not in sent and "1234567" not in sent and "a@b.com" not in sent
 
 
@@ -283,57 +272,17 @@ def test_wealth_statement_needed_before_summary(client):
     assert [m["field"] for m in out["board"]["missing"]] == ["wealth"]
 
 
-# --- Gemini brain (fake client) -----------------------------------------------------------------
-class FakeGemini:
-    def __init__(self, route=None, text="", fail=False):
-        self.route, self.text, self.fail, self.calls = route, text, fail, []
-        self.models = self
-
-    def generate_content(self, model, contents, config):
-        self.calls.append({"contents": contents, "config": config})
-        if self.fail:
-            raise ConnectionError("no network")
-        json_reply = config.response_mime_type == "application/json"
-        return Block(text=_json.dumps(self.route) if json_reply else self.text)
-
-
-def gemini_app(route=None, text="", fail=False):
-    fake, law = FakeGemini(route, text, fail), FakeLaw()
-    c = Client(main.create_app(brain=GeminiBrain(client=fake, model="test"), law=law))
-    c.law = law
-    return c, fake
-
-
-def test_gemini_answers_and_law():
-    c, fake = gemini_app({"kind": "answer", "answers": [{"question_id": "gates.resident", "value": True}]})
-    out = say(c, say(c, {})["state"], "haan main yahin rehta hoon")
-    assert out["state"]["form"]["gates"] == {"resident": True}
-    assert "35202" not in fake.calls[-1]["contents"]
-    c, _ = gemini_app({"kind": "law", "law_question": "Are donations a tax credit?"}, text="Yes [1].")
-    out = say(c, say(c, {})["state"], "donations?")
-    assert out["route"] == "law" and out["reply"].startswith("Yes [1].")
-
-
-def test_gemini_failure_falls_back_to_rules():
-    c, _ = gemini_app(fail=True)
-    out = say(c, say(c, {})["state"], "no")
-    assert out["route"] == "handoff"
-
-
 def test_brain_chosen_from_keys(monkeypatch):
-    for k in ("ANTHROPIC_API_KEY", "GEMINI_API_KEY", "SAHARA_ROUTER"):
+    for k in ("GEMINI_API_KEY", "SAHARA_ROUTER"):
         monkeypatch.delenv(k, raising=False)
     assert make_brain().name == "sahara-router"                # routing by the trained classifier, no answer model
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     assert make_brain().name == "sahara-router+gemini"         # answers by Gemini
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
-    assert make_brain().name == "sahara-router+gemini"         # Gemini preferred for answers
     monkeypatch.setenv("SAHARA_ROUTER", "rules")
     assert make_brain().name == "rules+gemini"                 # the keyword rules on request
 
 
 def test_routing_never_uses_the_llm_and_gemini_writes_law_answers():
-    from brains import SaharaBrain
     fake, law = FakeGemini(text="Medical allowance is exempt up to 10% of basic [1]."), FakeLaw()
     c = Client(main.create_app(brain=SaharaBrain(RuleBrain(), GeminiBrain(client=fake, model="test")), law=law))
     st = say(c, {})["state"]
