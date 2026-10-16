@@ -9,8 +9,9 @@ Run (from this folder):
     uvicorn main:app --host 127.0.0.1 --port 8000
 
 Every message goes to the father agent (agent.py), which decides where it goes: the intake questions,
-the DRAG law search, or the board and the calculator. Its brain (brains.py) is Claude when
-ANTHROPIC_API_KEY is set in backend/.env, and simple rules otherwise.
+the DRAG law search, or the board and the calculator. What a message is gets decided by router.py (rules now,
+SAHARA's trained classifier later; never an LLM). Law answers are written by Gemini (GEMINI_API_KEY in
+backend/.env) from the sections found by DRAG with SAHARA's trained search model and reranker.
 
 It uses the two engines next to it, unchanged:
     ../tax-Calculations   form checks and the tax calculator
@@ -37,7 +38,7 @@ from pydantic import BaseModel, Field                           # noqa: E402
 from agent import FatherAgent, LawSearch                        # noqa: E402
 from brains import Brain, load_env, make_brain                  # noqa: E402
 
-load_env(Path(__file__).resolve().parent / ".env")              # ANTHROPIC_API_KEY, SAHARA_MODEL (optional)
+load_env(Path(__file__).resolve().parent / ".env")              # GEMINI_API_KEY (law answers), optional others
 
 
 class MessageIn(BaseModel):

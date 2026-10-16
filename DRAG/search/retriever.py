@@ -39,7 +39,12 @@ log = logging.getLogger("sahara.retriever")
 # ----------------------------------------------------------------------------
 # Config
 # ----------------------------------------------------------------------------
-DEFAULT_CHROMA_PATH = str(Path(__file__).resolve().parent.parent / "library" / "chroma_db")   # DRAG/library/chroma_db
+DRAG_DIR = Path(__file__).resolve().parent.parent
+MODELS_DIR = DRAG_DIR / "models"                                  # SAHARA's trained models (not in git)
+SAHARA_CHROMA_PATH = str(DRAG_DIR / "library" / "chroma_db_sahara")  # built by build_index.py with sahara-bge-base
+NOMIC_CHROMA_PATH = str(DRAG_DIR / "library" / "chroma_db")          # the original (nomic-embed-text via Ollama)
+# The database built with SAHARA's own model is used when it exists; otherwise the original one.
+DEFAULT_CHROMA_PATH = SAHARA_CHROMA_PATH if Path(SAHARA_CHROMA_PATH).exists() else NOMIC_CHROMA_PATH
 CHROMA_PATH = os.environ.get("CHROMA_PATH") or DEFAULT_CHROMA_PATH
 if not Path(CHROMA_PATH).exists() and Path(DEFAULT_CHROMA_PATH).exists():
     # e.g. an old CHROMA_PATH in backend/.env that points at the database's former location
@@ -49,6 +54,11 @@ COLLECTION = "tax_chunks"
 OLLAMA_URL = "http://localhost:11434"
 EMBED_MODEL = "nomic-embed-text"
 QUERY_PREFIX = ""          # must match how load_chroma.py embedded documents
+
+# Second stage: SAHARA's trained reranker re-scores the best RERANK_CANDIDATES chunks (with the sahara database).
+# SAHARA_RERANK=0 in the environment switches it off.
+RERANK_CANDIDATES = 20
+RERANK_ON = os.environ.get("SAHARA_RERANK", "1").strip().lower() not in ("0", "false", "no", "off")
 
 OVERFETCH = 40
 TOP_K = 8
@@ -165,6 +175,7 @@ class RetrievedChunk:
     reserved_by: str = ""        # "recent_law" or "keyword"
     needs_verification: bool = False
     merged_pieces: int = 1
+    rerank_score: float | None = None
 
     @property
     def citation(self) -> dict:
@@ -242,6 +253,49 @@ def embed(text: str) -> list[float]:
     return r.json()["embeddings"][0]
 
 
+def chunk_text(text: str, meta: Mapping | None) -> str:
+    """A chunk as SAHARA's models saw it in training: its text plus its section heading."""
+    title = (meta or {}).get("resolved_title") or ""
+    return f"{text or ''} {title}".strip()
+
+
+_loaded: dict[str, Any] = {}
+
+
+def _model_path(name: str) -> Path:
+    p = Path(name)
+    return p if p.is_absolute() or p.exists() else MODELS_DIR / name
+
+
+def load_encoder(name: str):
+    """SAHARA's search model (sentence-transformers), loaded once. Returns (model, query prefix)."""
+    if name not in _loaded:
+        from sentence_transformers import SentenceTransformer   # only needed with the sahara database
+        path = _model_path(name)
+        if not path.exists():
+            raise FileNotFoundError(f"search model {path} not found (copy the trained models into DRAG/models)")
+        model = SentenceTransformer(str(path), device=None)
+        prompt = (getattr(model, "prompts", None) or {}).get("query") or ""
+        _loaded[name] = (model, prompt)
+        log.info("search model loaded: %s", path)
+    return _loaded[name]
+
+
+def load_reranker(name: str = "sahara-reranker"):
+    """SAHARA's reranker (cross-encoder), loaded once; None if it isn't there."""
+    key = "rerank:" + name
+    if key not in _loaded:
+        path = _model_path(name)
+        if not path.exists():
+            log.warning("reranker %s not found: results are not re-ranked", path)
+            _loaded[key] = None
+        else:
+            from sentence_transformers.cross_encoder import CrossEncoder
+            _loaded[key] = CrossEncoder(str(path))
+            log.info("reranker loaded: %s", path)
+    return _loaded[key]
+
+
 def _build_where(regime_types: list[str] | None, source_types: list[str] | None) -> dict | None:
     conds = []
     if regime_types:
@@ -265,6 +319,18 @@ class Retriever:
             self.col = chromadb.PersistentClient(path=chroma_path).get_collection(collection)
         self._lex: LexicalIndex | None = None
         self._lex_failed = False
+        # The database records the model that embedded it (build_index.py). Questions must be embedded
+        # with the same model: SAHARA's own model if recorded, otherwise nomic-embed-text through Ollama.
+        info = getattr(self.col, "metadata", None) or {}
+        self.embed_model: str | None = info.get("embed_model") if isinstance(info, Mapping) else None
+        self.reranker_name: str | None = (os.environ.get("SAHARA_RERANK_MODEL") or "sahara-reranker") \
+            if (self.embed_model and RERANK_ON) else None
+
+    def embed_query(self, text: str) -> list[float]:
+        if not self.embed_model:
+            return embed(text)                                    # Ollama (module function, patchable in tests)
+        model, prompt = load_encoder(os.environ.get("SAHARA_EMBED_MODEL") or self.embed_model)
+        return model.encode([prompt + text], normalize_embeddings=True, convert_to_numpy=True)[0].tolist()
 
     def _lexical(self) -> LexicalIndex | None:
         if not HYBRID or self._lex_failed:
@@ -310,7 +376,7 @@ class Retriever:
         question: str | None = None,    # the user's own words: used for pin triggers and keyword search
     ) -> RetrievalResult:
         user_text = question or query
-        emb = embed(query)
+        emb = self.embed_query(query)
         where = _build_where(regime_types, source_types)
         relaxed = False
         inc: Any = ["documents", "metadatas", "distances"]     # Chroma's Include list
@@ -433,7 +499,27 @@ class Retriever:
                 taken.add(c.chunk_id)
 
         final.sort(key=lambda c: c.score, reverse=True)
+        reranker = load_reranker(self.reranker_name) if self.reranker_name else None
+        if reranker is not None:
+            final = self._rerank(reranker, user_text, pinned_chunks, ranked, top_k)
         return RetrievalResult(chunks=final, filter_relaxed=relaxed, missing_pins=missing)
+
+    @staticmethod
+    def _rerank(reranker, question: str, pinned: list[RetrievedChunk], ranked: list[RetrievedChunk],
+                top_k: int) -> list[RetrievedChunk]:
+        """SAHARA's reranker reads the question with each of the best candidates and orders them.
+        Pinned chunks (critical tables asked for by name) stay on top."""
+        pinned_ids = {c.chunk_id for c in pinned}
+        pool = [c for c in ranked if c.chunk_id not in pinned_ids][:RERANK_CANDIDATES]
+        if not pool:
+            return pinned[:top_k]
+        scores = reranker.predict([(question, chunk_text(c.text, c.metadata)) for c in pool],
+                                  batch_size=32, show_progress_bar=False)
+        for c, s in zip(pool, scores):
+            c.rerank_score = float(s)
+            c.boosts["rerank"] = float(s)
+        pool.sort(key=lambda c: c.rerank_score if c.rerank_score is not None else float("-inf"), reverse=True)
+        return (pinned + pool)[:top_k]
 
     @staticmethod
     def _collapse_splits(ranked: list[RetrievedChunk]) -> list[RetrievedChunk]:

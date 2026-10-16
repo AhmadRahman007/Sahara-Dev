@@ -3,7 +3,8 @@
 ```
 DRAG/
 ├── library/               THE LAW LIBRARY: everything about the law, in one place
-│   ├── chroma_db/         the search database: 6,078 law chunks with their embeddings and tags
+│   ├── chroma_db/         the original search database: 6,078 law chunks, embedded with nomic-embed-text
+│   ├── chroma_db_sahara/  the same chunks embedded with SAHARA's own model (built by search/build_index.py; not in git)
 │   └── processed/         everything the pipelines produced
 │       ├── manifest.json        the source documents (versions, dates, file names)
 │       ├── pages/               raw text of every page (804 Ordinance, 946 Rules)
@@ -18,7 +19,9 @@ DRAG/
 │       ├── all_tagged_chunks.json   all sources merged: what was loaded into the database
 │       └── *_report.json, *.txt     run reports and page-selection records
 ├── search/                THE SEARCH THE APP USES
-│   ├── retriever.py       hybrid search: vectors + keywords, source boosts, recent-law slots, pinned tables
+│   ├── retriever.py       hybrid search: vectors + keywords, source boosts, recent-law slots, pinned tables,
+│   │                      then SAHARA's reranker
+│   ├── build_index.py     builds library/chroma_db_sahara with the trained search model (run once)
 │   └── test_retriever.py
 ├── pipelines/             THE SCRIPTS THAT BUILT THE LIBRARY (run once; the app never runs them)
 │   ├── PIPELINE.txt       every stage, what it reads and writes, how to run it  <- start here
@@ -29,9 +32,18 @@ DRAG/
 
 ## How the app uses it
 
-`backend/law.py` → `search/retriever.py` → `library/chroma_db`. That is the only connection: the father agent
-uses it to answer law questions, and John Days to attach the law to his findings. The database is found at
-`DRAG/library/chroma_db` by default; `CHROMA_PATH` in `backend/.env` overrides it.
+`backend/law.py` → `search/retriever.py` → the database. That is the only connection: the father agent uses it to
+answer law questions, and John Days to attach the law to his findings.
+
+**With SAHARA's own models** (the default once set up, no Ollama):
+1. Copy the trained models into `DRAG/models/` (`sahara-bge-base`, `sahara-reranker`; from Google Drive).
+2. Build the database once: `cd DRAG/search` then `python build_index.py` (a few minutes) →
+   `library/chroma_db_sahara`, which records the model that built it.
+3. The search then uses it automatically: questions are embedded with `sahara-bge-base`, the best 20 chunks are
+   re-scored by `sahara-reranker`, and the top 5 go to the answer model. `SAHARA_RERANK=0` switches the reranker off.
+
+Without `library/chroma_db_sahara`, the original `library/chroma_db` is used (nomic-embed-text through Ollama).
+`CHROMA_PATH` in `backend/.env` picks a database explicitly.
 
 ```bash
 cd DRAG/search

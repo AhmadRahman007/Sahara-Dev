@@ -7,5 +7,8 @@ library/source_docs*/
 # Trained search models (about 1.6 GB, from Google Drive): never committed
 models/
 
+# The search database built with the trained model (search/build_index.py): rebuilt on each machine
+library/chroma_db_sahara/
+
 __pycache__/
 .pytest_cache/

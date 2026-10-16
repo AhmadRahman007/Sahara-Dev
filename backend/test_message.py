@@ -323,9 +323,25 @@ def test_gemini_failure_falls_back_to_rules():
 def test_brain_chosen_from_keys(monkeypatch):
     for k in ("ANTHROPIC_API_KEY", "GEMINI_API_KEY"):
         monkeypatch.delenv(k, raising=False)
-    assert make_brain().name == "rules"
+    assert make_brain().name == "rules"                        # routing by rules, no answer model
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
-    assert make_brain().name == "gemini"
+    assert make_brain().name == "rules+gemini"                 # routing by rules, answers by Gemini
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    assert make_brain().name == "rules+gemini"                 # Gemini preferred for answers
+
+
+def test_routing_never_uses_the_llm_and_gemini_writes_law_answers():
+    from brains import SaharaBrain
+    fake, law = FakeGemini(text="Medical allowance is exempt up to 10% of basic [1]."), FakeLaw()
+    c = Client(main.create_app(brain=SaharaBrain(RuleBrain(), GeminiBrain(client=fake, model="test")), law=law))
+    st = say(c, {})["state"]
+    out = say(c, st, "haan")                                   # an answer: routed by the rules
+    assert out["route"] == "intake" and out["state"]["form"]["gates"] == {"resident": True}
+    assert fake.calls == []                                    # the LLM was not asked to route
+    out = say(c, out["state"], "Is my medical allowance taxable?")
+    assert out["route"] == "law" and out["reply"].startswith("Medical allowance is exempt")
+    sent = fake.calls[0]["contents"]                           # one call: the sections found + the question
+    assert len(fake.calls) == 1 and sent.startswith("Law sections:") and "Is my medical allowance taxable?" in sent
 
 
 # --- John Days, the wealth statement advisor (kind = "wealth") ------------------------------------

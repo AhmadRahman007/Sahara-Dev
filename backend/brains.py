@@ -9,10 +9,12 @@ A brain does two things and nothing else:
 
 It never calculates and never picks a tax rule: numbers come from tax-Calculations only.
 
-Three brains, picked by make_brain() from backend/.env:
-  ClaudeBrain  the Claude API, when ANTHROPIC_API_KEY is set.
-  GeminiBrain  the Google Gemini API, when GEMINI_API_KEY is set (and no Claude key).
-  RuleBrain    simple rules, no AI. Used when no key is set, and as the fallback if an API call fails.
+What make_brain() builds (SaharaBrain):
+  routing        router.py: keyword rules today, SAHARA's trained classifier later. Never an LLM.
+  law answers    GeminiBrain (GEMINI_API_KEY in backend/.env), else ClaudeBrain (ANTHROPIC_API_KEY), else none:
+                 the answer model only writes from the law sections DRAG found; with no key the sections are shown.
+  John Days      the same answer model explains his wealth-statement check.
+ClaudeBrain / GeminiBrain can still route by themselves (used directly in tests), with RuleBrain as the fallback.
 
 Privacy: before any text goes to an AI API, `redact()` removes CNIC, NTN, phone, e-mail, IBAN and long
 account numbers. Only the user's chat message (or a law question) is sent; never documents or the form.
@@ -356,15 +358,39 @@ def load_env(path) -> None:
         os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
 
 
+class SaharaBrain:
+    """The father agent's brain. The router decides what a message is (no LLM); the answer model (Gemini or
+    Claude) only writes law answers from the sections DRAG found, and John Days' explanations."""
+
+    def __init__(self, router: Any, writer: Optional[Brain] = None):
+        self.router = router
+        self.writer = writer
+        self.name = f"{router.name}+{writer.name}" if writer else router.name
+
+    def route(self, text: str, ctx: Context) -> Turn:
+        return self.router.route(text, ctx)
+
+    def answer_law(self, question: str, citations: list[dict]) -> Optional[str]:
+        return self.writer.answer_law(question, citations) if self.writer else None
+
+    def advise(self, question: str, facts: dict) -> Optional[str]:
+        return self.writer.advise(question, facts) if self.writer else None
+
+
 def make_brain() -> Brain:
-    """Claude if ANTHROPIC_API_KEY is set, else Gemini if GEMINI_API_KEY is set, else the rules."""
-    for key, cls in (("ANTHROPIC_API_KEY", ClaudeBrain), ("GEMINI_API_KEY", GeminiBrain)):
+    """Routing by router.py (rules now, the trained classifier later); answers by Gemini if GEMINI_API_KEY is set,
+    else Claude if ANTHROPIC_API_KEY is set, else none (law questions then show the sections found)."""
+    from router import make_router
+    writer: Optional[Brain] = None
+    for key, cls in (("GEMINI_API_KEY", GeminiBrain), ("ANTHROPIC_API_KEY", ClaudeBrain)):
         if os.environ.get(key):
             try:
-                return cls()
+                writer = cls()
+                break
             except Exception as e:                 # SDK not installed, bad key format ...
                 log.warning("%s unavailable: %s", cls.name, e)
-    return RuleBrain()
+    return SaharaBrain(make_router(), writer)
 
 
-__all__ = ["Brain", "ClaudeBrain", "GeminiBrain", "Context", "RuleBrain", "Turn", "make_brain", "load_env", "redact"]
+__all__ = ["Brain", "ClaudeBrain", "GeminiBrain", "Context", "RuleBrain", "SaharaBrain", "Turn", "make_brain",
+           "load_env", "redact"]

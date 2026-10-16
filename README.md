@@ -94,7 +94,9 @@ One endpoint for the whole conversation.
 | `main.py` | FastAPI app: `POST /message`, `GET /health` (shows which brain is running) |
 | `agent.py` | The father agent: every message comes here and is sent to the intake, the law search, the board / calculator, or John Days |
 | `advisor.py` | John Days, the wealth statement advisor (`kind = "wealth"`): the check from tax-Calculations, the law from DRAG, the explanation from the AI |
-| `brains.py` | How the agent reads a message: `ClaudeBrain` (Claude API), `GeminiBrain` (Gemini API) or `RuleBrain` (no AI, also the fallback). Strips CNIC, phone, e-mail, IBAN and account numbers before anything goes to an AI API |
+| `router.py` | Decides what each chat message is (answer, law question, small talk, unclear). Keyword rules today; **the slot for SAHARA's trained classifier**. Never an LLM |
+| `brains.py` | `SaharaBrain`: routing by `router.py`, law answers and John Days' explanations by Gemini (`GEMINI_API_KEY`), else Claude, else sources only. Strips CNIC, phone, e-mail, IBAN and account numbers before anything goes to an AI API |
+| `ask.py` | Ask a law question from the terminal: `python ask.py "Is my medical allowance taxable?"` |
 | `intake.py` | The yes / no questions and their order |
 | `law.py` | DRAG law search (closest sections with excerpts) |
 | `test_message.py` | Tests (no DRAG, Ollama or API key needed) |

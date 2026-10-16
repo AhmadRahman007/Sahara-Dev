@@ -1,12 +1,15 @@
 fastapi
 uvicorn
 pydantic>=2
-# the father agent's brain: Claude (ANTHROPIC_API_KEY) or Gemini (GEMINI_API_KEY) in .env
+# law answers: Gemini (GEMINI_API_KEY in .env), or Claude (ANTHROPIC_API_KEY)
 anthropic
 google-genai
 # DRAG law search
 chromadb
-requests
+requests                       # only for the original database (Ollama)
+# SAHARA's own search model + reranker (DRAG/models); the versions they were trained and tested with
+sentence-transformers==6.1.0
+transformers==5.20.0
 # tests
 pytest
 httpx
