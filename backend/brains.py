@@ -131,7 +131,7 @@ class RuleBrain:
 # Claude
 # ----------------------------------------------------------------------------------------------
 DEFAULT_MODEL = "claude-sonnet-5-5"
-DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
+DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"    # Google's recommended Flash model (Oct 2026); GEMINI_MODEL overrides
 MAX_LAW_SECTIONS = 5
 
 ROUTE_SYSTEM = """You are the routing step of SAHARA, an assistant that helps resident salaried \
@@ -210,6 +210,11 @@ GEMINI_ROUTE_SCHEMA = {
 }
 
 
+def _why(e: Exception) -> str:
+    """The API's own error message (status and reason), for the log. It never contains the user's message."""
+    return f"{type(e).__name__}: {str(e)[:300]}"
+
+
 class ModelBrain:
     """Shared by the AI brains: builds the prompts, checks the model's reply, falls back to the rules.
     Subclasses only make the API calls."""
@@ -235,7 +240,7 @@ class ModelBrain:
         try:
             data = self._route_call(prompt)
         except Exception as e:                     # network, key, quota, malformed reply ...
-            log.warning("%s routing failed, using rules: %s", self.name, type(e).__name__)
+            log.warning("%s routing failed, using rules: %s", self.name, _why(e))
             return self.fallback.route(text, ctx)
         return self._turn(data if isinstance(data, dict) else {}, ctx)
 
@@ -265,7 +270,7 @@ class ModelBrain:
             text = self._text_call(f"Law sections:\n{sections}\n\nQuestion: {redact(question)}").strip()
             return text or None
         except Exception as e:
-            log.warning("%s law answer failed: %s", self.name, type(e).__name__)
+            log.warning("%s law answer failed: %s", self.name, _why(e))
             return None
 
 
@@ -278,7 +283,7 @@ class ModelBrain:
                 system=JOHN_DAYS_SYSTEM).strip()
             return text or None
         except Exception as e:
-            log.warning("%s advice failed: %s", self.name, type(e).__name__)
+            log.warning("%s advice failed: %s", self.name, _why(e))
             return None
 
 

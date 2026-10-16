@@ -125,3 +125,27 @@ if __name__ == "__main__":
         f()
         print("ok  ", f.__name__)
     print(f"\n{len(fns)} tests passed")
+
+
+def test_sahara_database_searches_as_measured(monkeypatch):
+    """A database built by build_index.py records its model: questions are embedded with it, and only its
+    vector matches are candidates (no keyword mixing or source boosts) unless SAHARA_HYBRID is on."""
+    rows = [("ordinance:1", "medical allowance exempt", ordinance_meta("139")),
+            ("ordinance:2", "plot plot plot plot advance tax plot", {"source_type": "sro", "source_document": "SRO"}),
+            ("ordinance:3", "salary of an employee", ordinance_meta("12"))]
+    col = FakeCol(rows, dense_order=["ordinance:1", "ordinance:3"])     # the vector search never returns row 2
+    col.metadata = {"embed_model": "sahara-bge-base"}
+
+    class FakeModel:
+        def encode(self, texts, **kw):
+            import numpy as np
+            return np.zeros((len(texts), 4))
+    monkeypatch.setattr(retriever, "load_encoder", lambda name: (FakeModel(), "query: "))
+    monkeypatch.setattr(retriever, "load_reranker", lambda name: None)
+    r = Retriever(col=col)
+    assert r.embed_model == "sahara-bge-base"
+    ids = [c.chunk_id for c in r.retrieve("plot advance tax", top_k=3).chunks]
+    assert ids == ["ordinance:1", "ordinance:3"]                    # keyword-only match not mixed in
+    monkeypatch.setattr(retriever, "SAHARA_HYBRID", True)
+    ids = [c.chunk_id for c in Retriever(col=col).retrieve("plot advance tax", top_k=3).chunks]
+    assert "ordinance:2" in ids                                      # with SAHARA_HYBRID the keyword hit is back

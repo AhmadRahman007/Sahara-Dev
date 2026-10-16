@@ -59,6 +59,9 @@ QUERY_PREFIX = ""          # must match how load_chroma.py embedded documents
 # SAHARA_RERANK=0 in the environment switches it off.
 RERANK_CANDIDATES = 20
 RERANK_ON = os.environ.get("SAHARA_RERANK", "1").strip().lower() not in ("0", "false", "no", "off")
+# With SAHARA's model the search runs as it was measured (model -> top candidates -> reranker): no keyword mixing,
+# source boosts or reserved slots, which were tuned for nomic-embed-text. SAHARA_HYBRID=1 turns them back on.
+SAHARA_HYBRID = os.environ.get("SAHARA_HYBRID", "0").strip().lower() in ("1", "true", "yes", "on")
 
 OVERFETCH = 40
 TOP_K = 8
@@ -376,6 +379,7 @@ class Retriever:
         question: str | None = None,    # the user's own words: used for pin triggers and keyword search
     ) -> RetrievalResult:
         user_text = question or query
+        hybrid = not self.embed_model or SAHARA_HYBRID     # keyword mixing and boosts only for the old model
         emb = self.embed_query(query)
         where = _build_where(regime_types, source_types)
         relaxed = False
@@ -398,7 +402,7 @@ class Retriever:
                 "source": _source_boost(cid, meta),
                 "applicability": _applicability(meta, income_types, entity_type),
                 "unknown_source": -UNKNOWN_SOURCE_PENALTY if not meta.get("source_document") else 0.0,
-            }
+            } if hybrid else {}
             return RetrievedChunk(
                 chunk_id=cid, text=doc, metadata=meta, score=sim + sum(boosts.values()),
                 similarity=sim, raw_rank=rank, boosts=boosts,
@@ -411,7 +415,7 @@ class Retriever:
 
         # Keyword search on the user's own words (skipped when a hard metadata filter is in force)
         lex_hits: list[tuple[str, float]] = []
-        lex = self._lexical() if where is None else None
+        lex = self._lexical() if (where is None and hybrid) else None
         if lex is not None:
             raw = lex.search(user_text, LEX_FETCH)
             if raw:
@@ -432,7 +436,7 @@ class Retriever:
 
         # Recent-law candidates (searched within finance_act / sro only)
         amend: list[tuple[float, str]] = []
-        for src in AMEND_SOURCES:
+        for src in (AMEND_SOURCES if hybrid else []):
             a = self.col.query(query_embeddings=[emb], n_results=AMEND_FETCH,
                                where={"source_type": src}, include=inc)
             for cid, doc, meta, d in zip(a["ids"][0], (a["documents"] or [[]])[0],
