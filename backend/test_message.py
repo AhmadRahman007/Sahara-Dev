@@ -395,3 +395,34 @@ def test_john_days_does_not_touch_the_filing_conversation(client):
     s = say(client, {})["state"]
     out = say(client, s, kind="wealth", wealth=WS)
     assert out["route"] == "wealth" and out["state"]["form"] == s["form"]      # answers untouched
+
+
+# --- Gemini busy (503 / 429): retry, then the fallback models --------------------------------------------
+class BusyGemini:
+    """Fails with Google's 'high demand' error a number of times, or for some models."""
+    def __init__(self, busy_times=0, busy_models=(), other_error=False):
+        self.busy_times, self.busy_models, self.other_error, self.calls = busy_times, set(busy_models), other_error, []
+        self.models = self
+
+    def generate_content(self, model, contents, config):
+        self.calls.append(model)
+        if self.other_error:
+            raise ValueError("400 INVALID_ARGUMENT: API key not valid")
+        if model in self.busy_models or len(self.calls) <= self.busy_times:
+            raise RuntimeError("503 UNAVAILABLE. This model is currently experiencing high demand.")
+        return Block(text=f"answer from {model}")
+
+
+def test_gemini_busy_is_retried_then_falls_back(monkeypatch):
+    import brains
+    monkeypatch.setattr(brains, "GEMINI_BUSY_WAITS", (0.0, 0.0))
+    monkeypatch.delenv("GEMINI_FALLBACK_MODELS", raising=False)
+    cites = [{"index": 1, "section_id": "61", "text": "Charitable donations ..."}]
+    fake = BusyGemini(busy_times=1)                                   # busy once, then fine
+    assert GeminiBrain(client=fake, model="main").answer_law("q?", cites) == "answer from main"
+    assert fake.calls == ["main", "main"]
+    fake = BusyGemini(busy_models={"main"})                           # main always busy: the fallback answers
+    out = GeminiBrain(client=fake, model="main").answer_law("q?", cites)
+    assert out == f"answer from {brains.GEMINI_FALLBACK_MODELS[0]}" and fake.calls.count("main") == 3
+    fake = BusyGemini(other_error=True)                               # a real error: no retries, sources shown
+    assert GeminiBrain(client=fake, model="main").answer_law("q?", cites) is None and fake.calls == ["main"]

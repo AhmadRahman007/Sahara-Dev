@@ -265,6 +265,19 @@ def chunk_text(text: str, meta: Mapping | None) -> str:
 _loaded: dict[str, Any] = {}
 
 
+def _distinct(chunks: list) -> list:
+    """Drop chunks whose text repeats one already in the list. The database holds some identical chunks under
+    different ids; showing the same text twice wastes a source."""
+    seen, out = set(), []
+    for c in chunks:
+        key = re.sub(r"\W+", "", (c.text or "").lower())[:600]
+        if key and key in seen:
+            continue
+        seen.add(key)
+        out.append(c)
+    return out
+
+
 def _model_path(name: str) -> Path:
     p = Path(name)
     return p if p.is_absolute() or p.exists() else MODELS_DIR / name
@@ -473,7 +486,7 @@ class Retriever:
                 merged_pieces=len(found),
             ))
 
-        ranked = self._collapse_splits(sorted(cands.values(), key=lambda c: c.score, reverse=True))
+        ranked = _distinct(self._collapse_splits(sorted(cands.values(), key=lambda c: c.score, reverse=True)))
         by_id = {c.chunk_id: c for c in ranked}
 
         recent_ids = [cid for _, cid in amend
@@ -514,7 +527,7 @@ class Retriever:
         """SAHARA's reranker reads the question with each of the best candidates and orders them.
         Pinned chunks (critical tables asked for by name) stay on top."""
         pinned_ids = {c.chunk_id for c in pinned}
-        pool = [c for c in ranked if c.chunk_id not in pinned_ids][:RERANK_CANDIDATES]
+        pool = _distinct([c for c in ranked if c.chunk_id not in pinned_ids])[:RERANK_CANDIDATES]
         if not pool:
             return pinned[:top_k]
         scores = reranker.predict([(question, chunk_text(c.text, c.metadata)) for c in pool],

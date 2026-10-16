@@ -25,6 +25,7 @@ import json
 import logging
 import os
 import re
+import time
 from dataclasses import dataclass, field
 from typing import Any, Literal, Optional, Protocol
 
@@ -132,6 +133,9 @@ class RuleBrain:
 # ----------------------------------------------------------------------------------------------
 DEFAULT_MODEL = "claude-sonnet-5-5"
 DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"    # Google's recommended Flash model (Oct 2026); GEMINI_MODEL overrides
+# When Gemini is busy (503 / 429), retry briefly, then try these instead; GEMINI_FALLBACK_MODELS overrides (comma list)
+GEMINI_FALLBACK_MODELS = ["gemini-3.6-flash", "gemini-3.5-flash-lite"]
+GEMINI_BUSY_WAITS = (1.5, 3.0)                # seconds between retries on the same model
 MAX_LAW_SECTIONS = 5
 
 ROUTE_SYSTEM = """You are the routing step of SAHARA, an assistant that helps resident salaried \
@@ -341,9 +345,36 @@ class GeminiBrain(ModelBrain):
         return json.loads(r.text or "{}")
 
     def _text_call(self, prompt: str, system: str = "") -> str:
-        r = self.client.models.generate_content(model=self.model, contents=prompt,
-                                                config=self._config(system or LAW_SYSTEM, json_reply=False))
-        return r.text or ""
+        config = self._config(system or LAW_SYSTEM, json_reply=False)
+        return self._busy_safe(lambda model: self.client.models.generate_content(
+            model=model, contents=prompt, config=config).text or "")
+
+    def _models(self) -> list[str]:
+        extra = os.environ.get("GEMINI_FALLBACK_MODELS")
+        fallbacks = [m.strip() for m in extra.split(",") if m.strip()] if extra is not None else GEMINI_FALLBACK_MODELS
+        return [self.model] + [m for m in fallbacks if m != self.model]
+
+    def _busy_safe(self, call):
+        """Gemini at high demand answers 503 UNAVAILABLE (or 429): wait and retry, then try the fallback models.
+        Any other error (bad key, bad request) is raised at once."""
+        last: Optional[Exception] = None
+        for model in self._models():
+            for wait in (0.0, *GEMINI_BUSY_WAITS):
+                if wait:
+                    time.sleep(wait)
+                try:
+                    return call(model)
+                except Exception as e:
+                    if not _busy(e):
+                        raise
+                    last = e
+                    log.warning("gemini %s busy, retrying: %s", model, _why(e))
+        raise last if last else RuntimeError("no Gemini model available")
+
+
+def _busy(e: Exception) -> bool:
+    t = f"{type(e).__name__} {e}"
+    return any(k in t for k in ("503", "UNAVAILABLE", "429", "RESOURCE_EXHAUSTED", "overloaded", "high demand"))
 
 
 # ----------------------------------------------------------------------------------------------

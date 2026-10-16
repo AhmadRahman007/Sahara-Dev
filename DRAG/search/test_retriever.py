@@ -149,3 +149,12 @@ def test_sahara_database_searches_as_measured(monkeypatch):
     monkeypatch.setattr(retriever, "SAHARA_HYBRID", True)
     ids = [c.chunk_id for c in Retriever(col=col).retrieve("plot advance tax", top_k=3).chunks]
     assert "ordinance:2" in ids                                      # with SAHARA_HYBRID the keyword hit is back
+
+
+def test_identical_chunks_are_shown_once():
+    rows = [("ordinance:1", "TABLE holding period rates", ordinance_meta("236C")),
+            ("ordinance:2", "TABLE  holding period rates", ordinance_meta("236C")),     # same text, other id
+            ("ordinance:3", "advance tax on purchase of property", ordinance_meta("236K"))]
+    r = Retriever(col=FakeCol(rows, dense_order=["ordinance:1", "ordinance:2", "ordinance:3"]))
+    ids = [c.chunk_id for c in r.retrieve("property tax", top_k=3, auto_pin=False).chunks]
+    assert "ordinance:2" not in ids and {"ordinance:1", "ordinance:3"} <= set(ids)
