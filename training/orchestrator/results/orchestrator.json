@@ -1,0 +1,74 @@
+{
+ "meta": {
+  "trained": "2026-10-16 18:53",
+  "C": 100.0,
+  "train_examples": 7811
+ },
+ "grid": [
+  {
+   "C": 1.0,
+   "accuracy": 0.8827,
+   "macro_f1": 0.8244
+  },
+  {
+   "C": 3.0,
+   "accuracy": 0.8827,
+   "macro_f1": 0.8313
+  },
+  {
+   "C": 10.0,
+   "accuracy": 0.8827,
+   "macro_f1": 0.8375
+  },
+  {
+   "C": 30.0,
+   "accuracy": 0.8849,
+   "macro_f1": 0.8398
+  },
+  {
+   "C": 100.0,
+   "accuracy": 0.8878,
+   "macro_f1": 0.8437
+  }
+ ],
+ "chosen": {
+  "C": 100.0,
+  "accuracy": 0.8878,
+  "macro_f1": 0.8437
+ },
+ "test": {
+  "old DRAG orchestrator (keywords)": {
+   "accuracy": 0.631,
+   "macro_f1": 0.6292
+  },
+  "weak-label keywords": {
+   "accuracy": 0.7619,
+   "macro_f1": 0.7657
+  },
+  "SAHARA orchestrator (trained)": {
+   "accuracy": 0.869,
+   "macro_f1": 0.8744
+  }
+ },
+ "mistakes": [
+  "  'How much tax will be deducted from a monthly pay of 250,000?': want salaried, got general",
+  "  'Does my employer have to give me a tax deduction certificate?': want salaried, got general",
+  "  'Is the free lunch at my office a taxable benefit?': want salaried, got general",
+  "  \"My company pays my children's school fees, is that taxable for me?\": want salaried, got business",
+  "  'I get leave encashment when I retire, how is it taxed?': want salaried, got general",
+  "  'Do I need to file a return if my only income is my pay and tax was deducted?': want salaried, got general",
+  "  'How is depreciation on machinery claimed?': want business, got general",
+  "  'What expenses can a factory deduct from its income?': want business, got general",
+  "  'I make mobile apps for an Australian company as a contractor, how am I taxed?': want freelancer, got business",
+  "  'I get paid in dollars for writing articles online, do I owe tax?': want freelancer, got general",
+  "  'How is profit on my savings account taxed?': want general, got business"
+ ],
+ "confusion": {
+  "salaried->general": 5,
+  "salaried->business": 1,
+  "business->general": 2,
+  "freelancer->business": 1,
+  "freelancer->general": 1,
+  "general->business": 1
+ }
+}

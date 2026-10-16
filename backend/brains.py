@@ -4,8 +4,8 @@ The father agent's "brain": what it uses to understand a message.
 A brain does two things and nothing else:
   route(text, ctx)          -> Turn: is this an answer (to which questions, yes or no), a tax-law
                                question, or small talk?
-  answer_law(q, citations)  -> a short answer written ONLY from the law sections DRAG found
-                               (None = just show the sections)
+  answer_law(q, citations, agent)  -> a short answer written ONLY from the law sections DRAG found, for the
+                               taxpayer of the law agent that searched (orchestrator.py); None = just show them
 
 It never calculates and never picks a tax rule: numbers come from tax-Calculations only.
 
@@ -52,7 +52,7 @@ class Brain(Protocol):
 
     def route(self, text: str, ctx: Context) -> Turn: ...
 
-    def answer_law(self, question: str, citations: list[dict]) -> Optional[str]: ...
+    def answer_law(self, question: str, citations: list[dict], agent: Optional[str] = None) -> Optional[str]: ...
 
     def advise(self, question: str, facts: dict) -> Optional[str]: ...
 
@@ -121,7 +121,7 @@ class RuleBrain:
             return Turn("answer", answers={ctx.pending["id"]: False})
         return Turn("unclear")
 
-    def answer_law(self, question: str, citations: list[dict]) -> Optional[str]:
+    def answer_law(self, question: str, citations: list[dict], agent: Optional[str] = None) -> Optional[str]:
         return None
 
     def advise(self, question: str, facts: dict) -> Optional[str]:
@@ -262,16 +262,18 @@ class ModelBrain:
             return Turn("chat", reply=data["reply"].strip()[:600])
         return Turn("unclear")
 
-    def answer_law(self, question: str, citations: list[dict]) -> Optional[str]:
+    def answer_law(self, question: str, citations: list[dict], agent: Optional[str] = None) -> Optional[str]:
         if not citations:
             return None
+        from orchestrator import AGENTS            # the agent's own instructions (salaried, business, freelancer)
+        system = AGENTS[agent].system if agent in AGENTS else LAW_SYSTEM
         sections = "\n\n".join(
             f"[{c.get('index', i + 1)}] Section {c.get('section_id') or '?'}"
             f"{' - ' + c['section_title'] if c.get('section_title') else ''} "
             f"({c.get('source_document') or 'law'}):\n{c.get('text') or c.get('excerpt') or ''}"
             for i, c in enumerate(citations[:MAX_LAW_SECTIONS]))
         try:
-            text = self._text_call(f"Law sections:\n{sections}\n\nQuestion: {redact(question)}").strip()
+            text = self._text_call(f"Law sections:\n{sections}\n\nQuestion: {redact(question)}", system=system).strip()
             return text or None
         except Exception as e:
             log.warning("%s law answer failed: %s", self.name, _why(e))
@@ -406,8 +408,8 @@ class SaharaBrain:
     def route(self, text: str, ctx: Context) -> Turn:
         return self.router.route(text, ctx)
 
-    def answer_law(self, question: str, citations: list[dict]) -> Optional[str]:
-        return self.writer.answer_law(question, citations) if self.writer else None
+    def answer_law(self, question: str, citations: list[dict], agent: Optional[str] = None) -> Optional[str]:
+        return self.writer.answer_law(question, citations, agent) if self.writer else None
 
     def advise(self, question: str, facts: dict) -> Optional[str]:
         return self.writer.advise(question, facts) if self.writer else None

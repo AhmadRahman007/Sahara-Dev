@@ -67,12 +67,12 @@ def vector_system():
     return search
 
 
-def drag_system():
+def drag_system(agent: str | None = None):
     from retriever import Retriever
     r = Retriever(col=open_collection())
 
     def search(q):
-        out = r.retrieve(q, top_k=TOP, question=q)
+        out = r.retrieve(q, top_k=TOP, question=q, agent=agent)
         return [(c.chunk_id, c.metadata) for c in out.chunks]
     return search
 
@@ -208,6 +208,8 @@ def main() -> None:
     ap.add_argument("--name", help="name for the saved result (default: from the system)")
     ap.add_argument("--tests", default="handwritten,synthetic", help="which test sets to run (if present)")
     ap.add_argument("--compare", action="store_true", help="print a table of all saved results")
+    ap.add_argument("--agent", choices=["salaried", "business", "freelancer"],
+                    help="with --system drag: search as this law agent (hides law tagged for other taxpayers)")
     args = ap.parse_args()
 
     if args.compare:
@@ -223,7 +225,7 @@ def main() -> None:
     elif s == "vector":
         search = vector_system()
     elif s == "drag":
-        search = drag_system()
+        search = drag_system(args.agent)
     elif s.startswith("st:"):
         search = st_system(s[3:], corpus)
     elif s.startswith("rerank:"):
@@ -232,7 +234,7 @@ def main() -> None:
         ap.error(f"unknown system {s}")
 
     name = args.name or s.replace("st:", "").replace("rerank:", "rerank_").replace("/", "_").replace(",", "+")
-    report = {"name": name, "system": s, "date": time.strftime("%Y-%m-%d %H:%M"), "tests": {}}
+    report = {"name": name, "system": s + (f" agent={args.agent}" if args.agent else ""), "date": time.strftime("%Y-%m-%d %H:%M"), "tests": {}}
     for test in args.tests.split(","):
         path = TEST_SETS.get(test)
         if not path or not path.exists():

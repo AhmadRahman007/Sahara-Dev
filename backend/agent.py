@@ -113,12 +113,15 @@ class FatherAgent:
         return ""
 
     def _law(self, question: str, state: dict, pending: Optional[dict]) -> dict:
-        found = self.law.search(question)
+        found = self.law.search(question)        # the orchestrator picks the law agent (law.py, orchestrator.py)
         citations = found.get("citations") or []
-        answer = found.get("answer") if not citations else self.brain.answer_law(question, citations)
+        agent = (found.get("agent") or {}).get("name")
+        answer = found.get("answer") if not citations else self.brain.answer_law(question, citations, agent)
         if not answer:
             answer = ("Here are the sections of the law that deal with this." if citations else
                       found.get("answer") or "I couldn't find that in the tax law I have.")
+        if citations and found.get("note"):
+            answer += "\n\n" + found["note"]
         public = {**found, "answer": answer,
                   "citations": [{k: v for k, v in c.items() if k != "text"} for c in citations]}
         return _response("law", answer + self._back_to(state, pending), state, law=public, question=pending)

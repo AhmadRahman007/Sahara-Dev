@@ -21,8 +21,10 @@ DRAG/
 ├── search/                THE SEARCH THE APP USES
 │   ├── retriever.py       hybrid search: vectors + keywords, source boosts, recent-law slots, pinned tables,
 │   │                      then SAHARA's reranker
+│   ├── audience.py        who each chunk is for, from the pipelines' tags: what each law agent may show
 │   ├── build_index.py     builds library/chroma_db_sahara with the trained search model (run once)
 │   └── test_retriever.py
+├── agents/                README.txt: where the law agents are (backend/orchestrator.py); legacy/ the first version
 ├── pipelines/             THE SCRIPTS THAT BUILT THE LIBRARY (run once; the app never runs them)
 │   ├── PIPELINE.txt       every stage, what it reads and writes, how to run it  <- start here
 │   ├── ordinance/  rules/  finance_act/  wht_card/  sros/    one pipeline per source
@@ -34,6 +36,13 @@ DRAG/
 
 `backend/law.py` → `search/retriever.py` → the database. That is the only connection: the father agent uses it to
 answer law questions, and John Days to attach the law to his findings.
+
+**The law agents.** Each law question goes through the orchestrator (`backend/orchestrator.py`, a trained
+classifier) to the salaried, business, freelancer or general agent. They all search with the same model, but
+`retrieve(..., agent=...)` hides the law the pipelines tagged for other taxpayers (`search/audience.py`): company-only
+law from the salaried and freelancer agents, salary-only law from the business and freelancer agents. Only tags
+that proved reliable are used (checked against the 60 hand-written questions; the reasons are in `audience.py`).
+Measure an agent: `cd training/retriever` then `python evaluate.py --system drag --agent salaried --name drag_salaried`.
 
 **With SAHARA's own models** (the default once set up, no Ollama):
 1. Copy the trained models into `DRAG/models/` (`sahara-bge-base`, `sahara-reranker`; from Google Drive).
@@ -65,8 +74,7 @@ the file explains exactly what each stage does.
 
 ## Removed in the restructure
 
-- `agents/`: the old standalone law chatbot from before the father agent (`/chat` server, orchestrator, salaried /
-  business / freelancer agents, a basic slab calculator, Gemini answer model). The app never called it; the father
-  agent and `tax-Calculations/` replaced it. It is in git history (commit before the restructure) if ever needed.
-  The one function the app used from it, `section_label()`, now lives in `search/retriever.py`.
+- From `agents/`: the old standalone law chatbot's server, base agent, schemas, slab calculator and Gemini model
+  (from before the father agent; in git history). The first orchestrator and agents are kept in `agents/legacy/`;
+  the working ones are in `backend/orchestrator.py`. `section_label()` now lives in `search/retriever.py`.
 - `chroma_db_backup_20261009_135835/`: an older copy of the database from the same day; unused.

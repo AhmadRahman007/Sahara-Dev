@@ -56,6 +56,10 @@ export interface LawResult {
   /** Written answer (from the sections found), or a note when there is none. */
   answer: string | null;
   citations: Citation[];
+  /** The law agent the orchestrator chose (salaried, business, freelancer or general). */
+  agent?: { name: string; title: string; confidence?: number } | null;
+  /** Added under the answer by the business / freelancer agents. */
+  note?: string | null;
 }
 
 export interface BoardRequest {

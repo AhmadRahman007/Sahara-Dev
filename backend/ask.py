@@ -34,7 +34,9 @@ def ask(question: str) -> None:
         return
     cites = found["citations"]
     t = time.time()
-    answer = brain.answer_law(question, cites)
+    agent = found.get("agent") or {}
+    print(f"agent: {agent.get('title', '?')}" + (f" ({agent['confidence']:.0%} sure)" if agent.get("confidence") else ""))
+    answer = brain.answer_law(question, cites, agent.get("name"))
     print(f"answer model: {brain.name}" + (f"   ({time.time() - t:.1f}s)" if answer else "   (no answer model: sources only)"))
     print("\n" + (answer or "Here are the sections of the law that deal with this.") + "\n")
     for c in cites:

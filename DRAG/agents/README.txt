@@ -1,12 +1,15 @@
-DRAG/agents/ - the old specialist agents, kept for later use. NOT used by the app.
+DRAG/agents/ - SAHARA's law agents
 
-  orchestrator.py        sends a question to the right specialist(s) using keyword rules
-  salaried_agent.py      specialist for salaried people
-  business_agent.py      specialist for business / AOP / company taxpayers
-  freelancer_agent.py    specialist for freelancers
-  test_repair_sections.py  an older copy of DRAG/pipelines/ordinance/test_repair_sections.py
+The working orchestrator and the three law agents are in backend/orchestrator.py (they run inside the app):
 
-NOT RUNNABLE AS THEY ARE: they import base_agent.py, schemas.py and income_calc.py, which were removed
-(with calculators.py, gemini_llm.py, server.py, start_agents.ps1, the old retriever.py copy and the tests).
-To bring any of them back:   git show 6b38b8f:DRAG/agents/<file> > DRAG/agents/<file>
-The law search they would use now lives in DRAG/search/retriever.py; the tax maths in tax-Calculations/.
+  father agent (backend/agent.py)
+    └─ a law question ─► orchestrator: SAHARA's trained classifier picks the agent
+                          (training/orchestrator/, model backend/models/sahara-orchestrator.json)
+                            ├─ salaried agent     ┐ all search DRAG with SAHARA's search model + reranker
+                            ├─ business agent     │ (DRAG/search/retriever.py), each seeing only the law the
+                            ├─ freelancer agent   │ pipelines tagged for its taxpayer (DRAG/search/audience.py)
+                            └─ general agent      ┘ then the answer model writes for that taxpayer
+
+legacy/   the first version of these agents (keyword routing, Ollama era). Not runnable and not used: kept for
+          reference. Its keyword routing is the baseline the trained orchestrator is compared with
+          (training/orchestrator/train_orchestrator.py).

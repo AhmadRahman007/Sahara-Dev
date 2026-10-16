@@ -65,12 +65,12 @@ function sourceTitle(c: Citation): string {
   return [id, c.section_title].filter(Boolean).join(": ") || c.source_document || "Source";
 }
 
-export function LawSources({ citations }: { citations: Citation[] }) {
+export function LawSources({ citations, agent }: { citations: Citation[]; agent?: string | null }) {
   if (!citations.length) return null;
   return (
     <details className={styles.sources}>
       <summary>
-        From the law: {citations.length} section{citations.length === 1 ? "" : "s"}
+        {agent ? `${agent} · ` : ""}From the law: {citations.length} section{citations.length === 1 ? "" : "s"}
       </summary>
       <ol>
         {citations.map((c) => (

@@ -61,14 +61,14 @@ def fit(texts, labels, analyzer, C):
     return vec, clf
 
 
-def scores(y_true, y_pred) -> dict:
+def scores(y_true, y_pred, labels: list[str] = LABELS) -> dict:
     from sklearn.metrics import accuracy_score, f1_score
     return {"accuracy": round(accuracy_score(y_true, y_pred), 4),
-            "macro_f1": round(f1_score(y_true, y_pred, average="macro", labels=LABELS, zero_division=0), 4)}
+            "macro_f1": round(f1_score(y_true, y_pred, average="macro", labels=labels, zero_division=0), 4)}
 
 
-def export(vec, clf, path: Path, meta: dict) -> None:
-    order = [list(clf.classes_).index(l) for l in LABELS]           # the JSON always uses LABELS' order
+def export(vec, clf, path: Path, meta: dict, labels: list[str] = LABELS) -> None:
+    order = [list(clf.classes_).index(l) for l in labels]           # the JSON always uses this label order
     coef = clf.coef_[order]
     idf = vec.idf_
     feats = {}
@@ -77,7 +77,7 @@ def export(vec, clf, path: Path, meta: dict) -> None:
         if np.max(np.abs(w)) < 1e-6:
             continue
         feats[f] = [round(float(idf[j]), 6)] + [round(float(x), 6) for x in w]
-    model = {"labels": LABELS, "intercept": [round(float(x), 6) for x in clf.intercept_[order]],
+    model = {"labels": labels, "intercept": [round(float(x), 6) for x in clf.intercept_[order]],
              "features": feats, "meta": meta}
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(model, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

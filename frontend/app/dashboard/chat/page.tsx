@@ -397,7 +397,7 @@ export default function ChatPage() {
                       ) : (
                         <>
                           <ReplyText text={msg.content} />
-                          {msg.law && <LawSources citations={msg.law.citations ?? []} />}
+                          {msg.law && <LawSources citations={msg.law.citations ?? []} agent={msg.law.agent?.title} />}
                           {msg.route === "handoff" && (
                             <p className={styles.handoff}>SAHARA covers resident salaried people for now. Your answers stay saved here.</p>
                           )}

@@ -34,6 +34,8 @@ from pathlib import Path
 
 import requests
 
+from audience import allowed      # who each chunk of law is for (the pipelines' tags)
+
 log = logging.getLogger("sahara.retriever")
 
 # ----------------------------------------------------------------------------
@@ -392,6 +394,7 @@ class Retriever:
         pin_ids: list[str] | None = None,
         auto_pin: bool = True,
         question: str | None = None,    # the user's own words: used for pin triggers and keyword search
+        agent: str | None = None,       # "salaried" / "business" / "freelancer": hide law that is for others (audience.py)
     ) -> RetrievalResult:
         user_text = question or query
         hybrid = not self.embed_model or SAHARA_HYBRID     # keyword mixing and boosts only for the old model
@@ -489,6 +492,8 @@ class Retriever:
             ))
 
         ranked = _distinct(self._collapse_splits(sorted(cands.values(), key=lambda c: c.score, reverse=True)))
+        if agent:
+            ranked = [c for c in ranked if allowed(c.metadata, agent)]
         by_id = {c.chunk_id: c for c in ranked}
 
         recent_ids = [cid for _, cid in amend

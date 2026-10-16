@@ -1,6 +1,6 @@
 # Training: SAHARA's own models
 
-Two models trained for SAHARA, each measured against what the app uses today:
+Three models trained for SAHARA, each measured against what the app used before:
 
 1. **Law search model** (`retriever/`): an embedding model fine-tuned on Pakistani tax law, replacing the
    general-purpose `nomic-embed-text` in DRAG.
@@ -8,6 +8,10 @@ Two models trained for SAHARA, each measured against what the app uses today:
    thanks / off topic / unclear, English and Roman Urdu), replacing the keyword rules. Trained, in the app, results
    in `router/README.md`: on unseen hand-written messages 88.9% handled correctly vs 44.4% for the rules, with no
    wrong answer recorded (rules: 5.6%).
+
+3. **Orchestrator** (`orchestrator/`): which law agent answers a law question (salaried / business / freelancer /
+   general), trained on the law questions with labels from their words and from the pipelines' tags (weak
+   supervision). On 84 hand-labelled questions: 86.9% vs 63.1% for the original DRAG orchestrator's keyword rules.
 
 ## Step 1: the baseline (how DRAG searches today)
 

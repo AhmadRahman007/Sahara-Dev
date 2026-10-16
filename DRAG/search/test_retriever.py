@@ -174,3 +174,27 @@ def test_identical_chunks_are_shown_once():
     r = Retriever(col=FakeCol(rows, dense_order=["ordinance:1", "ordinance:2", "ordinance:3"]))
     ids = [c.chunk_id for c in r.retrieve("property tax", top_k=3, auto_pin=False).chunks]
     assert "ordinance:2" not in ids and {"ordinance:1", "ordinance:3"} <= set(ids)
+
+
+def test_agents_only_see_law_for_their_taxpayer():
+    """The salaried agent never shows company-only law; the business agent never shows salary-only law."""
+    company = {**ordinance_meta("32"), "applies_when": "{'income_types': [], 'entity_types': ['company'], "
+                                                       "'filer_status': [], 'asset_types': [], 'conditions': []}"}
+    salary = {**ordinance_meta("12"), "applies_when": "{'income_types': ['has_salary_income'], 'entity_types': []}"}
+    everyone = ordinance_meta("114")                       # no tags: applies to everyone
+    rows = [("ordinance:1", "company accounts", company), ("ordinance:2", "salary income", salary),
+            ("ordinance:3", "filing a return", everyone)]
+    r = Retriever(col=FakeCol(rows, dense_order=["ordinance:1", "ordinance:2", "ordinance:3"]))
+    ids = lambda agent: [c.chunk_id for c in r.retrieve("tax", top_k=3, auto_pin=False, agent=agent).chunks]
+    assert set(ids("salaried")) == {"ordinance:2", "ordinance:3"}
+    assert set(ids("business")) == {"ordinance:1", "ordinance:3"}
+    assert set(ids("freelancer")) == {"ordinance:3"}
+    assert set(ids(None)) == {"ordinance:1", "ordinance:2", "ordinance:3"}
+
+
+def test_tags_with_every_income_type_mean_everyone():
+    from audience import allowed
+    all_types = ("{'income_types': ['has_salary_income', 'has_rental_income', 'has_business_income', "
+                 "'has_capital_gains', 'has_dividend_income'], 'entity_types': ['individual', 'company']}")
+    assert all(allowed({"applies_when": all_types}, a) for a in ("salaried", "business", "freelancer"))
+    assert allowed({"applies_when": "not a dict"}, "salaried")          # unreadable tags: shown to everyone
