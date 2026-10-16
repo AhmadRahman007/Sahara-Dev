@@ -92,15 +92,24 @@ def test_follow_up_only_when_filed_last_year(client):
     assert "filed_on_time" not in out["state"]["form"]["answers"]
 
 
-# --- Questions go to DRAG, then back to the intake ----------------------------------------------
-def test_question_goes_to_law_and_comes_back(client):
+# --- Law questions: about the question on screen here, anything else in Vakil ----------------------------
+def test_question_about_the_question_on_screen_is_answered_and_comes_back(client):
     s = say(client, say(client, {})["state"], "yes")["state"]      # now on gates.pensioner
-    out = say(client, s, "Can I claim a tax credit for donations?")
+    out = say(client, s, "Does this include a pension from abroad?")
     assert out["route"] == "law"
     assert out["law"]["citations"][0]["section_id"] == "61"
     assert out["question"]["id"] == "gates.pensioner"               # picks up where it left off
-    assert client.law.calls == ["Can I claim a tax credit for donations?"]
+    assert client.law.calls == ["Are you retired or receiving a pension? Does this include a pension from abroad?"]
     assert out["state"] == s                                        # nothing recorded
+
+
+def test_other_law_questions_are_sent_to_vakil(client):
+    s = say(client, say(client, {})["state"], "yes")["state"]
+    out = say(client, s, "Can I claim a tax credit for donations?")
+    assert out["route"] == "chat" and "Vakil" in out["reply"]
+    assert out["vakil"] == {"question": "Can I claim a tax credit for donations?"}   # the button opens Vakil with it
+    assert out["question"]["id"] == "gates.pensioner" and out["state"] == s
+    assert client.law.calls == []                                   # not searched in the filing chat
 
 
 # --- The board ------------------------------------------------------------------------------------
@@ -237,26 +246,29 @@ def gemini_app(text="", fail=False):
     return c, fake
 
 
+def vakil(client, text, state=None):
+    return say(client, state or {}, text, kind="vakil")
+
+
 def test_law_question_is_answered_from_drag_sections():
     c, fake = gemini_app(text="Yes, donations to approved bodies give a tax credit [1].")
-    s = say(c, {})["state"]
-    out = say(c, s, "do donations reduce my tax?")
-    assert out["route"] == "law" and out["reply"].startswith("Yes, donations")
+    out = vakil(c, "do donations reduce my tax?")
+    assert out["route"] == "vakil" and out["reply"].startswith("Yes, donations")
     assert c.law.calls == ["do donations reduce my tax?"]
     assert "Charitable donations" in fake.calls[-1]["contents"]                # the answer is built from DRAG
-    assert out["question"]["id"] == "gates.resident" and out["state"] == s
+    assert out["law"]["citations"]
 
 
 def test_gemini_failure_shows_the_sections():
     c, _ = gemini_app(fail=True)
-    out = say(c, say(c, {})["state"], "what is a tax credit?")
-    assert out["route"] == "law" and out["reply"].startswith("Here are the sections")
+    out = vakil(c, "what is a tax credit?")
+    assert out["route"] == "vakil" and out["reply"].startswith("Here are the sections")
     assert out["law"]["citations"]
 
 
 def test_personal_details_never_reach_gemini():
     c, fake = gemini_app(text="ok")
-    say(c, say(c, {})["state"], "what tax applies? my cnic is 35202-1234567-1, call 0300 1234567, a@b.com")
+    vakil(c, "what tax applies? my cnic is 35202-1234567-1, call 0300 1234567, a@b.com")
     sent = fake.calls[-1]["contents"]
     assert "35202" not in sent and "1234567" not in sent and "a@b.com" not in sent
 
@@ -289,13 +301,13 @@ def test_routing_never_uses_the_llm_and_gemini_writes_law_answers():
     out = say(c, st, "haan")                                   # an answer: routed by the rules
     assert out["route"] == "intake" and out["state"]["form"]["gates"] == {"resident": True}
     assert fake.calls == []                                    # the LLM was not asked to route
-    out = say(c, out["state"], "Is my medical allowance taxable?")
-    assert out["route"] == "law" and out["reply"].startswith("Medical allowance is exempt")
+    out = vakil(c, "Is my medical allowance taxable?")
+    assert out["route"] == "vakil" and out["reply"].startswith("Medical allowance is exempt")
     sent = fake.calls[0]["contents"]                           # one call: the sections found + the question
     assert len(fake.calls) == 1 and sent.startswith("Law sections:") and "Is my medical allowance taxable?" in sent
 
 
-# --- John Days, the wealth statement advisor (kind = "wealth") ------------------------------------
+# --- Nisaab, the wealth statement advisor (kind = "wealth") ------------------------------------
 WS = {"accounts": [{"name": "Meezan ••6702", "opening": 500000, "closing": 1400000}],
       "assets": [{"head": "precious_possession", "description": "Gold", "opening": 300000, "closing": 300000}],
       "totals": {"salary": 2400000, "exp_other": 1200000, "zakat": 12500, "donation": 20000,
@@ -306,12 +318,12 @@ def wealth(client, ws, text=""):
     return say(client, {}, text, kind="wealth", wealth=ws)
 
 
-def test_john_days_greets_before_statements(client):
+def test_nisaab_greets_before_statements(client):
     out = wealth(client, {})
-    assert out["route"] == "wealth" and "John Days" in out["reply"] and out["wealth"] is None
+    assert out["route"] == "wealth" and "Nisaab" in out["reply"] and out["wealth"] is None
 
 
-def test_john_days_balanced_with_handover(client):
+def test_nisaab_balanced_with_handover(client):
     out = wealth(client, WS)
     w = out["wealth"]
     assert w["status"] == "balanced" and w["gap"] == 0
@@ -322,7 +334,7 @@ def test_john_days_balanced_with_handover(client):
     assert w["tips"][0]["law"][0]["section_id"] == "61"          # law text from DRAG attached (fake here)
 
 
-def test_john_days_highlights_unexplained_money(client):
+def test_nisaab_highlights_unexplained_money(client):
     ws = dict(WS, accounts=[{"name": "Meezan ••6702", "opening": 500000, "closing": 1900000}],
               totals=dict(WS["totals"], unexplained_in=500000),
               review=[{"id": "t9", "date": "2026-02-10", "description": "IBFT from M Aslam", "amount": 500000,
@@ -333,16 +345,16 @@ def test_john_days_highlights_unexplained_money(client):
     assert "highlighted 1 transaction" in out["reply"]
 
 
-def test_john_days_uses_the_ai_to_explain():
+def test_nisaab_uses_the_ai_to_explain():
     c, fake = gemini_app(text="Your statement balances. Claim your Zakat under section 60.")
     out = wealth(c, WS, "kya mera statement theek hai?")
     assert out["reply"].startswith("Your statement balances")
     sent = fake.calls[-1]["contents"]
     assert '"status": "balanced"' in sent and "kya mera statement" in sent
-    assert "John Days" in fake.calls[-1]["config"].system_instruction
+    assert "Nisaab" in fake.calls[-1]["config"].system_instruction
 
 
-def test_john_days_does_not_touch_the_filing_conversation(client):
+def test_nisaab_does_not_touch_the_filing_conversation(client):
     s = say(client, {})["state"]
     out = say(client, s, kind="wealth", wealth=WS)
     assert out["route"] == "wealth" and out["state"]["form"] == s["form"]      # answers untouched
@@ -390,9 +402,9 @@ def test_a_question_about_the_question_on_screen_gets_it_as_context():
     sent = fake.calls[-1]["contents"]
     assert on_screen in sent and "ussy kya farq parega?" in sent        # so does Gemini, with the user's words
     assert out["question"]["id"] == "answers.changed_jobs"              # and the question is asked again
-    say(c, st, "Is my medical allowance taxable?")                      # an unrelated question: no context
-    assert law.calls[-1] == "Is my medical allowance taxable?"
-    assert on_screen not in fake.calls[-1]["contents"]
+    n = len(law.calls)
+    out = say(c, st, "Is my medical allowance taxable?")                # unrelated: Vakil's job, not searched here
+    assert out["vakil"] and len(law.calls) == n
 
 
 def answer_all_until(client, qid):
@@ -401,3 +413,30 @@ def answer_all_until(client, qid):
         q = out["question"]["id"]
         out = say(client, out["state"], "yes" if q in ("gates.resident", "answers.filed_last_year") else "no")
     return out["state"]
+
+
+# --- Vakil, the tax-law assistant (kind = "vakil") -----------------------------------------------------
+def test_vakil_greets_and_remembers_the_conversation():
+    c, fake = gemini_app(text="A plot held 2 years is taxed at ... [1].")
+    out = vakil(c, "")
+    assert "Vakil" in out["reply"] and out["state"] == {"history": []}
+    out = vakil(c, "I sold a plot I bought in 2023, how much tax?")
+    assert out["state"]["history"][0]["q"].startswith("I sold a plot")
+    out = vakil(c, "and if I'm a non filer?", out["state"])                     # a follow-up
+    assert c.law.calls[-1] == "I sold a plot I bought in 2023, how much tax? and if I'm a non filer?"
+    sent = fake.calls[-1]["contents"]
+    assert "Earlier in this conversation" in sent and "I sold a plot" in sent    # Gemini sees the conversation
+    assert len(out["state"]["history"]) == 2
+
+
+def test_vakil_new_question_is_searched_alone_and_history_is_capped():
+    c, _ = gemini_app(text="ok [1].")
+    st = {"history": [{"q": f"question number {i} about tax", "a": "ok"} for i in range(4)]}
+    out = vakil(c, "How is rental income from a house taxed in Pakistan?", st)
+    assert c.law.calls[-1] == "How is rental income from a house taxed in Pakistan?"   # not a follow-up
+    assert len(out["state"]["history"]) == 4 and out["state"]["history"][-1]["q"].startswith("How is rental")
+
+
+def test_vakil_small_talk_is_not_searched(client):
+    out = say(client, {}, "thanks!", kind="vakil")
+    assert out["route"] == "vakil" and out["law"] is None and client.law.calls == []

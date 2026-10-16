@@ -1,11 +1,11 @@
 "use client";
 
-// John Days, the wealth statement advisor.
+// Nisaab, the wealth statement advisor.
 //
 // The user uploads the statements of all their bank accounts. Every transaction is read and sorted
 // here in the browser; the user explains the highlighted ones and adds what they own outside the bank.
 // After every change the totals (never the files, never account numbers) go to the backend
-// (POST /message, kind = "wealth"), where tax-Calculations works out the gap and John Days explains
+// (POST /message, kind = "wealth"), where tax-Calculations works out the gap and Nisaab explains
 // it, citing the law. Once it balances, "Use in my return" saves the figures for the filing board.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -56,7 +56,7 @@ function greeting() {
     role: "john" as const,
     at: new Date().toISOString(),
     text:
-      "Hi, I'm **John Days**, your wealth statement advisor. Upload the statements of **all** your bank accounts " +
+      "Hi, I'm **Nisaab**, your wealth statement advisor. Upload the statements of **all** your bank accounts " +
       "for 1 July 2025 to 30 June 2026 (JazzCash and Easypaisa too). I'll read every transaction here in your " +
       "browser, sort them, and show you exactly what's needed to make your wealth statement balance.",
   };
@@ -233,7 +233,7 @@ export default function WealthPage() {
       body: JSON.stringify({ kind: "wealth", text, wealth: workspacePayload(w), state: quiet ? { quiet: true } : {} }),
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error || "John Days couldn't check this right now.");
+    if (!res.ok) throw new Error(data.error || "Nisaab couldn't check this right now.");
     return data as MessageResponse;
   }, []);
 
@@ -384,7 +384,7 @@ export default function WealthPage() {
             JD
           </span>
           <div>
-            <p className={styles.name}>John Days</p>
+            <p className={styles.name}>Nisaab</p>
             <p className={styles.role}>Wealth statement advisor · tax year 2026</p>
           </div>
         </div>
@@ -417,7 +417,7 @@ export default function WealthPage() {
 
       <div className={styles.layout}>
         {/* ── chat ── */}
-        <section className={styles.chat} aria-label="Chat with John Days">
+        <section className={styles.chat} aria-label="Chat with Nisaab">
           <div className={styles.messages}>
             {ws.chat.map((m, i) => (
               <div key={i} className={m.role === "user" ? styles.userMsg : styles.johnMsg}>
@@ -431,7 +431,7 @@ export default function WealthPage() {
                 </div>
               </div>
             ))}
-            {talking && <div className={styles.typing}>John Days is looking…</div>}
+            {talking && <div className={styles.typing}>Nisaab is looking…</div>}
             <div ref={chatEnd} />
           </div>
           <form
@@ -444,8 +444,8 @@ export default function WealthPage() {
             <textarea
               rows={2}
               value={input}
-              placeholder="Ask John Days, e.g. “what do I do about the Rs 500,000 from my father?”"
-              aria-label="Message John Days"
+              placeholder="Ask Nisaab, e.g. “what do I do about the Rs 500,000 from my father?”"
+              aria-label="Message Nisaab"
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
@@ -604,7 +604,7 @@ export default function WealthPage() {
           {/* findings and tips */}
           {check && (check.findings.length > 0 || check.tips.length > 0) && (
             <section className={styles.card}>
-              <h2>What John Days found</h2>
+              <h2>What Nisaab found</h2>
               {check.findings.map((f, i) => (
                 <FindingCard key={i} f={f} onJump={jump} />
               ))}

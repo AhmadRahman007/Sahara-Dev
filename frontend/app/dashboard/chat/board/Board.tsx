@@ -45,7 +45,7 @@ interface Props {
   checked: boolean;
   busy: boolean;
   onCheck: () => void;
-  /** A note shown under the title (e.g. figures filled in from John Days). */
+  /** A note shown under the title (e.g. figures filled in from Nisaab). */
   notice?: string;
 }
 

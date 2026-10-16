@@ -48,6 +48,7 @@ function toMessage(convId: number, r: MessageResponse): Message {
     law: r.law,
     board: r.board,
     result: r.result,
+    vakil: r.vakil ?? null,
     timestamp: new Date().toISOString(),
   };
 }
@@ -149,7 +150,7 @@ export default function ChatPage() {
     [currentConvId]
   );
 
-  // When the board is open, fill the wealth statement (and what John Days found) from a balanced
+  // When the board is open, fill the wealth statement (and what Nisaab found) from a balanced
   // wealth statement the user chose to use. Only empty places are filled.
   const boardOpen = chat.some((m) => m.route === "board" && !!m.board);
   useEffect(() => {
@@ -165,7 +166,7 @@ export default function ChatPage() {
         return next;
       });
       setJohnNote(
-        `Your wealth statement, and the Zakat, donations and gifts John Days found, are filled in from your balanced wealth statement${h.savedAt ? ` (${new Date(h.savedAt).toLocaleDateString("en-PK")})` : ""}. Check them.`
+        `Your wealth statement, and the Zakat, donations and gifts Nisaab found, are filled in from your balanced wealth statement${h.savedAt ? ` (${new Date(h.savedAt).toLocaleDateString("en-PK")})` : ""}. Check them.`
       );
     });
     return () => {
@@ -284,7 +285,7 @@ export default function ChatPage() {
       ? "Ask about anything on the board…"
       : phase === "calculated"
         ? "Ask about your result or the tax law…"
-        : "Answer, or ask anything about your tax…";
+        : "Answer, or ask about this question…";
 
   return (
     <div className={styles.page}>
@@ -373,7 +374,10 @@ export default function ChatPage() {
               <button className={styles.startBtn} onClick={() => send({ kind: "chat", text: "" })}>
                 Start filing
               </button>
-              <p className={styles.welcomeFoot}>You can ask about the tax law at any point. SAHARA answers from the Income Tax Ordinance.</p>
+              <p className={styles.welcomeFoot}>
+                Not sure what a question means? Ask Sahara right there. For any other tax-law question, there&apos;s Vakil, SAHARA&apos;s
+                tax-law assistant.
+              </p>
             </div>
           ) : (
             <div className={styles.thread}>
@@ -398,6 +402,16 @@ export default function ChatPage() {
                         <>
                           <ReplyText text={msg.content} />
                           {msg.law && <LawSources citations={msg.law.citations ?? []} agent={msg.law.agent?.title} />}
+                          {msg.vakil?.question && (
+                            <a
+                              className={styles.askVakil}
+                              href={`/dashboard/vakil?q=${encodeURIComponent(msg.vakil.question)}`}
+                              target="_blank"
+                              rel="noopener"
+                            >
+                              Ask Vakil: “{msg.vakil.question}” ↗
+                            </a>
+                          )}
                           {msg.route === "handoff" && (
                             <p className={styles.handoff}>SAHARA covers resident salaried people for now. Your answers stay saved here.</p>
                           )}

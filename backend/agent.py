@@ -5,13 +5,16 @@ The father agent: takes in every message from the user and decides where it goes
         │
         ▼
     FatherAgent.handle(body)
-        ├─ kind = "wealth" (the wealth statement advisor) ──► John Days (advisor.py)
+        ├─ kind = "wealth" ──► Nisaab, the wealth statement advisor (advisor.py)
+        ├─ kind = "vakil"  ──► Vakil, the tax-law assistant (vakil.py)
         ├─ kind = "form" (the board was submitted) ──► tax-Calculations: check → confirm → calculate
-        └─ kind = "chat": the brain reads the message (brains.py)
+        └─ kind = "chat": Sahara, the filing conversation; the brain reads the message (brains.py)
               ├─ "answer"  ──► record the yes / no answer(s), ask the next question (intake.py)
               │                 └─ all answered ──► open the board
-              ├─ "law"     ──► DRAG law search (law.py), answer from the sections found,
-              │                 then back to the question on screen
+              ├─ "law"     ──► about the question on screen ("what is an arrear?"): DRAG law search with that
+              │                 question as context, answered here, then back to the question;
+              │                 any other law question while the questions are asked: sent to Vakil
+              │                 (a link that opens Vakil with the question); on the board: answered here
               ├─ "chat"    ──► a short reply, then back to the question on screen
               └─ "unclear" ──► ask again
 
@@ -32,7 +35,7 @@ from brains import Brain, Context, RuleBrain
 from form import TaxForm, check, run          # tax-Calculations
 from intake import gate_handoff, next_question, open_questions, record, script
 
-Route = Literal["intake", "law", "chat", "board", "confirm", "calculator", "handoff", "wealth"]
+Route = Literal["intake", "law", "chat", "board", "confirm", "calculator", "handoff", "wealth", "vakil"]
 
 
 class LawSearch(Protocol):
@@ -55,9 +58,14 @@ def about_the_question(text: str, turn_question: Optional[str], pending: Optiona
     return bool(REFERS.search(text))
 
 
+VAKIL_REDIRECT = ("That's a general tax-law question, so it isn't part of your filing. Ask Vakil, SAHARA's tax-law "
+                  "assistant: he answers it with the sections of the law, and your filing stays right here."
+                  "\n\nNow, back to your return:")
+
+
 def _response(route: Route, reply: str, state: dict, **extra: Any) -> dict:
     out = {"route": route, "reply": reply, "question": None, "state": state,
-           "law": None, "board": None, "result": None, "handoff_reason": None, "wealth": None}
+           "law": None, "board": None, "result": None, "handoff_reason": None, "wealth": None, "vakil": None}
     out.update(extra)
     return out
 
@@ -69,14 +77,19 @@ class FatherAgent:
             from law import DragLawSearch
             law = DragLawSearch()
         self.law: LawSearch = law
-        from advisor import JohnDays
-        self.john = JohnDays(self.brain, law)         # the wealth statement advisor (kind = "wealth")
+        from advisor import Nisaab
+        from vakil import Vakil
+        self.nisaab = Nisaab(self.brain, law)         # the wealth statement advisor (kind = "wealth")
+        self.vakil = Vakil(self.brain, law)           # the tax-law assistant (kind = "vakil")
 
     # ------------------------------------------------------------------------------------------
     def handle(self, body: dict) -> dict:
-        if body.get("kind") == "wealth":               # John Days has his own conversation
-            out = self.john.handle(body, dict(body.get("state") or {}))
+        if body.get("kind") == "wealth":               # Nisaab has his own conversation
+            out = self.nisaab.handle(body, dict(body.get("state") or {}))
             return _response("wealth", out["reply"], out["state"], wealth=out["wealth"])
+        if body.get("kind") == "vakil":                # Vakil has his own conversation
+            out = self.vakil.handle(body.get("text") or "", dict(body.get("state") or {}))
+            return _response("vakil", out["reply"], out["state"], law=out["law"])
         state = dict(body.get("state") or {})
         state.setdefault("phase", "questions")
         state.setdefault("form", {"gates": {}, "answers": {}})
@@ -95,8 +108,8 @@ class FatherAgent:
             if state["phase"] == "questions" and pending is None:
                 return self._open_board(state)
             if state["phase"] == "questions":
-                return _response("intake", "Assalam o Alaikum! I'm SAHARA. I'll help you file your tax return "
-                                           "for 2026. First, a few quick yes / no questions.",
+                return _response("intake", "Assalam o Alaikum! I'm Sahara, your filing assistant. I'll help you "
+                                           "file your tax return for 2026. First, a few quick yes / no questions.",
                                  state, question=pending)
             return _response("board", "Welcome back. Your board is below.", state,
                              board=self._board_payload(state))
@@ -108,6 +121,8 @@ class FatherAgent:
         if turn.kind == "law":
             if about_the_question(text, turn.law_question, pending):
                 return self._law(turn.law_question or text, state, pending, user_text=text, on_screen=pending)
+            if pending:                                # not about this filing's questions: Vakil's job
+                return _response("chat", VAKIL_REDIRECT, state, question=pending, vakil={"question": text})
             return self._law(turn.law_question or text, state, pending)
         if turn.kind == "chat":
             return _response("chat", (turn.reply or "") + self._back_to(state, pending), state, question=pending)

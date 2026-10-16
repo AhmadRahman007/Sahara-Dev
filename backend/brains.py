@@ -5,10 +5,10 @@ The father agent's "brain": what it uses to understand a message and to write re
                                         small talk, or unclear.  router.py: SAHARA's trained classifier. Never an LLM.
     answer_law(q, citations, agent)  -> a short answer written ONLY from the law sections DRAG found, for the
                                         taxpayer of the law agent that searched (orchestrator.py); None = just show them
-    advise(question, facts)          -> John Days' explanation of his wealth-statement check (computed by code)
+    advise(question, facts)          -> Nisaab's explanation of his wealth-statement check (computed by code)
 
 What make_brain() builds: SaharaBrain(router, writer), the writer being Gemini (GEMINI_API_KEY in backend/.env).
-Without a key there is no writer: law questions show the sections found, John Days a summary written by code.
+Without a key there is no writer: law questions show the sections found, Nisaab a summary written by code.
 Nothing here calculates or picks a tax rule: numbers come from tax-Calculations only.
 
 RuleBrain (keyword rules) is the router's fallback and the baseline it is measured against.
@@ -45,11 +45,11 @@ class Turn:
 
 
 class Writer(Protocol):
-    """Writes text from facts it is given: law answers from DRAG's sections, John Days' explanations."""
+    """Writes text from facts it is given: law answers from DRAG's sections, Nisaab's explanations."""
     name: str
 
     def answer_law(self, question: str, citations: list[dict], agent: Optional[str] = None,
-                   context: Optional[str] = None) -> Optional[str]: ...
+                   context: Optional[str] = None, history: Optional[list[dict]] = None) -> Optional[str]: ...
 
     def advise(self, question: str, facts: dict) -> Optional[str]: ...
 
@@ -125,7 +125,7 @@ class RuleBrain:
         return Turn("unclear")
 
     def answer_law(self, question: str, citations: list[dict], agent: Optional[str] = None,
-                   context: Optional[str] = None) -> Optional[str]:
+                   context: Optional[str] = None, history: Optional[list[dict]] = None) -> Optional[str]:
         return None
 
     def advise(self, question: str, facts: dict) -> Optional[str]:
@@ -149,7 +149,7 @@ sections don't answer the question, say so plainly and suggest what to ask inste
 120 words. Do not calculate anyone's tax; the app's calculator does that. Do not invent sections, \
 rates or thresholds that are not in the provided text."""
 
-JOHN_DAYS_SYSTEM = """You are John Days, SAHARA's wealth statement advisor for salaried taxpayers in \
+NISAAB_SYSTEM = """You are Nisaab, SAHARA's wealth statement advisor for salaried taxpayers in \
 Pakistan (tax year 2026: 1 July 2025 - 30 June 2026). You help the user make their wealth statement (s.116) \
 balance before they file, honestly.
 
@@ -170,7 +170,7 @@ def _why(e: Exception) -> str:
 
 
 class GeminiBrain:
-    """The Google Gemini API (GEMINI_API_KEY): writes law answers and John Days' explanations."""
+    """The Google Gemini API (GEMINI_API_KEY): writes law answers and Nisaab's explanations."""
 
     name = "gemini"
 
@@ -188,8 +188,9 @@ class GeminiBrain:
             model=model, contents=prompt, config=config).text or "")
 
     def answer_law(self, question: str, citations: list[dict], agent: Optional[str] = None,
-                   context: Optional[str] = None) -> Optional[str]:
-        """context: the app's question on screen, when the user asked about it ("what difference does it make?")."""
+                   context: Optional[str] = None, history: Optional[list[dict]] = None) -> Optional[str]:
+        """context: the app's question on screen, when the user asked about it ("what difference does it make?").
+        history: Vakil's earlier questions and answers in this conversation ([{"q", "a"}]), for follow-ups."""
         if not citations:
             return None
         from orchestrator import AGENTS            # the agent's own instructions (salaried, business, freelancer)
@@ -204,7 +205,10 @@ class GeminiBrain:
                      "The user's message is about that question: explain what it means, why it matters for their tax "
                      "return, or how it affects their tax, as they ask. Answer in the user's language (English or "
                      "Roman Urdu).\n\n") if context else ""
-            text = self._text_call(f"Law sections:\n{sections}\n\n{about}Question: {redact(question)}",
+            earlier = ("Earlier in this conversation (for context; answer only the new question):\n" + "\n".join(
+                f"User: {redact(h.get('q', ''))}\nYou: {redact(h.get('a', ''))}" for h in history) +
+                "\nAnswer in the user's language (English or Roman Urdu).\n\n") if history else ""
+            text = self._text_call(f"Law sections:\n{sections}\n\n{earlier}{about}Question: {redact(question)}",
                                    system=system).strip()
             return text or None
         except Exception as e:
@@ -212,12 +216,12 @@ class GeminiBrain:
             return None
 
     def advise(self, question: str, facts: dict) -> Optional[str]:
-        """John Days' reply: explain the wealth-statement check (computed by code) and answer the user."""
+        """Nisaab's reply: explain the wealth-statement check (computed by code) and answer the user."""
         try:
             text = self._text_call(
                 f"Facts from the check (computed by code; never change these numbers):\n{json.dumps(facts)}\n\n"
                 f"User's message:\n<message>\n{redact(question) or '(none - summarise the check)'}\n</message>",
-                system=JOHN_DAYS_SYSTEM).strip()
+                system=NISAAB_SYSTEM).strip()
             return text or None
         except Exception as e:
             log.warning("%s advice failed: %s", self.name, _why(e))
@@ -272,7 +276,7 @@ def load_env(path) -> None:
 
 class SaharaBrain:
     """The father agent's brain. The router decides what a message is (no LLM); the writer (Gemini) only writes
-    law answers from the sections DRAG found, and John Days' explanations."""
+    law answers from the sections DRAG found, and Nisaab's explanations."""
 
     def __init__(self, router: Any, writer: Optional[Writer] = None):
         self.router = router
@@ -283,8 +287,8 @@ class SaharaBrain:
         return self.router.route(text, ctx)
 
     def answer_law(self, question: str, citations: list[dict], agent: Optional[str] = None,
-                   context: Optional[str] = None) -> Optional[str]:
-        return self.writer.answer_law(question, citations, agent, context) if self.writer else None
+                   context: Optional[str] = None, history: Optional[list[dict]] = None) -> Optional[str]:
+        return self.writer.answer_law(question, citations, agent, context, history) if self.writer else None
 
     def advise(self, question: str, facts: dict) -> Optional[str]:
         return self.writer.advise(question, facts) if self.writer else None
@@ -292,7 +296,7 @@ class SaharaBrain:
 
 def make_brain() -> Brain:
     """Routing by router.py (SAHARA's trained classifier); answers by Gemini if GEMINI_API_KEY is set, else none
-    (law questions then show the sections found, John Days a summary written by code)."""
+    (law questions then show the sections found, Nisaab a summary written by code)."""
     from router import make_router
     writer: Optional[Writer] = None
     if os.environ.get("GEMINI_API_KEY"):

@@ -72,6 +72,8 @@ export interface Message {
   law?: LawResult | null;
   board?: BoardRequest | null;
   result?: Record<string, unknown> | null;
+  /** A general tax-law question the filing chat sent to Vakil. */
+  vakil?: { question: string } | null;
   isError?: boolean;
 }
 

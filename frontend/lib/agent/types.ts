@@ -3,18 +3,18 @@
 // Never send name, CNIC, employee ID or other identity details: only answers and figures.
 
 /** What the backend decided to do with the message. */
-export type Route = "intake" | "law" | "chat" | "board" | "confirm" | "calculator" | "handoff" | "wealth";
+export type Route = "intake" | "law" | "chat" | "board" | "confirm" | "calculator" | "handoff" | "wealth" | "vakil";
 
 /** Opaque conversation state: the backend returns it with every reply; send it back unchanged. */
 export type ConversationState = Record<string, unknown>;
 
 export interface MessageRequest {
-  kind: "chat" | "form" | "wealth";
+  kind: "chat" | "form" | "wealth" | "vakil";
   /** What the user typed (kind = "chat"). Empty text starts or resumes the conversation. */
   text?: string;
   /** The filled-in board (kind = "form"), in the tax-Calculations TaxForm shape. */
   form?: Record<string, unknown>;
-  /** John Days' workspace (kind = "wealth"): balances, category totals, rows to explain. */
+  /** Nisaab's workspace (kind = "wealth"): balances, category totals, rows to explain. */
   wealth?: Record<string, unknown>;
   state: ConversationState;
 }
@@ -82,8 +82,10 @@ export interface MessageResponse {
   /** The form layer's result (summary, warnings, tax, wealth) once the board is submitted. */
   result: Record<string, unknown> | null;
   handoff_reason: string | null;
-  /** John Days' check (kind = "wealth"). */
+  /** Nisaab's check (kind = "wealth"). */
   wealth?: WealthCheck | null;
+  /** Filing chat: a general tax-law question to ask Vakil instead (shown as a button that opens Vakil). */
+  vakil?: { question: string } | null;
 }
 
 export interface WealthLaw {

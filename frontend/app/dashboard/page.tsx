@@ -118,22 +118,31 @@ export default function Dashboard() {
         {/* ── What to do ── */}
         <div className={styles.actions}>
           <a href="/dashboard/chat" className={styles.actionCard}>
-            <span className={styles.actionKicker}>Tax year 2026 · July 2025 to June 2026</span>
+            <span className={styles.actionKicker}>With Sahara, filing assistant · tax year 2026</span>
             <span className={styles.actionTitle}>File my tax return</span>
             <span className={styles.actionText}>
-              A few yes / no questions, then your documents and figures on one board. SAHARA works out your tax and
+              A few yes / no questions, then your documents and figures on one board. Sahara works out your tax and
               gives you a draft to enter in IRIS.
             </span>
             <span className={styles.actionGo}>Start filing</span>
           </a>
           <a href="/dashboard/wealth" className={`${styles.actionCard} ${styles.actionCardJohn}`}>
-            <span className={styles.actionKicker}>With John Days, wealth statement advisor</span>
+            <span className={styles.actionKicker}>With Nisaab, wealth statement advisor</span>
             <span className={styles.actionTitle}>Balance my wealth statement</span>
             <span className={styles.actionText}>
-              Upload all your bank statements. John Days reads every transaction, shows what doesn&apos;t add up and how
+              Upload all your bank statements. Nisaab reads every transaction, shows what doesn&apos;t add up and how
               to fix it within the law, and fills it into your return.
             </span>
-            <span className={styles.actionGo}>Open John Days</span>
+            <span className={styles.actionGo}>Open Nisaab</span>
+          </a>
+          <a href="/dashboard/vakil" className={`${styles.actionCard} ${styles.actionCardVakil}`}>
+            <span className={styles.actionKicker}>With Vakil, tax-law assistant</span>
+            <span className={styles.actionTitle}>Ask about the tax law</span>
+            <span className={styles.actionText}>
+              Any question about Pakistani income tax, or your own situation, in English or Roman Urdu. Vakil answers
+              from the Income Tax Ordinance and shows the sections.
+            </span>
+            <span className={styles.actionGo}>Ask Vakil</span>
           </a>
         </div>
 

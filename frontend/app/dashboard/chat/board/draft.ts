@@ -260,7 +260,7 @@ export function formToSend(rawDraft: Obj, confirmed: boolean): Obj {
 export function assetsFromAnswers(draft: Obj): Obj[] {
   const listed = (getAt(draft, ["wealth", "assets"]) as Obj[] | undefined) ?? [];
   const existing = listed.map((a) => `${a.head}|${a.description}`);
-  // also already listed if an asset of the same kind has the same cost (e.g. filled in by John Days)
+  // also already listed if an asset of the same kind has the same cost (e.g. filled in by Nisaab)
   const sameCost = (head: string, cost?: number) =>
     cost !== undefined && listed.some((a) => a.head === head && (amountValue(a.closing) === cost || amountValue(a.opening) === cost));
   const out: Obj[] = [];
@@ -287,14 +287,14 @@ export function listMin(block: ListBlock, draft: Obj, answers: Answers): number 
   return block.min ? block.min(draft, answers) : 0;
 }
 
-// ─────────────────────────────── from John Days ───────────────────────────────
+// ─────────────────────────────── from Nisaab ───────────────────────────────
 interface HandoverLike {
   wealth: { assets: Obj[]; liabilities: Obj[]; expenses: Record<string, number> };
   found: Record<string, number>;
 }
 
 /**
- * Fill the board from a balanced wealth statement (John Days). Only empty places are filled: anything
+ * Fill the board from a balanced wealth statement (Nisaab). Only empty places are filled: anything
  * the user has already typed is kept. Returns null when there was nothing to fill.
  */
 export function applyHandover(draft: Obj, h: HandoverLike, answers: Answers): Obj | null {

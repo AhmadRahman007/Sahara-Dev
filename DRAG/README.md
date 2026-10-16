@@ -35,7 +35,7 @@ DRAG/
 ## How the app uses it
 
 `backend/law.py` → `search/retriever.py` → the database. That is the only connection: the father agent uses it to
-answer law questions, and John Days to attach the law to his findings.
+answer law questions, and Nisaab to attach the law to his findings.
 
 **The law agents.** Each law question goes through the orchestrator (`backend/orchestrator.py`, a trained
 classifier) to the salaried, business, freelancer or general agent. They all search with the same model, but

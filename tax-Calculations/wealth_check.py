@@ -1,5 +1,5 @@
 """
-John Days' arithmetic: balancing the wealth statement from bank statements, before filing.
+Nisaab's arithmetic: balancing the wealth statement from bank statements, before filing.
 
 The browser reads every bank transaction and sorts it (salary, bills, transfers, purchases...). This
 module takes the totals per category, the accounts' balances and the other assets and liabilities,

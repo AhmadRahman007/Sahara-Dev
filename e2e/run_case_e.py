@@ -1,10 +1,10 @@
 """The real-life payable case, end to end in a browser:
 
-  1. Dashboard -> John Days: upload both full-year bank statements, explain the highlighted
+  1. Dashboard -> Nisaab: upload both full-year bank statements, explain the highlighted
      transactions, add what he owns outside the bank, enter the tax inside his phone bills ->
      balanced -> "Use in my return".
   2. File the return: answer the questions; the board opens with the wealth statement (and Zakat,
-     donations, gifts, phone tax) already filled in from John Days; read the salary certificates and
+     donations, gifts, phone tax) already filled in from Nisaab; read the salary certificates and
      the bank's tax certificate; type the rest; check, confirm -> tax payable.
 
     python case_e.py && python run_case_e.py      (backend on :8000, frontend on :3000)
@@ -30,11 +30,11 @@ def note(m):
     print("  [E]", m)
 
 
-def john_days(page):
+def nisaab(page):
     page.goto("http://localhost:3000/dashboard")
     page.get_by_role("link", name=re.compile("Balance my wealth statement")).click()
     page.wait_for_url("**/dashboard/wealth")
-    page.get_by_text("I'm John Days", exact=False).first.wait_for()
+    page.get_by_text("I'm Nisaab", exact=False).first.wait_for()
     with page.expect_file_chooser() as fc:
         page.get_by_role("button", name="Upload statements").click()
     fc.value.set_files([str(DOCS / "E_meezan_salary_account.pdf"), str(DOCS / "E_ubl_savings_account.pdf")])
@@ -70,14 +70,14 @@ def john_days(page):
     page.get_by_role("button", name="Use in my return").wait_for(timeout=15000)
     page.wait_for_timeout(500)
     figure = num(page.locator("[class*='meterFigure']").inner_text())
-    note(f"John Days: balanced at Rs {figure:,} (expected Rs {EXP['wealth_closing']:,}) "
+    note(f"Nisaab: balanced at Rs {figure:,} (expected Rs {EXP['wealth_closing']:,}) "
          f"{'OK' if figure == EXP['wealth_closing'] else 'MISMATCH'}")
     tips = page.locator("[class*='findingTip'] [class*='findingTitle']").all_inner_texts()
     note(f"tips: {tips}")
     page.screenshot(path=str(SHOTS / "E-john-2-balanced.png"), full_page=True)
 
-    # ask John something (rules mode here; Gemini when the key is set)
-    page.get_by_label("Message John Days").fill("Is my wealth statement ready?")
+    # ask Nisaab something (rules mode here; Gemini when the key is set)
+    page.get_by_label("Message Nisaab").fill("Is my wealth statement ready?")
     page.keyboard.press("Enter")
     page.wait_for_timeout(1500)
     page.get_by_role("button", name="Use in my return").click()
@@ -93,7 +93,7 @@ def filing(page):
     r.answer_all()
     page.wait_for_timeout(1200)
     banner = page.get_by_text("filled in from your balanced wealth statement")
-    note(f"board banner from John Days: {'shown' if banner.count() else 'MISSING'}")
+    note(f"board banner from Nisaab: {'shown' if banner.count() else 'MISSING'}")
     f = r.form
     reads = employer_fields(r, 0, f["employers"][0], "E_salary_lahore_soft.pdf")
     r.board.get_by_role("button", name="+ Add another employer").click()
@@ -168,8 +168,8 @@ with sync_playwright() as pw:
     page = b.new_page(viewport={"width": 1440, "height": 1000})
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    ok1 = john_days(page)
+    ok1 = nisaab(page)
     ok2 = filing(page)
     note(f"page errors: {errors}")
-    print("\nJOHN DAYS:", "OK" if ok1 else "FAIL", "| FILING:", "OK" if ok2 else "FAIL")
+    print("\nNISAAB:", "OK" if ok1 else "FAIL", "| FILING:", "OK" if ok2 else "FAIL")
     b.close()

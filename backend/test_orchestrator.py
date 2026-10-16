@@ -62,7 +62,7 @@ def test_the_search_uses_the_agents_filter_and_reports_the_agent(orch):
     assert "salaried people only" in out["note"]
     out = law.search("What is a filer?")
     assert r.calls[-1]["agent"] is None and out["agent"]["name"] == "general" and out["note"] is None
-    law.search("anything", agent="salaried")        # forced (e.g. by John Days)
+    law.search("anything", agent="salaried")        # forced (e.g. by Nisaab)
     assert r.calls[-1]["agent"] == "salaried"
 
 
@@ -72,7 +72,7 @@ class WriterSpy(RuleBrain):
     def __init__(self):
         self.agents = []
 
-    def answer_law(self, question, citations, agent=None, context=None):
+    def answer_law(self, question, citations, agent=None, context=None, history=None):
         self.agents.append(agent)
         self.contexts = getattr(self, "contexts", []) + [context]
         return "Freelance export income is taxed at a reduced final rate [1]."
@@ -82,11 +82,10 @@ def test_the_father_agent_answers_through_the_chosen_agent(orch):
     writer = WriterSpy()
     law = DragLawSearch(retriever=FakeRetriever(), orchestrator=orch)
     c = TestClient(main.create_app(brain=SaharaBrain(RuleBrain(), writer), law=law))
-    out = say(c, say(c, {})["state"], "How are Upwork earnings taxed?")
-    assert out["route"] == "law" and writer.agents == ["freelancer"]
+    out = say(c, {}, "How are Upwork earnings taxed?", kind="vakil")
+    assert out["route"] == "vakil" and writer.agents == ["freelancer"]
     assert out["law"]["agent"]["name"] == "freelancer"
     assert "salaried people only" in out["reply"]                       # the agent's note, added by code
-    assert out["question"]["id"] == "gates.resident"                     # then back to the question on screen
 
 
 def test_the_answer_model_gets_the_agents_instructions():

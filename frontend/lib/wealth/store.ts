@@ -1,7 +1,7 @@
-// John Days' workspace, kept in the browser (IndexedDB), one per signed-in user.
+// Nisaab's workspace, kept in the browser (IndexedDB), one per signed-in user.
 //
 // It holds the transactions read from the user's bank statements (never the files themselves),
-// the other assets and liabilities, the chat with John Days, the last check, and — once the
+// the other assets and liabilities, the chat with Nisaab, the last check, and — once the
 // wealth statement balances and the user says so — the handover the filing board picks up.
 
 import type { Statement } from "./transactions";

@@ -35,7 +35,7 @@ E2 = dict(label="Systems Digital Ltd", months=range(1, 7), year=2026, gross=4000
           tax=21480)
 MONTHS = [(2025, m) for m in range(7, 13)] + [(2026, m) for m in range(1, 7)]
 
-# category of each kind of row, as John Days should sort it (for checking the sorting)
+# category of each kind of row, as Nisaab should sort it (for checking the sorting)
 salary_acct, savings_acct = [], []      # (date, description, amount, direction, expected category)
 
 
@@ -148,7 +148,7 @@ for i, (k, v) in enumerate([("Total profit paid", "60,000.00"), ("Income tax ded
     c.drawString(60, 700 - 18 * i, k); c.drawRightString(530, 700 - 18 * i, v)
 c.save()
 
-# ── what each category adds up to (what John Days should find) ──
+# ── what each category adds up to (what Nisaab should find) ──
 cats: dict = {}
 for r in sal_rows + sav_rows:
     if r["category"] != "own_transfer":

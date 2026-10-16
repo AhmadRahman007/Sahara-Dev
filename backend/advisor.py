@@ -1,5 +1,5 @@
 """
-John Days: the wealth statement advisor.
+Nisaab: the wealth statement advisor.
 
 Reached through the same endpoint as everything else (POST /message, kind = "wealth"); the father
 agent hands these messages to him. The browser sends the user's workspace: the bank accounts'
@@ -11,7 +11,7 @@ numbers removed), and the other assets and liabilities. Then:
     the brain (Gemini)                 explains it in plain words and answers the user's question;
                                        with no AI key, a plain summary is written by code
 
-John Days never changes a figure to make the statement balance.
+Nisaab never changes a figure to make the statement balance.
 """
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ from brains import QUESTION_WORDS, Brain
 from wealth_check import Workspace, check          # tax-Calculations
 
 MAX_LAW_LOOKUPS = 3
-GREETING = ("Hi, I'm John Days, your wealth statement advisor. Upload the statements of all your bank accounts "
+GREETING = ("Hi, I'm Nisaab, your wealth statement advisor. Upload the statements of all your bank accounts "
             "for July 2025 to June 2026 (and JazzCash / Easypaisa if you use them). I'll read every transaction "
             "in your browser, sort them, and show you what's needed to make your wealth statement balance.")
 
@@ -55,7 +55,7 @@ def _rules_reply(r: dict, question: str) -> str:
     return msg
 
 
-class JohnDays:
+class Nisaab:
     def __init__(self, brain: Brain, law: Any):
         self.brain = brain
         self.law = law
@@ -93,7 +93,7 @@ class JohnDays:
                              for x in ws.review if x.id in f["txn_ids"]][:8],
             "law": f.get("law")} for f in r["findings"]]
         facts["tips"] = [{k: t[k] for k in ("title", "detail", "sections")} for t in r["tips"]]
-        # "quiet": the page re-checks as the user edits; only a message to John Days uses the AI
+        # "quiet": the page re-checks as the user edits; only a message to Nisaab uses the AI
         quiet = bool(state.pop("quiet", False)) and not text
         reply: Optional[str] = None if quiet else self.brain.advise(text, facts)
         state = {**state, "wealth_status": r["status"]}

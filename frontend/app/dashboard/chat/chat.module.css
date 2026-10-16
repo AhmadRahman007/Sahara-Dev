@@ -1048,3 +1048,25 @@
     flex-direction: column;
   }
 }
+
+/* a general tax-law question sent from the filing chat to Vakil (opens in a new tab: the filing stays here) */
+.askVakil {
+  align-self: flex-start;
+  display: inline-block;
+  max-width: 100%;
+  margin-top: 4px;
+  padding: 10px 16px;
+  border: 1px solid var(--c-pine);
+  border-radius: 10px;
+  background: var(--c-pine-tint);
+  color: var(--c-pine-dark);
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.askVakil:hover {
+  background: var(--c-pine);
+  color: #fff;
+}

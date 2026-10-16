@@ -14,7 +14,7 @@ tax-Calculations.
 
 Plus a real-life case where tax is payable (`case_e.py`, `run_case_e.py`): Bilal changed jobs in January,
 rents out an inherited flat, bought a car, got Rs 500,000 from his father and gave his sister Rs 100,000.
-Two full-year bank statements (170 transactions) go through **John Days** first: 167 are sorted
+Two full-year bank statements (170 transactions) go through **Nisaab** first: 167 are sorted
 automatically, the 3 that need him are highlighted, he explains them, adds what he owns, and the statement
 balances. "Use in my return" fills the filing board, and the return comes out at **Rs 310,126 payable**
 (the second employer deducted too little), with the wealth statement balancing.

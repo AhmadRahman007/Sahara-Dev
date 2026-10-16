@@ -357,6 +357,14 @@
   box-shadow: 4px 4px 0 var(--brass);
 }
 
+.actionCardVakil {
+  border-color: var(--ledger);
+}
+
+.actionCardVakil:hover {
+  box-shadow: 4px 4px 0 var(--ledger);
+}
+
 .actionKicker {
   font-size: 12.5px;
   color: var(--ink-faint);

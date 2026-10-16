@@ -6,7 +6,7 @@
 //
 // Sorting is plain rules on the description. Every row can be re-sorted by the user; rows the rules
 // can't place, and large ones that matter for the wealth statement, are flagged for review.
-// No figure here is sent anywhere until the user asks John Days to check the statement, and then
+// No figure here is sent anywhere until the user asks Nisaab to check the statement, and then
 // only totals and the flagged rows (with account numbers and names removed).
 
 import { amountsIn, findBank } from "@/lib/intake/extract/parsers";

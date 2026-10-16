@@ -42,15 +42,15 @@ load_env(Path(__file__).resolve().parent / ".env")              # GEMINI_API_KEY
 
 
 class MessageIn(BaseModel):
-    kind: Literal["chat", "form", "wealth"] = "chat"
+    kind: Literal["chat", "form", "wealth", "vakil"] = "chat"
     text: str = Field(default="", max_length=2000)      # what the user typed (kind = "chat")
     form: Optional[dict[str, Any]] = None                # the board, filled in (kind = "form")
-    wealth: Optional[dict[str, Any]] = None              # John Days' workspace (kind = "wealth")
+    wealth: Optional[dict[str, Any]] = None              # Nisaab's workspace (kind = "wealth")
     state: dict[str, Any] = Field(default_factory=dict)  # returned by the previous reply; {} to start
 
 
 class MessageOut(BaseModel):
-    route: Literal["intake", "law", "chat", "board", "confirm", "calculator", "handoff", "wealth"]
+    route: Literal["intake", "law", "chat", "board", "confirm", "calculator", "handoff", "wealth", "vakil"]
     reply: str
     question: Optional[dict[str, Any]] = None
     state: dict[str, Any]
@@ -58,7 +58,8 @@ class MessageOut(BaseModel):
     board: Optional[dict[str, Any]] = None
     result: Optional[dict[str, Any]] = None
     handoff_reason: Optional[str] = None
-    wealth: Optional[dict[str, Any]] = None              # John Days' check: gap, findings, tips, handover
+    wealth: Optional[dict[str, Any]] = None              # Nisaab's check: gap, findings, tips, handover
+    vakil: Optional[dict[str, Any]] = None               # filing chat: {"question"} to ask Vakil instead
 
 
 def create_app(brain: Optional[Brain] = None, law: Optional[LawSearch] = None, warm_up: bool = False) -> FastAPI:

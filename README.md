@@ -32,17 +32,20 @@ Each part has one job:
 ## How a filing works
 
 ```
-Login -> Dashboard -> "File my tax return"          -> the filing chat
-                  -> "Balance my wealth statement" -> John Days, the wealth statement advisor
+Login -> Dashboard -> "File my tax return"          -> Sahara, the filing assistant (the filing chat)
+                  -> "Balance my wealth statement" -> Nisaab, the wealth statement advisor
+                  -> "Ask about the tax law"       -> Vakil, the tax-law assistant (remembers the conversation)
                                           │  every message
                                           ▼
                      frontend /api/message ──► backend POST /message
                                                   │
                                             father agent (backend/agent.py)
                      answer to a question  ───────┤──► record it, ask the next question
-                     question about tax law ──────┤──► orchestrator picks the law agent ──► DRAG law search
-                                                  │    (SAHARA's search model + reranker) ──► Gemini answers from
-                                                  │    the sections found ──► back to the question
+                     question about the question ─┤──► orchestrator picks the law agent ──► DRAG law search
+                     on screen ("what is an       │    (SAHARA's search model + reranker), with that question as
+                     arrear?")                    │    context ──► Gemini answers from the sections ──► back to it
+                     any other tax-law question ──┤──► "Ask Vakil" button: opens Vakil with the question (same
+                                                  │    pipeline, plus the conversation's memory); filing stays put
                      small talk ──────────────────┤──► short reply, back to the question
                      all questions answered ──────┤──► the board opens in the chat (documents + fields to fill)
                      "Check my board" ────────────┤──► tax-Calculations checks it; what's missing is marked on the board
@@ -62,9 +65,10 @@ Next.js (App Router), Supabase for login.
 | Path | What it is |
 |---|---|
 | `app/page.tsx`, `app/auth/`, `app/privacy/` | Landing page, login / signup, privacy policy |
-| `app/dashboard/page.tsx` | Dashboard: **File my tax return** (the chat) or **Balance my wealth statement** (John Days) |
-| `app/dashboard/wealth/` | John Days: upload all bank statements, explain the highlighted transactions, see the gap and the legal fixes, "Use in my return" |
-| `lib/wealth/` | Reading every transaction from a statement and sorting it (`transactions.ts`); John Days' workspace in the browser (`store.ts`) |
+| `app/dashboard/page.tsx` | Dashboard: **File my tax return** (Sahara), **Balance my wealth statement** (Nisaab), **Ask about the tax law** (Vakil) |
+| `app/dashboard/vakil/` | Vakil, the tax-law assistant: questions and scenarios answered from the law with sources; follow-ups use the conversation; kept in this browser |
+| `app/dashboard/wealth/` | Nisaab: upload all bank statements, explain the highlighted transactions, see the gap and the legal fixes, "Use in my return" |
+| `lib/wealth/` | Reading every transaction from a statement and sorting it (`transactions.ts`); Nisaab's workspace in the browser (`store.ts`) |
 | `app/dashboard/chat/` | The filing conversation (talks to `/api/message`): question cards, law sources, confirm and result cards |
 | `app/dashboard/chat/board/` | The board shown inside the chat: sections from the yes / no answers (`spec.ts`), fields, document reading in the browser (`readDoc.ts`) |
 | `app/dashboard/intake/` | The older document checklist pages (replaced by the board in the chat) |
@@ -94,13 +98,14 @@ One endpoint for the whole conversation.
 | File | What it is |
 |---|---|
 | `main.py` | FastAPI app: `POST /message`, `GET /health` (shows which brain is running) |
-| `agent.py` | The father agent: every message comes here and is sent to the intake, the law search, the board / calculator, or John Days |
-| `advisor.py` | John Days, the wealth statement advisor (`kind = "wealth"`): the check from tax-Calculations, the law from DRAG, the explanation from the AI |
+| `agent.py` | The father agent: every message comes here and is sent to the intake, the law search, the board / calculator, Nisaab or Vakil |
+| `vakil.py` | Vakil, the tax-law assistant (`kind = "vakil"`): router → orchestrator → law agent → DRAG → Gemini, with the last few questions and answers as context (follow-ups are searched with the previous question) |
+| `advisor.py` | Nisaab, the wealth statement advisor (`kind = "wealth"`): the check from tax-Calculations, the law from DRAG, the explanation from the AI |
 | `router.py` | Decides what each chat message is (answer, law question, small talk, unclear): SAHARA's trained classifier, or the keyword rules if its file is missing (`SAHARA_ROUTER=rules` forces them). Never an LLM |
 | `orchestrator.py` | **The orchestrator and the three law agents**: a trained classifier (`models/sahara-orchestrator.json`, trained in `training/orchestrator/`) sends each law question to the salaried, business, freelancer or general agent; each searches DRAG showing only the law tagged for its taxpayer, and the answer model writes for that taxpayer |
 | `classifier.py` | **SAHARA's trained message classifier** (8 kinds, English + Roman Urdu; trained in `training/router/`, model in `models/sahara-router.json`, runs without scikit-learn), several answers in one message, safety checks before recording an answer |
 | `try_router.py` | Type messages in the terminal and see what the router decides, with the classifier's probabilities |
-| `brains.py` | `SaharaBrain`: routing by `router.py`, law answers and John Days' explanations by Gemini (`GEMINI_API_KEY`; without it the sections are shown). Busy Gemini (503): retries, then backup Gemini models. Strips CNIC, phone, e-mail, IBAN and account numbers before anything goes to Gemini. `RuleBrain`: the keyword rules (fallback and baseline) |
+| `brains.py` | `SaharaBrain`: routing by `router.py`, law answers and Nisaab's explanations by Gemini (`GEMINI_API_KEY`; without it the sections are shown). Busy Gemini (503): retries, then backup Gemini models. Strips CNIC, phone, e-mail, IBAN and account numbers before anything goes to Gemini. `RuleBrain`: the keyword rules (fallback and baseline) |
 | `ask.py` | Ask a law question from the terminal: `python ask.py "Is my medical allowance taxable?"` |
 | `intake.py` | The yes / no questions and their order |
 | `law.py` | DRAG law search through the chosen law agent (closest sections with excerpts) |
@@ -117,12 +122,13 @@ python -m pytest -q
 For written law answers, copy `.env.example` to `.env` in `backend/` and put your Gemini key in it:
 `GEMINI_API_KEY=...`. Restart the server; `GET /health` then shows `"brain": "sahara-router+gemini"`. Keys never
 go in the code or the chat. Gemini never routes messages and never calculates: it only writes the answer from
-the law sections DRAG found (and John Days' explanations from his check). Gemini's free tier may use what it's
+the law sections DRAG found (and Nisaab's explanations from his check). Gemini's free tier may use what it's
 sent to improve Google's products, so test it with made-up figures.
 
-`POST /message` takes `{ "kind": "chat" | "form", "text": "...", "form": {...}, "state": {...} }` and returns
+`POST /message` takes `{ "kind": "chat" | "form" | "wealth" | "vakil", "text": "...", "form": {...}, "state": {...} }` and returns
 `{ route, reply, question, state, law, board, result, handoff_reason }`, where `route` is one of
-`intake`, `law`, `chat`, `board`, `confirm`, `calculator`, `handoff`, `wealth`. John Days' messages use
+`intake`, `law`, `chat`, `board`, `confirm`, `calculator`, `handoff`, `wealth`, `vakil` (a filing-chat reply may carry
+`vakil: {question}`: the question to open in Vakil). Nisaab's messages use
 `{ "kind": "wealth", "text": "...", "wealth": {accounts, assets, liabilities, totals, review, telecom_tax, electricity_tax}, "state": {} }`. Start a conversation with empty text and `state: {}`.
 
 For the law search to work, DRAG needs SAHARA's search models and the database built with them (see DRAG/
@@ -137,7 +143,7 @@ Pure Python, no AI. Every rule is taken from the Income Tax Ordinance as amended
 | `tables.py` | TY2026 slabs (and TY2023–2025 for arrears), surcharge, caps and rates, with their sections |
 | `calculator.py` | Income tax: employers, exemptions, deductions, credits, other income, advance taxes, arrears, refund / payable, hand-offs |
 | `wealth.py` | Wealth statement under the IRIS headings (assets, liabilities, 15 expense heads; the "Donation, Zakat, tax" head is computed, never typed) and the reconciliation: the gap and what to check (never adjusts figures) |
-| `wealth_check.py` | John Days' arithmetic: the wealth statement worked out from bank statements (money in / out), the gap, likely causes with the law sections, legal ways to pay less tax, and the handover to the return |
+| `wealth_check.py` | Nisaab's arithmetic: the wealth statement worked out from bank statements (money in / out), the gap, likely causes with the law sections, legal ways to pay less tax, and the handover to the return |
 | `iris.py` | The IRIS filing draft: the figures for each IRIS screen (salary, property, allowances, credits, final and adjustable taxes, computation, wealth statement, reconciliation), the documents to keep (s.174: six years) and what to enter yourself |
 | `form.py` | The form contract: unanswered ≠ zero, required fields, contradictions, warnings, confirm summary, `run()` |
 | `golden_form.json` | The reference person as a filled form (refund Rs 47,185; wealth balances at Rs 7,913,500) |
