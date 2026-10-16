@@ -9,8 +9,8 @@ Run (from this folder):
     uvicorn main:app --host 127.0.0.1 --port 8000
 
 Every message goes to the father agent (agent.py), which decides where it goes: the intake questions,
-the DRAG law search, or the board and the calculator. What a message is gets decided by router.py (rules now,
-SAHARA's trained classifier later; never an LLM). Law answers are written by Gemini (GEMINI_API_KEY in
+the DRAG law search, or the board and the calculator. What a message is gets decided by router.py (SAHARA's
+trained classifier, classifier.py; never an LLM). Law answers are written by Gemini (GEMINI_API_KEY in
 backend/.env) from the sections found by DRAG with SAHARA's trained search model and reranker.
 
 It uses the two engines next to it, unchanged:

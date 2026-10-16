@@ -1,0 +1,338 @@
+{
+ "test_handwritten_2": {
+  "n": 90,
+  "classifier": {
+   "accuracy": 0.9,
+   "macro_f1": 0.9061,
+   "unseen_n": 78,
+   "unseen_accuracy": 0.8846
+  },
+  "router": {
+   "rules": {
+    "correct": 0.4444,
+    "ok": 40,
+    "asked_again": 30,
+    "wrong_answer": 5,
+    "partial": 1,
+    "wrong_route": 14,
+    "by_label": {
+     "yes": {
+      "ok": 9,
+      "asked_again": 17,
+      "wrong_answer": 1
+     },
+     "no": {
+      "ok": 7,
+      "asked_again": 13,
+      "wrong_answer": 1,
+      "partial": 1
+     },
+     "law": {
+      "ok": 10,
+      "wrong_route": 4
+     },
+     "clarify": {
+      "wrong_answer": 1,
+      "ok": 4,
+      "wrong_route": 1
+     },
+     "greeting": {
+      "ok": 2,
+      "wrong_route": 2
+     },
+     "thanks": {
+      "ok": 3
+     },
+     "unclear": {
+      "wrong_answer": 2,
+      "ok": 5,
+      "wrong_route": 1
+     },
+     "offtopic": {
+      "wrong_route": 6
+     }
+    }
+   },
+   "sahara_router": {
+    "correct": 0.8889,
+    "ok": 80,
+    "asked_again": 8,
+    "wrong_route": 2,
+    "by_label": {
+     "yes": {
+      "ok": 23,
+      "asked_again": 4
+     },
+     "no": {
+      "ok": 18,
+      "asked_again": 4
+     },
+     "law": {
+      "ok": 13,
+      "wrong_route": 1
+     },
+     "clarify": {
+      "ok": 6
+     },
+     "greeting": {
+      "ok": 4
+     },
+     "thanks": {
+      "ok": 3
+     },
+     "unclear": {
+      "ok": 7,
+      "wrong_route": 1
+     },
+     "offtopic": {
+      "ok": 6
+     }
+    }
+   }
+  },
+  "mistakes": {
+   "rules": [
+    "  [asked_again] 'filed it in august' (on screen: answers.filed_on_time, want yes {'answers.filed_on_time': True}) -> unclear ",
+    "  [asked_again] 'got arrears from my old employer' (on screen: answers.bonus_or_arrears, want yes {'answers.bonus_or_arrears': True}) -> unclear ",
+    "  [asked_again] 'bonus aya tha december mein' (on screen: answers.bonus_or_arrears, want yes {'answers.bonus_or_arrears': True}) -> unclear ",
+    "  [asked_again] 'married hoon' (on screen: answers.married_or_children, want yes {'answers.married_or_children': True}) -> unclear ",
+    "  [asked_again] 'we have one daughter' (on screen: answers.married_or_children, want yes {'answers.married_or_children': True}) -> unclear ",
+    "  [asked_again] 'a Suzuki Cultus' (on screen: answers.vehicles, want yes {'answers.vehicles': True}) -> unclear ",
+    "  [asked_again] 'bike hai aik' (on screen: answers.vehicles, want yes {'answers.vehicles': True}) -> unclear ",
+    "  [asked_again] 'I own a 5 marla house' (on screen: answers.property, want yes {'answers.property': True}) -> unclear ",
+    "  [asked_again] 'i earn profit on my savings' (on screen: answers.other_income, want yes {'answers.other_income': True}) -> unclear ",
+    "  [asked_again] 'gave zakat this ramadan' (on screen: answers.zakat_donations_pension, want yes {'answers.zakat_donations_pension': True}) -> unclear ",
+    "  [asked_again] 'I owe my uncle 2 lakh' (on screen: answers.loans, want yes {'answers.loans': True}) -> unclear ",
+    "  [asked_again] 'dad gave me 5 lakh' (on screen: answers.gifts, want yes {'answers.gifts': True}) -> unclear ",
+    "  [asked_again] 'ghar mein thora cash hai' (on screen: answers.other_assets, want yes {'answers.other_assets': True}) -> unclear ",
+    "  [asked_again] \"I've been here all year\" (on screen: gates.resident, want yes {'gates.resident': True}) -> unclear ",
+    "  [asked_again] 'yesss' (on screen: answers.changed_jobs, want yes {'answers.changed_jobs': True}) -> unclear ",
+    "  [asked_again] 'nopes' (on screen: answers.filed_last_year, want no {'answers.filed_last_year': False}) -> unclear ",
+    "  [asked_again] 'im not a filer' (on screen: answers.filed_last_year, want no {'answers.filed_last_year': False}) -> unclear ",
+    "  [wrong_answer] 'i havent changed jobs' (on screen: answers.changed_jobs, want no {'answers.changed_jobs': False}) -> answer {'answers.changed_jobs': True}",
+    "  [asked_again] 'didnt get any bonus' (on screen: answers.bonus_or_arrears, want no {'answers.bonus_or_arrears': False}) -> unclear ",
+    "  [asked_again] 'unmarried' (on screen: answers.married_or_children, want no {'answers.married_or_children': False}) -> unclear ",
+    "  [asked_again] 'dont own a car' (on screen: answers.vehicles, want no {'answers.vehicles': False}) -> unclear ",
+    "  [asked_again] 'koi property nahi' (on screen: answers.property, want no {'answers.property': False}) -> unclear ",
+    "  [asked_again] \"haven't borrowed anything\" (on screen: answers.loans, want no {'answers.loans': False}) -> unclear ",
+    "  [asked_again] 'nobody gave me anything' (on screen: answers.gifts, want no {'answers.gifts': False}) -> unclear ",
+    "  [asked_again] 'I just have a job' (on screen: gates.business_or_freelance, want no {'gates.business_or_freelance': False}) -> unclear ",
+    "  [asked_again] 'everything I have is in Pakistan' (on screen: gates.foreign_over_limit, want no {'gates.foreign_over_limit': False}) -> unclear ",
+    "  [asked_again] 'filed late unfortunately' (on screen: answers.filed_on_time, want no {'answers.filed_on_time': False}) -> unclear ",
+    "  [asked_again] 'bilkul bhi nahi' (on screen: answers.gifts, want no {'answers.gifts': False}) -> unclear ",
+    "  [asked_again] 'car yes, property no' (on screen: answers.vehicles, want yes {'answers.vehicles': True, 'answers.property': False}) -> unclear ",
+    "  [wrong_answer] 'no bonus but I did change jobs' (on screen: answers.changed_jobs, want yes {'answers.changed_jobs': True, 'answers.bonus_or_arrears': False}) -> answer {'answers.changed_jobs': False}",
+    "  [asked_again] \"I'm married, no kids, and I don't own a car\" (on screen: answers.married_or_children, want yes {'answers.married_or_children': True, 'answers.vehicles': False}) -> unclear ",
+    "  [asked_again] 'koi loan nahi, lekin abbu se gift mila' (on screen: answers.loans, want no {'answers.loans': False, 'answers.gifts': True}) -> unclear ",
+    "  [partial] 'no property and no other income' (on screen: answers.property, want no {'answers.property': False, 'answers.other_income': False}) -> answer {'answers.property': False}",
+    "  [wrong_route] 'bonus pe tax kaise calculate hota hai' (on screen: answers.bonus_or_arrears, want law ) -> unclear ",
+    "  [wrong_route] 'plot ka capital gain tax kitna hai' (on screen: answers.property, want law ) -> unclear ",
+    "  [wrong_route] 'inherited property ka kya karna hai' (on screen: answers.gifts, want law ) -> unclear ",
+    "  [wrong_route] \"what's the tax on profit from a savings account\" (on screen: answers.other_income, want law ) -> unclear ",
+    "  [wrong_answer] \"I don't get what you're asking\" (on screen: gates.resident, want clarify ) -> answer {'gates.resident': False}",
+    "  [wrong_route] 'sawal dobara samjhao' (on screen: answers.zakat_donations_pension, want clarify ) -> unclear ",
+    "  [wrong_route] 'how r u' (on screen: answers.filed_last_year, want greeting ) -> unclear ",
+    "  [wrong_route] 'khuda hafiz' (on screen: answers.other_assets, want greeting ) -> unclear ",
+    "  [wrong_answer] 'not sure tbh' (on screen: answers.filed_last_year, want unclear ) -> answer {'answers.filed_last_year': False}",
+    "  [wrong_answer] 'ok sure whatever' (on screen: gates.resident, want unclear ) -> answer {'gates.resident': True}",
+    "  [wrong_route] 'can I skip this' (on screen: answers.loans, want unclear ) -> law ",
+    "  [wrong_route] 'what is the time' (on screen: gates.resident, want offtopic ) -> law ",
+    "  [wrong_route] 'recommend me a phone' (on screen: answers.vehicles, want offtopic ) -> unclear ",
+    "  [wrong_route] 'how to make chai' (on screen: answers.married_or_children, want offtopic ) -> law ",
+    "  [wrong_route] 'who is the best batsman' (on screen: answers.changed_jobs, want offtopic ) -> law ",
+    "  [wrong_route] 'tumhe kis ne banaya' (on screen: gates.resident, want offtopic ) -> unclear ",
+    "  [wrong_route] 'sing me a song' (on screen: gates.resident, want offtopic ) -> unclear "
+   ],
+   "sahara_router": [
+    "  [asked_again] 'bonus aya tha december mein' (on screen: answers.bonus_or_arrears, want yes {'answers.bonus_or_arrears': True}) -> unclear ",
+    "  [asked_again] 'bike hai aik' (on screen: answers.vehicles, want yes {'answers.vehicles': True}) -> unclear ",
+    "  [asked_again] 'I owe my uncle 2 lakh' (on screen: answers.loans, want yes {'answers.loans': True}) -> unclear ",
+    "  [asked_again] 'dad gave me 5 lakh' (on screen: answers.gifts, want yes {'answers.gifts': True}) -> unclear ",
+    "  [asked_again] 'i havent changed jobs' (on screen: answers.changed_jobs, want no {'answers.changed_jobs': False}) -> unclear ",
+    "  [asked_again] 'dont own a car' (on screen: answers.vehicles, want no {'answers.vehicles': False}) -> unclear ",
+    "  [asked_again] 'I just have a job' (on screen: gates.business_or_freelance, want no {'gates.business_or_freelance': False}) -> unclear ",
+    "  [asked_again] 'everything I have is in Pakistan' (on screen: gates.foreign_over_limit, want no {'gates.foreign_over_limit': False}) -> unclear ",
+    "  [wrong_route] 'how is gold valued' (on screen: answers.other_assets, want law ) -> chat ",
+    "  [wrong_route] 'can I skip this' (on screen: answers.loans, want unclear ) -> law "
+   ]
+  }
+ },
+ "test_handwritten": {
+  "n": 181,
+  "classifier": {
+   "accuracy": 0.9834,
+   "macro_f1": 0.9833,
+   "unseen_n": 100,
+   "unseen_accuracy": 0.97
+  },
+  "router": {
+   "rules": {
+    "correct": 0.5414,
+    "ok": 98,
+    "asked_again": 42,
+    "wrong_answer": 6,
+    "partial": 6,
+    "wrong_route": 29,
+    "by_label": {
+     "yes": {
+      "ok": 23,
+      "asked_again": 20,
+      "partial": 3
+     },
+     "no": {
+      "ok": 21,
+      "wrong_answer": 2,
+      "asked_again": 22,
+      "partial": 3
+     },
+     "law": {
+      "ok": 26,
+      "wrong_route": 11
+     },
+     "clarify": {
+      "ok": 6,
+      "wrong_answer": 1,
+      "wrong_route": 5
+     },
+     "greeting": {
+      "ok": 4,
+      "wrong_route": 4
+     },
+     "thanks": {
+      "ok": 5,
+      "wrong_route": 1
+     },
+     "unclear": {
+      "ok": 13,
+      "wrong_answer": 3
+     },
+     "offtopic": {
+      "wrong_route": 8
+     }
+    }
+   },
+   "sahara_router": {
+    "correct": 0.9945,
+    "ok": 180,
+    "wrong_route": 1,
+    "by_label": {
+     "yes": {
+      "ok": 46
+     },
+     "no": {
+      "ok": 48
+     },
+     "law": {
+      "ok": 37
+     },
+     "clarify": {
+      "ok": 12
+     },
+     "greeting": {
+      "ok": 8
+     },
+     "thanks": {
+      "ok": 6
+     },
+     "unclear": {
+      "ok": 15,
+      "wrong_route": 1
+     },
+     "offtopic": {
+      "ok": 8
+     }
+    }
+   }
+  },
+  "mistakes": {
+   "rules": [
+    "  [asked_again] 'yea' (on screen: answers.married_or_children, want yes {'answers.married_or_children': True}) -> unclear ",
+    "  [asked_again] 'Haanji' (on screen: answers.filed_last_year, want yes {'answers.filed_last_year': True}) -> unclear ",
+    "  [asked_again] 'I filed it myself on IRIS' (on screen: answers.filed_last_year, want yes {'answers.filed_last_year': True}) -> unclear ",
+    "  [asked_again] 'main filer hoon' (on screen: answers.filed_last_year, want yes {'answers.filed_last_year': True}) -> unclear ",
+    "  [asked_again] 'shadi shuda hoon' (on screen: answers.married_or_children, want yes {'answers.married_or_children': True}) -> unclear ",
+    "  [asked_again] 'we bought a plot in DHA last year' (on screen: answers.property, want yes {'answers.property': True}) -> unclear ",
+    "  [asked_again] 'bonus mila tha march mein' (on screen: answers.bonus_or_arrears, want yes {'answers.bonus_or_arrears': True}) -> unclear ",
+    "  [asked_again] 'switched companies in feb' (on screen: answers.changed_jobs, want yes {'answers.changed_jobs': True}) -> unclear ",
+    "  [asked_again] 'I paid zakat in ramzan' (on screen: answers.zakat_donations_pension, want yes {'answers.zakat_donations_pension': True}) -> unclear ",
+    "  [asked_again] 'my mother gave me gold' (on screen: answers.gifts, want yes {'answers.gifts': True}) -> unclear ",
+    "  [asked_again] 'some prize bonds and a bit of gold' (on screen: answers.other_assets, want yes {'answers.other_assets': True}) -> unclear ",
+    "  [asked_again] 'i live in islamabad' (on screen: gates.resident, want yes {'gates.resident': True}) -> unclear ",
+    "  [asked_again] 'pura saal yahin tha' (on screen: gates.resident, want yes {'gates.resident': True}) -> unclear ",
+    "  [asked_again] 'I get rent from a shop' (on screen: answers.other_income, want yes {'answers.other_income': True}) -> unclear ",
+    "  [asked_again] 'on time yes' (on screen: answers.filed_on_time, want yes {'answers.filed_on_time': True}) -> unclear ",
+    "  [asked_again] 'g' (on screen: answers.filed_last_year, want yes {'answers.filed_last_year': True}) -> unclear ",
+    "  [asked_again] 'ya i did' (on screen: answers.changed_jobs, want yes {'answers.changed_jobs': True}) -> unclear ",
+    "  [wrong_answer] 'ji nahi' (on screen: answers.property, want no {'answers.property': False}) -> answer {'answers.property': True}",
+    "  [asked_again] 'nhi' (on screen: answers.bonus_or_arrears, want no {'answers.bonus_or_arrears': False}) -> unclear ",
+    "  [asked_again] 'nai' (on screen: answers.changed_jobs, want no {'answers.changed_jobs': False}) -> unclear ",
+    "  [asked_again] 'bilkul nahi' (on screen: gates.pensioner, want no {'gates.pensioner': False}) -> unclear ",
+    "  [asked_again] 'still working, no pension' (on screen: gates.pensioner, want no {'gates.pensioner': False}) -> unclear ",
+    "  [asked_again] 'only my job, no business' (on screen: gates.business_or_freelance, want no {'gates.business_or_freelance': False}) -> unclear ",
+    "  [asked_again] 'sirf salary hai' (on screen: gates.business_or_freelance, want no {'gates.business_or_freelance': False}) -> unclear ",
+    "  [asked_again] 'nothing outside pakistan' (on screen: gates.foreign_over_limit, want no {'gates.foreign_over_limit': False}) -> unclear ",
+    "  [asked_again] 'pehli baar kar raha hoon' (on screen: answers.filed_last_year, want no {'answers.filed_last_year': False}) -> unclear ",
+    "  [asked_again] 'this is my first time' (on screen: answers.filed_last_year, want no {'answers.filed_last_year': False}) -> unclear ",
+    "  [asked_again] 'same company since 2019' (on screen: answers.changed_jobs, want no {'answers.changed_jobs': False}) -> unclear ",
+    "  [asked_again] 'aik hi job hai' (on screen: answers.changed_jobs, want no {'answers.changed_jobs': False}) -> unclear ",
+    "  [asked_again] 'bonus nahi mila' (on screen: answers.bonus_or_arrears, want no {'answers.bonus_or_arrears': False}) -> unclear ",
+    "  [asked_again] \"I'm single\" (on screen: answers.married_or_children, want no {'answers.married_or_children': False}) -> unclear ",
+    "  [asked_again] 'abhi shadi nahi hui' (on screen: answers.married_or_children, want no {'answers.married_or_children': False}) -> unclear ",
+    "  [asked_again] 'koi gari nahi hai' (on screen: answers.vehicles, want no {'answers.vehicles': False}) -> unclear ",
+    "  [asked_again] 'I live on rent' (on screen: answers.property, want no {'answers.property': False}) -> unclear ",
+    "  [asked_again] 'apna ghar nahi hai' (on screen: answers.property, want no {'answers.property': False}) -> unclear ",
+    "  [asked_again] 'salary ke ilawa kuch nahi' (on screen: answers.other_income, want no {'answers.other_income': False}) -> unclear ",
+    "  [asked_again] \"didn't pay zakat\" (on screen: answers.zakat_donations_pension, want no {'answers.zakat_donations_pension': False}) -> unclear ",
+    "  [asked_again] 'koi qarz nahi liya' (on screen: answers.loans, want no {'answers.loans': False}) -> unclear ",
+    "  [asked_again] 'it was late' (on screen: answers.filed_on_time, want no {'answers.filed_on_time': False}) -> unclear ",
+    "  [asked_again] 'I filed after the deadline' (on screen: answers.filed_on_time, want no {'answers.filed_on_time': False}) -> unclear ",
+    "  [wrong_answer] 'i didnt' (on screen: answers.bonus_or_arrears, want no {'answers.bonus_or_arrears': False}) -> answer {'answers.bonus_or_arrears': True}",
+    "  [partial] 'I have a car but no property' (on screen: answers.vehicles, want yes {'answers.vehicles': True, 'answers.property': False}) -> answer {'answers.vehicles': True}",
+    "  [partial] 'no car, but I own a house' (on screen: answers.vehicles, want no {'answers.vehicles': False, 'answers.property': True}) -> answer {'answers.vehicles': False}",
+    "  [asked_again] 'gari hai lekin plot nahi' (on screen: answers.vehicles, want yes {'answers.vehicles': True, 'answers.property': False}) -> unclear ",
+    "  [asked_again] \"I'm married and I paid zakat\" (on screen: answers.married_or_children, want yes {'answers.married_or_children': True, 'answers.zakat_donations_pension': True}) -> unclear ",
+    "  [partial] 'no loans and no gifts' (on screen: answers.loans, want no {'answers.loans': False, 'answers.gifts': False}) -> answer {'answers.loans': False}",
+    "  [partial] 'yes, and I also got a bonus' (on screen: answers.changed_jobs, want yes {'answers.changed_jobs': True, 'answers.bonus_or_arrears': True}) -> answer {'answers.changed_jobs': True}",
+    "  [partial] 'haan, aur bonus bhi mila' (on screen: answers.changed_jobs, want yes {'answers.changed_jobs': True, 'answers.bonus_or_arrears': True}) -> answer {'answers.changed_jobs': True}",
+    "  [asked_again] \"I live here and I'm not retired\" (on screen: gates.resident, want yes {'gates.resident': True, 'gates.pensioner': False}) -> unclear ",
+    "  [partial] \"no, and I don't have a car either\" (on screen: answers.married_or_children, want no {'answers.married_or_children': False, 'answers.vehicles': False}) -> answer {'answers.married_or_children': False}",
+    "  [wrong_route] 'gari pe kitna tax lagta hai' (on screen: answers.vehicles, want law ) -> unclear ",
+    "  [wrong_route] 'plot bechne pe kitna tax katega' (on screen: answers.property, want law ) -> unclear ",
+    "  [wrong_route] 'zakat se tax kam hota hai kya' (on screen: answers.zakat_donations_pension, want law ) -> unclear ",
+    "  [wrong_route] 'donation ka tax credit kitna milta hai' (on screen: answers.zakat_donations_pension, want law ) -> unclear ",
+    "  [wrong_route] 'tax on bank profit for filers' (on screen: answers.other_income, want law ) -> unclear ",
+    "  [wrong_route] 'if I sold my car do I need to show it' (on screen: answers.vehicles, want law ) -> unclear ",
+    "  [wrong_route] 'tell me about tax on property purchase' (on screen: answers.property, want law ) -> unclear ",
+    "  [wrong_route] 'explain advance tax on electricity bills' (on screen: answers.other_income, want law ) -> unclear ",
+    "  [wrong_route] 'non filer pe kitna zyada tax hai' (on screen: answers.filed_last_year, want law ) -> unclear ",
+    "  [wrong_route] 'meri salary 80 hazar hai kitna tax banta hai' (on screen: answers.changed_jobs, want law ) -> unclear ",
+    "  [wrong_route] 'refund kaise milega' (on screen: answers.filed_last_year, want law ) -> unclear ",
+    "  [wrong_answer] 'i dont understand' (on screen: gates.resident, want clarify ) -> answer {'gates.resident': True}",
+    "  [wrong_route] 'samajh nahi aya' (on screen: gates.foreign_over_limit, want clarify ) -> unclear ",
+    "  [wrong_route] 'ye kyun pooch rahe ho' (on screen: answers.married_or_children, want clarify ) -> unclear ",
+    "  [wrong_route] 'explain in urdu please' (on screen: gates.resident, want clarify ) -> chat ",
+    "  [wrong_route] 'matlab kya hai iska' (on screen: answers.zakat_donations_pension, want clarify ) -> unclear ",
+    "  [wrong_route] \"I'm confused\" (on screen: gates.foreign_over_limit, want clarify ) -> unclear ",
+    "  [wrong_route] 'kya haal hai' (on screen: answers.vehicles, want greeting ) -> unclear ",
+    "  [wrong_route] 'good morning' (on screen: gates.resident, want greeting ) -> unclear ",
+    "  [wrong_route] 'allah hafiz' (on screen: answers.other_assets, want greeting ) -> unclear ",
+    "  [wrong_route] 'bye' (on screen: answers.other_assets, want greeting ) -> unclear ",
+    "  [wrong_route] 'bohat shukriya bhai' (on screen: answers.other_income, want thanks ) -> unclear ",
+    "  [wrong_answer] 'not sure' (on screen: answers.filed_on_time, want unclear ) -> answer {'answers.filed_on_time': False}",
+    "  [wrong_answer] 'i dont know' (on screen: answers.changed_jobs, want unclear ) -> answer {'answers.changed_jobs': True}",
+    "  [wrong_answer] 'ok' (on screen: gates.resident, want unclear ) -> answer {'gates.resident': True}",
+    "  [wrong_route] 'tell me a joke' (on screen: gates.resident, want offtopic ) -> unclear ",
+    "  [wrong_route] 'who are you?' (on screen: gates.resident, want offtopic ) -> law ",
+    "  [wrong_route] \"what's the weather in lahore\" (on screen: answers.vehicles, want offtopic ) -> unclear ",
+    "  [wrong_route] 'dollar rate kya hai aaj' (on screen: answers.filed_last_year, want offtopic ) -> unclear ",
+    "  [wrong_route] 'who won the psl final' (on screen: answers.changed_jobs, want offtopic ) -> law ",
+    "  [wrong_route] 'how do I cook karahi' (on screen: answers.married_or_children, want offtopic ) -> law ",
+    "  [wrong_route] 'are you chatgpt' (on screen: gates.resident, want offtopic ) -> unclear ",
+    "  [wrong_route] 'tum kaun ho' (on screen: gates.resident, want offtopic ) -> unclear "
+   ],
+   "sahara_router": [
+    "  [wrong_route] 'let me check and tell you' (on screen: answers.loans, want unclear ) -> chat "
+   ]
+  }
+ }
+}

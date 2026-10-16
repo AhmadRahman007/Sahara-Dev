@@ -321,13 +321,15 @@ def test_gemini_failure_falls_back_to_rules():
 
 
 def test_brain_chosen_from_keys(monkeypatch):
-    for k in ("ANTHROPIC_API_KEY", "GEMINI_API_KEY"):
+    for k in ("ANTHROPIC_API_KEY", "GEMINI_API_KEY", "SAHARA_ROUTER"):
         monkeypatch.delenv(k, raising=False)
-    assert make_brain().name == "rules"                        # routing by rules, no answer model
+    assert make_brain().name == "sahara-router"                # routing by the trained classifier, no answer model
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
-    assert make_brain().name == "rules+gemini"                 # routing by rules, answers by Gemini
+    assert make_brain().name == "sahara-router+gemini"         # answers by Gemini
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
-    assert make_brain().name == "rules+gemini"                 # Gemini preferred for answers
+    assert make_brain().name == "sahara-router+gemini"         # Gemini preferred for answers
+    monkeypatch.setenv("SAHARA_ROUTER", "rules")
+    assert make_brain().name == "rules+gemini"                 # the keyword rules on request
 
 
 def test_routing_never_uses_the_llm_and_gemini_writes_law_answers():

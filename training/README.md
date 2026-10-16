@@ -4,8 +4,10 @@ Two models trained for SAHARA, each measured against what the app uses today:
 
 1. **Law search model** (`retriever/`): an embedding model fine-tuned on Pakistani tax law, replacing the
    general-purpose `nomic-embed-text` in DRAG.
-2. **Message router** (`router/`): a classifier for the father agent (yes / no / law question / small talk /
-   unclear, English and Roman Urdu), replacing the keyword rules.
+2. **Message router** (`router/`): a classifier for the father agent (yes / no / law question / clarify / greeting /
+   thanks / off topic / unclear, English and Roman Urdu), replacing the keyword rules. Trained, in the app, results
+   in `router/README.md`: on unseen hand-written messages 88.9% handled correctly vs 44.4% for the rules, with no
+   wrong answer recorded (rules: 5.6%).
 
 ## Step 1: the baseline (how DRAG searches today)
 

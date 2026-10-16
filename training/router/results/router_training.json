@@ -1,0 +1,118 @@
+{
+ "meta": {
+  "trained": "2026-10-16 18:19",
+  "C": 100.0,
+  "min_df": 2,
+  "train_examples": 5555,
+  "vocabulary": 27220
+ },
+ "grid": [
+  {
+   "features": "all",
+   "C": 1.0,
+   "accuracy": 0.9226,
+   "macro_f1": 0.7824
+  },
+  {
+   "features": "all",
+   "C": 3.0,
+   "accuracy": 0.9226,
+   "macro_f1": 0.7846
+  },
+  {
+   "features": "all",
+   "C": 10.0,
+   "accuracy": 0.9395,
+   "macro_f1": 0.8134
+  },
+  {
+   "features": "all",
+   "C": 30.0,
+   "accuracy": 0.9466,
+   "macro_f1": 0.8299
+  },
+  {
+   "features": "all",
+   "C": 100.0,
+   "accuracy": 0.9466,
+   "macro_f1": 0.8347
+  },
+  {
+   "features": "word",
+   "C": 1.0,
+   "accuracy": 0.8917,
+   "macro_f1": 0.6979
+  },
+  {
+   "features": "word",
+   "C": 3.0,
+   "accuracy": 0.8987,
+   "macro_f1": 0.7163
+  },
+  {
+   "features": "word",
+   "C": 10.0,
+   "accuracy": 0.9044,
+   "macro_f1": 0.7187
+  },
+  {
+   "features": "word",
+   "C": 30.0,
+   "accuracy": 0.9086,
+   "macro_f1": 0.7227
+  },
+  {
+   "features": "word",
+   "C": 100.0,
+   "accuracy": 0.9001,
+   "macro_f1": 0.7119
+  },
+  {
+   "features": "char",
+   "C": 1.0,
+   "accuracy": 0.917,
+   "macro_f1": 0.7621
+  },
+  {
+   "features": "char",
+   "C": 3.0,
+   "accuracy": 0.9198,
+   "macro_f1": 0.7644
+  },
+  {
+   "features": "char",
+   "C": 10.0,
+   "accuracy": 0.9353,
+   "macro_f1": 0.782
+  },
+  {
+   "features": "char",
+   "C": 30.0,
+   "accuracy": 0.9339,
+   "macro_f1": 0.7732
+  },
+  {
+   "features": "char",
+   "C": 100.0,
+   "accuracy": 0.9325,
+   "macro_f1": 0.7775
+  }
+ ],
+ "chosen": {
+  "features": "all",
+  "C": 100.0,
+  "accuracy": 0.9466,
+  "macro_f1": 0.8347
+ },
+ "parity_max_diff": 5.605296360400303e-07,
+ "router_on_validation": {
+  "correct": 656,
+  "wrong_answer": 2,
+  "asked_again": 39,
+  "wrong_route": 14
+ },
+ "validation_wrong_answers": [
+  "'Der se kiya tha.' (no) -> {'answers.filed_last_year': True}",
+  "'Shukiya ji' (thanks) -> {'answers.filed_last_year': True}"
+ ]
+}

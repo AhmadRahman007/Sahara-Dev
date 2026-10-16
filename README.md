@@ -94,7 +94,9 @@ One endpoint for the whole conversation.
 | `main.py` | FastAPI app: `POST /message`, `GET /health` (shows which brain is running) |
 | `agent.py` | The father agent: every message comes here and is sent to the intake, the law search, the board / calculator, or John Days |
 | `advisor.py` | John Days, the wealth statement advisor (`kind = "wealth"`): the check from tax-Calculations, the law from DRAG, the explanation from the AI |
-| `router.py` | Decides what each chat message is (answer, law question, small talk, unclear). Keyword rules today; **the slot for SAHARA's trained classifier**. Never an LLM |
+| `router.py` | Decides what each chat message is (answer, law question, small talk, unclear): SAHARA's trained classifier, or the keyword rules if its file is missing (`SAHARA_ROUTER=rules` forces them). Never an LLM |
+| `classifier.py` | **SAHARA's trained message classifier** (8 kinds, English + Roman Urdu; trained in `training/router/`, model in `models/sahara-router.json`, runs without scikit-learn), several answers in one message, safety checks before recording an answer |
+| `try_router.py` | Type messages in the terminal and see what the router decides, with the classifier's probabilities |
 | `brains.py` | `SaharaBrain`: routing by `router.py`, law answers and John Days' explanations by Gemini (`GEMINI_API_KEY`), else Claude, else sources only. Strips CNIC, phone, e-mail, IBAN and account numbers before anything goes to an AI API |
 | `ask.py` | Ask a law question from the terminal: `python ask.py "Is my medical allowance taxable?"` |
 | `intake.py` | The yes / no questions and their order |
