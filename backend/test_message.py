@@ -377,3 +377,27 @@ def test_gemini_busy_is_retried_then_falls_back(monkeypatch):
     assert out == f"answer from {brains.GEMINI_FALLBACK_MODELS[0]}" and fake.calls.count("main") == 3
     fake = BusyGemini(other_error=True)                               # a real error: no retries, sources shown
     assert GeminiBrain(client=fake, model="main").answer_law("q?", cites) is None and fake.calls == ["main"]
+
+
+# --- a law question about the question on screen gets that question as context ----------------------------------
+def test_a_question_about_the_question_on_screen_gets_it_as_context():
+    c, fake = gemini_app(text="Each employer deducts tax as if theirs were your only salary [1].")
+    law = c.law
+    st = answer_all_until(c, "answers.changed_jobs")
+    out = say(c, st, "ussy kya farq parega?")
+    on_screen = "Did you change jobs or work for more than one employer?"
+    assert law.calls[-1].startswith(on_screen)                          # the search knows what "ussy" is
+    sent = fake.calls[-1]["contents"]
+    assert on_screen in sent and "ussy kya farq parega?" in sent        # so does Gemini, with the user's words
+    assert out["question"]["id"] == "answers.changed_jobs"              # and the question is asked again
+    say(c, st, "Is my medical allowance taxable?")                      # an unrelated question: no context
+    assert law.calls[-1] == "Is my medical allowance taxable?"
+    assert on_screen not in fake.calls[-1]["contents"]
+
+
+def answer_all_until(client, qid):
+    out = say(client, {})
+    while out["question"]["id"] != qid:
+        q = out["question"]["id"]
+        out = say(client, out["state"], "yes" if q in ("gates.resident", "answers.filed_last_year") else "no")
+    return out["state"]

@@ -48,7 +48,8 @@ class Writer(Protocol):
     """Writes text from facts it is given: law answers from DRAG's sections, John Days' explanations."""
     name: str
 
-    def answer_law(self, question: str, citations: list[dict], agent: Optional[str] = None) -> Optional[str]: ...
+    def answer_law(self, question: str, citations: list[dict], agent: Optional[str] = None,
+                   context: Optional[str] = None) -> Optional[str]: ...
 
     def advise(self, question: str, facts: dict) -> Optional[str]: ...
 
@@ -123,7 +124,8 @@ class RuleBrain:
             return Turn("answer", answers={ctx.pending["id"]: False})
         return Turn("unclear")
 
-    def answer_law(self, question: str, citations: list[dict], agent: Optional[str] = None) -> Optional[str]:
+    def answer_law(self, question: str, citations: list[dict], agent: Optional[str] = None,
+                   context: Optional[str] = None) -> Optional[str]:
         return None
 
     def advise(self, question: str, facts: dict) -> Optional[str]:
@@ -185,7 +187,9 @@ class GeminiBrain:
         return self._busy_safe(lambda model: self.client.models.generate_content(
             model=model, contents=prompt, config=config).text or "")
 
-    def answer_law(self, question: str, citations: list[dict], agent: Optional[str] = None) -> Optional[str]:
+    def answer_law(self, question: str, citations: list[dict], agent: Optional[str] = None,
+                   context: Optional[str] = None) -> Optional[str]:
+        """context: the app's question on screen, when the user asked about it ("what difference does it make?")."""
         if not citations:
             return None
         from orchestrator import AGENTS            # the agent's own instructions (salaried, business, freelancer)
@@ -196,7 +200,12 @@ class GeminiBrain:
             f"({c.get('source_document') or 'law'}):\n{c.get('text') or c.get('excerpt') or ''}"
             for i, c in enumerate(citations[:MAX_LAW_SECTIONS]))
         try:
-            text = self._text_call(f"Law sections:\n{sections}\n\nQuestion: {redact(question)}", system=system).strip()
+            about = (f"The app has just asked the user this yes / no question: \"{context}\"\n"
+                     "The user's message is about that question: explain what it means, why it matters for their tax "
+                     "return, or how it affects their tax, as they ask. Answer in the user's language (English or "
+                     "Roman Urdu).\n\n") if context else ""
+            text = self._text_call(f"Law sections:\n{sections}\n\n{about}Question: {redact(question)}",
+                                   system=system).strip()
             return text or None
         except Exception as e:
             log.warning("%s law answer failed: %s", self.name, _why(e))
@@ -273,8 +282,9 @@ class SaharaBrain:
     def route(self, text: str, ctx: Context) -> Turn:
         return self.router.route(text, ctx)
 
-    def answer_law(self, question: str, citations: list[dict], agent: Optional[str] = None) -> Optional[str]:
-        return self.writer.answer_law(question, citations, agent) if self.writer else None
+    def answer_law(self, question: str, citations: list[dict], agent: Optional[str] = None,
+                   context: Optional[str] = None) -> Optional[str]:
+        return self.writer.answer_law(question, citations, agent, context) if self.writer else None
 
     def advise(self, question: str, facts: dict) -> Optional[str]:
         return self.writer.advise(question, facts) if self.writer else None

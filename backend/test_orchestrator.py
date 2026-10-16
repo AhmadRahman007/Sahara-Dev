@@ -72,8 +72,9 @@ class WriterSpy(RuleBrain):
     def __init__(self):
         self.agents = []
 
-    def answer_law(self, question, citations, agent=None):
+    def answer_law(self, question, citations, agent=None, context=None):
         self.agents.append(agent)
+        self.contexts = getattr(self, "contexts", []) + [context]
         return "Freelance export income is taxed at a reduced final rate [1]."
 
 

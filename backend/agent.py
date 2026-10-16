@@ -23,6 +23,7 @@ backend stores nothing about the user.
 """
 from __future__ import annotations
 
+import re
 from typing import Any, Literal, Optional, Protocol
 
 from pydantic import ValidationError
@@ -36,6 +37,22 @@ Route = Literal["intake", "law", "chat", "board", "confirm", "calculator", "hand
 
 class LawSearch(Protocol):
     def search(self, question: str) -> dict: ...
+
+
+# A law question that points at the question on screen ("is se kya farq parega?", "does this include my wife's
+# gold?"): the search and the answer model then get that question too, or they'd only see "is se kya farq parega".
+REFERS = re.compile(r"\b(it|this|that|these|those|ye|yeh|wo|woh|is ?se|us ?se|isse|usse|ussy|ussay|iss|uss|iska|iski|"
+                    r"iske|uska|uski|uske|isko|usko|farq|faraq|fark|farak|difference|matter|affect|asar|zaroori)\b",
+                    re.I)
+
+
+def about_the_question(text: str, turn_question: Optional[str], pending: Optional[dict]) -> bool:
+    """Is this law question about the question on screen?"""
+    if not pending:
+        return False
+    if turn_question and turn_question.strip() != text.strip():
+        return True                                    # "what do you mean?": the router asked about the question
+    return bool(REFERS.search(text))
 
 
 def _response(route: Route, reply: str, state: dict, **extra: Any) -> dict:
@@ -89,6 +106,8 @@ class FatherAgent:
         turn = self.brain.route(text, ctx)
 
         if turn.kind == "law":
+            if about_the_question(text, turn.law_question, pending):
+                return self._law(turn.law_question or text, state, pending, user_text=text, on_screen=pending)
             return self._law(turn.law_question or text, state, pending)
         if turn.kind == "chat":
             return _response("chat", (turn.reply or "") + self._back_to(state, pending), state, question=pending)
@@ -112,11 +131,17 @@ class FatherAgent:
             return "\n\nWhen you're ready, carry on with your board."
         return ""
 
-    def _law(self, question: str, state: dict, pending: Optional[dict]) -> dict:
-        found = self.law.search(question)        # the orchestrator picks the law agent (law.py, orchestrator.py)
+    def _law(self, question: str, state: dict, pending: Optional[dict], user_text: Optional[str] = None,
+             on_screen: Optional[dict] = None) -> dict:
+        """question: what to search for. With on_screen (the user asked about the question on screen), the search
+        also gets that question's words, and the answer model gets it as context with the user's own message."""
+        context = on_screen["text"] if on_screen else None
+        query = f"{context} {question}" if context and question == user_text else question
+        found = self.law.search(query)           # the orchestrator picks the law agent (law.py, orchestrator.py)
         citations = found.get("citations") or []
         agent = (found.get("agent") or {}).get("name")
-        answer = found.get("answer") if not citations else self.brain.answer_law(question, citations, agent)
+        answer = found.get("answer") if not citations else \
+            self.brain.answer_law(user_text or question, citations, agent, context)
         if not answer:
             answer = ("Here are the sections of the law that deal with this." if citations else
                       found.get("answer") or "I couldn't find that in the tax law I have.")
