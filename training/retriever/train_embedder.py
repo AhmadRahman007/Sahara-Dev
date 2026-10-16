@@ -172,7 +172,7 @@ def main() -> None:
            "val_before": {k: round(v, 4) for k, v in before.items()},
            "val_after": {k: round(v, 4) for k, v in after.items()},
            "history": [h for h in trainer.state.log_history]}
-    (out / "training_log.json").write_text(json.dumps(log, indent=1))
+    (out / "training_log.json").write_text(json.dumps(log, indent=1), encoding="utf-8")
     import shutil
     shutil.rmtree(out / "checkpoints", ignore_errors=True)
     print(f"saved {out}  ({log['minutes']} min)")

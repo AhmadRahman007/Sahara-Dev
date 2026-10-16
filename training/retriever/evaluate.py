@@ -170,6 +170,14 @@ def short(system: str) -> str:
                                  for x in rest.split(","))
 
 
+def read_result(p: Path) -> dict:
+    """A saved result (UTF-8; files written on Windows before this fix are in its default cp1252)."""
+    try:
+        return json.loads(p.read_text(encoding="utf-8"))
+    except UnicodeDecodeError:
+        return json.loads(p.read_text(encoding="cp1252"))
+
+
 def table(names: list[str]) -> str:
     cols = ["chunk_recall@1", "chunk_recall@5", "chunk_recall@10", "chunk_mrr@10", "section_recall@5", "section_mrr@10"]
     lines = []
@@ -179,7 +187,7 @@ def table(names: list[str]) -> str:
             p = RESULTS / f"{n}.json"
             if not p.exists():
                 continue
-            r = json.loads(p.read_text())
+            r = read_result(p)
             if test in r["tests"]:
                 rows.append((n, r["system"], r["tests"][test]["overall"]))
         if not rows:
@@ -238,7 +246,7 @@ def main() -> None:
     if not report["tests"]:
         raise SystemExit("no test set found in data/ (run build_handwritten_test.py first)")
     RESULTS.mkdir(exist_ok=True)
-    (RESULTS / f"{name}.json").write_text(json.dumps(report, indent=1, ensure_ascii=False))
+    (RESULTS / f"{name}.json").write_text(json.dumps(report, indent=1, ensure_ascii=False), encoding="utf-8")
     print(f"saved results/{name}.json")
     print(table([name]))
 
