@@ -41,6 +41,7 @@ class LawAgent:
     audience: Optional[str]
     system: str                   # how the answer model writes for this taxpayer
     note: Optional[str] = None    # added under the answer, by code
+    pins: tuple[str, ...] = ()    # sections this agent always brings (chunk ids in the law database)
 
     def public(self, confidence: Optional[float] = None) -> dict:
         out = {"name": self.name, "title": self.title}
@@ -65,7 +66,10 @@ AGENTS: dict[str, LawAgent] = {
         f"You are SAHARA's freelancer agent, explaining {_LAW} to a freelancer, IT or services exporter or "
         f"online creator in plain English.\n\n{_RULES}",
         note="SAHARA prepares returns for salaried people only. For freelance income, have a tax adviser file "
-             "your return."),
+             "your return.",
+        # Almost every freelancer question turns on s.154A (tax on export proceeds): what it covers and its rates.
+        # The search model rarely finds it from words like "Upwork" (few training questions were about freelancing).
+        pins=("ordinance:154A(1):1376", "wht_card:WHT_154A_p1_113:113", "wht_card:WHT_154A_p1_114:114")),
     "general": LawAgent(
         "general", "General tax agent", None,
         f"You are SAHARA, explaining {_LAW} to a salaried person in plain English.\n\n{_RULES}"),

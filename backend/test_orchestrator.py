@@ -57,6 +57,7 @@ def test_the_search_uses_the_agents_filter_and_reports_the_agent(orch):
     law = DragLawSearch(retriever=r, orchestrator=orch)
     out = law.search("Is my Fiverr income taxable in Pakistan?")
     assert r.calls[-1]["agent"] == "freelancer"
+    assert "ordinance:154A(1):1376" in r.calls[-1]["pin_ids"]           # the export-of-services rules
     assert out["agent"]["name"] == "freelancer" and out["agent"]["title"] == "Freelancer agent"
     assert "salaried people only" in out["note"]
     out = law.search("What is a filer?")
@@ -101,3 +102,11 @@ def test_the_answer_model_gets_the_agents_instructions():
     assert "business agent" in sent[0]
     GeminiBrain(client=Fake(), model="m").answer_law("q", [{"index": 1, "text": "x"}])
     assert "salaried person" in sent[1]
+
+
+def test_the_freelancer_agents_sections_exist_in_the_law_library():
+    import json
+    corpus = main.ROOT / "training" / "retriever" / "data" / "corpus.jsonl"
+    ids = {json.loads(line)["id"] for line in corpus.open(encoding="utf-8")}
+    for agent in AGENTS.values():
+        assert set(agent.pins) <= ids, agent.name

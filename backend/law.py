@@ -51,7 +51,8 @@ class DragLawSearch:
         else:
             chosen, confidence = self.orchestrator.pick(question)
         try:
-            result = self._get().retrieve(question, top_k=TOP_K, question=question, agent=chosen.audience)
+            result = self._get().retrieve(question, top_k=TOP_K, question=question, agent=chosen.audience,
+                                          pin_ids=list(chosen.pins) or None)
         except Exception as e:               # database missing, Ollama down, ...
             log.warning("law search unavailable: %s", e)
             return {"available": False, "answer": "The tax-law search isn't available right now.",
