@@ -1,3 +1,4 @@
+// FILE: frontend/app/dashboard/wealth/page.tsx | WEALTH STATEMENT PAGE (Nisaab)
 "use client";
 
 // Nisaab, the wealth statement advisor.
@@ -12,6 +13,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 import { supabase } from "@/lib/supabaseClient";
+import Link from "next/link";
 import type { MessageResponse, WealthCheck, WealthFinding } from "@/lib/agent/types";
 import { readDocumentText } from "@/lib/intake/extract/readText";
 import {
@@ -376,12 +378,14 @@ export default function WealthPage() {
   return (
     <div className={styles.page}>
       <header className={styles.topbar}>
-        <button className={styles.back} onClick={() => router.push("/dashboard")}>
-          ← Dashboard
-        </button>
+        <Link href="/dashboard" className={styles.homeLink} aria-label="Back to dashboard">
+  <img src="/sahara-mark.svg" alt="" width={30} height={30} />
+  <span>SAHARA</span>
+</Link>
+<span className={styles.divider} aria-hidden="true" />
         <div className={styles.who}>
           <span className={styles.jd} aria-hidden>
-            JD
+            N
           </span>
           <div>
             <p className={styles.name}>Nisaab</p>
@@ -413,6 +417,7 @@ export default function WealthPage() {
         <span className={`${styles.pill} ${status === "balanced" ? styles.pillOk : check ? styles.pillWarn : ""}`}>
           {checking ? "Checking…" : statusText}
         </span>
+        <Link href="/dashboard" className={styles.dashLink}>Dashboard</Link>
       </header>
 
       <div className={styles.layout}>
@@ -423,7 +428,7 @@ export default function WealthPage() {
               <div key={i} className={m.role === "user" ? styles.userMsg : styles.johnMsg}>
                 {m.role === "john" && (
                   <span className={styles.jdSmall} aria-hidden>
-                    JD
+                    N
                   </span>
                 )}
                 <div className={m.role === "user" ? styles.userBubble : styles.johnText}>

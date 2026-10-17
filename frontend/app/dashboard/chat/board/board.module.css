@@ -679,3 +679,12 @@
   font-size: 13.5px;
   border-bottom: 1px solid var(--c-line);
 }
+
+/* SAHARA theme overrides: sharp corners, no shadows, no side stripes */
+.board,
+.board * {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.boardSub { color: #cfd3da; }
+.warnBanner { border: 1px solid var(--c-marigold); }

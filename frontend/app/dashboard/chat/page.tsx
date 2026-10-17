@@ -292,9 +292,7 @@ export default function ChatPage() {
       {/* ── Filings ── */}
       <aside className={`${styles.sidebar} ${sidebarOpen ? styles.sidebarOpen : ""}`}>
         <div className={styles.brand}>
-          <span className={styles.brandMark} aria-hidden>
-            S
-          </span>
+          <img src="/sahara-mark.svg" alt="" width={30} height={30} />
           <span className={styles.brandName}>SAHARA</span>
         </div>
         <button className={styles.newBtn} onClick={newFiling}>

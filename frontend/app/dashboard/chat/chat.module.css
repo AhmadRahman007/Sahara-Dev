@@ -3,20 +3,20 @@
    One family (IBM Plex Sans) for reading; Fraunces only for the board title and the result figure. */
 
 .page {
-  --c-bg: #f2f5f3;
-  --c-panel: #ffffff;
-  --c-ink: #14231d;
-  --c-muted: #5a6a63;
-  --c-line: #dce4df;
-  --c-line-strong: #c3cfc8;
-  --c-pine: #1d5a47;
-  --c-pine-dark: #154536;
-  --c-pine-tint: #e3efe9;
-  --c-marigold: #c98a12;
-  --c-marigold-bright: #f0b43a;
-  --c-marigold-tint: #fdf4de;
-  --c-marigold-ink: #8a5a00;
-  --c-red: #a8382c;
+    --c-bg: var(--paper);
+  --c-panel: var(--paper-3);
+  --c-ink: var(--ink);
+  --c-muted: var(--ink-faint);
+  --c-line: var(--rule);
+  --c-line-strong: #b9ae95;
+  --c-pine: var(--navy);
+  --c-pine-dark: var(--navy-2);
+  --c-pine-tint: var(--paper-2);
+  --c-marigold: var(--gold);
+  --c-marigold-bright: var(--gold);
+  --c-marigold-tint: #ece0c4;
+  --c-marigold-ink: #6b4f1a;
+  --c-red: var(--stamp);
 
   display: flex;
   height: 100vh;
@@ -1070,3 +1070,16 @@
   background: var(--c-pine);
   color: #fff;
 }
+/* SAHARA theme overrides: sharp corners, no shadows, theme colours */
+.page *,
+.page *::before,
+.page *::after {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.topbar { background: var(--paper); }
+.brandMark,
+.avatar { background: var(--navy); color: var(--gold); }
+.resultPay { background: var(--ink); }
+.resultLabel,
+.resultYear { color: #cfd3da; }

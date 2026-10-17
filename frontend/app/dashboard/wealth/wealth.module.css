@@ -2,19 +2,19 @@
    himself is marked in marigold, the colour SAHARA uses for "needs your attention". */
 
 .page {
-  --c-bg: #f2f5f3;
-  --c-panel: #ffffff;
-  --c-ink: #14231d;
-  --c-muted: #5a6a63;
-  --c-line: #dce4df;
-  --c-line-strong: #c3cfc8;
-  --c-pine: #1d5a47;
-  --c-pine-dark: #154536;
-  --c-pine-tint: #e3efe9;
-  --c-marigold: #c98a12;
-  --c-marigold-tint: #fdf4de;
-  --c-marigold-ink: #8a5a00;
-  --c-red: #a8382c;
+    --c-bg: var(--paper);
+  --c-panel: var(--paper-3);
+  --c-ink: var(--ink);
+  --c-muted: var(--ink-faint);
+  --c-line: var(--rule);
+  --c-line-strong: #b9ae95;
+  --c-pine: var(--navy);
+  --c-pine-dark: var(--navy-2);
+  --c-pine-tint: var(--paper-2);
+  --c-marigold: var(--gold);
+  --c-marigold-tint: #ece0c4;
+  --c-marigold-ink: #6b4f1a;
+  --c-red: var(--stamp);
 
   height: 100vh;
   height: 100dvh;
@@ -677,3 +677,24 @@
   outline: 2px solid var(--c-pine);
   outline-offset: 2px;
 }
+/* SAHARA theme overrides */
+.page *,
+.page *::before,
+.page *::after {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.meter { border-top: 1px solid var(--c-line); }
+.cardFlag { background: var(--c-marigold-tint); }
+.findingTip { background: var(--paper-2); }
+.jd,
+.jdSmall { background: var(--navy); color: var(--gold); }
+
+/* Header: matches the dashboard */
+.topbar { background: var(--navy); border-bottom: 1px solid var(--gold-dim); color: var(--paper); }
+.homeLink { display: flex; align-items: center; gap: 10px; color: var(--paper); text-decoration: none; font-family: var(--font-display); font-size: 18px; letter-spacing: 0.2em; }
+.divider { width: 1px; height: 28px; background: var(--gold-dim); }
+.name { color: var(--paper); }
+.role { color: #aab2bf; }
+.dashLink { padding: 8px 14px; border: 1px solid var(--paper); color: var(--paper); text-decoration: none; font-size: 13px; }
+@media (max-width: 900px) { .homeLink span { display: none; } }

@@ -1,3 +1,4 @@
+// FILE: frontend/app/dashboard/vakil/page.tsx | VAKIL PAGE (tax law assistant)
 "use client";
 
 // Vakil, SAHARA's tax-law assistant: ask anything about Pakistani income tax law, including your own scenarios.

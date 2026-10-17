@@ -1,10 +1,18 @@
 /* FILE: frontend/app/auth/auth.module.css | SHARED STYLES FOR LOGIN AND SIGNUP */
 .page { min-height: 100vh; display: grid; grid-template-columns: 5fr 6fr; }
 .side {
-  background: var(--navy); color: var(--paper); padding: 40px clamp(24px, 4vw, 56px);
-  display: flex; flex-direction: column; justify-content: space-between; gap: 32px;
-  border-right: 1px solid var(--gold-dim);
-  position: sticky; top: 0; align-self: start; min-height: 100vh;
+  background: #1b2a41;
+  color: #efeae0;
+  padding: 40px clamp(24px, 4vw, 56px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+  border-right: 1px solid #8a6b30;
+  position: sticky;
+  top: 0;
+  align-self: start;
+  min-height: 100vh;
 }
 .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--paper);
   font-family: var(--font-display); font-size: 24px; letter-spacing: 0.22em; }

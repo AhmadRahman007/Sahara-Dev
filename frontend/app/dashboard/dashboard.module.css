@@ -1,400 +1,72 @@
-/* ── Centered states (loading / missing profile) ── */
+/* FILE: frontend/app/dashboard/dashboard.module.css | STYLES FOR THE DASHBOARD HOME PAGE */
+.page { min-height: 100vh; background: var(--paper); }
+
 .centered {
-  min-height: 100vh;
-  background-color: var(--paper);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--ink-faint);
+  min-height: 100vh; background: var(--paper);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+  color: var(--ink-faint); font-size: 15px;
 }
+.centeredBtn { padding: 10px 20px; background: transparent; border: 1px solid var(--ink); color: var(--ink); font-size: 14px; cursor: pointer; }
 
-.centeredBtn {
-  padding: 10px 20px;
-  background: transparent;
-  border: 1px solid var(--ink);
-  color: var(--ink);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-
-/* ── Layout ── */
-.page {
-  min-height: 100vh;
-  background-color: var(--paper);
-}
-
+/* Top bar */
 .topbar {
-  background-color: var(--paper-2);
-  border-bottom: 1px solid var(--ink);
-  padding: 0 40px;
-  height: 60px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  background: var(--navy); color: var(--paper);
+  border-bottom: 1px solid var(--gold-dim);
+  padding: 0 clamp(20px, 4vw, 40px); height: 64px;
+  display: flex; align-items: center; justify-content: space-between;
 }
+.brand { display: flex; align-items: center; gap: 12px; font-family: var(--font-display); font-size: 22px; letter-spacing: 0.22em; }
+.topbarRight { display: flex; align-items: center; gap: 18px; }
+.topbarUser { font-size: 14px; color: #cfd3da; }
+.logoutBtn { background: transparent; border: 1px solid var(--paper); color: var(--paper); font-size: 13px; padding: 8px 16px; cursor: pointer; }
+.logoutBtn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
-.topbarBrand {
-  font-family: var(--font-display);
-  font-size: 19px;
-  font-weight: 500;
-  color: var(--ink);
+.main { max-width: 1000px; margin: 0 auto; padding: 48px 24px 80px; }
+
+/* Greeting */
+.greeting { margin-bottom: 40px; padding-bottom: 18px; border-bottom: 1px solid var(--ink); }
+.greetingTitle { font-family: var(--font-display); font-size: clamp(32px, 4vw, 44px); font-weight: 500; margin-bottom: 6px; }
+.greetingSubtitle { color: var(--ink-faint); font-size: 15px; }
+
+.sectionHeading { font-family: var(--font-display); font-size: 28px; font-weight: 500; margin-bottom: 16px; }
+
+/* Assistants: ruled rows */
+.actions { list-style: none; border-top: 1px solid var(--ink); margin-bottom: 48px; }
+.actionRow {
+  display: grid; grid-template-columns: 200px 1fr auto; gap: 24px; align-items: baseline;
+  padding: 24px 0; border-bottom: 1px solid var(--rule);
+  color: var(--ink); text-decoration: none;
 }
+.actionRow:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+.actionWho { display: flex; flex-direction: column; gap: 2px; }
+.actionWho strong { font-family: var(--font-display); font-size: 30px; font-weight: 500; color: var(--gold-dim); }
+.actionWho span { font-size: 13px; color: var(--ink-faint); }
+.actionBody { display: flex; flex-direction: column; gap: 6px; }
+.actionTitle { font-family: var(--font-display); font-size: 24px; font-weight: 500; }
+.actionText { font-size: 15px; line-height: 1.6; color: var(--ink-faint); max-width: 60ch; }
+.actionGo { font-size: 14px; font-weight: 500; color: var(--ledger); text-decoration: underline; white-space: nowrap; }
 
-.topbarRight {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-}
+/* Profile */
+.card { background: var(--paper-2); border: 1px solid var(--rule); padding: 28px; }
+.sectionTitle { font-family: var(--font-display); font-size: 26px; font-weight: 500; }
+.sectionSubtitle { font-size: 14px; color: var(--ink-faint); margin-bottom: 20px; }
+.profileGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 36px; }
+.profileField { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.profileFieldLabel { font-size: 13px; color: var(--ink-faint); }
+.profileFieldValue { font-family: var(--font-mono); font-size: 13px; text-align: right; overflow-wrap: anywhere; }
 
-.topbarUser {
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  letter-spacing: 0.03em;
-  color: var(--ink-faint);
-}
+/* Skeleton loader */
+.skel { background: var(--paper-3); border: 1px solid var(--rule); animation: skelPulse 1.6s ease-in-out infinite; }
+.skelTitle { height: 44px; width: 60%; margin-bottom: 12px; }
+.skelLine { height: 16px; width: 35%; margin-bottom: 40px; }
+.skelRows { display: flex; flex-direction: column; gap: 12px; margin-bottom: 48px; }
+.skelRow { height: 84px; }
+.skelBlock { height: 220px; }
+@keyframes skelPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
 
-.logoutBtn {
-  background: transparent;
-  border: 1px solid var(--ink);
-  color: var(--ink);
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  padding: 7px 14px;
-  cursor: pointer;
-  transition: opacity 0.15s;
-}
-
-.logoutBtn:hover {
-  opacity: 0.7;
-}
-
-.main {
-  max-width: 1000px;
-  margin: 0 auto;
-  padding: 40px 24px 70px;
-}
-
-/* ── Greeting ── */
-.greeting {
-  margin-bottom: 34px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--ink);
-}
-
-.greetingTitle {
-  font-family: var(--font-display);
-  font-size: 27px;
-  font-weight: 500;
-  color: var(--ink);
-  margin: 0 0 6px 0;
-}
-
-.greetingSubtitle {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.03em;
-  color: var(--ink-faint);
-  margin: 0;
-  text-transform: uppercase;
-}
-
-/* ── Section shell (replaces "card") ── */
-.card {
-  background: var(--paper-2);
-  border: 1px solid var(--rule);
-  padding: 26px 28px;
-  margin-bottom: 28px;
-}
-
-.filingCardHeader {
-  margin-bottom: 20px;
-}
-
-.filingCardTitle {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--brass);
-  margin: 0 0 6px 0;
-}
-
-.filingCardSubtitle {
-  font-family: var(--font-body);
-  font-size: 13.5px;
-  color: var(--ink-faint);
-  margin: 0;
-}
-
-/* ── Progress ── */
-.progressRow {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 8px;
-}
-
-.progressLabel {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--ink);
-}
-
-.progressPercent {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--ink-faint);
-}
-
-.progressTrack {
-  background-color: var(--rule);
-  height: 3px;
-  width: 100%;
-  margin-bottom: 26px;
-}
-
-.progressFill {
-  background-color: var(--stamp);
-  height: 3px;
-  width: 30%;
-}
-
-/* ── Step tracker ── */
-.steps {
-  counter-reset: stepnum;
-  display: flex;
-  gap: 0;
-  margin-bottom: 28px;
-}
-
-.step {
-  counter-increment: stepnum;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-}
-
-.stepDot {
-  width: 34px;
-  height: 34px;
-  border: 1px solid var(--rule);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--ink-faint);
-}
-
-.stepDot::before {
-  content: counter(stepnum, decimal-leading-zero);
-}
-
-.stepDotActive {
-  border-color: var(--ink);
-  background-color: var(--ink);
-  color: var(--paper);
-}
-
-.stepDotInner {
-  width: 22px;
-  height: 1.5px;
-  background-color: var(--rule);
-}
-
-.stepDotInnerActive {
-  background-color: var(--stamp);
-}
-
-.stepLabel {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--ink-faint);
-}
-
-.stepLabelActive {
-  color: var(--ink);
-}
-
-/* ── Buttons ── */
-.startBtn {
-  display: inline-block;
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  text-decoration: none;
-  cursor: pointer;
-  padding: 12px 22px;
-  background-color: var(--ink);
-  color: var(--paper);
-  border: 1px solid var(--ink);
-}
-
-.startBtn:hover {
-  opacity: 0.85;
-}
-
-/* ── Section header (Profile Details) ── */
-.sectionHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 20px;
-}
-
-.sectionTitle {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--brass);
-  margin: 0 0 6px 0;
-}
-
-.sectionSubtitle {
-  font-family: var(--font-body);
-  font-size: 13px;
-  color: var(--ink-faint);
-  margin: 0;
-}
-
-/* ── Profile details ── */
-.profileGrid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0 32px;
-}
-
-.profileField {
-  display: flex;
-  justify-content: space-between;
-  padding: 11px 0;
-  border-bottom: 1px solid var(--rule);
-}
-
-.profileFieldLabel {
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--ink-faint);
-}
-
-.profileFieldValue {
-  font-family: var(--font-mono);
-  font-size: 12.5px;
-  color: var(--ink);
-  text-align: right;
-}
-
-/* ── Mobile ── */
 @media (max-width: 768px) {
-  .main {
-    padding: 24px 16px;
-  }
-
-  .topbar {
-    padding: 0 20px;
-  }
-
-  .profileGrid {
-    grid-template-columns: 1fr;
-  }
+  .main { padding: 28px 16px 56px; }
+  .actionRow { grid-template-columns: 1fr; gap: 8px; }
+  .profileGrid { grid-template-columns: 1fr; }
 }
-
-/* ── the two things to do ── */
-.actions {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 20px;
-  margin-bottom: 28px;
-}
-
-.actionCard {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 24px;
-  background: var(--paper-3);
-  border: 1px solid var(--ink);
-  color: var(--ink);
-  text-decoration: none;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-}
-
-.actionCard:hover {
-  transform: translateY(-2px);
-  box-shadow: 4px 4px 0 var(--ink);
-}
-
-.actionCard:focus-visible {
-  outline: 2px solid var(--ledger);
-  outline-offset: 3px;
-}
-
-.actionCardJohn {
-  border-color: var(--brass);
-}
-
-.actionCardJohn:hover {
-  box-shadow: 4px 4px 0 var(--brass);
-}
-
-.actionCardVakil {
-  border-color: var(--ledger);
-}
-
-.actionCardVakil:hover {
-  box-shadow: 4px 4px 0 var(--ledger);
-}
-
-.actionKicker {
-  font-size: 12.5px;
-  color: var(--ink-faint);
-}
-
-.actionTitle {
-  font-family: var(--font-display);
-  font-size: 24px;
-  font-weight: 500;
-}
-
-.actionText {
-  font-size: 14.5px;
-  line-height: 1.55;
-  color: var(--ink-faint);
-  flex: 1;
-}
-
-.actionGo {
-  margin-top: 6px;
-  font-weight: 600;
-  color: var(--ledger);
-}
-
-.actionCardJohn .actionGo {
-  color: var(--brass);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .actionCard {
-    transition: none;
-  }
-}
+@media (prefers-reduced-motion: reduce) { .skel { animation: none; } }

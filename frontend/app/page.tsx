@@ -40,11 +40,11 @@ function ScalesPart({ part, className, delay }: { part: "panL" | "panR" | "body"
 const SEEN_KEY = "sahara_intro_seen";
 
 const services = [
-  { name: "Wealth statement", text: "John Days balances your assets and liabilities and checks them against your income.", href: "/dashboard/upload" },
-  { name: "Document review", text: "Upload salary slips and tax papers. Every field is read and checked by you before it is saved.", href: "/dashboard/documents" },
-  { name: "Gap detection", text: "Missing details are identified and requested from you, then added to the right fields.", href: "/dashboard/upload" },
-  { name: "Tax filing", text: "The filing agent prepares your return from your verified information.", href: "/dashboard/chat" },
-  { name: "Tax questions", text: "Ask anything about rates, withholding, deductions or your own return and get an answer with its legal source.", href: "/dashboard/chat" },
+  { name: "Tax filing", text: "Answer a few yes or no questions, fill in your figures on an interactive board, and see whether you get a refund or owe tax for tax year 2026. Filing is currently for salaried taxpayers.", href: "/dashboard/chat" },
+  { name: "Wealth statement", text: "Read your bank, JazzCash and Easypaisa statements in your browser, find unexplained money movements, and balance your Section 116 wealth statement.", href: "/dashboard/wealth" },
+  { name: "Tax law questions", text: "Ask about the Income Tax Ordinance in English or Roman Urdu and get a plain answer with the exact section quoted.", href: "/dashboard/vakil" },
+  { name: "Tax calculation", text: "Your tax is worked out by a fixed calculation engine, with slabs, credits and tax already deducted, so the numbers are exact.", href: "/dashboard/chat" },
+  { name: "IRIS filing draft", text: "A screen by screen guide with the numbers to enter in the FBR IRIS portal, plus the records you need to keep for six years.", href: "/dashboard/chat" },
 ];
 
 export default function Home() {
@@ -53,13 +53,13 @@ export default function Home() {
 
   useEffect(() => {
     let seen = false;
-    try { seen = sessionStorage.getItem(SEEN_KEY) === "1"; } catch {}
+    try { seen = false; } catch {}
     if (seen) { setIntro("done"); return; }
     setIntro("playing");
     const t = setTimeout(() => {
-      try { sessionStorage.getItem(SEEN_KEY, "1"); } catch {}
+      try { localStorage.setItem(SEEN_KEY, "1"); } catch {}
       setIntro("done");
-    }, 6600);
+    }, 5500);
     return () => clearTimeout(t);
   }, []);
 
@@ -67,7 +67,7 @@ export default function Home() {
     <div className={styles.root}>
       {intro !== "done" && (
         <div className={styles.splash} aria-label="Loading Sahara" role="status">
-          {intro === "playing" &&(<>
+          {intro === "playing" && (<>
           <div className={styles.scalesWrap}>
             <ScalesPart part="panL" className={`${styles.part} ${styles.fromAbove}`} delay="0.3s" />
             <ScalesPart part="panR" className={`${styles.part} ${styles.fromAbove}`} delay="0.6s" />
@@ -77,7 +77,8 @@ export default function Home() {
             {"SAHARA".split("").map((c, i) => (
               <span key={i} className={i < 2 ? styles.gold : undefined} style={{ animationDelay: `${2.5 + i * 0.2}s` }}>{c}</span>
             ))}
-          </h1></>)}
+          </h1>
+          </>)}
         </div>
       )}
 
@@ -94,32 +95,58 @@ export default function Home() {
 
       <main>
         <section className={styles.hero}>
-          <div className={styles.heroText}>
-            <h2>Pakistani tax returns, balanced and filed.</h2>
-            <p>
-              Two agents work through your return with you. John Days reads your documents and
-              balances your wealth statement. The filing agent prepares your return and answers
-              your questions as you go.
-            </p>
-            <div className={styles.heroCtas}>
-              <Link href="/auth/signup" className={styles.btnSolid}>Start your return</Link>
-              <Link href="/auth/login" className={styles.btnGhost}>I have an account</Link>
-            </div>
-          </div>
+  <div className={styles.heroGradient} aria-hidden="true" />
 
-          <div className={styles.agents}>
-            <Link href="/dashboard/upload" className={styles.agent}>
-              <span className={styles.agentRole}>Wealth statement agent</span>
-              <strong>John Days</strong>
-              <span>Balances your wealth statement, finds gaps across your documents, and asks you for what is missing.</span>
-            </Link>
-            <Link href="/dashboard/chat" className={styles.agent}>
-              <span className={styles.agentRole}>Tax filing agent</span>
-              <strong>Filing assistant</strong>
-              <span>Files your return from your verified details and answers every tax question with the law behind it.</span>
-            </Link>
-          </div>
-        </section>
+  <div className={styles.heroInner}>
+    <div className={styles.heroText}>
+      <p className={styles.heroEyebrow}>Tax year 2026 · Salaried filers</p>
+      <h2>Your tax return, prepared and checked.</h2>
+      <p>
+        Three assistants work with you. Sahara guides your filing and calculates your tax.
+        Nisaab balances your wealth statement. Vakil answers your questions about the law.
+        Sahara prepares your return and an IRIS filing draft — your documents stay on your device.
+      </p>
+      <div className={styles.heroCtas}>
+        <Link href="/auth/signup" className={styles.btnSolid}>
+          Start your return
+        </Link>
+        <Link href="/auth/login" className={styles.btnGhost}>
+          I have an account
+        </Link>
+      </div>
+      <p className={styles.heroNote}>
+        No one-click filing to FBR. You get an exact IRIS draft to enter yourself.
+      </p>
+    </div>
+
+    <div className={styles.agents}>
+      <Link href="/dashboard/chat" className={styles.agent}>
+        <span className={styles.agentRole}>Filing assistant</span>
+        <strong>Sahara</strong>
+        <span>
+          Asks a few questions, opens a tax board for your numbers, checks them for errors,
+          and calculates your refund or tax payable.
+        </span>
+      </Link>
+      <Link href="/dashboard/wealth" className={styles.agent}>
+        <span className={styles.agentRole}>Wealth statement advisor</span>
+        <strong>Nisaab</strong>
+        <span>
+          Reads your bank and wallet statements, highlights gaps, and explains how to balance
+          your wealth statement.
+        </span>
+      </Link>
+      <Link href="/dashboard/vakil" className={styles.agent}>
+        <span className={styles.agentRole}>Tax law assistant</span>
+        <strong>Vakil</strong>
+        <span>
+          Answers questions about Pakistani income tax law in English or Roman Urdu, quoting
+          the section behind each answer.
+        </span>
+      </Link>
+    </div>
+  </div>
+</section>
 
         <section className={styles.services} aria-labelledby="svc">
           <h2 id="svc">Everything in one place</h2>

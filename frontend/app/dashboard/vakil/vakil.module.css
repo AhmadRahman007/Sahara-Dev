@@ -1,38 +1,26 @@
-/* Vakil, the tax-law assistant: the filing chat's layout (chat.module.css) plus these few pieces. */
+/* FILE: frontend/app/dashboard/vakil/vakil.module.css | EXTRA STYLES FOR THE VAKIL PAGE */
 
 .back {
   width: 36px;
   height: 36px;
-  border: 1px solid #c3cfc8;
-  border-radius: 10px;
-  background: #ffffff;
-  color: #14231d;
+  border: 1px solid var(--c-line-strong);
+  background: var(--c-panel);
+  color: var(--c-ink);
   font: inherit;
   font-size: 18px;
   cursor: pointer;
-}
-
-.back:hover {
-  border-color: #1d5a47;
-  color: #1d5a47;
 }
 
 .newChat {
   margin-left: auto;
   height: 36px;
   padding: 0 14px;
-  border: 1px solid #c3cfc8;
-  border-radius: 10px;
-  background: #ffffff;
-  color: #14231d;
+  border: 1px solid var(--c-line-strong);
+  background: var(--c-panel);
+  color: var(--c-ink);
   font: inherit;
   font-size: 14px;
   cursor: pointer;
-}
-
-.newChat:hover:not(:disabled) {
-  border-color: #1d5a47;
-  color: #1d5a47;
 }
 
 .newChat:disabled {
@@ -41,31 +29,26 @@
 }
 
 .avatar {
-  background: #154536;
+  background: var(--navy);
 }
 
 .examples {
   display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
   margin: 8px 0 4px;
 }
 
 .example {
   max-width: 100%;
   padding: 10px 14px;
-  border: 1px solid #c3cfc8;
-  border-radius: 10px;
-  background: #ffffff;
-  color: #14231d;
+  border: 1px solid var(--c-line-strong);
+  background: var(--c-panel);
+  color: var(--c-ink);
   font: inherit;
   font-size: 14px;
   text-align: left;
   cursor: pointer;
   overflow-wrap: anywhere;
-}
-
-.example:hover {
-  border-color: #1d5a47;
-  background: #e3efe9;
 }

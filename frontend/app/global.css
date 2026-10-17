@@ -25,9 +25,9 @@
   --gold: #b8924a;
   --gold-dim: #8a6b30;
 
-  --font-display: var(--font-cormorant), Georgia, serif;
-  --font-body: var(--font-dm-sans), "Segoe UI", sans-serif;
-  --font-mono: var(--font-plex-mono), "Courier New", monospace;
+  --font-display: var(--font-cormorant), Georgia, "Times New Roman", Times, serif;
+  --font-body: var(--font-dm-sans), "Segoe UI", system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, "Cascadia Code", monospace;
 }
 
 html,
@@ -44,4 +44,9 @@ button, input, select, textarea { border-radius: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   * { animation-duration: 0.01s !important; transition-duration: 0.01s !important; }
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-display);
+  font-weight: 500;
 }
