@@ -1,3 +1,8 @@
+/* FILE: frontend/app/global.css | GLOBAL COLOURS AND BASE STYLES (used by every page) */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
 * {
   margin: 0;
   padding: 0;
@@ -5,19 +10,23 @@
 }
 
 :root {
-  /* SAHARA — "The Ledger" theme tokens */
-  --paper: #efe8d8;
-  --paper-2: #e7dfcb;
-  --paper-3: #f7f2e4;
-  --ink: #211e1b;
-  --ink-faint: #6b6558;
-  --rule: #c9bfa6;
-  --stamp: #9c3b2e;
-  --ledger: #2e5c4e;
-  --brass: #a9822e;
+  /* SAHARA theme tokens. Same variable names as before so dashboard, chat, wealth and vakil pages pick up the new colours. */
+  --paper: #efeae0;
+  --paper-2: #e8e1d2;
+  --paper-3: #f5f1e7;
+  --ink: #16202e;
+  --ink-faint: #566070;
+  --rule: #cfc6b4;
+  --stamp: #8a3b2c;
+  --ledger: #2f5d4a;
+  --brass: #b8924a;
+  --navy: #1b2a41;
+  --navy-2: #243652;
+  --gold: #b8924a;
+  --gold-dim: #8a6b30;
 
-  --font-display: var(--font-fraunces), Georgia, serif;
-  --font-body: var(--font-plex-sans), "Segoe UI", sans-serif;
+  --font-display: var(--font-cormorant), Georgia, serif;
+  --font-body: var(--font-dm-sans), "Segoe UI", sans-serif;
   --font-mono: var(--font-plex-mono), "Courier New", monospace;
 }
 
@@ -30,6 +39,9 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+button, input, select, textarea { border-radius: 0; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01s !important; transition-duration: 0.01s !important; }
+}

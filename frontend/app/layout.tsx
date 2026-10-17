@@ -1,17 +1,18 @@
+// FILE: frontend/app/layout.tsx | ROOT LAYOUT (loads fonts, wraps every page)
 import type { Metadata } from "next";
-import { Fraunces, IBM_Plex_Sans, IBM_Plex_Mono } from "next/font/google";
+import { Cormorant_Garamond, DM_Sans, IBM_Plex_Mono } from "next/font/google";
 import "./global.css";
 
-const fraunces = Fraunces({
+const cormorant = Cormorant_Garamond({
   subsets: ["latin"],
-  variable: "--font-fraunces",
+  variable: "--font-cormorant",
   weight: ["400", "500", "600"],
 });
 
-const plexSans = IBM_Plex_Sans({
+// No "weight" here on purpose: DM Sans is a variable font, and listing weights breaks Turbopack.
+const dmSans = DM_Sans({
   subsets: ["latin"],
-  variable: "--font-plex-sans",
-  weight: ["400", "500", "600"],
+  variable: "--font-dm-sans",
 });
 
 const plexMono = IBM_Plex_Mono({
@@ -23,6 +24,7 @@ const plexMono = IBM_Plex_Mono({
 export const metadata: Metadata = {
   title: "SAHARA Tax AI",
   description: "Your AI-powered tax consultant and advisor",
+  icons: { icon: "/sahara-mark.svg" },
 };
 
 export default function RootLayout({
@@ -33,9 +35,10 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${fraunces.variable} ${plexSans.variable} ${plexMono.variable}`}
+      suppressHydrationWarning
+      className={`${cormorant.variable} ${dmSans.variable} ${plexMono.variable}`}
     >
-      <body>{children}</body>
+      <body suppressHydrationWarning>{children}</body>
     </html>
   );
 }

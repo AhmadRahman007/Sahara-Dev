@@ -1,0 +1,44 @@
+/* FILE: frontend/app/auth/auth.module.css | SHARED STYLES FOR LOGIN AND SIGNUP */
+.page { min-height: 100vh; display: grid; grid-template-columns: 5fr 6fr; }
+.side {
+  background: var(--navy); color: var(--paper); padding: 40px clamp(24px, 4vw, 56px);
+  display: flex; flex-direction: column; justify-content: space-between; gap: 32px;
+  border-right: 1px solid var(--gold-dim);
+  position: sticky; top: 0; align-self: start; min-height: 100vh;
+}
+.brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--paper);
+  font-family: var(--font-display); font-size: 24px; letter-spacing: 0.22em; }
+.sideText h2 { font-family: var(--font-display); font-weight: 500; font-size: clamp(32px, 3.4vw, 48px); line-height: 1.1; margin: 0 0 16px; }
+.sideText p { max-width: 40ch; color: #cfd3da; line-height: 1.65; }
+.sideNote { font-size: 13px; color: #aab2bf; }
+.main { display: flex; align-items: flex-start; justify-content: center; padding: 56px 24px; }
+.form { width: 100%; max-width: 440px; }
+.heading { font-family: var(--font-display); font-weight: 500; font-size: 38px; }
+.subheading { margin: 4px 0 24px; color: var(--ink-faint); font-size: 15px; }
+.sectionLabel { margin: 28px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--ink); font-size: 13px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint); }
+.fieldGroup { margin-bottom: 16px; }
+.label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
+.input { width: 100%; padding: 12px 14px; border: 1px solid var(--ink); background: var(--paper-2); color: var(--ink); font-size: 15px; }
+.fileInput { width: 100%; padding: 10px; border: 1px solid var(--rule); background: var(--paper-2); font-size: 14px; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
+.hint { margin-top: 6px; font-size: 13px; color: var(--ink-faint); line-height: 1.5; }
+.cnicPreviewRow { display: flex; gap: 14px; align-items: center; margin-top: 12px; }
+.cnicPreviewImg { width: 120px; border: 1px solid var(--rule); display: block; }
+.verifyBtn { padding: 10px 16px; background: transparent; color: var(--ink); border: 1px solid var(--ink); font-size: 14px; font-weight: 500; cursor: pointer; }
+.verifyBtn:disabled { color: var(--ink-faint); border-color: var(--rule); cursor: not-allowed; }
+.matchOk { margin-top: 10px; font-size: 14px; color: var(--ledger); }
+.mismatchBox { margin-top: 10px; padding: 12px 14px; border: 1px solid var(--stamp); background: var(--paper-3); }
+.mismatchText { font-size: 14px; color: var(--stamp); line-height: 1.5; }
+.ackRow, .consent { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; font-size: 14px; }
+.ackRow input { margin-top: 3px; accent-color: var(--navy); }
+.submitBtn { width: 100%; margin-top: 8px; padding: 14px; background: var(--navy); color: var(--paper); border: 1px solid var(--navy); font-size: 15px; font-weight: 500; letter-spacing: 0.04em; cursor: pointer; }
+.submitBtn:disabled { background: var(--paper-3); color: var(--ink-faint); border-color: var(--rule); cursor: not-allowed; }
+.error { margin-bottom: 16px; padding: 12px 14px; border: 1px solid var(--stamp); background: var(--paper-3); color: var(--stamp); font-size: 14px; }
+.info { margin-bottom: 16px; padding: 12px 14px; border: 1px solid var(--ledger); background: var(--paper-3); color: var(--ledger); font-size: 14px; }
+.legalNote { margin-top: 14px; font-size: 13px; color: var(--ink-faint); }
+.footer { margin-top: 20px; font-size: 14px; color: var(--ink-faint); }
+.legalNote a, .footer a { color: var(--ink); font-weight: 500; }
+@media (max-width: 800px) {
+  .page { grid-template-columns: 1fr; }
+  .side { position: static; min-height: 0; border-right: none; border-bottom: 1px solid var(--gold-dim); }
+}

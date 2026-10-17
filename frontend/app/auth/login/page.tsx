@@ -1,10 +1,11 @@
+// FILE: frontend/app/auth/login/page.tsx | LOGIN PAGE
 'use client';
 
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import styles from './login.module.css';
+import styles from '../auth.module.css';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -31,11 +32,7 @@ export default function LoginPage() {
     setError('');
 
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) throw error;
 
       if (data.user) {
@@ -51,65 +48,46 @@ export default function LoginPage() {
 
   return (
     <div className={styles.page}>
-      <div className={styles.card}>
-
-        {/* Brand */}
-        <div className={styles.brand}>
-          <div className={styles.brandName}>SAHARA</div>
-          <div className={styles.brandTagline}>Your Personal Tax Dossier</div>
+      <aside className={styles.side}>
+        <Link href="/" className={styles.brand}>
+          <img src="/sahara-mark.svg" alt="" width={36} height={36} />
+          SAHARA
+        </Link>
+        <div className={styles.sideText}>
+          <h2>Pick up where your return left off.</h2>
+          <p>Your verified documents and wealth statement are waiting in your dashboard.</p>
         </div>
+        <span className={styles.sideNote}>Documents are read on your device.</span>
+      </aside>
 
-        <hr className={styles.divider} />
+      <main className={styles.main}>
+        <div className={styles.form}>
+          <h1 className={styles.heading}>Log in</h1>
+          <p className={styles.subheading}>Sign in to continue your filing</p>
 
-        {/* Heading */}
-        <h1 className={styles.heading}>Welcome Back</h1>
-        <p className={styles.subheading}>Sign in to continue your filing</p>
+          {error && <div className={styles.error} role="alert">{error}</div>}
 
-        {/* Error */}
-        {error && <div className={styles.error}>{error}</div>}
+          <form onSubmit={handleLogin}>
+            <div className={styles.fieldGroup}>
+              <label className={styles.label} htmlFor="email">Email address</label>
+              <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)}
+                required autoComplete="email" placeholder="you@example.com" className={styles.input} />
+            </div>
+            <div className={styles.fieldGroup}>
+              <label className={styles.label} htmlFor="password">Password</label>
+              <input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)}
+                required autoComplete="current-password" className={styles.input} />
+            </div>
+            <button type="submit" disabled={loading} className={styles.submitBtn}>
+              {loading ? 'Logging in…' : 'Log in'}
+            </button>
+          </form>
 
-        {/* Form */}
-        <form onSubmit={handleLogin}>
-          <div className={styles.fieldGroup}>
-            <label className={styles.label}>Email Address</label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              placeholder="you@example.com"
-              className={styles.input}
-            />
-          </div>
-
-          <div className={styles.fieldGroup}>
-            <label className={styles.label}>Password</label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              placeholder="••••••••"
-              className={styles.input}
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className={styles.submitBtn}
-          >
-            {loading ? 'Logging In…' : 'Log In'}
-          </button>
-        </form>
-
-        {/* Footer */}
-        <p className={styles.footer}>
-          Don&apos;t have an account?{' '}
-          <Link href="/auth/signup">Create one</Link>
-        </p>
-
-      </div>
+          <p className={styles.footer}>
+            Don&apos;t have an account? <Link href="/auth/signup">Create one</Link>
+          </p>
+        </div>
+      </main>
     </div>
   );
 }
