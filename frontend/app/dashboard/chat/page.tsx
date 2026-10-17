@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
+import AgentBar from "@/components/AgentBar";
 import {
   createConversation,
   saveMessage,
@@ -291,10 +292,7 @@ export default function ChatPage() {
     <div className={styles.page}>
       {/* ── Filings ── */}
       <aside className={`${styles.sidebar} ${sidebarOpen ? styles.sidebarOpen : ""}`}>
-        <div className={styles.brand}>
-          <img src="/sahara-mark.svg" alt="" width={30} height={30} />
-          <span className={styles.brandName}>SAHARA</span>
-        </div>
+
         <button className={styles.newBtn} onClick={newFiling}>
           New filing
         </button>
@@ -319,33 +317,23 @@ export default function ChatPage() {
             );
           })}
         </div>
-        <button className={styles.backBtn} onClick={() => router.push("/dashboard")}>
-          Back to dashboard
-        </button>
       </aside>
       {sidebarOpen && <button className={styles.scrim} aria-label="Close menu" onClick={() => setSidebarOpen(false)} />}
 
       {/* ── Conversation ── */}
       <main className={styles.main}>
-        <header className={styles.topbar}>
-          <button className={styles.menuBtn} onClick={() => setSidebarOpen(true)} aria-label="Open filings">
-            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden>
-              <path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-            </svg>
-          </button>
-          <span className={styles.topTitle}>Tax return 2026</span>
-          <span className={styles.topPhase}>
-            {phase === "questions" || !phase
-              ? "Questions"
-              : phase === "board"
-                ? "Board"
-                : phase === "confirm"
-                  ? "Checking"
-                  : phase === "calculated"
-                    ? "Calculated"
-                    : "Ended"}
-          </span>
-        </header>
+        <AgentBar
+  letter="S" name="Sahara" role="Filing assistant, tax return 2026"
+  leading={
+    <button className={styles.menuBtn} onClick={() => setSidebarOpen(true)} aria-label="Open filings">
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+    </button>
+  }
+>
+  <span className={styles.topPhase}>
+    {phase === "questions" || !phase ? "Questions" : phase === "board" ? "Board" : phase === "confirm" ? "Checking" : phase === "calculated" ? "Calculated" : "Ended"}
+  </span>
+</AgentBar>
 
         <div className={styles.scroll}>
           {chat.length === 0 && !loading ? (

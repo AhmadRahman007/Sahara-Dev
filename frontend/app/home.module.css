@@ -1,17 +1,20 @@
 /* FILE: frontend/app/home.module.css | STYLES FOR THE LANDING PAGE */
 .root {
-  --navy: #1b2a41;
-  --navy-2: #243652;
-  --gold: #b8924a;
-  --gold-dim: #8a6b30;
-  --cream: #efeae0;
-  --cream-2: #e4ddcd;
-  --ink: #16202e;
-  --rule: #cfc6b4;
+ --paper: #f4f1ea;
+--paper-2: #ebe6dc;
+--paper-3: #f9f7f2;
+--ink: #141414;
+--ink-faint: #5c5c5c;
+--rule: #d4cfc4;
+--brass: #c4a35a;
+--navy: #141414;
+--navy-2: #1e1e1e;
+--gold: #c4a35a;
+--gold-dim: #8a7340;
   min-height: 100vh;
   background: var(--cream);
   color: var(--ink);
-  font-family: var(--font-display);
+  font-family: var(--font-body);
 }
 
 /* Splash: one orchestrated moment on the first visit only */
@@ -37,7 +40,11 @@
   font-family: var(--font-display);
   font-weight: 500;
   font-size: clamp(34px, 7vw, 84px);
-  color: var(--cream);
+  color: #f5f5f5; /* was var(--cream) — force light */
+}
+
+.gold {
+  color: var(--gold); /* S and A stay gold */
 }
 
 .splashWord span {
@@ -109,9 +116,9 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  color: var(--cream);
+  color: #f5f5f5;
   text-decoration: none;
-  font-family: var(--font-display);
+  font-family: var(--font-display); /* Times/serif header */
   font-size: 24px;
   letter-spacing: 0.22em;
 }
@@ -126,7 +133,7 @@
   display: inline-block;
   padding: 11px 22px;
   text-decoration: none;
-  font-family: var(--font-display);
+  font-family: var(--font-body); /* normal writing */
   font-size: 14px;
   font-weight: 500;
   letter-spacing: 0.04em;
@@ -135,14 +142,14 @@
 
 .btnSolid {
   background: var(--gold);
-  color: var(--navy);
+  color: #141414;
   border: 1px solid var(--gold);
 }
 
 .btnGhost {
   background: transparent;
-  color: inherit;
-  border: 1px solid currentColor;
+  color: #f5f5f5;
+  border: 1px solid #f5f5f5;
 }
 
 .btnSolid:focus-visible,
@@ -157,7 +164,7 @@
 .hero {
   position: relative;
   background: var(--navy);
-  color: var(--cream);
+  color: #f5f5f5; /* was var(--cream) — force light text */
   overflow: hidden;
 }
 
@@ -169,14 +176,14 @@
   background:
     radial-gradient(
       ellipse 80% 70% at 75% 40%,
-      rgba(36, 54, 82, 0.95) 0%,
+      rgba(40, 40, 40, 0.9) 0%,
       transparent 65%
     ),
     linear-gradient(
       160deg,
-      #1b2a41 0%,
-      #1e3149 45%,
-      #243652 100%
+      #0f0f0f 0%,
+      #141414 45%,
+      #1a1a1a 100%
     );
 }
 
@@ -192,15 +199,16 @@
 
 .heroText h2 {
   margin: 0 0 24px;
-  font-family: var(--font-display);
+  font-family: var(--font-display); /* serif — header only */
   font-weight: 500;
   font-size: clamp(40px, 6vw, 76px);
   line-height: 1.04;
+  color: #f5f5f5; /* explicit */
 }
 
 .heroEyebrow {
   margin: 0 0 14px;
-  font-family: var(--font-display);
+  font-family: var(--font-body); /* sans */
   font-size: 13px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -210,10 +218,10 @@
 .heroText p {
   margin: 0 0 28px;
   max-width: 52ch;
-  font-family: var(--font-display);
+  font-family: var(--font-body); /* sans */
   font-size: 17px;
   line-height: 1.65;
-  color: #cfd3da;
+  color: #c8c8c8;
 }
 
 .heroCtas {
@@ -223,15 +231,16 @@
 }
 
 .heroCtas .btnGhost {
-  color: var(--cream);
+  color: #f5f5f5;
+  border-color: #f5f5f5;
 }
 
 .heroNote {
   margin: 18px 0 0;
-  font-family: var(--font-display);
+  font-family: var(--font-body); /* sans */
   font-size: 13px;
   line-height: 1.5;
-  color: #aab2bf;
+  color: #9a9a9a;
   max-width: 42ch;
 }
 
@@ -246,9 +255,9 @@
   flex-direction: column;
   gap: 8px;
   padding: 28px;
-  color: var(--cream);
+  color: #c8c8c8;
   text-decoration: none;
-  font-family: var(--font-display);
+  font-family: var(--font-body); /* sans descriptions */
   font-size: 15px;
   line-height: 1.55;
   background: var(--navy-2);
@@ -259,20 +268,20 @@
 }
 
 .agent:hover {
-  background: #2a3f5c;
+  background: #2a2a2a;
 }
 
 .agent strong {
-  font-family: var(--font-display);
+  font-family: var(--font-display); /* serif names only */
   font-size: 30px;
   font-weight: 500;
   color: var(--gold);
 }
 
 .agentRole {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: 13px;
-  color: #aab2bf;
+  color: #9a9a9a;
 }
 
 /* Services */
@@ -283,7 +292,7 @@
 }
 
 .services h2 {
-  font-family: var(--font-display);
+  font-family: var(--font-display); /* section title serif */
   font-weight: 500;
   font-size: clamp(32px, 4vw, 48px);
   margin: 0 0 32px;
@@ -305,11 +314,11 @@
   border-bottom: 1px solid var(--rule);
   color: var(--ink);
   text-decoration: none;
-  font-family: var(--font-display);
+  font-family: var(--font-body)
 }
 
 .svcName {
-  font-family: var(--font-display);
+  font-family: var(--font-display); /* name serif */
   font-size: 26px;
   font-weight: 500;
 }
@@ -335,7 +344,7 @@
   padding: 24px clamp(20px, 5vw, 64px);
   background: var(--cream-2);
   border-top: 1px solid var(--rule);
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: 14px;
 }
 

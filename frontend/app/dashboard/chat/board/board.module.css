@@ -580,7 +580,7 @@
   border-top: 1px solid var(--c-line);
 }
 
-.panelNav > :only-child {
+.panelNav> :only-child {
   margin-left: auto;
 }
 
@@ -686,5 +686,43 @@
   border-radius: 0 !important;
   box-shadow: none !important;
 }
-.boardSub { color: #cfd3da; }
-.warnBanner { border: 1px solid var(--c-marigold); }
+
+.boardSub {
+  color: #cfd3da;
+}
+
+.warnBanner {
+  border: 1px solid var(--c-marigold);
+}
+
+/* charcoal and gold */
+.boardHead,
+.boardSub {
+  color: var(--paper);
+}
+
+.meter {
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.meter span {
+  background: var(--paper);
+}
+
+.segmentOn,
+.railDone,
+.checkBtn {
+  color: var(--paper);
+}
+
+.uploadBtn:hover:not(:disabled),
+.segment:hover,
+.addBtn:hover,
+.ghostBtn:hover {
+  background: var(--c-pine-tint);
+  color: var(--c-pine);
+}
+
+.railItem:hover {
+  background: var(--c-pine-tint);
+}

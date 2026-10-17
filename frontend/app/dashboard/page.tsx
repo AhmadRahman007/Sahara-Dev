@@ -63,12 +63,6 @@ const ACTIONS = [
 function DashboardSkeleton() {
   return (
     <div className={styles.page} aria-busy="true" aria-label="Loading your dashboard">
-      <header className={styles.topbar}>
-        <span className={styles.brand}>
-          <img src="/sahara-mark.svg" alt="" width={32} height={32} />
-          SAHARA
-        </span>
-      </header>
       <div className={styles.main}>
         <div className={`${styles.skel} ${styles.skelTitle}`} />
         <div className={`${styles.skel} ${styles.skelLine}`} />
@@ -147,22 +141,6 @@ export default function Dashboard() {
 
   return (
     <div className={styles.page}>
-      {/* Top bar */}
-      <header className={styles.topbar}>
-        <span className={styles.brand}>
-          <img src="/sahara-mark.svg" alt="" width={32} height={32} />
-          SAHARA
-        </span>
-        <div className={styles.topbarRight}>
-          <span className={styles.topbarUser}>
-            {profile.first_name} {profile.last_name}
-          </span>
-          <button className={styles.logoutBtn} onClick={handleLogout}>
-            Sign out
-          </button>
-        </div>
-      </header>
-
       <main className={styles.main}>
         {/* Greeting */}
         <div className={styles.greeting}>

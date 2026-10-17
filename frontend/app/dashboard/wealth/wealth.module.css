@@ -2,19 +2,20 @@
    himself is marked in marigold, the colour SAHARA uses for "needs your attention". */
 
 .page {
-    --c-bg: var(--paper);
-  --c-panel: var(--paper-3);
+      --c-bg: var(--paper);
+  --c-panel: var(--paper-2);
   --c-ink: var(--ink);
   --c-muted: var(--ink-faint);
   --c-line: var(--rule);
-  --c-line-strong: #b9ae95;
-  --c-pine: var(--navy);
-  --c-pine-dark: var(--navy-2);
-  --c-pine-tint: var(--paper-2);
+  --c-line-strong: color-mix(in srgb, var(--ink) 28%, var(--paper));
+  --c-pine: var(--gold);
+  --c-pine-dark: var(--gold-dim);
+  --c-pine-tint: var(--paper-3);
   --c-marigold: var(--gold);
-  --c-marigold-tint: #ece0c4;
-  --c-marigold-ink: #6b4f1a;
-  --c-red: var(--stamp);
+  --c-marigold-bright: var(--gold);
+  --c-marigold-tint: var(--paper-3);
+  --c-marigold-ink: var(--gold);
+  --c-red: #e08a78;
 
   height: 100vh;
   height: 100dvh;
@@ -690,11 +691,41 @@
 .jd,
 .jdSmall { background: var(--navy); color: var(--gold); }
 
-/* Header: matches the dashboard */
-.topbar { background: var(--navy); border-bottom: 1px solid var(--gold-dim); color: var(--paper); }
-.homeLink { display: flex; align-items: center; gap: 10px; color: var(--paper); text-decoration: none; font-family: var(--font-display); font-size: 18px; letter-spacing: 0.2em; }
-.divider { width: 1px; height: 28px; background: var(--gold-dim); }
-.name { color: var(--paper); }
-.role { color: #aab2bf; }
-.dashLink { padding: 8px 14px; border: 1px solid var(--paper); color: var(--paper); text-decoration: none; font-size: 13px; }
-@media (max-width: 900px) { .homeLink span { display: none; } }
+
+/* Nisaab layout: workspace on the left, chat on the right */
+.page { height: calc(100dvh - var(--shell-h, 64px)); }
+.layout {
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 20px 24px;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 24px;
+}
+.work { order: 1; padding: 0 8px 24px 0; gap: 16px; }
+.work > * { width: 100%; max-width: none; margin: 0; }
+.chat { order: 2; background: var(--paper-2); border: 1px solid var(--rule); min-height: 0; }
+.chat::before {
+  content: "Ask Nisaab";
+  display: block;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--font-display);
+  font-size: 20px;
+}
+.messages { padding: 20px; gap: 18px; }
+.composer { padding: 12px; background: var(--paper-2); border-top: 1px solid var(--rule); align-items: flex-end; }
+.composer textarea { background: var(--paper-3); color: var(--ink); border: 1px solid var(--rule); min-height: 44px; }
+.composer button { background: var(--gold); color: #1f1f1f; }
+.jd, .jdSmall { background: var(--gold); color: #1f1f1f; }
+.pill { background: var(--paper-3); border: 1px solid var(--rule); color: var(--ink-faint); }
+.pillOk, .pillWarn { background: var(--paper-3); border-color: var(--gold-dim); color: var(--gold-dim); }
+.resetBtn { background: transparent; border: 1px solid var(--rule); color: var(--ink-faint); }
+.resetConfirm { background: var(--c-red); border-color: var(--c-red); color: var(--paper); }
+@media (max-width: 900px) {
+  .page { height: auto; }
+  .layout { grid-template-columns: 1fr; grid-template-rows: auto; padding: 12px; }
+  .chat { max-height: 70vh; }
+  .work { overflow: visible; padding: 0; }
+}

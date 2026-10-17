@@ -1,0 +1,9 @@
+/* FILE: frontend/components/AgentBar.module.css | STYLES FOR THE SHARED AGENT TITLE BAR */
+.bar { display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 24px; background: var(--paper-2); border-bottom: 1px solid var(--rule); color: var(--ink); }
+.contained { padding: 0 max(24px, calc((100% - 1320px) / 2 + 24px)); }
+.avatar { flex: none; width: 34px; height: 34px; display: grid; place-items: center; background: var(--gold); color: #1f1f1f; font-family: var(--font-display); font-size: 18px; font-weight: 600; }
+.who { min-width: 0; }
+.name { font-family: var(--font-display); font-size: 22px; font-weight: 500; line-height: 1.1; }
+.role { font-size: 13px; color: var(--ink-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+@media (max-width: 700px) { .bar { padding: 0 12px; } .role { display: none; } }

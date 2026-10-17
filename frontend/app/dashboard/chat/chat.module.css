@@ -3,20 +3,20 @@
    One family (IBM Plex Sans) for reading; Fraunces only for the board title and the result figure. */
 
 .page {
-    --c-bg: var(--paper);
-  --c-panel: var(--paper-3);
+   --c-bg: var(--paper);
+  --c-panel: var(--paper-2);
   --c-ink: var(--ink);
   --c-muted: var(--ink-faint);
   --c-line: var(--rule);
-  --c-line-strong: #b9ae95;
-  --c-pine: var(--navy);
-  --c-pine-dark: var(--navy-2);
-  --c-pine-tint: var(--paper-2);
+  --c-line-strong: color-mix(in srgb, var(--ink) 28%, var(--paper));
+  --c-pine: var(--gold);
+  --c-pine-dark: var(--gold-dim);
+  --c-pine-tint: var(--paper-3);
   --c-marigold: var(--gold);
   --c-marigold-bright: var(--gold);
-  --c-marigold-tint: #ece0c4;
-  --c-marigold-ink: #6b4f1a;
-  --c-red: var(--stamp);
+  --c-marigold-tint: var(--paper-3);
+  --c-marigold-ink: var(--gold);
+  --c-red: #e08a78;
 
   display: flex;
   height: 100vh;
@@ -1070,16 +1070,30 @@
   background: var(--c-pine);
   color: #fff;
 }
-/* SAHARA theme overrides: sharp corners, no shadows, theme colours */
+
+/* SAHARA theme overrides: charcoal and gold */
 .page *,
 .page *::before,
 .page *::after {
   border-radius: 0 !important;
   box-shadow: none !important;
 }
+
+/* text sitting on gold must be charcoal */
+.newBtn, .primaryBtn, .startBtn, .sendBtn, .userBubble, .brandMark, .avatar { color: var(--paper); }
+.brandMark, .avatar { background: var(--gold); }
 .topbar { background: var(--paper); }
-.brandMark,
-.avatar { background: var(--navy); color: var(--gold); }
-.resultPay { background: var(--ink); }
-.resultLabel,
-.resultYear { color: #cfd3da; }
+
+/* result card */
+.resultHero { background: var(--paper-3); color: var(--ink); border-bottom: 1px solid var(--gold-dim); }
+.resultPay { background: var(--paper-3); }
+.resultFigure { color: var(--gold); }
+.resultPay .resultFigure { color: var(--ink); }
+.resultLabel, .resultYear { color: var(--ink-faint); }
+
+/* hover states: no colour swaps */
+.answerBtn:hover, .askVakil:hover { background: var(--c-pine-tint); color: var(--c-pine); }
+.newBtn:hover, .primaryBtn:hover:not(:disabled), .startBtn:hover { background: var(--c-pine); }
+.secondaryBtn:hover, .retryBtn:hover { border-color: var(--c-line-strong); color: var(--c-ink); }
+.backBtn:hover { color: var(--c-muted); }
+.scrim { background: rgba(0, 0, 0, 0.55); }

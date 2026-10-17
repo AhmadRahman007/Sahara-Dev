@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import ReactMarkdown from "react-markdown";
+import AgentBar from "@/components/AgentBar";
 import { supabase } from "@/lib/supabaseClient";
 import Link from "next/link";
 import type { MessageResponse, WealthCheck, WealthFinding } from "@/lib/agent/types";
@@ -377,48 +378,33 @@ export default function WealthPage() {
 
   return (
     <div className={styles.page}>
-      <header className={styles.topbar}>
-        <Link href="/dashboard" className={styles.homeLink} aria-label="Back to dashboard">
-  <img src="/sahara-mark.svg" alt="" width={30} height={30} />
-  <span>SAHARA</span>
-</Link>
-<span className={styles.divider} aria-hidden="true" />
-        <div className={styles.who}>
-          <span className={styles.jd} aria-hidden>
-            N
-          </span>
-          <div>
-            <p className={styles.name}>Nisaab</p>
-            <p className={styles.role}>Wealth statement advisor · tax year 2026</p>
-          </div>
-        </div>
-        <button
-          type="button"
-          className={`${styles.resetBtn} ${confirmReset ? styles.resetConfirm : ""}`}
-          onClick={async () => {
-            if (!confirmReset) {
-              setConfirmReset(true);
-              setTimeout(() => setConfirmReset(false), 4000);
-              return;
-            }
-            if (checkTimer.current) clearTimeout(checkTimer.current);
-            const fresh = await resetWorkspace(ws.userId);
-            fresh.chat = [greeting()];
-            await saveWorkspace(fresh);
-            setWs(fresh);
-            setCheck(null);
-            setSaved(false);
-            setShowAll(false);
-            setConfirmReset(false);
-          }}
-        >
-          {confirmReset ? "Click again to erase everything" : "Start over"}
-        </button>
-        <span className={`${styles.pill} ${status === "balanced" ? styles.pillOk : check ? styles.pillWarn : ""}`}>
-          {checking ? "Checking…" : statusText}
-        </span>
-        <Link href="/dashboard" className={styles.dashLink}>Dashboard</Link>
-      </header>
+      <AgentBar contained letter="N" name="Nisaab" role="Wealth statement advisor, tax year 2026">
+  <button
+    type="button"
+    className={`${styles.resetBtn} ${confirmReset ? styles.resetConfirm : ""}`}
+    onClick={async () => {
+      if (!confirmReset) {
+        setConfirmReset(true);
+        setTimeout(() => setConfirmReset(false), 4000);
+        return;
+      }
+      if (checkTimer.current) clearTimeout(checkTimer.current);
+      const fresh = await resetWorkspace(ws.userId);
+      fresh.chat = [greeting()];
+      await saveWorkspace(fresh);
+      setWs(fresh);
+      setCheck(null);
+      setSaved(false);
+      setShowAll(false);
+      setConfirmReset(false);
+    }}
+  >
+    {confirmReset ? "Click again to erase everything" : "Start over"}
+  </button>
+  <span className={`${styles.pill} ${status === "balanced" ? styles.pillOk : check ? styles.pillWarn : ""}`}>
+    {checking ? "Checking…" : statusText}
+  </span>
+</AgentBar>
 
       <div className={styles.layout}>
         {/* ── chat ── */}

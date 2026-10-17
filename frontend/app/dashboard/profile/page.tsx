@@ -2,7 +2,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabaseClient';
 import FilerTypeSelect, { FilerType } from '@/components/FilerTypeSelect';
@@ -107,20 +106,10 @@ export default function ProfilePage() {
     }
   }
 
-  const topbar = (
-    <header className={dash.topbar}>
-      <Link href="/dashboard" className={dash.brand} aria-label="Back to dashboard">
-        <img src="/sahara-mark.svg" alt="" width={32} height={32} />
-        SAHARA
-      </Link>
-      <Link href="/dashboard" className={dash.logoutBtn}>Dashboard</Link>
-    </header>
-  );
 
-  if (loading) {
+ if (loading) {
     return (
       <div className={dash.page} aria-busy="true" aria-label="Loading your profile">
-        {topbar}
         <div className={dash.main}>
           <div className={`${dash.skel} ${dash.skelTitle}`} />
           <div className={`${dash.skel} ${dash.skelLine}`} />
@@ -132,7 +121,6 @@ export default function ProfilePage() {
 
   return (
     <div className={dash.page}>
-      {topbar}
       <main className={dash.main}>
         <div className={dash.greeting}>
           <h1 className={dash.greetingTitle}>Edit profile</h1>

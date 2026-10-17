@@ -11,19 +11,21 @@
 
 :root {
   /* SAHARA theme tokens. Same variable names as before so dashboard, chat, wealth and vakil pages pick up the new colours. */
-  --paper: #efeae0;
-  --paper-2: #e8e1d2;
-  --paper-3: #f5f1e7;
-  --ink: #16202e;
-  --ink-faint: #566070;
-  --rule: #cfc6b4;
-  --stamp: #8a3b2c;
-  --ledger: #2f5d4a;
-  --brass: #b8924a;
-  --navy: #1b2a41;
-  --navy-2: #243652;
-  --gold: #b8924a;
-  --gold-dim: #8a6b30;
+ --paper: #f4f1ea;
+--paper-2: #ebe6dc;
+--paper-3: #f9f7f2;
+--ink: #141414;
+--ink-faint: #5c5c5c;
+--rule: #d4cfc4;
+
+--stamp: #8a3b2c;
+--ledger: #2f5d4a;
+--brass: #c4a35a;
+
+--navy: #141414;      /* charcoal (name kept on purpose) */
+--navy-2: #1e1e1e;
+--gold: #c4a35a;
+--gold-dim: #8a7340;
 
   --font-display: var(--font-cormorant), Georgia, "Times New Roman", Times, serif;
   --font-body: var(--font-dm-sans), "Segoe UI", system-ui, sans-serif;
