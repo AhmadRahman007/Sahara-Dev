@@ -82,6 +82,7 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [filerTypes, setFilerTypes] = useState<string[]>([]);
+  const [authEmail, setAuthEmail] = useState('');
 
   useEffect(() => {
     const checkUser = async () => {
@@ -92,6 +93,7 @@ export default function Dashboard() {
           router.push('/auth/login');
           return;
         }
+        setAuthEmail(user.email ?? '');
 
         const types = user.user_metadata?.filer_types;
         if (Array.isArray(types)) setFilerTypes(types);
@@ -118,6 +120,7 @@ export default function Dashboard() {
     checkUser();
   }, [router]);
 
+<Link href="/dashboard/profile" className={styles.profileLink}>Edit profile</Link>
   const handleLogout = async () => {
     await supabase.auth.signOut();
     router.push('/');
@@ -176,7 +179,7 @@ export default function Dashboard() {
           <p className={styles.sectionSubtitle}>Your registered information</p>
 
           <div className={styles.profileGrid}>
-            <Field label="Email" value={profile.email} />
+            <span className={styles.profileFieldValue}>{authEmail || profile.email}</span>
             <Field label="Phone" value={profile.phone_number} />
             <Field label="Full name on CNIC" value={profile.full_name_on_cnic} />
             <Field label="CNIC number" value={profile.cnic_number} />
