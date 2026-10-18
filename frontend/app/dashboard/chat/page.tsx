@@ -104,7 +104,7 @@ export default function ChatPage() {
     setChat([]);
     lastCount.current = 0;
     getMessages(currentConvId).then((messages) => {
-      if (active) setChat(messages);
+      if (active) setChat((current) => current.length && current.every((m) => m.conversationId === currentConvId) ? current : messages);
     });
     return () => { active = false; };
   }, [currentConvId]);
