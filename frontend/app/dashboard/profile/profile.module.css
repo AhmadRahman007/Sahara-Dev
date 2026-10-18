@@ -1,5 +1,5 @@
 /* FILE: frontend/app/dashboard/profile/profile.module.css | STYLES FOR THE EDIT PROFILE PAGE */
-.page { min-height: 100vh; background: var(--paper); }
+.page { min-height: calc(100dvh - var(--shell-h, 64px)); background: var(--paper); }
 
 .topbar {
   background: var(--navy); color: var(--paper); border-bottom: 1px solid var(--gold-dim);
