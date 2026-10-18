@@ -8,11 +8,14 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import PrivacyConsentModal from './PrivacyConsentModal';
 import FilerTypeSelect, { FilerType } from '@/components/FilerTypeSelect';
+import { checkCnic, typedCnicDigits } from '@/lib/cnicCheck';
 import styles from '../auth.module.css';
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5MB
 
 type CnicCheckStatus = 'idle' | 'checking' | 'match' | 'mismatch';
+
+const CNIC_FIELDS = new Set(['fullNameOnCnic', 'cnicNumber']);
 
 export default function SignupPage() {
   const router = useRouter();
@@ -29,47 +32,69 @@ export default function SignupPage() {
   const [cnicFile, setCnicFile] = useState<File | null>(null);
   const [cnicPreview, setCnicPreview] = useState<string | null>(null);
   const [cnicCheckStatus, setCnicCheckStatus] = useState<CnicCheckStatus>('idle');
-  const [cnicMismatchAck, setCnicMismatchAck] = useState(false);
+  const [cnicProblems, setCnicProblems] = useState<string[]>([]);
 
   const [showConsent, setShowConsent] = useState(false);
   const [hasAgreed, setHasAgreed] = useState(false);
 
+  function resetCnicCheck() {
+    setCnicCheckStatus('idle');
+    setCnicProblems([]);
+  }
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
+    // A check only counts for the exact name and number it was run against.
+    if (CNIC_FIELDS.has(e.target.name)) resetCnicCheck();
   };
 
   function handleCnicFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
+    resetCnicCheck();
     if (!file) return;
     if (file.size > MAX_FILE_BYTES) {
+      setCnicFile(null);
+      setCnicPreview(null);
       setError('CNIC photo is larger than 5MB. Please upload a smaller image.');
       return;
     }
     setCnicFile(file);
     setCnicPreview(URL.createObjectURL(file));
-    setCnicCheckStatus('idle');
-    setCnicMismatchAck(false);
     setError('');
   }
 
   async function handleVerifyCnic() {
     if (!cnicFile) return;
-    setCnicCheckStatus('checking');
     setError('');
+    if (!typedCnicDigits(formData.cnicNumber)) {
+      setError('Enter your CNIC number in the format 42101-1234567-8 before verifying.');
+      return;
+    }
+    if (!formData.fullNameOnCnic.trim()) {
+      setError('Enter your full name as printed on your CNIC before verifying.');
+      return;
+    }
+    setCnicCheckStatus('checking');
     try {
       const result = await Tesseract.recognize(cnicFile, 'eng');
-      const ocrText = result.data.text.toUpperCase();
+      const check = checkCnic(formData.cnicNumber, formData.fullNameOnCnic, result.data.text);
 
-      const typedDigits = formData.cnicNumber.replace(/\D/g, '');
-      const digitsMatch = typedDigits.length === 13 && ocrText.replace(/\D/g, '').includes(typedDigits);
-
-      const nameTokens = formData.fullNameOnCnic.toUpperCase().split(/\s+/).filter((t) => t.length > 1);
-      const hits = nameTokens.filter((t) => ocrText.includes(t));
-      const nameLooksPresent = nameTokens.length > 0 && hits.length >= Math.ceil(nameTokens.length * 0.6);
-
-      setCnicCheckStatus(digitsMatch && nameLooksPresent ? 'match' : 'mismatch');
+      const problems: string[] = [];
+      if (!check.numberOk) {
+        problems.push(
+          check.numbersOnCard.length > 0
+            ? `The CNIC number on this photo (${check.numbersOnCard.join(', ')}) does not match the number you entered.`
+            : 'We could not read a CNIC number on this photo.'
+        );
+      }
+      if (!check.nameOk) {
+        problems.push('The name on this photo does not match the name you entered.');
+      }
+      setCnicProblems(problems);
+      setCnicCheckStatus(check.ok ? 'match' : 'mismatch');
     } catch (err) {
       console.error('CNIC verification failed:', err);
+      setCnicProblems(['We could not read this photo.']);
       setCnicCheckStatus('mismatch');
     }
   }
@@ -121,10 +146,8 @@ export default function SignupPage() {
       setError('Please verify your CNIC photo against your details before continuing.');
       return;
     }
-    if (cnicCheckStatus === 'mismatch' && !cnicMismatchAck) {
-      setError(
-        'We could not confirm your CNIC photo matches the details you entered. Please double-check your name and CNIC number, or confirm below that they are correct.'
-      );
+    if (cnicCheckStatus !== 'match') {
+      setError('Your CNIC photo does not match the name and CNIC number you entered. You cannot sign up until they match.');
       return;
     }
     if (!hasAgreed) {
@@ -234,15 +257,13 @@ export default function SignupPage() {
               {cnicCheckStatus === 'match' && <p className={styles.matchOk}>Matches the details you entered.</p>}
 
               {cnicCheckStatus === 'mismatch' && (
-                <div className={styles.mismatchBox}>
+                <div className={styles.mismatchBox} role="alert">
+                  {cnicProblems.map((p) => (
+                    <p key={p} className={styles.mismatchText}>{p}</p>
+                  ))}
                   <p className={styles.mismatchText}>
-                    This is a best-effort check and can be wrong. Please double-check your details above,
-                    or confirm below if you are sure they are correct.
+                    Fix your details above, or upload a clearer photo of the front of your CNIC, then verify again.
                   </p>
-                  <label className={styles.ackRow}>
-                    <input type="checkbox" checked={cnicMismatchAck} onChange={(e) => setCnicMismatchAck(e.target.checked)} />
-                    <span>My details above are correct as entered.</span>
-                  </label>
                 </div>
               )}
             </div>
