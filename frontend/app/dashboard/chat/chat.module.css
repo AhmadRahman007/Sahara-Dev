@@ -1104,3 +1104,10 @@
 .secondaryBtn:hover, .retryBtn:hover { border-color: var(--c-line-strong); color: var(--c-ink); }
 .backBtn:hover { color: var(--c-muted); }
 .scrim { background: rgba(0, 0, 0, 0.55); }
+/* Keep the authenticated chat layout stable while session and history hydrate. */
+.loadingContent { max-width: 760px; margin: 0 auto; padding: 42px 24px; display: flex; flex-direction: column; gap: 16px; }
+.loadingBar, .loadingBarShort, .loadingComposer { background: var(--c-line); opacity: .45; min-height: 18px; }
+.loadingBar { width: 72%; }
+.loadingBarShort { width: 38%; }
+.loadingComposer { width: 50%; height: 24px; }
+@media (max-width: 860px) { .loadingContent { padding: 30px 16px; } }
