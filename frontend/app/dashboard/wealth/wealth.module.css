@@ -728,8 +728,9 @@
 .resetBtn { background: transparent; border: 1px solid var(--rule); color: var(--ink-faint); }
 .resetConfirm { background: var(--c-red); border-color: var(--c-red); color: var(--paper); }
 @media (max-width: 900px) {
-  .page { height: auto; }
-  .layout { grid-template-columns: 1fr; grid-template-rows: auto; padding: 12px; }
-  .chat { max-height: 70vh; }
+  .page { height: auto; min-height: calc(100dvh - var(--shell-h, 104px)); overflow: visible; }
+  .layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; padding: 12px; }
+  .chat { max-height: min(70dvh, 700px); min-width: 0; }
+  .messages { min-height: 120px; }
   .work { overflow: visible; padding: 0; }
 }
