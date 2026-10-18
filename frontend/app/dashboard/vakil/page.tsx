@@ -56,11 +56,13 @@ export default function VakilPage() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const busy = useRef(false);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    const pane = scrollRef.current;
+    if (pane) pane.scrollTo({ top: pane.scrollHeight, behavior: "auto" });
   }, [messages, loading]);
 
   useEffect(() => {
@@ -82,6 +84,7 @@ export default function VakilPage() {
     setMessages(withUser);
     setInput("");
     setLoading(true);
+    requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
     let reply: VakilMessage;
     let nextState = convState;
     try {
@@ -159,7 +162,7 @@ export default function VakilPage() {
           </button>
         </header>
 
-        <div className={styles.scroll}>
+        <div className={styles.scroll} ref={scrollRef}>
           {messages.length === 0 && !loading ? (
             <div className={styles.welcome}>
               <h1 className={styles.welcomeTitle}>Ask Vakil about the tax law</h1>
@@ -233,7 +236,7 @@ export default function VakilPage() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
+                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault();
                   send(input);
                 }
@@ -241,7 +244,6 @@ export default function VakilPage() {
               placeholder="Ask about the tax law, in English or Roman Urdu…"
               aria-label="Message Vakil"
               rows={1}
-              disabled={loading}
             />
             <button type="submit" className={styles.sendBtn} disabled={loading || !input.trim() || tooLong} aria-label="Send">
               <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden>
