@@ -76,6 +76,7 @@ export default function ChatPage() {
   const confirmTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saveTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const lastCount = useRef(0);
 
@@ -99,21 +100,27 @@ export default function ChatPage() {
 
   useEffect(() => {
     if (currentConvId === null) return;
-    getMessages(currentConvId).then(setChat);
+    let active = true;
+    setChat([]);
+    lastCount.current = 0;
+    getMessages(currentConvId).then((messages) => {
+      if (active) setChat((current) => current.length && current.every((m) => m.conversationId === currentConvId) ? current : messages);
+    });
+    return () => { active = false; };
   }, [currentConvId]);
 
-  // Scroll down when a new message arrives (not when the board is edited).
+  // Scroll only the chat pane, never the whole document or the dashboard header.
   useEffect(() => {
-    if (chat.length !== lastCount.current || loading) {
-      const grew = chat.length > lastCount.current;
-      lastCount.current = chat.length;
-      const newest = chat[chat.length - 1];
-      if (grew && !loading && newest?.route === "board" && newest.board) {
-        // let the board render, then show its top
-        setTimeout(() => document.getElementById(BOARD_ID)?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
-      } else {
-        endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-      }
+    const pane = scrollRef.current;
+    if (!pane) return;
+    const grew = chat.length > lastCount.current;
+    lastCount.current = chat.length;
+    const newest = chat[chat.length - 1];
+    if (grew && !loading && newest?.route === "board" && newest.board) {
+      const board = document.getElementById(BOARD_ID);
+      if (board) pane.scrollTo({ top: pane.scrollTop + board.getBoundingClientRect().top - pane.getBoundingClientRect().top - 12, behavior: "auto" });
+    } else if (grew || loading) {
+      pane.scrollTo({ top: pane.scrollHeight, behavior: "auto" });
     }
   }, [chat, loading]);
 
@@ -126,6 +133,7 @@ export default function ChatPage() {
   }, [input]);
 
   function openConversation(conv: Conversation) {
+    if (loading) return;
     setCurrentConvId(conv.id!);
     setConvState(conv.state ?? {});
     setDraft(conv.board ?? {});
@@ -133,11 +141,14 @@ export default function ChatPage() {
   }
 
   function newFiling() {
+    if (loading) return;
     setCurrentConvId(null);
     setConvState({});
     setDraft({});
     setChat([]);
+    lastCount.current = 0;
     setSidebarOpen(false);
+    requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
   }
 
   const changeDraft = useCallback(
@@ -199,6 +210,8 @@ export default function ChatPage() {
     }
     setInput("");
     setLoading(true);
+    // Preserve typing focus while waiting for the response.
+    requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
 
     let reply: Message;
     try {
@@ -233,7 +246,11 @@ export default function ChatPage() {
   };
   const checkBoard = () => send({ kind: "form", form: formToSend(draft, false) }, "Check my board");
   const confirmBoard = () => send({ kind: "form", form: formToSend(draft, true) }, "Confirm and calculate");
-  const toBoard = () => document.getElementById(BOARD_ID)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const toBoard = () => {
+    const pane = scrollRef.current;
+    const board = document.getElementById(BOARD_ID);
+    if (pane && board) pane.scrollTo({ top: pane.scrollTop + board.getBoundingClientRect().top - pane.getBoundingClientRect().top - 12, behavior: "smooth" });
+  };
 
   function handleDeleteClick(id: number) {
     if (pendingDeleteId === id) {
@@ -252,12 +269,22 @@ export default function ChatPage() {
 
   if (!ready) {
     return (
-      <div className={`${styles.page} ${styles.loadingScreen}`}>
-        <span className={styles.dots} aria-label="Loading">
-          <i />
-          <i />
-          <i />
-        </span>
+      <div className={styles.page} aria-busy="true" aria-label="Loading Sahara conversation">
+        <aside className={styles.sidebar} aria-hidden="true">
+          <div className={styles.loadingBar} />
+          <div className={styles.loadingBarShort} />
+        </aside>
+        <main className={styles.main}>
+          <div className={styles.topbar}><span className={styles.topTitle}>Sahara</span></div>
+          <div className={styles.scroll}>
+            <div className={styles.loadingContent} role="status">
+              <div className={styles.loadingBarShort} />
+              <div className={styles.loadingBar} />
+              <span className={styles.dots} aria-label="Loading"><i /><i /><i /></span>
+            </div>
+          </div>
+          <div className={styles.composer} aria-hidden="true"><div className={styles.composerBox}><div className={styles.loadingComposer} /></div></div>
+        </main>
       </div>
     );
   }
@@ -293,7 +320,7 @@ export default function ChatPage() {
       {/* ── Filings ── */}
       <aside className={`${styles.sidebar} ${sidebarOpen ? styles.sidebarOpen : ""}`}>
 
-        <button className={styles.newBtn} onClick={newFiling}>
+        <button className={styles.newBtn} onClick={newFiling} disabled={loading}>
           New filing
         </button>
         <p className={styles.sideLabel}>Your filings</p>
@@ -303,12 +330,13 @@ export default function ChatPage() {
             const pending = pendingDeleteId === conv.id;
             return (
               <div key={conv.id} className={`${styles.convItem} ${currentConvId === conv.id ? styles.convItemOn : ""}`}>
-                <button className={styles.convOpen} onClick={() => openConversation(conv)}>
+                <button className={styles.convOpen} onClick={() => openConversation(conv)} disabled={loading}>
                   {conv.title}
                 </button>
                 <button
                   className={`${styles.deleteBtn} ${pending ? styles.deleteConfirm : ""}`}
                   onClick={() => handleDeleteClick(conv.id!)}
+                  disabled={loading}
                   aria-label={pending ? "Confirm delete" : `Delete ${conv.title}`}
                 >
                   {pending ? "Delete?" : "×"}
@@ -335,7 +363,7 @@ export default function ChatPage() {
   </span>
 </AgentBar>
 
-        <div className={styles.scroll}>
+        <div className={styles.scroll} ref={scrollRef}>
           {chat.length === 0 && !loading ? (
             <div className={styles.welcome}>
               <h1 className={styles.welcomeTitle}>Let&apos;s file your 2026 tax return</h1>
@@ -467,7 +495,7 @@ export default function ChatPage() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
+                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault();
                   sendText(input);
                 }
@@ -475,7 +503,7 @@ export default function ChatPage() {
               placeholder={placeholder}
               aria-label="Message SAHARA"
               rows={1}
-              disabled={loading || phase === "done"}
+              disabled={phase === "done"}
             />
             <button type="submit" className={styles.sendBtn} disabled={loading || !input.trim() || tooLong} aria-label="Send">
               <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden>

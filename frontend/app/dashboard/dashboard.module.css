@@ -2,7 +2,7 @@
 .page { min-height: calc(100vh - var(--shell-h, 64px));}
 
 .centered {
-  min-height: 100vh; background: var(--paper);
+  min-height: calc(100dvh - var(--shell-h, 64px)); background: var(--paper);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
   color: var(--ink-faint); font-size: 15px;
 }

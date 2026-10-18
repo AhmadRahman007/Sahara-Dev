@@ -208,6 +208,7 @@ export default function WealthPage() {
   const fileInput = useRef<HTMLInputElement>(null);
   const checkTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const chatEnd = useRef<HTMLDivElement>(null);
+  const messagesRef = useRef<HTMLDivElement>(null);
 
   // sign-in, then the saved workspace
   useEffect(() => {
@@ -226,7 +227,8 @@ export default function WealthPage() {
   }, [router]);
 
   useEffect(() => {
-    chatEnd.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    const pane = messagesRef.current;
+    if (pane) pane.scrollTo({ top: pane.scrollHeight, behavior: "auto" });
   }, [ws?.chat.length, talking]);
 
   const post = useCallback(async (w: WealthWorkspace, text: string, quiet: boolean) => {
@@ -409,7 +411,7 @@ export default function WealthPage() {
       <div className={styles.layout}>
         {/* ── chat ── */}
         <section className={styles.chat} aria-label="Chat with Nisaab">
-          <div className={styles.messages}>
+          <div className={styles.messages} ref={messagesRef}>
             {ws.chat.map((m, i) => (
               <div key={i} className={m.role === "user" ? styles.userMsg : styles.johnMsg}>
                 {m.role === "john" && (

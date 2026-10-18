@@ -20,7 +20,9 @@
 
   display: flex;
   height: 100vh;
-  height: 100dvh;
+  height: calc(100dvh - var(--shell-h, 64px));
+  min-height: 0;
+  overflow: hidden;
   background: var(--c-bg);
   color: var(--c-ink);
   font-family: var(--font-body);
@@ -35,6 +37,8 @@
 /* ── sidebar ── */
 .sidebar {
   flex: 0 0 264px;
+  min-height: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -185,6 +189,7 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
 }
 
 .topbar {
@@ -221,8 +226,10 @@
 
 .scroll {
   flex: 1;
+  min-height: 0;
+  overscroll-behavior-y: contain;
   overflow-y: auto;
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
 }
 
 .thread {
@@ -874,7 +881,7 @@
 @media (max-width: 860px) {
   .sidebar {
     position: fixed;
-    inset: 0 auto 0 0;
+    inset: var(--shell-h, 104px) auto 0 0;
     z-index: 20;
     width: 280px;
     transform: translateX(-100%);
@@ -889,7 +896,7 @@
   .scrim {
     display: block;
     position: fixed;
-    inset: 0;
+    inset: var(--shell-h, 104px) 0 0;
     z-index: 10;
     border: 0;
     background: rgba(20, 35, 29, 0.35);
@@ -1097,3 +1104,10 @@
 .secondaryBtn:hover, .retryBtn:hover { border-color: var(--c-line-strong); color: var(--c-ink); }
 .backBtn:hover { color: var(--c-muted); }
 .scrim { background: rgba(0, 0, 0, 0.55); }
+/* Keep the authenticated chat layout stable while session and history hydrate. */
+.loadingContent { max-width: 760px; margin: 0 auto; padding: 42px 24px; display: flex; flex-direction: column; gap: 16px; }
+.loadingBar, .loadingBarShort, .loadingComposer { background: var(--c-line); opacity: .45; min-height: 18px; }
+.loadingBar { width: 72%; }
+.loadingBarShort { width: 38%; }
+.loadingComposer { width: 50%; height: 24px; }
+@media (max-width: 860px) { .loadingContent { padding: 30px 16px; } }

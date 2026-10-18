@@ -120,7 +120,6 @@ export default function Dashboard() {
     checkUser();
   }, [router]);
 
-<Link href="/dashboard/profile" className={styles.profileLink}>Edit profile</Link>
   const handleLogout = async () => {
     await supabase.auth.signOut();
     router.push('/');
@@ -179,7 +178,7 @@ export default function Dashboard() {
           <p className={styles.sectionSubtitle}>Your registered information</p>
 
           <div className={styles.profileGrid}>
-            <span className={styles.profileFieldValue}>{authEmail || profile.email}</span>
+            <Field label="Email" value={authEmail || profile.email} />
             <Field label="Phone" value={profile.phone_number} />
             <Field label="Full name on CNIC" value={profile.full_name_on_cnic} />
             <Field label="CNIC number" value={profile.cnic_number} />
