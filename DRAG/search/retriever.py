@@ -97,10 +97,10 @@ PIN_BONUS = 0.50
 
 # (keywords in the USER'S question, exact chunk ids to pin). Keep keywords narrow: a pin
 # that fires on an unrelated question puts a misleading source in front of the model.
-PINNED_RULES: list[tuple[list[str], list[str]]] = [
-    (["slab", "tax rate", "rates of tax", "rate of tax", "tax bracket"],
-     ["finance_act:5(44)(a):66"]),
-]
+# The slab pin (finance_act:5(44)(a):66) was removed: that chunk is the Finance Act 2026 table, which applies from
+# tax year 2027, while SAHARA answers and calculates for tax year 2026 (tax-Calculations/tables.py). Pinning it put
+# next year's slabs at the top of every slab question.
+PINNED_RULES: list[tuple[list[str], list[str]]] = []
 
 
 def auto_pins(question: str) -> list[str]:

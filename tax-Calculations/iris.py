@@ -263,7 +263,7 @@ def filing_draft(form: TaxForm, result: dict) -> dict:
         "outcome": tax["outcome"],
         "balance": balance,
         "wealth_balanced": bool(wealth and wealth["status"] == "balanced"),
-        "deadline": "30 September 2026, unless FBR extends it",
+        "deadline": "31 October 2026 (extended by FBR from 30 September 2026); check IRIS for any later change",
         "steps": [
             "Log in to IRIS (iris.fbr.gov.pk) with your CNIC and password.",
             "Declaration → Return of Income (114(1)) for tax year 2026; fill Form 114(I) for salaried persons.",

@@ -155,3 +155,14 @@ def test_inference_matches_the_saved_model_exactly(router):
     """Spot-check the plain-Python maths: the same message always gives the same probabilities."""
     m = TextClassifier(MODEL_PATH)
     assert m.proba("Haan ji") == router.model.proba("Haan ji")
+
+
+def test_one_sentence_about_another_question_is_not_this_ones_answer(router):
+    """'I have a car' while asked about filing, 'lived abroad all year' on the resident gate: asked again, never
+    recorded as the answer to the question on screen."""
+    for text, pending, other in (("I have a car", "answers.filed_last_year", "answers.vehicles"),
+                                 ("no plot", "answers.filed_last_year", "answers.property"),
+                                 ("I am not married", "answers.changed_jobs", "answers.married_or_children"),
+                                 ("I have lived abroad all year", "gates.resident", "gates.foreign_over_limit")):
+        t = router.route(text, ctx(pending, other))
+        assert t.kind == "unclear", (text, t)

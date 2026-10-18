@@ -88,7 +88,7 @@ export default function ChatPage() {
         router.push("/auth/login");
         return;
       }
-      setConversations(await getAllConversations());
+      setConversations(await getAllConversations(data.user.id));
       setUserId(data.user.id);
       setReady(true);
     })();
@@ -192,14 +192,15 @@ export default function ChatPage() {
     const text = (request.text ?? "").trim();
     if (text.length > MAX_MESSAGE_CHARS) return;
 
+    if (!userId) return;
     let convId = currentConvId;
     let state = convState;
     if (convId === null) {
       const title = `Tax return 2026 · ${new Date().toLocaleDateString("en-PK", { day: "numeric", month: "short" })}`;
-      convId = await createConversation(title);
+      convId = await createConversation(title, userId);
       state = {};
       setCurrentConvId(convId);
-      setConversations(await getAllConversations());
+      setConversations(await getAllConversations(userId));
     }
 
     const userText = shown ?? text;
@@ -257,7 +258,7 @@ export default function ChatPage() {
       if (confirmTimeout.current) clearTimeout(confirmTimeout.current);
       setPendingDeleteId(null);
       deleteConversation(id).then(async () => {
-        setConversations(await getAllConversations());
+        if (userId) setConversations(await getAllConversations(userId));
         if (currentConvId === id) newFiling();
       });
       return;

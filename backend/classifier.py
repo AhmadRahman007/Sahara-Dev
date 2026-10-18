@@ -130,7 +130,7 @@ TOPICS: dict[str, re.Pattern] = {k: re.compile(v, re.I) for k, v in {
     "answers.other_income": r"\b(rental|rent income|kiraya|dividends?|profit|side income|other income)\b",
     "answers.zakat_donations_pension": r"\b(zakat|donat\w*|charity|sadqa|chanda|pension fund|voluntary pension)\b",
     "answers.loans": r"\b(loans?|qarz|udhaar|udhar|borrow\w*|lent|debts?)\b",
-    "answers.gifts": r"\b(gifts?|gifted|inherit\w*|wirasat|tohfa)\b",
+    "answers.gifts": r"\b(gifts?|gifted|gave|given|inherit\w*|wirasat|tohfa)\b",
     "answers.other_assets": r"\b(gold|sona|cash|shares|stocks?|mutual funds?|prize bonds?)\b",
 }.items()}
 CLAUSE_SPLIT = re.compile(r"\s*(?:[,;.]|\bbut\b|\bhowever\b|\blekin\b|\bmagar\b|\bpar\b|\band\b|\baur\b|"
@@ -290,6 +290,11 @@ class ClassifierRouter:
                 for q in hits:
                     found.setdefault(q, v)
         several = len(clauses) > 1
+        pending_named = pending in TOPICS and TOPICS[pending].search(text)
+        if not several and found and pending not in found and not pending_named:
+            # one sentence about ANOTHER question ("I have a car" while asked about filing): not an answer to this one
+            self.last["by"] = "about another question"
+            return Turn("unclear")
 
         if pending in found:
             own = found[pending]

@@ -30,7 +30,7 @@ AGENT_MIN = 0.50            # below this the general agent answers
 _RULES = """Answer the question using ONLY the numbered law sections provided. Cite them like [1], [2]. If the \
 sections don't answer the question, say so plainly and suggest what to ask instead. Keep it under 120 words. Do \
 not calculate anyone's tax; the app's calculator does that. Do not invent sections, rates or thresholds that are \
-not in the provided text."""
+not in the provided text. Text from the Finance Act 2026 changes the law from tax year 2027 (1 July 2026 onwards), not tax year 2026: if you use it, say so, and never present its rates as this year's."""
 _LAW = "Pakistani income tax law (Income Tax Ordinance 2001 as amended up to 31 July 2025, tax year 2026)"
 
 

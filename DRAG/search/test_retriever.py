@@ -59,7 +59,7 @@ def test_bm25_finds_keyword_chunk_with_plural_stemming():
 
 
 def test_pins_trigger_on_the_users_words_only():
-    assert auto_pins("What are the tax slabs?") == [PIN_ID]
+    assert auto_pins("What are the tax slabs?") == []      # the Finance Act 2026 table is TY2027 law: not pinned
     assert auto_pins("Do I get a tax credit for donations?") == []
     assert auto_pins("tax credit rebate exemption salaried individual allowance") == []   # expansion text
 
@@ -71,10 +71,10 @@ def test_expansion_text_does_not_trigger_the_pin():
     assert not any(c.pinned for c in res.chunks)
 
 
-def test_pin_is_included_and_first_for_slab_questions():
+def test_a_requested_pin_is_included_and_first():
     rows, dense = corpus()
     r = Retriever(col=FakeCol(rows, dense))
-    res = r.retrieve("What are the tax slabs?", question="What are the tax slabs?")
+    res = r.retrieve("What are the tax slabs?", question="What are the tax slabs?", pin_ids=[PIN_ID])
     assert res.chunks[0].pinned and res.chunks[0].chunk_id == PIN_ID and not res.missing_pins
 
 

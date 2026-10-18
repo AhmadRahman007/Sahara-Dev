@@ -47,6 +47,8 @@ function openChatDB(): Promise<IDBDatabase> {
 
 export interface Conversation {
   id?: number;
+  /** The signed-in user who owns this filing: two accounts on one browser never see each other's filings. */
+  userId?: string;
   title: string;
   createdAt: string;
   updatedAt: string;
@@ -78,7 +80,7 @@ export interface Message {
 }
 
 // Create new conversation
-export async function createConversation(title: string): Promise<number> {
+export async function createConversation(title: string, userId: string): Promise<number> {
   const db = await openChatDB();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(CONVERSATIONS_STORE, "readwrite");
@@ -86,6 +88,7 @@ export async function createConversation(title: string): Promise<number> {
     const now = new Date().toISOString();
     
     const request = store.add({
+      userId,
       title,
       createdAt: now,
       updatedAt: now,
@@ -109,17 +112,25 @@ export async function saveMessage(msg: Omit<Message, "id">): Promise<number> {
   });
 }
 
-// Get all conversations
-export async function getAllConversations(): Promise<Conversation[]> {
+// Get this user's conversations, newest first.
+// Filings saved before conversations had an owner are given to the first user who opens the filing chat in this
+// browser (a one-time move), so existing filings don't disappear; after that each account only sees its own.
+export async function getAllConversations(userId: string): Promise<Conversation[]> {
   const db = await openChatDB();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(CONVERSATIONS_STORE, "readonly");
+    const tx = db.transaction(CONVERSATIONS_STORE, "readwrite");
     const store = tx.objectStore(CONVERSATIONS_STORE);
     const request = store.getAll();
-    
+
     request.onsuccess = () => {
       const results = request.result as Conversation[];
-      resolve(results.reverse()); // newest first
+      for (const conv of results) {
+        if (!conv.userId) {
+          conv.userId = userId;
+          store.put(conv);
+        }
+      }
+      resolve(results.filter((c) => c.userId === userId).reverse()); // newest first
     };
     request.onerror = () => reject(request.error);
   });

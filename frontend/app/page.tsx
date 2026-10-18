@@ -53,7 +53,7 @@ export default function Home() {
 
   useEffect(() => {
     let seen = false;
-    try { seen = false; } catch {}
+    try { seen = localStorage.getItem(SEEN_KEY) === "1"; } catch {}
     if (seen) { setIntro("done"); return; }
     setIntro("playing");
     const t = setTimeout(() => {
