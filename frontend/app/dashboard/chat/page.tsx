@@ -100,7 +100,13 @@ export default function ChatPage() {
 
   useEffect(() => {
     if (currentConvId === null) return;
-    getMessages(currentConvId).then(setChat);
+    let active = true;
+    setChat([]);
+    lastCount.current = 0;
+    getMessages(currentConvId).then((messages) => {
+      if (active) setChat(messages);
+    });
+    return () => { active = false; };
   }, [currentConvId]);
 
   // Scroll only the chat pane, never the whole document or the dashboard header.
@@ -127,6 +133,7 @@ export default function ChatPage() {
   }, [input]);
 
   function openConversation(conv: Conversation) {
+    if (loading) return;
     setCurrentConvId(conv.id!);
     setConvState(conv.state ?? {});
     setDraft(conv.board ?? {});
@@ -134,11 +141,14 @@ export default function ChatPage() {
   }
 
   function newFiling() {
+    if (loading) return;
     setCurrentConvId(null);
     setConvState({});
     setDraft({});
     setChat([]);
+    lastCount.current = 0;
     setSidebarOpen(false);
+    requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
   }
 
   const changeDraft = useCallback(
@@ -300,7 +310,7 @@ export default function ChatPage() {
       {/* ── Filings ── */}
       <aside className={`${styles.sidebar} ${sidebarOpen ? styles.sidebarOpen : ""}`}>
 
-        <button className={styles.newBtn} onClick={newFiling}>
+        <button className={styles.newBtn} onClick={newFiling} disabled={loading}>
           New filing
         </button>
         <p className={styles.sideLabel}>Your filings</p>
@@ -310,12 +320,13 @@ export default function ChatPage() {
             const pending = pendingDeleteId === conv.id;
             return (
               <div key={conv.id} className={`${styles.convItem} ${currentConvId === conv.id ? styles.convItemOn : ""}`}>
-                <button className={styles.convOpen} onClick={() => openConversation(conv)}>
+                <button className={styles.convOpen} onClick={() => openConversation(conv)} disabled={loading}>
                   {conv.title}
                 </button>
                 <button
                   className={`${styles.deleteBtn} ${pending ? styles.deleteConfirm : ""}`}
                   onClick={() => handleDeleteClick(conv.id!)}
+                  disabled={loading}
                   aria-label={pending ? "Confirm delete" : `Delete ${conv.title}`}
                 >
                   {pending ? "Delete?" : "×"}
