@@ -269,12 +269,22 @@ export default function ChatPage() {
 
   if (!ready) {
     return (
-      <div className={`${styles.page} ${styles.loadingScreen}`}>
-        <span className={styles.dots} aria-label="Loading">
-          <i />
-          <i />
-          <i />
-        </span>
+      <div className={styles.page} aria-busy="true" aria-label="Loading Sahara conversation">
+        <aside className={styles.sidebar} aria-hidden="true">
+          <div className={styles.loadingBar} />
+          <div className={styles.loadingBarShort} />
+        </aside>
+        <main className={styles.main}>
+          <div className={styles.topbar}><span className={styles.topTitle}>Sahara</span></div>
+          <div className={styles.scroll}>
+            <div className={styles.loadingContent} role="status">
+              <div className={styles.loadingBarShort} />
+              <div className={styles.loadingBar} />
+              <span className={styles.dots} aria-label="Loading"><i /><i /><i /></span>
+            </div>
+          </div>
+          <div className={styles.composer} aria-hidden="true"><div className={styles.composerBox}><div className={styles.loadingComposer} /></div></div>
+        </main>
       </div>
     );
   }
