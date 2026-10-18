@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import PrivacyConsentModal from './PrivacyConsentModal';
 import Notice, { NoticeData } from '@/components/Notice';
+import SignedInGate from '@/components/SignedInGate';
 import { checkCnic, typedCnicDigits } from '@/lib/cnicCheck';
 import { PASSWORD_RULES, passwordProblems, authCallbackUrl, friendlyAuthError } from '@/lib/authRules';
 import styles from '../auth.module.css';
@@ -276,7 +277,7 @@ export default function SignupPage() {
               </p>
             </div>
           ) : (
-            <>
+            <SignedInGate>
               <h1 className={styles.heading}>Create account</h1>
               <p className={styles.subheading}>Fill in your details to get started</p>
 
@@ -402,7 +403,7 @@ export default function SignupPage() {
               <p className={styles.footer}>
                 Already have an account? <Link href="/auth/login">Log in</Link>
               </p>
-            </>
+            </SignedInGate>
           )}
         </div>
       </main>

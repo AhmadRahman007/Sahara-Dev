@@ -1,11 +1,12 @@
 // FILE: frontend/app/auth/login/page.tsx | LOGIN PAGE
 'use client';
 
-import { useCallback, useState, useEffect } from 'react';
+import { useCallback, useState } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Notice, { NoticeData } from '@/components/Notice';
+import SignedInGate from '@/components/SignedInGate';
 import { authCallbackUrl, friendlyAuthError } from '@/lib/authRules';
 import styles from '../auth.module.css';
 
@@ -16,16 +17,6 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState<NoticeData | null>(null);
   const closeNotice = useCallback(() => setNotice(null), []);
-
-  // Already signed in: skip the form.
-  useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
-      if (data.user) {
-        localStorage.setItem('sahara_session_started_at', Date.now().toString());
-        router.replace('/dashboard');
-      }
-    });
-  }, [router]);
 
   async function resendConfirmation(target: string) {
     const { error } = await supabase.auth.resend({ type: 'signup', email: target, options: { emailRedirectTo: authCallbackUrl() } });
@@ -84,6 +75,7 @@ export default function LoginPage() {
 
       <main className={styles.main}>
         <div className={styles.form}>
+          <SignedInGate>
           <h1 className={styles.heading}>Log in</h1>
           <p className={styles.subheading}>Sign in to continue your filing</p>
 
@@ -109,6 +101,7 @@ export default function LoginPage() {
           <p className={styles.footer}>
             Don&apos;t have an account? <Link href="/auth/signup">Create one</Link>
           </p>
+          </SignedInGate>
         </div>
       </main>
     </div>
