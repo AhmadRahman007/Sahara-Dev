@@ -13,15 +13,30 @@ function linkError(): string | null {
   const q = new URLSearchParams(window.location.search);
   const h = new URLSearchParams(window.location.hash.replace(/^#/, ''));
   const desc = q.get('error_description') || h.get('error_description');
-  const code = q.get('error_code') || h.get('error_code');
+  const code = q.get('error_code') || h.get('error_code') || q.get('error') || h.get('error');
   if (!desc && !code) return null;
-  if (code === 'otp_expired') return 'This link has expired or has already been used.';
-  return (desc ?? 'This link is not valid.').replace(/\+/g, ' ');
+  const tag = code ? ` (Supabase: ${code})` : '';
+  if (code === 'otp_expired') return `This link has expired or has already been used.${tag}`;
+  return `${(desc ?? 'This link is not valid.').replace(/\+/g, ' ')}${tag}`;
 }
 
-export async function sessionFromEmailLink(timeoutMs = 10000): Promise<LinkResult> {
+// React runs effects twice in development; an email link must only be used once,
+// so every caller on the same page load shares one attempt.
+let attempt: { href: string; result: Promise<LinkResult> } | null = null;
+
+export function sessionFromEmailLink(timeoutMs = 10000): Promise<LinkResult> {
+  const href = window.location.href;
+  if (attempt?.href !== href) attempt = { href, result: resolveLink(timeoutMs) };
+  return attempt.result;
+}
+
+async function resolveLink(timeoutMs: number): Promise<LinkResult> {
   const err = linkError();
-  if (err) return { error: err };
+  if (err) {
+    // The token may have been used by an earlier click that already signed this browser in.
+    const { data } = await supabase.auth.getSession();
+    return data.session ? { session: data.session } : { error: err };
+  }
 
   const q = new URLSearchParams(window.location.search);
   const code = q.get('code');
