@@ -108,6 +108,7 @@ def main() -> int:
     issues += P.check_gaps(provs, notes)
     issues += P.check_running_header(provs, header_by_page)
     issues += P.check_parts(provs)
+    issues += P.check_superseded(provs, notes)
     issues += P.check_brackets(provs)
     issues += P.check_outliers(provs)
 
@@ -169,7 +170,7 @@ def main() -> int:
         w = csv.writer(fh)
         w.writerow(["prov_id", "kind", "heading", "pdf_page", "printed_page", "checked_by", "note"])
         for p in provs:
-            if p.kind in ("chapter", "part", "section", "schedule", "schedule_part"):
+            if p.kind in ("chapter", "part", "section", "schedule", "schedule_part", "division"):
                 w.writerow([p.prov_id, p.kind, p.heading, p.start_page, printed.get(p.start_page), "", ""])
 
     # ---- summary
@@ -215,6 +216,16 @@ def main() -> int:
         "issues": [{"severity": s, "code": c, "count": n, "pdf_pages": first_pages(pp)} for s, c, n, pp in grouped],
         "blocking_errors": len(blocking),
     }
+    prev = conn.execute("SELECT MAX(run_id) FROM build_run WHERE stage = ? AND run_id < ? AND args_json LIKE ?",
+                        (STAGE, run_id, f'%"doc_id": "{args.doc_id}"%')).fetchone()[0]
+    if prev:
+        counts = lambda r: dict(conn.execute("SELECT code, COUNT(*) FROM build_issue WHERE run_id = ? AND severity IN ('ERROR','WARN') GROUP BY code", (r,)))
+        before, after = counts(prev), counts(run_id)
+        summary["changes_since_previous_run"] = {
+            "previous_run_id": prev,
+            "codes": {c: f"{before.get(c, 0)} -> {after.get(c, 0)}" for c in sorted(set(before) | set(after)) if before.get(c, 0) != after.get(c, 0)},
+            "details": f"python diff_runs.py {prev} {run_id}",
+        }
     db.finish_run(conn, run_id, status, summary)
     detail = conn.execute("SELECT severity, code, pdf_page, object_id, message FROM build_issue WHERE run_id = ? ORDER BY severity, code, pdf_page",
                           (run_id,)).fetchall()

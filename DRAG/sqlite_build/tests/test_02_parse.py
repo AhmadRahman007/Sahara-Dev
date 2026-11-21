@@ -27,17 +27,24 @@ def page(doc, header, body_html, notes_html, number):
     w, h = p.rect.width, p.rect.height
     if header:
         p.insert_htmlbox(fitz.Rect(72, 30, w - 72, 50), f'<p style="font-size:9pt">{header}</p>')
-    p.insert_htmlbox(fitz.Rect(72, 80, w - 72, h - 260), "".join(f'<p style="{BODY}">{x}</p>' for x in body_html))
+    p.insert_htmlbox(fitz.Rect(72, 80, w - 72, h - 280), "".join(f'<p style="{BODY}">{x}</p>' for x in body_html))
     if notes_html:
-        # an entry starting with ">" is indented, like the rows of an old table quoted inside a footnote
-        p.insert_htmlbox(fitz.Rect(72, h - 220, w - 72, h - 70), "".join(
-            f'<p style="{NOTE}; margin-left: 30pt">{x[1:]}</p>' if x.startswith(">") else f'<p style="{NOTE}">{x}</p>'
-            for x in notes_html))
+        # ">" indents an entry, like the rows of an old table quoted inside a footnote; "!" prints it in
+        # body-size type, like the closing ]” of a quote or a quoted table row on pp. 491, 497, 510, 511
+        def note(x):
+            style = NOTE
+            if x.startswith("!"):
+                x, style = x[1:], style.replace("8pt", "11pt")
+            if x.startswith(">"):
+                x, style = x[1:], style + "; margin-left: 30pt"
+            return f'<p style="{style}">{x}</p>'
+        p.insert_htmlbox(fitz.Rect(72, h - 260, w - 72, h - 62), "".join(note(x) for x in notes_html))
     if number:
         p.insert_htmlbox(fitz.Rect(w / 2 - 20, h - 50, w / 2 + 20, h - 35), f'<p style="font-size:10pt">{number}</p>')
 
 
-def make_pdf(path: Path, drop_heading_6=False, drop_footnote=False, wrong_header=False, unindented_quote=False) -> None:
+def make_pdf(path: Path, drop_heading_6=False, drop_footnote=False, wrong_header=False, unindented_quote=False,
+             notes_as_body=False) -> None:
     doc = fitz.open()
     page(doc, None, ['<b>INCOME TAX ORDINANCE, 2001</b>', 'AMENDED UPTO 31st JULY, 2025'], [], None)
     page(doc, "Chapter I – Preliminary______________",
@@ -64,23 +71,32 @@ def make_pdf(path: Path, drop_heading_6=False, drop_footnote=False, wrong_header
           '(2) Salary is any amount received by an employee from any employment.',
           '(3) Salary is received when it is actually received.'],
          [], 3)
-    page_ = (lambda d, h, b, n, num: page(d, h, b, [x.lstrip(">") for x in n], num)) if unindented_quote else page
+    if unindented_quote:
+        page_ = lambda d, h, b, n, num: page(d, h, b, [x.replace(">", "", 1) for x in n], num)
+    elif notes_as_body:
+        page_ = lambda d, h, b, n, num: page(d, h, b, ["!" + x.lstrip("!") for x in n], num)
+    else:
+        page_ = page
     page_(doc, "First Schedule – Part I ____________",
          ['THE FIRST SCHEDULE', 'PART I', 'RATES OF TAX',
-          '<sup>1</sup>[Division I', 'The rates of tax on the taxable income of every individual are as follows.]',
-          '<sup>2</sup>[(2) Salaried individuals pay at the rates in the Table.]'],
+          '<sup>1</sup>[Division I', '[Rates of Tax for Individuals and Association of Persons]',
+          '(1) Subject to clause (2), the rates of tax for every individual except a salaried individual are in the Table.]',
+          '<sup>2</sup>[(2) Salaried individuals pay at the rates in the Table.]', 'Division II', '[Rates of Tax for Companies]',
+          '(1) The rate of tax imposed on the taxable income of a company shall be 29%.'],
          ['<sup>1</sup> Division I substituted by the Finance Act, 2019. The substituted Division I read as follows:',
           '><sup>1</sup> [(1) The rates of tax on the taxable income of every individual,',
           '><sup>1</sup> Where the taxable income does not exceed Rs. 400,000 0%',
           '><sup>2</sup> Where the taxable income exceeds Rs. 400,000 Rs. 1,000',
           '><sup>3</sup> Where the taxable income exceeds Rs. 800,000 Rs. 2,000',
+          '!><sup>4</sup> Where the taxable income exceeds Rs. 1,200,000 5% of the amount exceeding Rs. 1,200,000',
+          '!>]”',
           '<sup>2</sup> Clause (2) inserted by the Finance Act, 2024.'], 4)
     doc.save(path)
 
 
 def write_checks(dir_: Path, golden_extra: str = "") -> Path:
     dir_.mkdir(exist_ok=True)
-    (dir_ / "scope_salaried.csv").write_text("prov_id,why\nITO/s4,test\nITO/s7,test\nITO/sch1/pI,test\n", encoding="utf-8")
+    (dir_ / "scope_salaried.csv").write_text("prov_id,why\nITO/s4,test\nITO/s7,test\nITO/sch1/pI/divI,test\n", encoding="utf-8")
     (dir_ / "golden_TEST.csv").write_text("prov_id,heading\nITO/s1,Short title extent and commencement\nITO/s7,Salary\n" + golden_extra,
                                           encoding="utf-8")
     return dir_
@@ -114,14 +130,21 @@ def test_clean_document_passes(tmp_path):
     assert "ITO/s5" not in secs
     parents = dict(conn.execute("SELECT prov_id, parent_id FROM provision"))
     assert parents["ITO/s7"] == "ITO/chII" and parents["ITO/s1"] == "ITO/chI" and parents["ITO/sch1/pI"] == "ITO/sch1"
+    # First Schedule Part I is split into Divisions, and Divisions into clauses
+    assert parents["ITO/sch1/pI/divI"] == "ITO/sch1/pI" and parents["ITO/sch1/pI/divII"] == "ITO/sch1/pI"
+    assert parents["ITO/sch1/pI/divI/cl2"] == "ITO/sch1/pI/divI"
+    heading = conn.execute("SELECT heading FROM provision WHERE prov_id = 'ITO/sch1/pI/divI'").fetchone()[0]
+    assert heading == "Rates of Tax for Individuals and Association of Persons"
+    assert "Salaried" in conn.execute("SELECT text FROM provision WHERE prov_id = 'ITO/sch1/pI/divI/cl2'").fetchone()[0]
     assert [r[0] for r in conn.execute("SELECT number FROM provision WHERE parent_id = 'ITO/s7' ORDER BY start_line")] == ["1", "2", "3"]
     # the old Division I table in the footnote is footnote text, not schedule text
-    sch = conn.execute("SELECT text FROM provision WHERE prov_id = 'ITO/sch1/pI'").fetchone()[0]
-    assert "400,000" not in sch and "Division I" in sch
+    # the old table quoted in footnote 1, including its body-size row and the closing ]”, is not law text
+    law = " ".join(r[0] for r in conn.execute("SELECT text FROM provision WHERE prov_id LIKE 'ITO/sch1%'"))
+    assert "400,000" not in law and "1,200,000" not in law and "read as follows" not in law and "Division I" in law
     # the quoted old table's row numbers and nested marker stay inside footnote 1; footnote 2 is the next real one
     p5 = conn.execute("SELECT marker, text FROM footnote WHERE pdf_page = 5 ORDER BY marker").fetchall()
     assert [m for m, _ in p5] == ["1", "2"], p5
-    assert "400,000" in p5[0][1] and "800,000" in p5[0][1] and "Clause (2)" in p5[1][1]
+    assert "400,000" in p5[0][1] and "1,200,000" in p5[0][1] and "Clause (2)" in p5[1][1]
     # footnotes: linked to their provision, with action and instrument
     fn = conn.execute("SELECT prov_id, action, by_instrument FROM footnote WHERE pdf_page = 3 AND marker = '1'").fetchone()
     assert fn == ("ITO/s4", "substituted", "Finance Act, 2019")
@@ -175,3 +198,10 @@ def test_quoted_table_rows_at_the_margin_fail_loudly(tmp_path):
     proc, s, _ = build(tmp_path, unindented_quote=True)
     assert proc.returncode == 1
     assert codes(s) & {"footnote_without_marker", "marker_without_footnote"}
+
+
+def test_footnote_block_read_as_body_fails_loudly(tmp_path):
+    # footnotes printed in body-size type cannot be told apart from law: the superseded-text check must fail
+    proc, s, _ = build(tmp_path, notes_as_body=True)
+    assert proc.returncode == 1
+    assert "superseded_text_in_body" in codes(s)

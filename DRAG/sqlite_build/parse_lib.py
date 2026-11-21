@@ -37,6 +37,9 @@ PART_RE = re.compile(r"^PART[\s-]+([IVXL]+[A-Z]{0,2})\s*$")
 # A schedule heading is a short upper-case line of its own ("THE FIRST SCHEDULE"); running text that mentions
 # "the First Schedule" must not match.
 SCHEDULE_RE = re.compile(r"^(?:THE\s+)?(" + "|".join(ORDINALS) + r")\s+SCHEDULE\s*(?:\(.*\))?\s*$")
+# "Division I", "Division IIA", optionally with its title on the same line. Running text that starts a line with
+# "Division II of Part I ..." does not match (the word after the number must start with a capital).
+DIVISION_RE = re.compile(r"^Division\s+([IVXL]+[A-Z]{0,2})\s*\.?\s*(?:[\[(]?([A-Z][^.]{0,150}?)[\])]?)?\s*$")
 SECTION_RE = re.compile(r"^(\d{1,3}[A-Z]{0,3})\.\s*(?=[A-Z“\"‘'(])(.*)$")
 # A section title ends with ".—", ". —", ".-", or a dash on its own. The PDF prints the dash as an em dash (—),
 # en dash (–), horizontal bar (―) or box-drawing line (─). A hyphen inside a word ("low-cost") is not an end.
@@ -47,9 +50,10 @@ SUBSECTION_RE = re.compile(r"^\((\d{1,2}[A-Z]{0,2})\)(?=\s|\S)")
 # Running page header, e.g. "Chapter III – Tax on Taxable Income____" or "First Schedule – Part I ____".
 HEADER_RE = re.compile(r"^(Chapter\s+([IVXL]+[A-Z]?)\b|(" + "|".join(o.title() for o in ORDINALS) + r")\s+Schedule\b)", re.I)
 
+NUM = r"[“”\"‘’']?(\d{1,3}[A-Z]{0,3})[“”\"‘’']?"
 OMITTED_SECTIONS_RE = re.compile(
-    r"\bSections?\s+[“”\"‘’']?(\d{1,3}[A-Z]{0,3})[“”\"‘’']?(?:\s*(to|and|,)\s*[“”\"‘’']?(\d{1,3}[A-Z]{0,3})[“”\"‘’']?)?\s*(?:,?\s*(?:were|was|have been|has been)\s+)?omitted",
-    re.I)
+    r"(?:^|[.;:]\s+|\d\s+|\bEarlier\s+)[Ss]ections?\s+" + NUM + r"(?:\s*(to|and|,)\s*" + NUM + r")?"
+    r"\s*(?:,?\s*(?:were|was|have been|has been)\s+)?omitted")
 # "Omitted by the Finance Act, 2014. ... The omitted section 4A read as follows"
 OMITTED_READ_RE = re.compile(r"\bThe\s+omitted\s+section\s+[“\"]?(\d{1,3}[A-Z]{0,3})\b", re.I)
 OMITTED_SUBSECTION_RE = re.compile(r"\bSub-?\s?sections?\s+\((\d{1,2}[A-Z]{0,2})\)(?:\s*(?:to|and|,)\s*\((\d{1,2}[A-Z]{0,2})\))?[^.]{0,40}?omitted", re.I)
@@ -247,7 +251,8 @@ def body_font_size(all_lines: list[Line]) -> float | None:
 
 # ----------------------------------------------------------------------------------------------- 2. zones
 
-FOOTNOTE_START = re.compile(r"^\s*(?:\{\{fn:(\d+)\}\}|(\d{1,2})(?=\s*$|\s+[\[A-Z“\"‘'(]))")
+# A footnote number is followed by a space or ends the line; a body marker sits directly on its text ("{{fn:1}}[...").
+FOOTNOTE_START = re.compile(r"^\s*(?:\{\{fn:(\d+)\}\}(?=\s|$)|(\d{1,2})(?=\s*$|\s+[\[A-Z“\"‘'(]))")
 
 
 def classify_page(lines: list[Line], height: float, printed_page: str | None, body_size: float | None,
@@ -268,27 +273,48 @@ def classify_page(lines: list[Line], height: float, printed_page: str | None, bo
         if l.y1 <= height * 0.12 and HEADER_RE.match(plain(l.text)) and re.search(r"[–—_-]", l.text):
             l.zone, header_text = "header", plain(l.text)
         break
-    # footnotes: the longest run at the bottom of the page of small-font lines that starts with a marker
-    # (or, on a continuation page, below at least one body-size line)
+    # footnotes (see find_footnote_zone)
     if body_size:
-        body = [l for l in content if l.zone == "body"]
-        small = lambda l: l.size is not None and l.size <= body_size - 0.75
-        k = len(body)
-        while k > 0 and small(body[k - 1]):
-            k -= 1
-        tail = body[k:]
-        if tail:
-            starts = [i for i, l in enumerate(tail) if FOOTNOTE_START.match(l.text)]
-            if starts and (starts[0] == 0 or (prev_page_had_footnotes and k > 0)):
-                for l in tail:
-                    l.zone = "footnote"
-            elif starts:
-                for l in tail[starts[0]:]:
-                    l.zone = "footnote"
-            elif prev_page_had_footnotes and k > 0:
-                for l in tail:
-                    l.zone = "footnote"
+        for l in find_footnote_zone([l for l in lines if l.zone == "body"], body_size, prev_page_had_footnotes):
+            l.zone = "footnote"
     return header_text
+
+
+def find_footnote_zone(body: list[Line], body_size: float, prev_page_had_footnotes: bool) -> list[Line]:
+    """The footnote block of a page.
+
+    It starts at footnote number 1: the first line that begins with the number 1 (a marker or a plain digit),
+    in footnote-size type (the number line itself or the line right after it), below at least one line of
+    body-size text. EVERYTHING below that point is footnote, whatever its font: footnotes quote old tables
+    whose rows, and the closing ]” of the quote, can be printed larger than the footnote text. (Requiring
+    every line of the block to be small is what left whole blocks in the body on pp. 491, 497, 510, 511.)
+
+    Lines above footnote 1 (or at the bottom of a page with no footnote 1) continue the previous page's
+    last footnote when that page had footnotes: the run of footnote-size lines directly above, where
+    lines of at most three characters (a stray ]” or ”) do not break the run.
+    """
+    small = lambda l: l.size is not None and l.size <= body_size - 0.75
+    minor = lambda l: len(plain(l.text)) <= 3
+    rows = [l for l in body if l.text.strip()]
+    start, seen_body = None, False
+    for i, l in enumerate(rows):
+        m = FOOTNOTE_START.match(l.text)
+        if m and (m.group(1) or m.group(2)) == "1" and seen_body:
+            nxt = rows[i + 1] if i + 1 < len(rows) else None
+            if small(l) or (nxt is not None and small(nxt)):
+                start = i
+                break
+        if not small(l) and not minor(l):
+            seen_body = True
+    end = start if start is not None else len(rows)
+    zone = rows[start:] if start is not None else []
+    if prev_page_had_footnotes:
+        k = end
+        while k > 0 and (small(rows[k - 1]) or minor(rows[k - 1])):
+            k -= 1
+        if k > 0 and any(small(r) for r in rows[k:end]):
+            zone = rows[k:end] + zone
+    return zone
 
 
 # ----------------------------------------------------------------------------------------------- 3. footnotes
@@ -393,7 +419,13 @@ def section_candidates(body: list[Line], start: int, end: int) -> tuple[list[Can
     return cands, issues
 
 
-def best_increasing(cands: list[Candidate]) -> list[Candidate]:
+def division_key(label: str) -> tuple[int, str]:
+    """IIA -> (2, 'A'), IVA -> (4, 'A'), VIIIC -> (8, 'C')."""
+    m = re.match(r"([IVXL]+)(.*)", label)
+    return (roman_to_int(m.group(1)), m.group(2)) if m else (10**6, label)
+
+
+def best_increasing(cands: list[Candidate], key=nat_key) -> list[Candidate]:
     """Longest strictly increasing run of section numbers (bold headings count double).
 
     A stray line such as a numbered table row can only be accepted if it does not break the order of the
@@ -405,7 +437,7 @@ def best_increasing(cands: list[Candidate]) -> list[Candidate]:
     w = [2 if c.bold else 1 for c in cands]
     best = w[:]
     prev = [-1] * n
-    keys = [nat_key(c.label) for c in cands]
+    keys = [key(c.label) for c in cands]
     for i in range(n):
         for j in range(i):
             if keys[j] < keys[i] and best[j] + w[i] > best[i]:
@@ -470,13 +502,39 @@ def parse_structure(lines_by_page: dict[int, list[Line]], doc: str = "ITO", note
 
     # ---- schedules and their parts
     sched_heads = []
+    div_cands: dict[int, list[Candidate]] = defaultdict(list)   # per schedule part (keyed by its line number)
+    current_part = None
     for i in range(sched_start, len(body)):
         p = plain(body[i].text)
         if m := SCHEDULE_RE.match(p):
             sched_heads.append((i, "schedule", str(ORDINALS.index(m.group(1).upper()) + 1), p))
+            current_part = None
         elif m := PART_RE.match(p):
             title, _ = _upper_title(body, i, len(body))
             sched_heads.append((i, "schedule_part", m.group(1), title))
+            current_part = i
+        elif (m := DIVISION_RE.match(p)) and current_part is not None:
+            title = m.group(2) or ""
+            if not title and i + 1 < len(body):
+                nxt = plain(body[i + 1].text)
+                if nxt and not nxt.startswith("(") and len(nxt) < 150 and not DIVISION_RE.match(nxt) and not PART_RE.match(nxt):
+                    title = nxt.strip("[] ")
+            div_cands[current_part].append(Candidate(i, m.group(1), title, body[i].bold, 1))
+    for part_line, cands_ in div_cands.items():
+        chosen_divs = best_increasing(cands_, key=division_key)
+        ids = {id(c) for c in chosen_divs}
+        for c in cands_:
+            if id(c) in ids:
+                sched_heads.append((c.line_no, "division", c.label, c.title))
+            else:
+                issues.append(Issue("WARN", "division_candidate_rejected",
+                                    f"'{plain(body[c.line_no].text)[:70]}' looks like Division {c.label} but breaks the order",
+                                    body[c.line_no].page, object_id=f"div{c.label}", scoped=True))
+        nums = [division_key(c.label) for c in chosen_divs]
+        for a, b in zip(nums, nums[1:]):
+            if b[0] > a[0] + 1:
+                issues.append(Issue("WARN", "division_gap", f"Division {a[0]} is followed by Division {b[0]} (by number)",
+                                    body[chosen_divs[0].line_no].page))
 
     # ---- one ordered list of boundaries; each provision runs until the next boundary of its level or above
     events = [(i, k, n, t) for i, k, n, t in heads]
@@ -487,7 +545,7 @@ def parse_structure(lines_by_page: dict[int, list[Line]], doc: str = "ITO", note
     first = events[0][0] if events else len(body)
     if first > 0:
         provs.append(Provision(f"{doc}/front", "front_matter", "", "000", None, "Front matter and preamble", 0, parse_rule="before_first_heading"))
-    chapter = part = schedule = None
+    chapter = part = schedule = sched_part = None
     seen_ids = Counter()
 
     def make(prov_id, kind, number, sort_key, parent, heading, line_no, rule):
@@ -514,9 +572,14 @@ def parse_structure(lines_by_page: dict[int, list[Line]], doc: str = "ITO", note
                            "SECTION_RE+bold" if body[i].bold else "SECTION_RE")
         elif kind == "schedule":
             schedule = make(f"{doc}/sch{number}", "schedule", number, f"sch{int(number):02d}", None, title, i, "SCHEDULE_RE")
+            sched_part = None
+        elif kind == "division":
+            parent = (sched_part or schedule).prov_id if (sched_part or schedule) else None
+            n, suf = division_key(number)
+            make(f"{parent or doc}/div{number}", "division", number, f"div{n:03d}{suf}", parent, title, i, "DIVISION_RE")
         elif kind == "schedule_part":
             parent = schedule.prov_id if schedule else None
-            make(f"{parent or doc}/p{number}", "schedule_part", number, f"p{roman_to_int(number):03d}{number}", parent, title, i, "PART_RE")
+            sched_part = make(f"{parent or doc}/p{number}", "schedule_part", number, f"p{roman_to_int(number):03d}{number}", parent, title, i, "PART_RE")
 
     # ---- line ownership: each body line belongs to the last structural provision that starts at or before it
     starts = sorted((p.start_line, k, p) for k, p in enumerate(provs))
@@ -550,12 +613,15 @@ def parse_structure(lines_by_page: dict[int, list[Line]], doc: str = "ITO", note
     subs = []
     for p in [p for p in provs if p.kind == "section"]:
         subs += split_subsections(p, issues, omitted_by_sec.get(p.prov_id))
+    for p in [p for p in provs if p.kind == "division"]:
+        subs += split_subsections(p, issues, omitted_by_sec.get(p.prov_id), kind="clause", tag="cl")
     provs += subs
 
     return ParseResult(provs, body, issues, rejected, {})
 
 
-def split_subsections(sec: Provision, issues: list[Issue], omitted_subs: set[str] | None = None) -> list[Provision]:
+def split_subsections(sec: Provision, issues: list[Issue], omitted_subs: set[str] | None = None,
+                      kind: str = "subsection", tag: str = "ss") -> list[Provision]:
     """Subsections '(1)', '(1A)', '(2)' at the start of a line, or '(1)' right after the section title.
 
     A '(n)' that is not the next number in order is treated as text that happens to start a line (e.g. a
@@ -597,7 +663,7 @@ def split_subsections(sec: Provision, issues: list[Issue], omitted_subs: set[str
                                     l.page, object_id=f"{sec.prov_id}/ss{missing}"))
         prev_key = key
         n, suf = key
-        out.append(Provision(f"{sec.prov_id}/ss{label}", "subsection", label, f"{n:03d}{suf}", sec.prov_id, None,
+        out.append(Provision(f"{sec.prov_id}/{tag}{label}", kind, label, f"{n:03d}{suf}", sec.prov_id, None,
                              sec.start_line + j, lines=[], parse_rule="SUBSECTION_RE"))
     # each subsection runs to the next one; lines stay owned by the section (the subsections are a finer view)
     for a, b in zip(out, out[1:] + [None]):
@@ -756,6 +822,36 @@ def attach_footnotes(notes: list[Footnote], body: list[Line]) -> None:
             owner.setdefault((l.page, m.group(1)), l.owner)
     for f in notes:
         f.prov_id = owner.get((f.page, f.marker))
+
+
+# A footnote that quotes replaced law introduces it with "... substituted ... read as follows". That sentence is
+# never law text, so finding it in a provision means a footnote block was read as body.
+SUPERSEDED_INTRO = re.compile(r"\b(substituted|omitted|deleted|earlier|previous|old)\b[^.]{0,120}?\bread\s+as\s+(follows|under)\b", re.I)
+AMENDMENT_NOTE = re.compile(r"\b(substituted|omitted|inserted|added)\s+(by|through|vide)\s+(the\s+)?(Finance|Tax\s+Laws|S\.?\s*R\.?\s*O)", re.I)
+STRUCTURAL = ("front_matter", "chapter", "part", "section", "schedule", "schedule_part", "division")
+
+
+def check_superseded(provs: list[Provision], notes: list[Footnote]) -> list[Issue]:
+    """Always ERROR (whatever the scope): old law quoted in a footnote must never be part of a provision."""
+    issues = []
+    for p in provs:
+        if p.kind not in STRUCTURAL:
+            continue
+        for l in p.lines:
+            t = plain(l.text)
+            if SUPERSEDED_INTRO.search(t):
+                issues.append(Issue("ERROR", "superseded_text_in_body",
+                                    f"{p.prov_id}: footnote-style text in the law body: '{t[:90]}'", l.page, object_id=p.prov_id))
+            elif AMENDMENT_NOTE.search(t):
+                issues.append(Issue("WARN", "amendment_note_in_body",
+                                    f"{p.prov_id}: line reads like an amendment note: '{t[:90]}'", l.page, object_id=p.prov_id))
+    for f in notes:
+        tail = re.split(r"\bread\s+as\s+(?:follows|under)\b", f.text, flags=re.I)
+        if len(tail) > 1 and len(plain(tail[-1]).strip(" :;—–-.")) < 10:
+            issues.append(Issue("ERROR", "quoted_text_missing",
+                                f"footnote {f.marker} introduces old text ('read as follows') but none follows it: the quoted text "
+                                f"was not read into the footnote", f.page, object_id=f"p{f.page}/fn{f.marker}"))
+    return issues
 
 
 def check_brackets(provs: list[Provision]) -> list[Issue]:

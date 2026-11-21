@@ -45,6 +45,9 @@ one stored (different sha256) unless `--replace` is given, so a silent swap of s
 ```bash
 python 02_parse_sections.py --doc-id ITO2001 --sample ITO/s149,ITO/s12,ITO/sch1/pI
 ```
+Each run also reports `changes_since_previous_run`; `python diff_runs.py 3 4` lists the issues that appeared
+or disappeared between any two runs, page by page (all runs stay in `build_issue`).
+
 `--dump-pages 491,497` prints every line of those pages with its zone, x, y and font size (for tuning a page
 without sharing the database).
 
@@ -52,8 +55,10 @@ How it reads a page:
 - **Lines**: spans are grouped into visual lines by vertical overlap. A footnote marker becomes `{{fn:N}}`: either
   MuPDF flagged it superscript, or (at the start of a line, where MuPDF cannot flag it) it is a bare number that
   is smaller and raised just before `[`. The summary reports how many markers came from each rule.
-- **Zones**: the running header (`Chapter III – …`, top 12%), the printed page number, and footnotes (the
-  small-font block at the bottom that starts with a marker, or continues one from the previous page).
+- **Zones**: the running header (`Chapter III – …`, top 12%), the printed page number, and footnotes. The
+  footnote block starts at footnote number 1 (in footnote-size type, below body text) and runs to the bottom of
+  the page whatever the font, because quoted old tables and their closing `]”` can be printed larger. Lines just
+  above it continue the previous page's last footnote.
   Footnotes often quote the OLD text of substituted or omitted law (old slab tables, old sections): that text
   stays in `footnote`, never in a provision.
 - **Footnotes**: numbers restart at 1 on each page. A line opens a new footnote only if it carries the NEXT
@@ -61,7 +66,8 @@ How it reads a page:
   block. Numbered rows of a quoted old table, and the old text's own markers, are indented or out of sequence,
   so they stay inside the footnote they belong to.
 - **Structure**: CHAPTER, PART, sections (`N. Title.—` with any dash variant), subsections `(1)`, `(1A)`,
-  schedules (`THE FIRST SCHEDULE`) and their parts. Section headings are chosen as the longest increasing run of
+  schedules (`THE FIRST SCHEDULE`), their parts, Divisions (`ITO/sch1/pI/divI`) and the clauses of a Division
+  (`ITO/sch1/pI/divI/cl2`: the salaried slab table). Section headings are chosen as the longest increasing run of
   candidate numbers, so a stray numbered line cannot reorder the law; every candidate not chosen is reported.
 
 Checks (in `checks/scope_salaried.csv` scope they are ERRORs and fail the run; elsewhere WARNs):
@@ -73,6 +79,8 @@ Checks (in `checks/scope_salaried.csv` scope they are ERRORs and fail the run; e
 | `header_chapter_mismatch` | the page's printed running header disagrees with the chapter found in the body |
 | `marker_without_footnote` / `footnote_without_marker` | markers and footnotes on a page do not pair up |
 | `duplicate_id`, `duplicate_footnote_marker`, `unowned_line` | structural errors |
+| `superseded_text_in_body` (always ERROR) | a footnote's "… substituted … read as follows" text inside a provision: a footnote block was read as law |
+| `quoted_text_missing` (always ERROR) | a footnote introduces old text ("read as follows") but none follows it |
 | `golden_*` (always ERROR) | the hand-checked headings in `checks/golden_<doc>.csv` |
 | `inventory_*` (always ERROR) | once reviewed, the full section list in `checks/inventory_<doc>.csv` |
 | WARN only | `subsection_gap` (INFO if a footnote of the section says it was omitted), `part_gap`, `brackets_unbalanced`, `section_very_long/short`, `marker_repeated` (INFO when its footnote exists) |
