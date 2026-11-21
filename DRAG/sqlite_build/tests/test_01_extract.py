@@ -9,8 +9,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-import pytest
-
 try:
     import pymupdf as fitz
 except ImportError:

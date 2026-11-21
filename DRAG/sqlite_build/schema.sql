@@ -1,8 +1,9 @@
 -- SAHARA knowledge base: deterministic build, no LLM.
 -- One SQLite file (sahara.db). Every row traces back to a source PDF (sha256) and a page.
 --
--- Stage 1 (01_extract_pages.py) fills: source_doc, page, span, build_run, build_issue.
--- Later stages fill the rest; their tables are defined now so the whole design is visible.
+-- Stage 1 (01_extract_pages.py) fills: source_doc, page, span.
+-- Stage 2 (02_parse_sections.py) fills: line, provision, footnote.
+-- Every stage fills build_run and build_issue. Later stages fill the rest; their tables are defined now.
 --
 -- Rules for every stage:
 --   * IDs come from the legal address (e.g. ITO/s149/ss1/cl(a)), never from row order.
@@ -62,30 +63,49 @@ CREATE TABLE IF NOT EXISTS span (
 
 -- ---------------------------------------------------------------- the law (stage 2 onward)
 
+-- Every visual line of every page (stage 2), with the zone it was put in and the provision that owns it.
+-- This is the audit trail: any line can be traced to its page, and every body line has exactly one owner.
+CREATE TABLE IF NOT EXISTS line (
+    doc_id   TEXT    NOT NULL,
+    pdf_page INTEGER NOT NULL,
+    idx      INTEGER NOT NULL,                   -- position on the page, top to bottom
+    body_no  INTEGER,                            -- position among all body lines of the document; NULL if not body
+    zone     TEXT    NOT NULL CHECK (zone IN ('body', 'header', 'page_number', 'footnote')),
+    owner    TEXT,                               -- prov_id (body lines only)
+    text     TEXT    NOT NULL,                   -- footnote markers kept as {{fn:N}}
+    y0 REAL, x0 REAL, size REAL, bold INTEGER,
+    PRIMARY KEY (doc_id, pdf_page, idx),
+    FOREIGN KEY (doc_id, pdf_page) REFERENCES page(doc_id, pdf_page) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS provision (
-    prov_id      TEXT PRIMARY KEY,               -- legal address, e.g. ITO/s149/ss1/cl(a)
+    prov_id      TEXT PRIMARY KEY,               -- legal address, e.g. ITO/s149, ITO/s149/ss1, ITO/chX/pV, ITO/sch1/pI
     doc_id       TEXT NOT NULL REFERENCES source_doc(doc_id),
     parent_id    TEXT REFERENCES provision(prov_id),
-    kind         TEXT NOT NULL,                  -- section, subsection, clause, proviso, schedule, part, division, table, rule
-    number       TEXT NOT NULL,                  -- as printed: 149, 4AB, (ba), (ii)
+    kind         TEXT NOT NULL,                  -- front_matter, chapter, part, section, subsection, schedule, schedule_part
+    number       TEXT NOT NULL,                  -- as printed: 149, 4AB, (1A), III
     sort_key     TEXT NOT NULL,                  -- natural order key: 3 < 3A < 4 < 4A < 4AA < 4AB
     heading      TEXT,
-    text         TEXT NOT NULL,
+    text         TEXT NOT NULL,                  -- display text: markers removed, square brackets kept as printed
+    text_marked  TEXT NOT NULL,                  -- same text with {{fn:N}} markers, to link footnotes
     status       TEXT NOT NULL CHECK (status IN ('in_force', 'omitted')),
     start_page   INTEGER NOT NULL,
     end_page     INTEGER NOT NULL,
-    start_offset INTEGER NOT NULL,               -- character offsets into page.raw_text
-    end_offset   INTEGER NOT NULL,
-    parse_rule   TEXT NOT NULL,                  -- which regex rule produced the row
+    start_line   INTEGER NOT NULL,               -- line.body_no of the first and last line
+    end_line     INTEGER NOT NULL,
+    parse_rule   TEXT NOT NULL,                  -- which rule produced the row
     text_sha256  TEXT NOT NULL
 );
 
+-- Footnotes record the amendment history printed in the PDF ("Clause (ba) inserted by the Finance Act, 2025").
+-- Many also quote the OLD text of what was substituted or omitted: footnote text is history, never current law.
 CREATE TABLE IF NOT EXISTS footnote (
     doc_id       TEXT    NOT NULL REFERENCES source_doc(doc_id),
     pdf_page     INTEGER NOT NULL,
     marker       TEXT    NOT NULL,               -- the number printed before the bracket, e.g. 3 in "3[Companies Act]"
-    text         TEXT    NOT NULL,               -- e.g. "Clause (ba) inserted by the Finance Act, 2025."
-    action       TEXT,                           -- inserted / substituted / omitted / added
+    end_pdf_page INTEGER,                        -- set when the footnote continues onto later pages
+    text         TEXT    NOT NULL,
+    action       TEXT,                           -- inserted / substituted / omitted / added / renumbered
     by_instrument TEXT,                          -- e.g. Finance Act, 2025 or SRO 161(I)/2015
     prov_id      TEXT REFERENCES provision(prov_id),
     PRIMARY KEY (doc_id, pdf_page, marker)

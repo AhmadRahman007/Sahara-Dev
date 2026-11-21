@@ -29,9 +29,23 @@ def connect(db_path: Path | str = DEFAULT_DB) -> sqlite3.Connection:
         conn.execute("DROP TABLE temp._fts5_check")
     except sqlite3.OperationalError as exc:
         sys.exit(f"This Python's SQLite ({sqlite3.sqlite_version}) has no FTS5: {exc}")
+    migrate(conn)
     conn.executescript(SCHEMA.read_text(encoding="utf-8"))
     load_waivers(conn)
     return conn
+
+
+def migrate(conn: sqlite3.Connection) -> None:
+    """Stage 1 created the stage 2 tables with an older layout (never filled). Drop them so the current
+    schema can create them again. Refuses if they hold data, so nothing is ever lost silently."""
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(provision)")}
+    if cols and "start_line" not in cols:
+        for table in ("provision", "footnote"):
+            n = conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+            if n:
+                sys.exit(f"Old-layout table {table} has {n} rows; delete sahara.db and rebuild from stage 1.")
+        conn.executescript("DROP TABLE IF EXISTS provision_fts; DROP TABLE IF EXISTS footnote; DROP TABLE IF EXISTS provision;")
+        conn.commit()
 
 
 def load_waivers(conn: sqlite3.Connection) -> int:
@@ -76,7 +90,8 @@ def add_issue(conn, run_id, stage, severity, code, message, doc_id=None, pdf_pag
 
 
 def unwaived_errors(conn: sqlite3.Connection, run_id: int) -> list[tuple]:
-    """ERROR issues of this run with no waiver. A waiver matches on code, doc_id and object_id (or pdf_page)."""
+    """ERROR issues of this run with no waiver. A waiver matches on code, doc_id and object_id, or on code,
+    doc_id and pdf_page for an issue that has no object_id."""
     return conn.execute(
         """
         SELECT i.code, i.doc_id, i.pdf_page, i.object_id, i.message

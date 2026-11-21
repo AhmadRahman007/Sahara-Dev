@@ -1,0 +1,156 @@
+"""Stage 2 tests on a generated Ordinance-like PDF: superscript footnote markers, 8pt footnotes, running
+headers, an omitted section whose OLD text is quoted in a footnote, and a First Schedule.
+
+The mutation tests break one thing at a time and check that the build fails loudly.
+Run from DRAG/sqlite_build/:  python -m pytest -q tests
+"""
+
+import json
+import sqlite3
+import subprocess
+import sys
+from pathlib import Path
+
+try:
+    import pymupdf as fitz
+except ImportError:
+    import fitz
+
+BUILD = Path(__file__).resolve().parents[1]
+
+BODY = 'font-family: serif; font-size: 11pt; margin: 0 0 6pt 0'
+NOTE = 'font-family: serif; font-size: 8pt; margin: 0'
+
+
+def page(doc, header, body_html, notes_html, number):
+    p = doc.new_page()
+    w, h = p.rect.width, p.rect.height
+    if header:
+        p.insert_htmlbox(fitz.Rect(72, 30, w - 72, 50), f'<p style="font-size:9pt">{header}</p>')
+    p.insert_htmlbox(fitz.Rect(72, 80, w - 72, h - 260), "".join(f'<p style="{BODY}">{x}</p>' for x in body_html))
+    if notes_html:
+        p.insert_htmlbox(fitz.Rect(72, h - 220, w - 72, h - 70), "".join(f'<p style="{NOTE}">{x}</p>' for x in notes_html))
+    if number:
+        p.insert_htmlbox(fitz.Rect(w / 2 - 20, h - 50, w / 2 + 20, h - 35), f'<p style="font-size:10pt">{number}</p>')
+
+
+def make_pdf(path: Path, drop_heading_6=False, drop_footnote=False, wrong_header=False) -> None:
+    doc = fitz.open()
+    page(doc, None, ['<b>INCOME TAX ORDINANCE, 2001</b>', 'AMENDED UPTO 31st JULY, 2025'], [], None)
+    page(doc, "Chapter I – Preliminary______________",
+         ['CHAPTER I', 'PRELIMINARY',
+          '<b>1. Short title, extent and commencement.</b>—(1) This Ordinance may be called the Income Tax Ordinance, 2001.',
+          '(2) It extends to the whole of Pakistan.',
+          '<b>2. Definitions.</b>—In this Ordinance, unless there is anything repugnant in the subject or context,—',
+          '<sup>1</sup>[(1A) “active taxpayer” means a taxpayer on the list;]'],
+         ['<sup>1</sup> Clause (1A) inserted by the Finance Act, 2016.'], 1)
+    page(doc, "Chapter I – Preliminary______________",
+         ['<b>3. Ordinance to override other laws.</b>—The provisions of this Ordinance shall apply notwithstanding anything.',
+          'CHAPTER II', 'CHARGE OF TAX',
+          '<b>4. Tax on taxable income.</b>—(1) Subject to this Ordinance, income tax shall be imposed for each tax year.',
+          '(2) The tax shall be computed by applying the rates in the <sup>1</sup>[First Schedule].',
+          '<sup>2</sup>[ ]'],
+         (['<sup>1</sup> The words “First Schedule” substituted by the Finance Act, 2019.'] if not drop_footnote else []) +
+         ['<sup>2</sup> Section 5 omitted by the Finance Act, 2006. The omitted section read as follows:',
+          '“5. Old heading of the omitted section.—(1) This old text must never become a section.”'], 2)
+    heading6 = '<b>6. Tax on dividends.</b>—(1) A tax shall be imposed on dividends received.' if not drop_heading_6 else \
+        'Tax on dividends shall also be imposed on dividends received.'
+    page(doc, "Chapter III – Tax on Taxable Income____" if wrong_header else "Chapter II – Charge of Tax______________",
+         [heading6,
+          '<b>7. Salary.</b>—(1) Any salary received by an employee in a tax year shall be chargeable to tax.',
+          '(2) Salary is any amount received by an employee from any employment.',
+          '(3) Salary is received when it is actually received.'],
+         [], 3)
+    page(doc, "First Schedule – Part I ____________",
+         ['THE FIRST SCHEDULE', 'PART I', 'RATES OF TAX',
+          '<sup>1</sup>[Division I', 'The rates of tax on the taxable income of every individual are as follows.]'],
+         ['<sup>1</sup> Division I substituted by the Finance Act, 2019. The substituted Division I read as follows:',
+          '1. Where the taxable income does not exceed Rs. 400,000 0%'], 4)
+    doc.save(path)
+
+
+def write_checks(dir_: Path, golden_extra: str = "") -> Path:
+    dir_.mkdir(exist_ok=True)
+    (dir_ / "scope_salaried.csv").write_text("prov_id,why\nITO/s4,test\nITO/s7,test\nITO/sch1/pI,test\n", encoding="utf-8")
+    (dir_ / "golden_TEST.csv").write_text("prov_id,heading\nITO/s1,Short title extent and commencement\nITO/s7,Salary\n" + golden_extra,
+                                          encoding="utf-8")
+    return dir_
+
+
+def build(tmp_path: Path, golden_extra: str = "", **variant):
+    pdf = tmp_path / "doc.pdf"
+    make_pdf(pdf, **variant)
+    db_path = tmp_path / "t.db"
+    one = subprocess.run([sys.executable, str(BUILD / "01_extract_pages.py"), "--pdf", str(pdf), "--doc-id", "TEST", "--title", "T",
+                          "--db", str(db_path)], capture_output=True, text=True, cwd=BUILD)
+    assert one.returncode == 0, one.stdout + one.stderr
+    checks = write_checks(tmp_path / "checks", golden_extra)
+    two = subprocess.run([sys.executable, str(BUILD / "02_parse_sections.py"), "--doc-id", "TEST", "--db", str(db_path),
+                          "--checks-dir", str(checks), "--sample", "ITO/s7"], capture_output=True, text=True, cwd=BUILD)
+    block = two.stdout.split("=== PASTE FROM HERE ===")[1].split("=== TO HERE ===")[0]
+    summary = json.loads(block[:block.index("\n}") + 2])
+    return two, summary, sqlite3.connect(db_path)
+
+
+def codes(summary, severity="ERROR"):
+    return {i["code"] for i in summary["issues"] if i["severity"] == severity}
+
+
+def test_clean_document_passes(tmp_path):
+    proc, s, conn = build(tmp_path)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    secs = [r[0] for r in conn.execute("SELECT prov_id FROM provision WHERE kind = 'section' ORDER BY start_line")]
+    assert secs == ["ITO/s1", "ITO/s2", "ITO/s3", "ITO/s4", "ITO/s6", "ITO/s7"]
+    # the old section 5 quoted inside a footnote is NOT a section, and its omission explains the gap
+    assert "ITO/s5" not in secs
+    parents = dict(conn.execute("SELECT prov_id, parent_id FROM provision"))
+    assert parents["ITO/s7"] == "ITO/chII" and parents["ITO/s1"] == "ITO/chI" and parents["ITO/sch1/pI"] == "ITO/sch1"
+    assert [r[0] for r in conn.execute("SELECT number FROM provision WHERE parent_id = 'ITO/s7' ORDER BY start_line")] == ["1", "2", "3"]
+    # the old Division I table in the footnote is footnote text, not schedule text
+    sch = conn.execute("SELECT text FROM provision WHERE prov_id = 'ITO/sch1/pI'").fetchone()[0]
+    assert "400,000" not in sch and "Division I" in sch
+    # footnotes: linked to their provision, with action and instrument
+    fn = conn.execute("SELECT prov_id, action, by_instrument FROM footnote WHERE pdf_page = 3 AND marker = '1'").fetchone()
+    assert fn == ("ITO/s4", "substituted", "Finance Act, 2019")
+    assert s["markers_without_footnote"] == 0 and s["footnotes_without_marker"] == 0
+    # every body line has an owner; header and page number are not body
+    assert conn.execute("SELECT COUNT(*) FROM line WHERE zone = 'body' AND owner IS NULL").fetchone()[0] == 0
+    zones = dict(conn.execute("SELECT zone, COUNT(*) FROM line GROUP BY zone"))
+    assert zones["header"] == 4 and zones["page_number"] == 4
+    assert s["counts"]["chapter"] == 2 and s["counts"]["schedule"] == 1
+
+
+def test_missed_heading_fails(tmp_path):
+    proc, s, _ = build(tmp_path, drop_heading_6=True)
+    assert proc.returncode == 1
+    assert "section_gap" in codes(s)          # s.6 missing between s.4 and s.7, no omission footnote
+
+
+def test_missing_footnote_fails(tmp_path):
+    proc, s, _ = build(tmp_path, drop_footnote=True)
+    assert proc.returncode == 1
+    assert "marker_without_footnote" in codes(s)
+
+
+def test_running_header_mismatch_fails(tmp_path):
+    proc, s, _ = build(tmp_path, wrong_header=True)
+    assert proc.returncode == 1
+    assert "header_chapter_mismatch" in codes(s)
+
+
+def test_golden_heading_mismatch_fails(tmp_path):
+    proc, s, _ = build(tmp_path, golden_extra="ITO/s6,Tax on interest\n")
+    assert proc.returncode == 1
+    assert "golden_heading" in codes(s)
+
+
+def test_reviewed_inventory_is_enforced(tmp_path):
+    proc, s, conn = build(tmp_path)
+    assert proc.returncode == 0
+    draft = (tmp_path / "reports" / "inventory_draft_TEST.csv").read_text(encoding="utf-8").splitlines()
+    reviewed = [draft[0]] + [r.replace(",,", ",Laiba,", 1) if r.count(",,") else r for r in draft[1:] if "ITO/s3," not in r]
+    (tmp_path / "checks" / "inventory_TEST.csv").write_text("\n".join(reviewed) + "\n", encoding="utf-8")
+    db_path = tmp_path / "t.db"
+    again = subprocess.run([sys.executable, str(BUILD / "02_parse_sections.py"), "--doc-id", "TEST", "--db", str(db_path),
+                            "--checks-dir", str(tmp_path / "checks")], capture_output=True, text=True, cwd=BUILD)
+    assert again.returncode == 1 and "inventory_extra" in again.stdout     # s.3 parsed but not in the reviewed list

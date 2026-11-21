@@ -7,8 +7,8 @@ Replaces the old LLM-parsed Chroma library in `DRAG/library/` (left untouched).
 
 | Stage | Script | Fills | Status |
 |---|---|---|---|
-| 1 | `01_extract_pages.py` | `source_doc`, `page`, `span` | done (Ordinance first) |
-| 2 | section parser | `provision`, `footnote` | next |
+| 1 | `01_extract_pages.py` | `source_doc`, `page`, `span` | done (Ordinance) |
+| 2 | `02_parse_sections.py` (logic in `parse_lib.py`) | `line`, `provision`, `footnote` | Ordinance |
 | 3 | Finance Act / SRO amendments | `amendment` | later |
 | 4 | slab tables (hand-entered, script-checked) | `slab` | later |
 | 5 | concept table + FTS5 index | `concept`, `provision_fts` | later |
@@ -39,6 +39,44 @@ one stored (different sha256) unless `--replace` is given, so a silent swap of s
 - `raw_text`: exactly what PyMuPDF returns, unmodified (no header/footer removal: that is stage 2's job, using spans).
 - `method`: `text_layer`, or `no_text_layer` (an ERROR: scanned page, needs OCR).
 - `span`: every text span with position, font, size and flags (superscript = bit 0), for footnote markers.
+
+## Run stage 2 (Ordinance)
+
+```bash
+python 02_parse_sections.py --doc-id ITO2001 --sample ITO/s149,ITO/s12,ITO/sch1/pI
+```
+
+How it reads a page:
+- **Lines**: spans are grouped into visual lines by vertical overlap. A footnote marker becomes `{{fn:N}}`: either
+  MuPDF flagged it superscript, or (at the start of a line, where MuPDF cannot flag it) it is a bare number that
+  is smaller and raised just before `[`. The summary reports how many markers came from each rule.
+- **Zones**: the running header (`Chapter III – …`, top 12%), the printed page number, and footnotes (the
+  small-font block at the bottom that starts with a marker, or continues one from the previous page).
+  Footnotes often quote the OLD text of substituted or omitted law (old slab tables, old sections): that text
+  stays in `footnote`, never in a provision.
+- **Structure**: CHAPTER, PART, sections (`N. Title.—` with any dash variant), subsections `(1)`, `(1A)`,
+  schedules (`THE FIRST SCHEDULE`) and their parts. Section headings are chosen as the longest increasing run of
+  candidate numbers, so a stray numbered line cannot reorder the law; every candidate not chosen is reported.
+
+Checks (in `checks/scope_salaried.csv` scope they are ERRORs and fail the run; elsewhere WARNs):
+
+| Check | Catches |
+|---|---|
+| `rejected_heading_candidate` | a heading-shaped line that breaks the section order: stray line or missed heading |
+| `section_gap` | a missing section number that no "Section N omitted" / "The omitted section N" footnote explains |
+| `header_chapter_mismatch` | the page's printed running header disagrees with the chapter found in the body |
+| `marker_without_footnote` / `footnote_without_marker` | markers and footnotes on a page do not pair up |
+| `duplicate_id`, `duplicate_footnote_marker`, `unowned_line` | structural errors |
+| `golden_*` (always ERROR) | the hand-checked headings in `checks/golden_<doc>.csv` |
+| `inventory_*` (always ERROR) | once reviewed, the full section list in `checks/inventory_<doc>.csv` |
+| WARN only | `subsection_gap`, `part_gap`, `brackets_unbalanced`, `section_very_long/short` |
+
+**The PDF has no table of contents**, so the independent section list is the reference book. Each run writes
+`reports/inventory_draft_<doc>.csv`; check it against the book's arrangement of sections, put your name in
+`checked_by` on each row you confirmed, and save it as `checks/inventory_<doc>.csv`. From then on any
+difference fails the build.
+
+`checks/scope_salaried.csv` is a proposed salaried scope: confirm or edit it.
 
 ## Waivers
 

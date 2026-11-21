@@ -1,0 +1,773 @@
+"""Stage 2 logic for the Income Tax Ordinance: lines, zones, structure, footnotes and checks.
+
+Pure functions, no database: 02_parse_sections.py feeds them the spans stored by stage 1, and the tests feed
+them small synthetic documents. Nothing here guesses silently: every rejected candidate, gap or mismatch is
+returned as an Issue.
+
+Pipeline:
+  1. build_page_lines   spans -> visual lines. A superscript number becomes a marker token {{fn:N}}.
+  2. classify_page      each line -> header | page_number | footnote | body (footnotes = small-font block
+                        at the bottom of the page that starts with a marker, or continues one from the
+                        previous page).
+  3. parse_footnotes    footnote lines -> Footnote(page, marker, text), continuations joined across pages.
+  4. parse_structure    body lines -> chapters, parts, sections (longest increasing sequence of candidate
+                        headings), subsections, schedules and schedule parts. Every body line gets one owner.
+  5. checks             gaps vs omission footnotes, running header vs chapter, footnote reconciliation,
+                        brackets, outliers, golden headings, reviewed inventory.
+"""
+
+from __future__ import annotations
+
+import re
+from collections import Counter, defaultdict
+from dataclasses import dataclass, field
+
+# ----------------------------------------------------------------------------------------------- basics
+
+TOKEN = re.compile(r"\{\{fn:(\d+)\}\}")
+SUPERSCRIPT_FLAG = 1
+BOLD_FLAG = 16
+
+ORDINALS = ["FIRST", "SECOND", "THIRD", "FOURTH", "FIFTH", "SIXTH", "SEVENTH", "EIGHTH", "NINTH", "TENTH",
+            "ELEVENTH", "TWELFTH", "THIRTEENTH", "FOURTEENTH", "FIFTEENTH"]
+
+# Structural headings, matched on plain text (marker tokens and square brackets removed).
+CHAPTER_RE = re.compile(r"^CHAPTER\s+([IVXL]+[A-Z]?)\s*$")
+PART_RE = re.compile(r"^PART[\s-]+([IVXL]+[A-Z]{0,2})\s*$")
+# A schedule heading is a short upper-case line of its own ("THE FIRST SCHEDULE"); running text that mentions
+# "the First Schedule" must not match.
+SCHEDULE_RE = re.compile(r"^(?:THE\s+)?(" + "|".join(ORDINALS) + r")\s+SCHEDULE\s*(?:\(.*\))?\s*$")
+SECTION_RE = re.compile(r"^(\d{1,3}[A-Z]{0,3})\.\s*(?=[A-Z“\"‘'(])(.*)$")
+# A section title ends with ".—", ". —", ".-", or a dash on its own. The PDF prints the dash as an em dash (—),
+# en dash (–), horizontal bar (―) or box-drawing line (─). A hyphen inside a word ("low-cost") is not an end.
+# Some titles end with a full stop straight before "(1)" ("... (NADRA). (1) The ...").
+DASHES = "—–―─"
+TITLE_END = re.compile(r"[.:]\s*[" + DASHES + r"]+|:\s*-+|\.\s*-+(?=\s|\(|\[|\{|$)|\s*[—―─]|\.\s+(?=\(1\)\s)")
+SUBSECTION_RE = re.compile(r"^\((\d{1,2}[A-Z]{0,2})\)(?=\s|\S)")
+# Running page header, e.g. "Chapter III – Tax on Taxable Income____" or "First Schedule – Part I ____".
+HEADER_RE = re.compile(r"^(Chapter\s+([IVXL]+[A-Z]?)\b|(" + "|".join(o.title() for o in ORDINALS) + r")\s+Schedule\b)", re.I)
+
+OMITTED_SECTIONS_RE = re.compile(
+    r"\bSections?\s+(\d{1,3}[A-Z]{0,3})(?:\s*(to|and|,)\s*(\d{1,3}[A-Z]{0,3}))?\s*(?:,?\s*(?:were|was|have been|has been)\s+)?omitted",
+    re.I)
+# "Omitted by the Finance Act, 2014. ... The omitted section 4A read as follows"
+OMITTED_READ_RE = re.compile(r"\bThe\s+omitted\s+section\s+[“\"]?(\d{1,3}[A-Z]{0,3})\b", re.I)
+OMITTED_SUBSECTION_RE = re.compile(r"\bSub-?\s?sections?\s+\((\d{1,2}[A-Z]{0,2})\)(?:\s*(?:to|and|,)\s*\((\d{1,2}[A-Z]{0,2})\))?[^.]{0,40}?omitted", re.I)
+ACTION_RE = re.compile(r"\b(inserted|substituted|omitted|added|renumbered|re-numbered)\b", re.I)
+BY_RE = re.compile(r"\b(?:by|through|vide)\s+(?:the\s+)?("
+                   r"Finance\s*(?:\([^)]*\)\s*)?(?:Supplementary\s*)?(?:Act|Ordinance)\s*,?\s*\d{4}"
+                   r"|Tax\s+Laws\s*\([^)]*\)\s*(?:Act|Ordinance)\s*,?\s*\d{4}"
+                   r"|S\.?\s*R\.?\s*O\.?\s*No\.?\s*[\w()]+/\d{4}|S\.?\s*R\.?\s*O\.?\s*[\w()]+/\d{4}"
+                   r"|Ordinance\s+No\.?\s*[\w]+\s+of\s+\d{4}|Act\s+No\.?\s*[\w]+\s+of\s+\d{4})", re.I)
+
+
+def plain(text: str) -> str:
+    """Text without marker tokens and square brackets, whitespace collapsed: used only for matching."""
+    return re.sub(r"\s+", " ", TOKEN.sub("", text).replace("[", " ").replace("]", " ")).strip()
+
+
+def clean(text: str) -> str:
+    """Display text: marker tokens removed, brackets kept as printed."""
+    return TOKEN.sub("", text)
+
+
+def nat_key(label: str) -> tuple[int, str]:
+    m = re.fullmatch(r"(\d+)([A-Z]*)", label)
+    return (int(m.group(1)), m.group(2)) if m else (10**6, label)
+
+
+def roman_to_int(r: str) -> int:
+    vals = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100}
+    r = re.sub(r"[^IVXLC]", "", r.upper())
+    total = 0
+    for i, c in enumerate(r):
+        v = vals[c]
+        total += -v if i + 1 < len(r) and vals[r[i + 1]] > v else v
+    return total
+
+
+@dataclass
+class Line:
+    page: int
+    idx: int                       # position on the page, top to bottom
+    text: str                      # with {{fn:N}} marker tokens
+    y0: float = 0.0
+    y1: float = 0.0
+    x0: float = 0.0
+    size: float | None = None      # dominant font size of the non-superscript text
+    bold: bool = False
+    zone: str = "body"             # body | header | page_number | footnote
+    owner: str | None = None       # prov_id of the provision the line belongs to
+    inferred_markers: int = 0      # markers recognised by size and position rather than the superscript flag
+
+
+@dataclass
+class Issue:
+    severity: str                  # ERROR | WARN | INFO (scope-dependent ones are upgraded later)
+    code: str
+    message: str
+    page: int | None = None
+    object_id: str | None = None
+    scoped: bool = False           # True: ERROR inside the salaried scope, WARN outside it
+
+
+@dataclass
+class Footnote:
+    page: int
+    marker: str
+    text: str = ""
+    end_page: int | None = None
+    prov_id: str | None = None
+
+    @property
+    def action(self):
+        m = ACTION_RE.search(self.text)
+        return m.group(1).lower().replace("re-numbered", "renumbered") if m else None
+
+    @property
+    def by_instrument(self):
+        m = BY_RE.search(self.text)
+        return re.sub(r"\s+", " ", m.group(1)).strip() if m else None
+
+
+@dataclass
+class Provision:
+    prov_id: str
+    kind: str
+    number: str
+    sort_key: str
+    parent_id: str | None
+    heading: str | None
+    start_line: int                # index into the global body-line list
+    end_line: int = -1
+    lines: list = field(default_factory=list)
+    status: str = "in_force"
+    parse_rule: str = ""
+
+    @property
+    def start_page(self):
+        return self.lines[0].page if self.lines else None
+
+    @property
+    def end_page(self):
+        return self.lines[-1].page if self.lines else None
+
+    @property
+    def text_marked(self):
+        return "\n".join(l.text for l in self.lines)
+
+    @property
+    def text(self):
+        return clean(self.text_marked)
+
+
+# ----------------------------------------------------------------------------------------------- 1. lines
+
+def build_page_lines(page: int, spans: list[dict]) -> list[Line]:
+    """Group a page's spans into visual lines.
+
+    PyMuPDF can put a label like "(a)" and its text, or a raised footnote marker and the word after it, into
+    different blocks. Lines are therefore clustered by vertical overlap: two pieces are on the same visual
+    line when they overlap by at least half the height of the smaller one. Superscript pieces never widen a
+    line, so a marker cannot pull two lines together.
+    """
+    groups: dict[tuple, list[dict]] = defaultdict(list)
+    for s in spans:
+        groups[(s["block_no"], s["line_no"])].append(s)
+    pieces = []
+    for spans_ in groups.values():
+        normal = [s for s in spans_ if not (s["flags"] & SUPERSCRIPT_FLAG)] or spans_
+        pieces.append({"spans": spans_, "y0": min(s["y0"] for s in normal), "y1": max(s["y1"] for s in normal),
+                       "sup_only": all(s["flags"] & SUPERSCRIPT_FLAG for s in spans_)})
+    pieces.sort(key=lambda p: (p["y0"], min(s["x0"] for s in p["spans"])))
+
+    clusters: list[dict] = []
+    for p in pieces:
+        best, best_ratio = None, 0.0
+        for c in clusters[-6:]:
+            overlap = min(p["y1"], c["y1"]) - max(p["y0"], c["y0"])
+            h = min(p["y1"] - p["y0"], c["y1"] - c["y0"]) or 1.0
+            ratio = overlap / h
+            if ratio > best_ratio:
+                best, best_ratio = c, ratio
+        if best is not None and best_ratio >= 0.5:
+            best["spans"].extend(p["spans"])
+            if not p["sup_only"]:
+                best["y0"], best["y1"] = min(best["y0"], p["y0"]), max(best["y1"], p["y1"])
+        else:
+            clusters.append({"spans": list(p["spans"]), "y0": p["y0"], "y1": p["y1"]})
+
+    lines = []
+    for c in sorted(clusters, key=lambda c: c["y0"]):
+        spans_ = sorted(c["spans"], key=lambda s: s["x0"])
+        text, prev, inferred = "", None, 0
+        for k, s in enumerate(spans_):
+            t = s["text"]
+            if re.fullmatch(r"\s*\d{1,3}\s*", t):
+                nxt = spans_[k + 1] if k + 1 < len(spans_) else None
+                if s["flags"] & SUPERSCRIPT_FLAG:
+                    t = "{{fn:%s}}" % t.strip()
+                elif nxt is not None and is_raised_small(s, nxt):
+                    # MuPDF only flags superscript relative to earlier text on the line, so a marker that
+                    # STARTS a line ("2[ ]", "3[(1A)") comes through unflagged: smaller and raised instead.
+                    t = "{{fn:%s}}" % t.strip()
+                    inferred += 1
+            if prev is not None and text and not text.endswith(" ") and not t.startswith(" "):
+                gap = s["x0"] - prev["x1"]
+                if gap > 0.15 * max(prev["size"], 1.0) and not t.startswith("{{fn:") and not text.endswith("]") or (
+                        t.startswith("{{fn:") and gap > 0.5 * max(prev["size"], 1.0)):
+                    text += " "
+            text += t
+            prev = s
+        normal = [s for s in spans_ if not (s["flags"] & SUPERSCRIPT_FLAG)]
+        weights = Counter()
+        for s in normal:
+            weights[round(s["size"], 1)] += len(s["text"].strip())
+        size = weights.most_common(1)[0][0] if weights else None
+        first = next((s for s in spans_ if s["text"].strip() and not (s["flags"] & SUPERSCRIPT_FLAG)), None)
+        lines.append(Line(page=page, idx=len(lines), text=text.rstrip(), y0=c["y0"], y1=c["y1"],
+                          x0=min(s["x0"] for s in spans_), size=size,
+                          bold=bool(first and first["flags"] & BOLD_FLAG), inferred_markers=inferred))
+    return lines
+
+
+def is_raised_small(s: dict, nxt: dict) -> bool:
+    """A bare number directly before the next text, at least 8% smaller and with its bottom 1pt higher."""
+    return (nxt["x0"] - s["x1"] < 2.0 and s["size"] <= 0.92 * nxt["size"] and s["y1"] <= nxt["y1"] - 1.0
+            and nxt["text"].strip() != "")
+
+
+def body_font_size(all_lines: list[Line]) -> float | None:
+    weights = Counter()
+    for l in all_lines:
+        if l.size:
+            weights[l.size] += len(clean(l.text).strip())
+    return weights.most_common(1)[0][0] if weights else None
+
+
+# ----------------------------------------------------------------------------------------------- 2. zones
+
+FOOTNOTE_START = re.compile(r"^\s*(?:\{\{fn:(\d+)\}\}|(\d{1,2})(?=\s*$|\s+[\[A-Z“\"‘'(]))")
+
+
+def classify_page(lines: list[Line], height: float, printed_page: str | None, body_size: float | None,
+                  prev_page_had_footnotes: bool) -> str | None:
+    """Mark header, page_number and footnote lines in place. Returns the running-header text, if any."""
+    header_text = None
+    content = [l for l in lines if l.text.strip()]
+    # printed page number: the line that is exactly that number, at the very bottom or top
+    if printed_page:
+        for l in reversed(content):
+            if plain(l.text) == printed_page and (l.y0 >= height * 0.85 or l.y1 <= height * 0.15):
+                l.zone = "page_number"
+                break
+    # running header: first line in the top band that looks like "Chapter III – ..." / "First Schedule – ..."
+    for l in content:
+        if l.zone != "body":
+            continue
+        if l.y1 <= height * 0.12 and HEADER_RE.match(plain(l.text)) and re.search(r"[–—_-]", l.text):
+            l.zone, header_text = "header", plain(l.text)
+        break
+    # footnotes: the longest run at the bottom of the page of small-font lines that starts with a marker
+    # (or, on a continuation page, below at least one body-size line)
+    if body_size:
+        body = [l for l in content if l.zone == "body"]
+        small = lambda l: l.size is not None and l.size <= body_size - 0.75
+        k = len(body)
+        while k > 0 and small(body[k - 1]):
+            k -= 1
+        tail = body[k:]
+        if tail:
+            starts = [i for i, l in enumerate(tail) if FOOTNOTE_START.match(l.text)]
+            if starts and (starts[0] == 0 or (prev_page_had_footnotes and k > 0)):
+                for l in tail:
+                    l.zone = "footnote"
+            elif starts:
+                for l in tail[starts[0]:]:
+                    l.zone = "footnote"
+            elif prev_page_had_footnotes and k > 0:
+                for l in tail:
+                    l.zone = "footnote"
+    return header_text
+
+
+# ----------------------------------------------------------------------------------------------- 3. footnotes
+
+def parse_footnotes(lines_by_page: dict[int, list[Line]]) -> tuple[list[Footnote], list[Issue]]:
+    notes: list[Footnote] = []
+    issues: list[Issue] = []
+    last: Footnote | None = None
+    for page in sorted(lines_by_page):
+        seen = Counter()
+        current = None
+        for l in lines_by_page[page]:
+            if l.zone != "footnote":
+                continue
+            m = FOOTNOTE_START.match(l.text)
+            if m:
+                marker = m.group(1) or m.group(2)
+                rest = l.text[m.end():].strip()
+                current = Footnote(page=page, marker=marker, text=clean(rest))
+                notes.append(current)
+                seen[marker] += 1
+                last = current
+            elif current is not None:
+                current.text = (current.text + " " + clean(l.text).strip()).strip()
+            elif last is not None:              # first lines on a page continue the previous page's footnote
+                last.text = (last.text + " " + clean(l.text).strip()).strip()
+                last.end_page = page
+            else:
+                issues.append(Issue("WARN", "orphan_footnote_text", f"footnote-zone text with no footnote: {l.text[:80]!r}", page))
+        for marker, n in seen.items():
+            if n > 1:
+                issues.append(Issue("ERROR", "duplicate_footnote_marker", f"footnote {marker} appears {n} times", page,
+                                    object_id=f"p{page}/fn{marker}", scoped=True))
+    for n in notes:
+        if not n.text:
+            issues.append(Issue("WARN", "empty_footnote", f"footnote {n.marker} has no text", n.page, object_id=f"p{n.page}/fn{n.marker}"))
+    return notes, issues
+
+
+# ----------------------------------------------------------------------------------------------- 4. structure
+
+@dataclass
+class Candidate:
+    line_no: int
+    label: str
+    title: str
+    bold: bool
+    title_lines: int
+
+
+def section_candidates(body: list[Line], start: int, end: int) -> tuple[list[Candidate], list[Issue]]:
+    """Lines in body[start:end] that look like 'N. Title.—'. A title may wrap onto two more lines."""
+    cands, issues = [], []
+    for i in range(start, end):
+        p = plain(body[i].text)
+        m = SECTION_RE.match(p)
+        if not m:
+            continue
+        label, rest = m.group(1), m.group(2)
+        joined, used = rest, 1
+        t = TITLE_END.search(joined)
+        while not t and used < 3 and i + used < end:
+            joined += " " + plain(body[i + used].text)
+            used += 1
+            t = TITLE_END.search(joined)
+        if not t:
+            issues.append(Issue("INFO", "heading_shape_no_title_end",
+                                f"'{p[:70]}' looks like a heading but no title end ('.—') within 3 lines", body[i].page))
+            continue
+        title = joined[:t.start()].strip().rstrip(".")
+        if not title or len(title) > 200:
+            issues.append(Issue("INFO", "heading_shape_bad_title", f"'{p[:70]}': title length {len(title)}", body[i].page))
+            continue
+        cands.append(Candidate(i, label, title, body[i].bold, used))
+    return cands, issues
+
+
+def best_increasing(cands: list[Candidate]) -> list[Candidate]:
+    """Longest strictly increasing run of section numbers (bold headings count double).
+
+    A stray line such as a numbered table row can only be accepted if it does not break the order of the
+    real headings around it; anything not chosen is reported as a rejected candidate.
+    """
+    n = len(cands)
+    if not n:
+        return []
+    w = [2 if c.bold else 1 for c in cands]
+    best = w[:]
+    prev = [-1] * n
+    keys = [nat_key(c.label) for c in cands]
+    for i in range(n):
+        for j in range(i):
+            if keys[j] < keys[i] and best[j] + w[i] > best[i]:
+                best[i], prev[i] = best[j] + w[i], j
+    i = max(range(n), key=lambda k: best[k])
+    out = []
+    while i != -1:
+        out.append(cands[i])
+        i = prev[i]
+    return out[::-1]
+
+
+@dataclass
+class ParseResult:
+    provisions: list[Provision]
+    body: list[Line]
+    issues: list[Issue]
+    rejected: list[Candidate]
+    header_by_page: dict[int, str]
+
+
+def _upper_title(body: list[Line], i: int, end: int, max_lines: int = 3) -> tuple[str, int]:
+    """Title lines right after a CHAPTER/PART heading: upper-case lines that are not headings themselves."""
+    parts, used = [], 0
+    while used < max_lines and i + 1 + used < end:
+        t = plain(body[i + 1 + used].text)
+        if not t or CHAPTER_RE.match(t) or PART_RE.match(t) or SECTION_RE.match(t) or SCHEDULE_RE.match(t):
+            break
+        letters = [c for c in t if c.isalpha()]
+        if not letters or sum(c.isupper() for c in letters) / len(letters) < 0.8:
+            break
+        parts.append(t)
+        used += 1
+    return " ".join(parts), used
+
+
+def parse_structure(lines_by_page: dict[int, list[Line]], doc: str = "ITO") -> ParseResult:
+    body = [l for p in sorted(lines_by_page) for l in lines_by_page[p] if l.zone == "body" and l.text.strip()]
+    issues: list[Issue] = []
+    provs: list[Provision] = []
+
+    # where the sections end: the first schedule heading
+    sched_start = next((i for i, l in enumerate(body) if SCHEDULE_RE.match(plain(l.text))), len(body))
+
+    # ---- chapters and parts in the sections region
+    heads = []  # (line_no, kind, number, title)
+    for i in range(sched_start):
+        p = plain(body[i].text)
+        if m := CHAPTER_RE.match(p):
+            title, _ = _upper_title(body, i, sched_start)
+            heads.append((i, "chapter", m.group(1), title))
+        elif m := PART_RE.match(p):
+            title, _ = _upper_title(body, i, sched_start)
+            heads.append((i, "part", m.group(1), title))
+
+    # ---- sections
+    cands, cand_issues = section_candidates(body, 0, sched_start)
+    issues += cand_issues
+    chosen = best_increasing(cands)
+    chosen_ids = {id(c) for c in chosen}
+    rejected = [c for c in cands if id(c) not in chosen_ids]
+
+    # ---- schedules and their parts
+    sched_heads = []
+    for i in range(sched_start, len(body)):
+        p = plain(body[i].text)
+        if m := SCHEDULE_RE.match(p):
+            sched_heads.append((i, "schedule", str(ORDINALS.index(m.group(1).upper()) + 1), p))
+        elif m := PART_RE.match(p):
+            title, _ = _upper_title(body, i, len(body))
+            sched_heads.append((i, "schedule_part", m.group(1), title))
+
+    # ---- one ordered list of boundaries; each provision runs until the next boundary of its level or above
+    events = [(i, k, n, t) for i, k, n, t in heads]
+    events += [(c.line_no, "section", c.label, c.title) for c in chosen]
+    events += sched_heads
+    events.sort(key=lambda e: e[0])
+
+    first = events[0][0] if events else len(body)
+    if first > 0:
+        provs.append(Provision(f"{doc}/front", "front_matter", "", "000", None, "Front matter and preamble", 0, parse_rule="before_first_heading"))
+    chapter = part = schedule = None
+    seen_ids = Counter()
+
+    def make(prov_id, kind, number, sort_key, parent, heading, line_no, rule):
+        seen_ids[prov_id] += 1
+        if seen_ids[prov_id] > 1:
+            issues.append(Issue("ERROR", "duplicate_id", f"{prov_id} found {seen_ids[prov_id]} times",
+                                body[line_no].page, object_id=prov_id, scoped=True))
+            prov_id = f"{prov_id}~{seen_ids[prov_id]}"
+        pr = Provision(prov_id, kind, number, sort_key, parent, heading, line_no, parse_rule=rule)
+        provs.append(pr)
+        return pr
+
+    for i, kind, number, title in events:
+        if kind == "chapter":
+            chapter = make(f"{doc}/ch{number}", "chapter", number, f"ch{roman_to_int(number):03d}", None, title, i, "CHAPTER_RE")
+            part = None
+        elif kind == "part":
+            parent = chapter.prov_id if chapter else None
+            part = make(f"{parent or doc}/p{number}", "part", number, f"p{roman_to_int(number):03d}{number}", parent, title, i, "PART_RE")
+        elif kind == "section":
+            parent = (part or chapter).prov_id if (part or chapter) else None
+            n, suf = nat_key(number)
+            make(f"{doc}/s{number}", "section", number, f"{n:04d}{suf}", parent, title, i,
+                           "SECTION_RE+bold" if body[i].bold else "SECTION_RE")
+        elif kind == "schedule":
+            schedule = make(f"{doc}/sch{number}", "schedule", number, f"sch{int(number):02d}", None, title, i, "SCHEDULE_RE")
+        elif kind == "schedule_part":
+            parent = schedule.prov_id if schedule else None
+            make(f"{parent or doc}/p{number}", "schedule_part", number, f"p{roman_to_int(number):03d}{number}", parent, title, i, "PART_RE")
+
+    # ---- line ownership: each body line belongs to the last structural provision that starts at or before it
+    starts = sorted((p.start_line, k, p) for k, p in enumerate(provs))
+    k = 0
+    current = None
+    for i, l in enumerate(body):
+        while k < len(starts) and starts[k][0] <= i:
+            current = starts[k][2]
+            k += 1
+        if current is None:
+            issues.append(Issue("ERROR", "unowned_line", f"body line with no provision: {l.text[:60]!r}", l.page, scoped=True))
+            continue
+        l.owner = current.prov_id
+        current.lines.append(l)
+    for p in provs:
+        p.end_line = p.start_line + len(p.lines) - 1 if p.lines else p.start_line
+
+    # ---- subsections inside each section
+    subs = []
+    for p in [p for p in provs if p.kind == "section"]:
+        subs += split_subsections(p, issues)
+    provs += subs
+
+    return ParseResult(provs, body, issues, rejected, {})
+
+
+def split_subsections(sec: Provision, issues: list[Issue]) -> list[Provision]:
+    """Subsections '(1)', '(1A)', '(2)' at the start of a line, or '(1)' right after the section title.
+
+    A '(n)' that is not the next number in order is treated as text that happens to start a line (e.g. a
+    wrapped "... sub-section\n(1) of section 149"), and reported as INFO.
+    """
+    out: list[Provision] = []
+    prev_key = None
+    for j, l in enumerate(sec.lines):
+        p = plain(l.text)
+        label = None
+        if j == 0:
+            t = TITLE_END.search(p)
+            if t and (m := SUBSECTION_RE.match(p[t.end():].strip())):
+                label = m.group(1)
+        elif m := SUBSECTION_RE.match(p):
+            label = m.group(1)
+        if not label:
+            continue
+        key = nat_key(label)
+        ok = (prev_key is None and key[0] in (1, 2)) or (prev_key is not None and key > prev_key and key[0] <= prev_key[0] + 2)
+        if not ok:
+            issues.append(Issue("INFO", "subsection_candidate_rejected",
+                                f"{sec.prov_id}: '({label})' at line start does not follow the order; kept as text", l.page,
+                                object_id=sec.prov_id))
+            continue
+        if prev_key is not None and key[0] == prev_key[0] + 2 and not key[1]:
+            issues.append(Issue("WARN", "subsection_gap", f"{sec.prov_id}: ({prev_key[0] + 1}) not found between ({''.join(map(str, prev_key))}) and ({label})",
+                                l.page, object_id=f"{sec.prov_id}/ss{prev_key[0] + 1}"))
+        if prev_key is None and key[0] == 2:
+            issues.append(Issue("WARN", "subsection_gap", f"{sec.prov_id}: first subsection is ({label})", l.page,
+                                object_id=f"{sec.prov_id}/ss1"))
+        prev_key = key
+        n, suf = key
+        out.append(Provision(f"{sec.prov_id}/ss{label}", "subsection", label, f"{n:03d}{suf}", sec.prov_id, None,
+                             sec.start_line + j, lines=[], parse_rule="SUBSECTION_RE"))
+    # each subsection runs to the next one; lines stay owned by the section (the subsections are a finer view)
+    for a, b in zip(out, out[1:] + [None]):
+        j0 = a.start_line - sec.start_line
+        j1 = (b.start_line - sec.start_line) if b else len(sec.lines)
+        a.lines = sec.lines[j0:j1]
+        a.end_line = a.start_line + len(a.lines) - 1
+    return out
+
+
+# ----------------------------------------------------------------------------------------------- 5. checks
+
+def omitted_sections(notes: list[Footnote]) -> dict[str, list[Footnote]]:
+    """Section numbers a footnote says were omitted: 'Section 17 omitted', 'Sections 184 to 190 omitted'."""
+    out: dict[str, list[Footnote]] = defaultdict(list)
+    for f in notes:
+        for m in OMITTED_SECTIONS_RE.finditer(f.text):
+            a, joiner, b = m.group(1), m.group(2), m.group(3)
+            labels = [a]
+            if b and joiner and joiner.lower() == "to" and a.isdigit() and b.isdigit():
+                labels = [str(x) for x in range(int(a), int(b) + 1)]
+            elif b:
+                labels = [a, b]
+            for lab in labels:
+                out[lab].append(f)
+        for m in OMITTED_READ_RE.finditer(f.text):
+            if f not in out[m.group(1)]:
+                out[m.group(1)].append(f)
+    return out
+
+
+def missing_between(a: str, b: str) -> list[str]:
+    """Numbers that would sit between two consecutive accepted sections: integer gaps, and single-letter
+    gaps under the same number (59A -> 59C misses 59B). Multi-letter suffixes are not inferred."""
+    (na, sa), (nb, sb) = nat_key(a), nat_key(b)
+    if nb > na:
+        return [str(x) for x in range(na + 1, nb)]
+    if nb == na and len(sa) <= 1 and len(sb) == 1:
+        lo = ord(sa) + 1 if sa else ord("A")
+        return [f"{na}{chr(c)}" for c in range(lo, ord(sb))]
+    return []
+
+
+def check_gaps(provs: list[Provision], notes: list[Footnote]) -> list[Issue]:
+    omitted = omitted_sections(notes)
+    secs = [p for p in provs if p.kind == "section" and "~" not in p.prov_id]
+    issues = []
+    explained = 0
+    for a, b in zip(secs, secs[1:]):
+        for lab in missing_between(a.number, b.number):
+            near = [f for f in omitted.get(lab, []) if a.start_page - 1 <= f.page <= (b.start_page or f.page) + 1]
+            if near:
+                explained += 1
+            elif omitted.get(lab):
+                issues.append(Issue("WARN", "gap_explained_elsewhere",
+                                    f"s.{lab} missing between s.{a.number} and s.{b.number}; omission footnote found on page(s) "
+                                    f"{sorted({f.page for f in omitted[lab]})}, not nearby", b.start_page, object_id=f"s{lab}"))
+            else:
+                issues.append(Issue("ERROR", "section_gap",
+                                    f"s.{lab} missing between s.{a.number} (p{a.start_page}) and s.{b.number} (p{b.start_page}); "
+                                    f"no footnote says it was omitted", b.start_page, object_id=f"s{lab}", scoped=True))
+    present = {p.number for p in secs}
+    for lab, fs in omitted.items():
+        if lab in present:
+            issues.append(Issue("INFO", "omitted_but_present",
+                                f"a footnote says s.{lab} was omitted, but a heading s.{lab} exists (re-inserted later?)",
+                                fs[0].page, object_id=f"s{lab}"))
+    issues.append(Issue("INFO", "gaps_explained", f"{explained} missing section numbers explained by omission footnotes"))
+    return issues
+
+
+def check_running_header(provs: list[Provision], header_by_page: dict[int, str]) -> list[Issue]:
+    """The page header ('Chapter III – ...') is printed independently of the body headings: they must agree."""
+    issues = []
+    chapter_of = {p.prov_id: p for p in provs if p.kind == "chapter"}
+    chapter_start_pages = {p.start_page for p in chapter_of.values()}
+    checked = mismatched = 0
+    for p in provs:
+        if p.kind != "section":
+            continue
+        ch = p.parent_id
+        while ch and ch not in chapter_of:
+            ch = next((q.parent_id for q in provs if q.prov_id == ch), None)
+        if not ch:
+            continue
+        expected = chapter_of[ch].number
+        for page in sorted({l.page for l in p.lines}):
+            h = header_by_page.get(page)
+            m = re.match(r"Chapter\s+([IVXL]+[A-Z]?)\b", h or "", re.I)
+            if not m:
+                continue
+            checked += 1
+            if m.group(1).upper() != expected and page not in chapter_start_pages:
+                mismatched += 1
+                issues.append(Issue("ERROR", "header_chapter_mismatch",
+                                    f"{p.prov_id} is under CHAPTER {expected} in the body, but page header says '{h[:40]}'",
+                                    page, object_id=p.prov_id, scoped=True))
+    issues.append(Issue("INFO", "header_pages_checked", f"{checked} section-pages checked against the running header, {mismatched} mismatched"))
+    return issues
+
+
+def check_parts(provs: list[Provision]) -> list[Issue]:
+    issues = []
+    by_parent = defaultdict(list)
+    for p in provs:
+        if p.kind in ("part", "schedule_part") and "~" not in p.prov_id:
+            by_parent[p.parent_id].append(p)
+    for parent, parts in by_parent.items():
+        nums = [roman_to_int(p.number) for p in parts if re.fullmatch(r"[IVXL]+", p.number)]
+        for a, b in zip(nums, nums[1:]):
+            if b != a + 1 and b > a:
+                issues.append(Issue("WARN", "part_gap", f"{parent}: PART {a} is followed by PART {b}", None, object_id=parent))
+    scheds = [int(p.number) for p in provs if p.kind == "schedule" and "~" not in p.prov_id]
+    for a, b in zip(scheds, scheds[1:]):
+        if b != a + 1:
+            issues.append(Issue("WARN", "schedule_gap", f"schedule {a} is followed by schedule {b}"))
+    return issues
+
+
+def check_footnotes(body: list[Line], notes: list[Footnote], pages: list[int]) -> tuple[list[Issue], dict]:
+    """Every marker in the body text of a page has a footnote with that number on the same page, and back."""
+    body_markers: dict[int, Counter] = defaultdict(Counter)
+    for l in body:
+        for m in TOKEN.finditer(l.text):
+            body_markers[l.page][m.group(1)] += 1
+    note_markers: dict[int, set] = defaultdict(set)
+    for f in notes:
+        note_markers[f.page].add(f.marker)
+    issues = []
+    matched = missing_note = missing_marker = 0
+    for page in pages:
+        bm, nm = set(body_markers[page]), note_markers[page]
+        matched += len(bm & nm)
+        for mk in sorted(bm - nm, key=int):
+            missing_note += 1
+            issues.append(Issue("ERROR", "marker_without_footnote", f"marker {mk} in the text has no footnote {mk} on the page",
+                                page, object_id=f"p{page}/fn{mk}", scoped=True))
+        for mk in sorted(nm - bm, key=int):
+            missing_marker += 1
+            issues.append(Issue("ERROR", "footnote_without_marker", f"footnote {mk} has no marker {mk} in the page text",
+                                page, object_id=f"p{page}/fn{mk}", scoped=True))
+        for mk, n in body_markers[page].items():
+            if n > 1:
+                issues.append(Issue("WARN", "marker_repeated", f"marker {mk} appears {n} times in the page text", page, object_id=f"p{page}/fn{mk}"))
+    return issues, {"markers_matched": matched, "markers_without_footnote": missing_note, "footnotes_without_marker": missing_marker}
+
+
+def attach_footnotes(notes: list[Footnote], body: list[Line]) -> None:
+    """A footnote belongs to the provision whose line carries its marker on that page."""
+    owner = {}
+    for l in body:
+        for m in TOKEN.finditer(l.text):
+            owner.setdefault((l.page, m.group(1)), l.owner)
+    for f in notes:
+        f.prov_id = owner.get((f.page, f.marker))
+
+
+def check_brackets(provs: list[Provision]) -> list[Issue]:
+    issues = []
+    for p in provs:
+        if p.kind != "section":
+            continue
+        t = p.text
+        o, c = t.count("["), t.count("]")
+        if o != c:
+            issues.append(Issue("WARN", "brackets_unbalanced", f"{p.prov_id}: {o} '[' vs {c} ']'", p.start_page, object_id=p.prov_id))
+    return issues
+
+
+def check_outliers(provs: list[Provision]) -> list[Issue]:
+    secs = [p for p in provs if p.kind == "section"]
+    if len(secs) < 5:
+        return []
+    lens = sorted(len(p.text) for p in secs)
+    median = lens[len(lens) // 2]
+    issues = []
+    for p in secs:
+        if len(p.text) > 8 * median:
+            issues.append(Issue("WARN", "section_very_long", f"{p.prov_id}: {len(p.text)} chars (median {median}); a heading inside it may have been missed",
+                                p.start_page, object_id=p.prov_id))
+        if len(p.text) < 40:
+            issues.append(Issue("WARN", "section_very_short", f"{p.prov_id}: {len(p.text)} chars", p.start_page, object_id=p.prov_id))
+    return issues
+
+
+def check_rejected(rejected: list[Candidate], body: list[Line]) -> list[Issue]:
+    """A heading-shaped line that was not accepted is either a stray line or a missed heading: always shown."""
+    return [Issue("ERROR", "rejected_heading_candidate",
+                  f"'{plain(body[c.line_no].text)[:80]}' looks like s.{c.label} but breaks the section order",
+                  body[c.line_no].page, object_id=f"s{c.label}", scoped=True) for c in rejected]
+
+
+def normalise_title(t: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", t.lower()).strip()
+
+
+def check_expected(provs: list[Provision], rows: list[dict], code: str, what: str) -> list[Issue]:
+    """Compare parsed sections with a hand-checked list (prov_id, heading)."""
+    by_id = {p.prov_id: p for p in provs}
+    issues = []
+    for r in rows:
+        p = by_id.get(r["prov_id"])
+        if p is None:
+            issues.append(Issue("ERROR", f"{code}_missing", f"{what}: {r['prov_id']} ('{r['heading']}') not found",
+                                object_id=r["prov_id"]))
+        elif normalise_title(r["heading"]) not in normalise_title(p.heading or ""):
+            issues.append(Issue("ERROR", f"{code}_heading", f"{what}: {r['prov_id']} heading is '{p.heading}', expected '{r['heading']}'",
+                                p.start_page, object_id=r["prov_id"]))
+    return issues
+
+
+def check_inventory(provs: list[Provision], rows: list[dict]) -> list[Issue]:
+    """Reviewed inventory: the parsed section list must equal it exactly (both directions)."""
+    issues = check_expected(provs, rows, "inventory", "inventory")
+    listed = {r["prov_id"] for r in rows}
+    for p in provs:
+        if p.kind == "section" and p.prov_id not in listed:
+            issues.append(Issue("ERROR", "inventory_extra", f"{p.prov_id} ('{p.heading}') parsed but not in the reviewed inventory",
+                                p.start_page, object_id=p.prov_id))
+    return issues
