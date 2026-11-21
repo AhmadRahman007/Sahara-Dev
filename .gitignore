@@ -169,3 +169,7 @@ e2e/expected.json
 e2e/report.json
 e2e/__pycache__/
 e2e/case_e.json
+
+DRAG/processed/
+DRAG/chroma_db/
+DRAG/sqlite_build/sahara.db
