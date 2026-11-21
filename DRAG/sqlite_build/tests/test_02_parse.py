@@ -238,7 +238,7 @@ def test_zone_methods_agree_extend_or_disagree():
     # disagree: a small-font block with no footnote 1 on a page that does not continue one (A finds it, B does not)
     rows = body + [_line("{{fn:2}}Omitted by the Finance Act, 2015.", 8, 1)]
     zone, verdict, detail = P.find_footnote_zone(rows, 10, False)
-    assert verdict == "disagree" and len(zone) == 1 and "method A 1 lines, method B 0 lines" in detail
+    assert verdict == "disagree" and len(zone) == 1 and "method A 1 text lines, method B 0 text lines" in detail
 
 
 def test_footnote_count_drop_against_previous_run_fails(tmp_path):
@@ -253,3 +253,34 @@ def test_footnote_count_drop_against_previous_run_fails(tmp_path):
                           "--checks-dir", str(tmp_path / "checks")], capture_output=True, text=True, cwd=BUILD)
     assert two.returncode == 1
     assert "[footnote_count_dropped] p3" in two.stdout and '"footnote_regression_baseline": "run 2"' in two.stdout
+
+
+def test_zone_methods_ignore_lines_without_text():
+    _sys.path.insert(0, str(BUILD))
+    import parse_lib as P
+    # p235/p490 in run 7: on a page continuing a footnote, B's continuation step also takes a text-less "[ ]"
+    # line above the continued text, which A stops before; the two agree on every line that has text
+    rows = [_line("12. Salary.—(1) Any salary received by an employee shall be chargeable.", 10, 0),
+            _line("[ ]", 10, 1),
+            _line("continued text of the previous page's footnote", 8, 2),
+            _line("{{fn:1}}Inserted by the Finance Act, 2016.", 8, 3),
+            _line("{{fn:2}}Substituted by the Finance Act, 2019.", 8, 4)]
+    zone, verdict, detail = P.find_footnote_zone(rows, 10, True)
+    assert verdict == "agree" and "1 line(s) without text differ" in detail, (verdict, detail)
+    assert [l.idx for l in zone] == [2, 3, 4]
+
+
+def test_division_gaps_are_placed_and_explained():
+    _sys.path.insert(0, str(BUILD))
+    import parse_lib as P
+    texts = ["THE FIRST SCHEDULE", "PART I", "Division I", "Rates for individuals.", "Division II", "Rates for companies.",
+             "Division IV", "Rates for banks.", "Division VI", "Rates for others."]
+    pages = {1: [P.Line(page=1, idx=i, text=t, size=10) for i, t in enumerate(texts[:6])],
+             2: [P.Line(page=2, idx=i, text=t, size=10) for i, t in enumerate(texts[6:])]}
+    note = P.Footnote(page=2, marker="1", text="“Division III” omitted by the Finance Act, 2013. The omitted Division read as follows")
+    res = P.parse_structure(pages, "ITO", [note])
+    found = {(i.code, i.object_id, i.page) for i in res.issues if i.code.startswith("division_gap")}
+    # III is explained by the footnote; V is not; both are reported on the page where the gap is (2), not page 1
+    assert ("division_gap_explained", "divIII", 2) in found and ("division_gap", "divV", 2) in found, found
+    assert {p.prov_id for p in res.provisions if p.kind == "division"} == {"ITO/sch1/pI/divI", "ITO/sch1/pI/divII",
+                                                                         "ITO/sch1/pI/divIV", "ITO/sch1/pI/divVI"}

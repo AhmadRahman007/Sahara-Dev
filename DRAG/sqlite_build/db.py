@@ -16,6 +16,15 @@ WAIVERS = HERE / "waivers.csv"
 DEFAULT_DB = HERE / "sahara.db"
 
 
+def utf8_console() -> None:
+    """Windows consoles default to a legacy code page; law text has “ ” — ’ and would crash print()."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
+
+
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 

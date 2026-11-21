@@ -30,6 +30,7 @@ def issues_of(conn, run_id: int, code: str | None):
 
 
 def main() -> int:
+    db.utf8_console()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("run_a", type=int)
     ap.add_argument("run_b", type=int)

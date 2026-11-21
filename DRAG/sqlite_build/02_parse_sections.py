@@ -122,6 +122,7 @@ def scope_pages(provs, scope_ids: set[str]) -> set[int]:
 
 
 def main() -> int:
+    db.utf8_console()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--doc-id", required=True)
     ap.add_argument("--db", type=Path, default=db.DEFAULT_DB)
@@ -299,8 +300,19 @@ def main() -> int:
     report.write_text(json.dumps({**summary, "issue_detail": [dict(zip(("severity", "code", "pdf_page", "object_id", "message"), d)) for d in detail]},
                                  indent=2, ensure_ascii=False), encoding="utf-8")
 
-    print("=== PASTE FROM HERE ===")
-    print(json.dumps(summary, indent=2, ensure_ascii=False))
+    scope_ids_list = sorted(scope_ids)
+    on_scope = [i for i in issues if i.severity in ("ERROR", "WARN")
+                and ((i.page is not None and i.page in in_scope)
+                     or any((i.object_id or "") == s or (i.object_id or "").startswith(s + "/") for s in scope_ids_list))]
+    disagreements = sorted((p, d) for p, (v, d) in verdicts.items() if v == "disagree")
+    lines_out = ["=== PASTE FROM HERE ===", json.dumps(summary, indent=2, ensure_ascii=False)]
+    lines_out.append(f"\n--- {len(on_scope)} ERROR/WARN on salaried-scope pages or provisions ---")
+    for i in sorted(on_scope, key=lambda i: (i.page or 0, i.code)):
+        lines_out.append(f"{i.severity} [{i.code}] p{i.page} {i.object_id or ''}: {i.message[:160]}")
+    lines_out.append(f"\n--- {len(disagreements)} pages where the two footnote-zone methods disagree on text lines ---")
+    for p, d in disagreements:
+        lines_out.append(f"p{p}: {d[:220]}")
+    print("\n".join(lines_out))
     if blocking:
         print(f"\n--- first {min(25, len(blocking))} of {len(blocking)} blocking errors ---")
         for code, _, page, obj, msg in blocking[:25]:
@@ -327,6 +339,9 @@ def main() -> int:
             print(f"{l.zone[:4]:4} | {l.x0:6.1f} | {l.y0:6.1f} | {l.size or 0:4.1f} | {'B' if l.bold else ' '} | {l.text[:100]}")
     print("=== TO HERE ===")
     print(f"Full issue list: {report}\nInventory draft to review: {draft}")
+    console = reports / f"02_console_{args.doc_id}.txt"
+    console.write_text("\n".join(lines_out) + "\n", encoding="utf-8")
+    print(f"This summary, as a UTF-8 file to attach: {console}")
     return 1 if blocking else 0
 
 

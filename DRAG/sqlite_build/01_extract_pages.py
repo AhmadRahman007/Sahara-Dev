@@ -156,6 +156,7 @@ def page_runs(rows: list[dict]) -> list[dict]:
 
 
 def main() -> int:
+    db.utf8_console()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--pdf", required=True, type=Path)
     ap.add_argument("--doc-id", required=True, help="short stable name, e.g. ITO2001")

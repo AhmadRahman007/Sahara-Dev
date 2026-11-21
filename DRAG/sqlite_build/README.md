@@ -49,6 +49,10 @@ Each run also reports `changes_since_previous_run`, `sections_added/removed_sinc
 per-page footnote counts in `page_stats` for the regression guard; `python diff_runs.py 3 4` lists the issues that appeared
 or disappeared between any two runs, page by page (all runs stay in `build_issue`).
 
+The console output is UTF-8 (law text has “ ” — ’), and the whole PASTE block, including the full list of
+ERROR/WARN on salaried-scope pages and every footnote-zone disagreement, is also saved as
+`reports/02_console_<doc>.txt` to attach.
+
 `--dump-pages 491,497` prints every line of those pages with its zone, x, y and font size (for tuning a page
 without sharing the database).
 
@@ -63,7 +67,8 @@ How it reads a page:
     or its closing `]”` can be printed in body size (pp. 491, 497, 511).
   If they agree, fine. If B only adds lines at or below footnote 1 that A missed (`extended`, `only_B`), B is
   used and listed as INFO. Any other difference is `footnote_zone_disagreement`: A is used and the page is
-  reported (ERROR in scope). A footnote number may touch its first word (`{{fn:1}}Inserted by…`); a body marker
+  reported (ERROR in scope). Lines with no text once markers and brackets are removed (blank lines, `[ ]`) are
+  left out of that comparison and only counted in the detail. A footnote number may touch its first word (`{{fn:1}}Inserted by…`); a body marker
   is the one that sits on a `[`.
 - **Footnotes**: numbers restart at 1 on each page. A line opens a new footnote only if it carries the NEXT
   number (a skip of one or two is allowed with a WARN) and its number sits at the left edge of the footnote
@@ -88,6 +93,7 @@ Checks (in `checks/scope_salaried.csv` scope they are ERRORs and fail the run; e
 | `footnote_count_dropped` (always ERROR) | a page has fewer footnotes than in the previous run, and a lost footnote's text is not inside another footnote |
 | `golden_*` (always ERROR) | the hand-checked headings in `checks/golden_<doc>.csv` |
 | `inventory_*` (always ERROR) | once reviewed, the full section list in `checks/inventory_<doc>.csv` |
+| `division_gap` (WARN; INFO if a nearby footnote says "Division VI omitted") | a Division number missing, reported on the page where the gap is |
 | WARN only | `subsection_gap` (INFO if a footnote of the section says it was omitted), `part_gap`, `brackets_unbalanced`, `section_very_long/short`, `marker_repeated` (INFO when its footnote exists) |
 
 **The PDF has no table of contents**, so the independent section list is the reference book. Each run writes

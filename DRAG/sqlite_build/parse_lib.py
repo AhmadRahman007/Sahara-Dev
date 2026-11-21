@@ -52,8 +52,10 @@ HEADER_RE = re.compile(r"^(Chapter\s+([IVXL]+[A-Z]?)\b|(" + "|".join(o.title() f
 
 NUM = r"[“”\"‘’']?(\d{1,3}[A-Z]{0,3})[“”\"‘’']?"
 OMITTED_SECTIONS_RE = re.compile(
-    r"(?:^|[.;:]\s+|\d\s+|\bEarlier\s+)[Ss]ections?\s+" + NUM + r"(?:\s*(to|and|,)\s*" + NUM + r")?"
+    r"(?:^|[.;:]\s+|\d\s+|\bEarlier\s+|\bThe\s+)[Ss]ections?\s+" + NUM + r"(?:\s*(to|and|,)\s*" + NUM + r")?"
     r"\s*(?:,?\s*(?:were|was|have been|has been)\s+)?omitted")
+# "“Division VI” omitted by the Finance Act, 2013", "Division VIB Omitted by ...", "Division I omitted by ..."
+OMITTED_DIVISION_RE = re.compile(r"[“\"]?Division\s+([IVXL]+[A-Z]{0,2})[”\"]?\s+(?:was\s+|has\s+been\s+)?omitted", re.I)
 # "Omitted by the Finance Act, 2014. ... The omitted section 4A read as follows"
 OMITTED_READ_RE = re.compile(r"\bThe\s+omitted\s+section\s+[“\"]?(\d{1,3}[A-Z]{0,3})\b", re.I)
 OMITTED_SUBSECTION_RE = re.compile(r"\bSub-?\s?sections?\s+\((\d{1,2}[A-Z]{0,2})\)(?:\s*(?:to|and|,)\s*\((\d{1,2}[A-Z]{0,2})\))?[^.]{0,40}?omitted", re.I)
@@ -78,6 +80,14 @@ def clean(text: str) -> str:
 def nat_key(label: str) -> tuple[int, str]:
     m = re.fullmatch(r"(\d+)([A-Z]*)", label)
     return (int(m.group(1)), m.group(2)) if m else (10**6, label)
+
+
+def roman(n: int) -> str:
+    out = ""
+    for v, r in ((50, "L"), (40, "XL"), (10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I")):
+        while n >= v:
+            out, n = out + r, n - v
+    return out
 
 
 def roman_to_int(r: str) -> int:
@@ -345,20 +355,27 @@ def find_footnote_zone(body: list[Line], body_size: float, prev_page_had_footnot
     rows = [l for l in body if l.text.strip()]
     a = zone_small_run(rows, body_size, prev_page_had_footnotes)
     b, start = zone_from_footnote_one(rows, body_size, prev_page_had_footnotes)
-    ida, idb = {id(l) for l in a}, {id(l) for l in b}
+    # compare only lines that carry text: a line that is empty once markers and brackets are removed (a blank
+    # line, "[ ]", a lone marker) cannot make the two methods disagree about where footnote text is
+    has_text = lambda l: plain(l.text) != ""
+    ida, idb = {id(l) for l in a if has_text(l)}, {id(l) for l in b if has_text(l)}
+    all_a, all_b = {id(l) for l in a}, {id(l) for l in b}
+    blank_diff = len({id(l) for l in a + b if not has_text(l)} & (all_a ^ all_b))
+    note = f"; {blank_diff} line(s) without text differ" if blank_diff else ""
     if ida == idb:
-        return a, "agree", ""
+        return a, "agree", note.lstrip("; ")
     pos = {id(l): i for i, l in enumerate(rows)}
     if start is not None and ida < idb:
-        extra = [l for l in b if id(l) not in ida]
-        first_a = min((pos[id(l)] for l in a), default=len(rows))
+        extra = [l for l in b if id(l) not in ida and has_text(l)]
+        first_a = min((pos[id(l)] for l in a if has_text(l)), default=len(rows))
         if all(start <= pos[id(l)] < first_a for l in extra):
-            if not a:
-                return b, "only_B", f"block from footnote 1 ({len(b)} lines) ends in a body-size line"
-            return b, "extended", f"{len(extra)} line(s) above the small-font run belong to footnote block from footnote 1"
-    only_a = [plain(l.text)[:50] for l in a if id(l) not in idb]
-    only_b = [plain(l.text)[:50] for l in b if id(l) not in ida]
-    return a, "disagree", (f"method A {len(a)} lines, method B {len(b)} lines; only in A: {only_a[:2]}; only in B: {only_b[:2]}")
+            if not ida:
+                return b, "only_B", f"block from footnote 1 ({len(b)} lines) ends in a body-size line{note}"
+            return b, "extended", f"{len(extra)} line(s) above the small-font run belong to footnote block from footnote 1{note}"
+    only_a = [plain(l.text)[:50] for l in a if id(l) not in idb and has_text(l)]
+    only_b = [plain(l.text)[:50] for l in b if id(l) not in ida and has_text(l)]
+    return a, "disagree", (f"method A {len(ida)} text lines, method B {len(idb)} text lines; only in A: {only_a[:2]}; "
+                           f"only in B: {only_b[:2]}{note}")
 
 
 # ----------------------------------------------------------------------------------------------- 3. footnotes
@@ -574,11 +591,27 @@ def parse_structure(lines_by_page: dict[int, list[Line]], doc: str = "ITO", note
                 issues.append(Issue("WARN", "division_candidate_rejected",
                                     f"'{plain(body[c.line_no].text)[:70]}' looks like Division {c.label} but breaks the order",
                                     body[c.line_no].page, object_id=f"div{c.label}", scoped=True))
-        nums = [division_key(c.label) for c in chosen_divs]
-        for a, b in zip(nums, nums[1:]):
-            if b[0] > a[0] + 1:
-                issues.append(Issue("WARN", "division_gap", f"Division {a[0]} is followed by Division {b[0]} (by number)",
-                                    body[chosen_divs[0].line_no].page))
+        omitted_divs = defaultdict(set)          # roman number -> pages of footnotes saying it was omitted
+        for f in notes or []:
+            for m in OMITTED_DIVISION_RE.finditer(f.text):
+                omitted_divs[division_key(m.group(1))[0]].add(f.page)
+        pairs = [(None, chosen_divs[0])] if chosen_divs else []
+        pairs += list(zip(chosen_divs, chosen_divs[1:]))
+        for a, b in pairs:
+            na = division_key(a.label)[0] if a else 0
+            nb = division_key(b.label)[0]
+            page_a = body[a.line_no].page if a else body[b.line_no].page
+            page_b = body[b.line_no].page
+            for missing in range(na + 1, nb):
+                near = [p for p in omitted_divs.get(missing, ()) if page_a - 1 <= p <= page_b + 1]
+                label = f"Division {roman(missing)}"
+                where = f"between Division {a.label} and Division {b.label}" if a else f"before Division {b.label}"
+                if near:
+                    issues.append(Issue("INFO", "division_gap_explained", f"{label} missing {where}; footnote on p{near[0]} says it was omitted",
+                                        page_b, object_id=f"div{roman(missing)}"))
+                else:
+                    issues.append(Issue("WARN", "division_gap", f"{label} missing {where} and no nearby footnote says it was omitted",
+                                        page_b, object_id=f"div{roman(missing)}", scoped=True))
 
     # ---- one ordered list of boundaries; each provision runs until the next boundary of its level or above
     events = [(i, k, n, t) for i, k, n, t in heads]
