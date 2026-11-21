@@ -45,7 +45,7 @@ def run(tmp_path: Path, pdf: Path, *extra: str, waivers: str | None = None):
     try:
         if waivers is not None:
             waiver_file.write_text(waivers, encoding="utf-8")
-        proc = subprocess.run(env_args, capture_output=True, text=True, cwd=BUILD)
+        proc = subprocess.run(env_args, capture_output=True, text=True, encoding="utf-8", cwd=BUILD)
     finally:
         if waivers is not None:
             if backup is None:

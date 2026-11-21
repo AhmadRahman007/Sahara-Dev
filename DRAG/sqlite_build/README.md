@@ -65,7 +65,8 @@ How it reads a page:
   - A (runs 1–3): the run of footnote-size lines at the bottom of the page that starts with a footnote number;
   - B (run 4): from footnote number 1 to the bottom of the page whatever the font, because a quoted old table
     or its closing `]”` can be printed in body size (pp. 491, 497, 511).
-  If they agree, fine. If B only adds lines at or below footnote 1 that A missed (`extended`, `only_B`), B is
+  If they agree, fine. If A stopped only at a body-size line of at most 3 characters (the closing `”` of an old
+  table quoted from the page before, p498) and otherwise equals B, B is used (`extended`). If B only adds lines at or below footnote 1 that A missed (`extended`, `only_B`), B is
   used and listed as INFO. Any other difference is `footnote_zone_disagreement`: A is used and the page is
   reported (ERROR in scope). Lines with no text once markers and brackets are removed (blank lines, `[ ]`) are
   left out of that comparison and only counted in the detail. A footnote number may touch its first word (`{{fn:1}}Inserted by…`); a body marker
@@ -89,6 +90,7 @@ Checks (in `checks/scope_salaried.csv` scope they are ERRORs and fail the run; e
 | `marker_without_footnote` / `footnote_without_marker` | markers and footnotes on a page do not pair up |
 | `duplicate_id`, `duplicate_footnote_marker`, `unowned_line` | structural errors |
 | `superseded_text_in_body` (always ERROR) | a footnote's "… substituted … read as follows" text inside a provision: a footnote block was read as law |
+| `quoted_text_in_body` (always ERROR) | a quoted block opens (`“Table`, `“Division …`) or closes (a line that is only `”` / `]”`) inside a provision: old law quoted in a footnote, found by its quotation marks rather than by "read as follows" |
 | `quoted_text_missing` (always ERROR) | a footnote introduces old text ("read as follows") but none follows it |
 | `footnote_count_dropped` (always ERROR) | a page has fewer footnotes than in the previous run, and a lost footnote's text is not inside another footnote |
 | `golden_*` (always ERROR) | the hand-checked headings in `checks/golden_<doc>.csv` |

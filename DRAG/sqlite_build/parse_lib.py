@@ -39,7 +39,7 @@ PART_RE = re.compile(r"^PART[\s-]+([IVXL]+[A-Z]{0,2})\s*$")
 SCHEDULE_RE = re.compile(r"^(?:THE\s+)?(" + "|".join(ORDINALS) + r")\s+SCHEDULE\s*(?:\(.*\))?\s*$")
 # "Division I", "Division IIA", optionally with its title on the same line. Running text that starts a line with
 # "Division II of Part I ..." does not match (the word after the number must start with a capital).
-DIVISION_RE = re.compile(r"^Division\s+([IVXL]+[A-Z]{0,2})\s*\.?\s*(?:[\[(]?([A-Z][^.]{0,150}?)[\])]?)?\s*$")
+DIVISION_RE = re.compile(r"^(?i:Division)\s+([IVXL]+[A-Z]{0,2})\s*\.?\s*(?:[\[(]?([A-Z][^.]{0,150}?)[\])]?)?\s*$")
 SECTION_RE = re.compile(r"^(\d{1,3}[A-Z]{0,3})\.\s*(?=[A-Z“\"‘'(])(.*)$")
 # A section title ends with ".—", ". —", ".-", or a dash on its own. The PDF prints the dash as an em dash (—),
 # en dash (–), horizontal bar (―) or box-drawing line (─). A hyphen inside a word ("low-cost") is not an end.
@@ -296,10 +296,12 @@ def classify_page(lines: list[Line], height: float, printed_page: str | None, bo
     return header_text, zone_verdict
 
 
-def zone_small_run(rows: list[Line], body_size: float, prev_page_had_footnotes: bool) -> list[Line]:
+def zone_small_run(rows: list[Line], body_size: float, prev_page_had_footnotes: bool, minor_ok: bool = False) -> list[Line]:
     """Method A (runs 1-3): the run of footnote-size lines at the bottom of the page that starts with a footnote
-    number, or continues the previous page's footnote. Fails when the block ends in a body-size line."""
-    small = lambda l: l.size is not None and l.size <= body_size - 0.75
+    number, or continues the previous page's footnote. Fails when the block ends in a body-size line.
+    minor_ok: also let lines of at most three characters (a closing ” or ]”) belong to the run."""
+    small_size = lambda l: l.size is not None and l.size <= body_size - 0.75
+    small = (lambda l: small_size(l) or len(plain(l.text)) <= 3) if minor_ok else small_size
     k = len(rows)
     while k > 0 and small(rows[k - 1]):
         k -= 1
@@ -372,6 +374,12 @@ def find_footnote_zone(body: list[Line], body_size: float, prev_page_had_footnot
             if not ida:
                 return b, "only_B", f"block from footnote 1 ({len(b)} lines) ends in a body-size line{note}"
             return b, "extended", f"{len(extra)} line(s) above the small-font run belong to footnote block from footnote 1{note}"
+    # p498: the page ends with the closing ” of an old table quoted from the page before, printed in body size;
+    # method A stops on that one character. If A allowed such lines and then equals B, that is the only difference.
+    a2 = zone_small_run(rows, body_size, prev_page_had_footnotes, minor_ok=True)
+    if {id(l) for l in a2 if has_text(l)} == idb and idb:
+        return b, "extended", (f"method A stopped at a body-size line of at most 3 characters (a closing ” or ]”); "
+                               f"with that line allowed it equals method B ({len(idb)} text lines){note}")
     only_a = [plain(l.text)[:50] for l in a if id(l) not in idb and has_text(l)]
     only_b = [plain(l.text)[:50] for l in b if id(l) not in ida and has_text(l)]
     return a, "disagree", (f"method A {len(ida)} text lines, method B {len(idb)} text lines; only in A: {only_a[:2]}; "
@@ -424,6 +432,10 @@ def parse_footnotes(lines_by_page: dict[int, list[Line]]) -> tuple[list[Footnote
             if n is not None:
                 rejected_here += 1
                 stats["footnote_start_candidates_kept_as_text"] += 1
+            elif re.match(r"^\s*\{\{fn:\d+\}\}\s*\[", l.text):
+                # the quoted old text's own marker ("{{fn:4}}[(4) ..."): text of this footnote, never a footnote
+                # number (until run 3 these were counted under footnote_numbers_kept_as_text)
+                stats["quoted_marker_lines_in_footnotes"] += 1
             target = current or last
             if target is None:
                 issues.append(Issue("WARN", "orphan_footnote_text", f"footnote-zone text with no footnote: {l.text[:80]!r}", page))
@@ -908,6 +920,12 @@ AMENDMENT_NOTE = re.compile(r"\b(substituted|omitted|inserted|added)\s+(by|throu
 STRUCTURAL = ("front_matter", "chapter", "part", "section", "schedule", "schedule_part", "division")
 
 
+# A footnote quotes old law between “ and ”: “Table … ”, “Division VII … ”, often closed by ” or ]” on a line of
+# its own. The Ordinance's own text marks inserted law with [ ], not with quotation marks around a table.
+QUOTE_OPENS_BLOCK = re.compile(r"^[\[\s]*[“\"]\s*(?:Table|TABLE|Division|DIVISION|S\.\s?No|S\s?#)\b")
+QUOTE_CLOSES_ALONE = re.compile(r"^[\]\s]*[”\"][\]\s;:.,]*$")
+
+
 def check_superseded(provs: list[Provision], notes: list[Footnote]) -> list[Issue]:
     """Always ERROR (whatever the scope): old law quoted in a footnote must never be part of a provision."""
     issues = []
@@ -916,9 +934,14 @@ def check_superseded(provs: list[Provision], notes: list[Footnote]) -> list[Issu
             continue
         for l in p.lines:
             t = plain(l.text)
+            raw = clean(l.text).strip()
             if SUPERSEDED_INTRO.search(t):
                 issues.append(Issue("ERROR", "superseded_text_in_body",
                                     f"{p.prov_id}: footnote-style text in the law body: '{t[:90]}'", l.page, object_id=p.prov_id))
+            elif QUOTE_OPENS_BLOCK.match(raw) or QUOTE_CLOSES_ALONE.match(raw):
+                issues.append(Issue("ERROR", "quoted_text_in_body",
+                                    f"{p.prov_id}: a quoted block (old law quoted in a footnote) opens or closes in the law body: "
+                                    f"'{raw[:80]}'", l.page, object_id=p.prov_id))
             elif AMENDMENT_NOTE.search(t):
                 issues.append(Issue("WARN", "amendment_note_in_body",
                                     f"{p.prov_id}: line reads like an amendment note: '{t[:90]}'", l.page, object_id=p.prov_id))

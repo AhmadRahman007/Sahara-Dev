@@ -108,11 +108,11 @@ def build(tmp_path: Path, golden_extra: str = "", **variant):
     make_pdf(pdf, **variant)
     db_path = tmp_path / "t.db"
     one = subprocess.run([sys.executable, str(BUILD / "01_extract_pages.py"), "--pdf", str(pdf), "--doc-id", "TEST", "--title", "T",
-                          "--db", str(db_path)], capture_output=True, text=True, cwd=BUILD)
+                          "--db", str(db_path)], capture_output=True, text=True, encoding="utf-8", cwd=BUILD)
     assert one.returncode == 0, one.stdout + one.stderr
     checks = write_checks(tmp_path / "checks", golden_extra)
     two = subprocess.run([sys.executable, str(BUILD / "02_parse_sections.py"), "--doc-id", "TEST", "--db", str(db_path),
-                          "--checks-dir", str(checks), "--sample", "ITO/s7"], capture_output=True, text=True, cwd=BUILD)
+                          "--checks-dir", str(checks), "--sample", "ITO/s7"], capture_output=True, text=True, encoding="utf-8", cwd=BUILD)
     block = two.stdout.split("=== PASTE FROM HERE ===")[1].split("=== TO HERE ===")[0]
     summary = json.loads(block[:block.index("\n}") + 2])
     return two, summary, sqlite3.connect(db_path)
@@ -189,7 +189,7 @@ def test_reviewed_inventory_is_enforced(tmp_path):
     (tmp_path / "checks" / "inventory_TEST.csv").write_text("\n".join(reviewed) + "\n", encoding="utf-8")
     db_path = tmp_path / "t.db"
     again = subprocess.run([sys.executable, str(BUILD / "02_parse_sections.py"), "--doc-id", "TEST", "--db", str(db_path),
-                            "--checks-dir", str(tmp_path / "checks")], capture_output=True, text=True, cwd=BUILD)
+                            "--checks-dir", str(tmp_path / "checks")], capture_output=True, text=True, encoding="utf-8", cwd=BUILD)
     assert again.returncode == 1 and "inventory_extra" in again.stdout     # s.3 parsed but not in the reviewed list
 
 
@@ -247,10 +247,10 @@ def test_footnote_count_drop_against_previous_run_fails(tmp_path):
     pdf, db_path = tmp_path / "doc.pdf", tmp_path / "t.db"
     make_pdf(pdf, drop_footnote=True)                     # the same document, one footnote fewer on page 3
     one = subprocess.run([_sys.executable, str(BUILD / "01_extract_pages.py"), "--pdf", str(pdf), "--doc-id", "TEST", "--title", "T",
-                          "--db", str(db_path), "--replace"], capture_output=True, text=True, cwd=BUILD)
+                          "--db", str(db_path), "--replace"], capture_output=True, text=True, encoding="utf-8", cwd=BUILD)
     assert one.returncode == 0, one.stdout + one.stderr
     two = subprocess.run([_sys.executable, str(BUILD / "02_parse_sections.py"), "--doc-id", "TEST", "--db", str(db_path),
-                          "--checks-dir", str(tmp_path / "checks")], capture_output=True, text=True, cwd=BUILD)
+                          "--checks-dir", str(tmp_path / "checks")], capture_output=True, text=True, encoding="utf-8", cwd=BUILD)
     assert two.returncode == 1
     assert "[footnote_count_dropped] p3" in two.stdout and '"footnote_regression_baseline": "run 2"' in two.stdout
 
@@ -274,7 +274,7 @@ def test_division_gaps_are_placed_and_explained():
     _sys.path.insert(0, str(BUILD))
     import parse_lib as P
     texts = ["THE FIRST SCHEDULE", "PART I", "Division I", "Rates for individuals.", "Division II", "Rates for companies.",
-             "Division IV", "Rates for banks.", "Division VI", "Rates for others."]
+             "[DIVISION IV", "Rates for banks.", "Division VI", "Rates for others."]
     pages = {1: [P.Line(page=1, idx=i, text=t, size=10) for i, t in enumerate(texts[:6])],
              2: [P.Line(page=2, idx=i, text=t, size=10) for i, t in enumerate(texts[6:])]}
     note = P.Footnote(page=2, marker="1", text="“Division III” omitted by the Finance Act, 2013. The omitted Division read as follows")
@@ -284,3 +284,25 @@ def test_division_gaps_are_placed_and_explained():
     assert ("division_gap_explained", "divIII", 2) in found and ("division_gap", "divV", 2) in found, found
     assert {p.prov_id for p in res.provisions if p.kind == "division"} == {"ITO/sch1/pI/divI", "ITO/sch1/pI/divII",
                                                                          "ITO/sch1/pI/divIV", "ITO/sch1/pI/divVI"}
+
+
+def test_page_ending_in_a_closing_quote_continues_the_footnote():
+    _sys.path.insert(0, str(BUILD))
+    import parse_lib as P
+    # p498: the rest of an old table quoted on the page before, ending in a body-size ”; method A finds nothing
+    rows = [_line("(2) The rate of super tax shall be as follows.", 10, 0),
+            _line("4. Where income exceeds Rs. 250 million 3% of the income", 8, 1),
+            _line("5. Where income exceeds Rs. 300 million 4% of the income", 8, 2),
+            _line("”", 10, 3)]
+    zone, verdict, detail = P.find_footnote_zone(rows, 10, True)
+    assert verdict == "extended" and [l.idx for l in zone] == [1, 2, 3], (verdict, detail)
+
+
+def test_quoted_old_table_in_body_fails_without_read_as_follows():
+    _sys.path.insert(0, str(BUILD))
+    import parse_lib as P
+    lines = [P.Line(page=7, idx=i, text=t, size=10) for i, t in enumerate(
+        ["Division VIII", "(1) The rate of tax shall be 15%.", "“Table", "1. Where the gain does not exceed Rs. 5 million 10%", "”"])]
+    prov = P.Provision("ITO/sch1/pI/divVIII", "division", "VIII", "div008", "ITO/sch1/pI", "Capital gains", 0, lines=lines)
+    found = [(i.code, i.page) for i in P.check_superseded([prov], [])]
+    assert found == [("quoted_text_in_body", 7), ("quoted_text_in_body", 7)], found
