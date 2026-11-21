@@ -160,9 +160,10 @@ def main() -> int:
     for p, (verdict, detail) in verdicts.items():
         if verdict in ("extended", "only_B"):
             issues.append(P.Issue("INFO", "footnote_zone_extended", detail, p, object_id=f"p{p}"))
-        elif verdict == "disagree":
+        elif verdict in ("disagree", "disagree_continuation"):
+            kind = "continued footnote text only" if verdict == "disagree_continuation" else "footnote text on this page"
             issues.append(P.Issue("ERROR", "footnote_zone_disagreement",
-                                  f"the two footnote-zone methods disagree; using the run-3 method (A). {detail}",
+                                  f"the two footnote-zone methods disagree ({kind}); using the run-3 method (A). {detail}",
                                   p, object_id=f"p{p}", scoped=True))
     if baseline:
         issues += check_footnote_regression(baseline, notes, page_nums)
@@ -305,13 +306,21 @@ def main() -> int:
                 and ((i.page is not None and i.page in in_scope)
                      or any((i.object_id or "") == s or (i.object_id or "").startswith(s + "/") for s in scope_ids_list))]
     disagreements = sorted((p, d) for p, (v, d) in verdicts.items() if v == "disagree")
+    continuation_only = sorted(p for p, (v, _) in verdicts.items() if v == "disagree_continuation")
     lines_out = ["=== PASTE FROM HERE ===", json.dumps(summary, indent=2, ensure_ascii=False)]
     lines_out.append(f"\n--- {len(on_scope)} ERROR/WARN on salaried-scope pages or provisions ---")
     for i in sorted(on_scope, key=lambda i: (i.page or 0, i.code)):
         lines_out.append(f"{i.severity} [{i.code}] p{i.page} {i.object_id or ''}: {i.message[:160]}")
-    lines_out.append(f"\n--- {len(disagreements)} pages where the two footnote-zone methods disagree on text lines ---")
+    lines_out.append(f"\n--- {len(disagreements)} pages where the footnote-zone methods disagree on text that is NOT just a "
+                     f"footnote continued from the previous page ---")
     for p, d in disagreements:
         lines_out.append(f"p{p}: {d[:220]}")
+    lines_out.append(f"\n--- {len(continuation_only)} pages where they disagree only on text continued from the previous page: "
+                     f"{continuation_only} ---")
+    lines_out.append("\n--- Division gaps ---")
+    for i in sorted((i for i in issues if i.code in ("division_gap", "division_gap_explained", "division_candidate_rejected")),
+                    key=lambda i: (i.page or 0)):
+        lines_out.append(f"{i.severity} [{i.code}] p{i.page}: {i.message[:170]}")
     print("\n".join(lines_out))
     if blocking:
         print(f"\n--- first {min(25, len(blocking))} of {len(blocking)} blocking errors ---")

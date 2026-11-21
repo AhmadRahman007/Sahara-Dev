@@ -54,8 +54,28 @@ NUM = r"[“”\"‘’']?(\d{1,3}[A-Z]{0,3})[“”\"‘’']?"
 OMITTED_SECTIONS_RE = re.compile(
     r"(?:^|[.;:]\s+|\d\s+|\bEarlier\s+|\bThe\s+)[Ss]ections?\s+" + NUM + r"(?:\s*(to|and|,)\s*" + NUM + r")?"
     r"\s*(?:,?\s*(?:were|was|have been|has been)\s+)?omitted")
-# "“Division VI” omitted by the Finance Act, 2013", "Division VIB Omitted by ...", "Division I omitted by ..."
-OMITTED_DIVISION_RE = re.compile(r"[“\"]?Division\s+([IVXL]+[A-Z]{0,2})[”\"]?\s+(?:was\s+|has\s+been\s+)?omitted", re.I)
+# "“Division VI” omitted by the Finance Act, 2013", "Division VIB Omitted ...", "Division VI and VIA omitted ...",
+# "Divisions XXIV and XXV omitted ...", "Divisions VI to VIII omitted ..." (any case)
+_DIV = r"[“\"]?([IVXL]+[A-Z]{0,2})\b[”\"]?"
+OMITTED_DIVISION_RE = re.compile(r"\bDivisions?\s+" + _DIV + r"((?:\s*(?:,|and|&|to)\s*" + _DIV.replace("(", "(?:", 1) + r")*)"
+                                 r"\s+(?:of\s+Part\s*-?\s*[IVXL]+\s+)?(?:was\s+|were\s+|has\s+been\s+|have\s+been\s+)?omitted", re.I)
+
+
+def omitted_division_numbers(text: str) -> set[int]:
+    """Roman numbers of the Divisions a footnote says were omitted ("VI and VIA" -> {6}; "VI to VIII" -> {6, 7, 8})."""
+    out = set()
+    for m in OMITTED_DIVISION_RE.finditer(text):
+        first = division_key(m.group(1).upper())[0]
+        out.add(first)
+        rest = m.group(2) or ""
+        names = re.findall(r"([IVXL]+[A-Z]{0,2})\b", rest.upper())
+        for name in names:
+            out.add(division_key(name)[0])
+        if re.search(r"\bto\b", rest, re.I) and names:
+            out |= set(range(first, division_key(names[-1])[0] + 1))
+    return out
+
+
 # "Omitted by the Finance Act, 2014. ... The omitted section 4A read as follows"
 OMITTED_READ_RE = re.compile(r"\bThe\s+omitted\s+section\s+[“\"]?(\d{1,3}[A-Z]{0,3})\b", re.I)
 OMITTED_SUBSECTION_RE = re.compile(r"\bSub-?\s?sections?\s+\((\d{1,2}[A-Z]{0,2})\)(?:\s*(?:to|and|,)\s*\((\d{1,2}[A-Z]{0,2})\))?[^.]{0,40}?omitted", re.I)
@@ -382,6 +402,16 @@ def find_footnote_zone(body: list[Line], body_size: float, prev_page_had_footnot
                                f"with that line allowed it equals method B ({len(idb)} text lines){note}")
     only_a = [plain(l.text)[:50] for l in a if id(l) not in idb and has_text(l)]
     only_b = [plain(l.text)[:50] for l in b if id(l) not in ida and has_text(l)]
+    # lines the methods disagree on, all above footnote 1 (or on a page with no footnote 1), on a page whose
+    # previous page had footnotes: the disagreement is only about how much continued footnote text there is
+    differing = [pos[id(l)] for l in a + b if has_text(l) and ((id(l) in ida) != (id(l) in idb))]
+    # the page's own footnotes begin at its first footnote number found by either method
+    numbered = [pos[id(l)] for l in a + b if FOOTNOTE_START.match(l.text)]
+    boundary = min(numbered) if numbered else len(rows)
+    if prev_page_had_footnotes and differing and all(p < boundary for p in differing):
+        return a, "disagree_continuation", (f"only the text continued from the previous page's footnote differs; method A "
+                                            f"{len(ida)} text lines, method B {len(idb)}; only in A: {only_a[:2]}; "
+                                            f"only in B: {only_b[:2]}{note}")
     return a, "disagree", (f"method A {len(ida)} text lines, method B {len(idb)} text lines; only in A: {only_a[:2]}; "
                            f"only in B: {only_b[:2]}{note}")
 
@@ -605,8 +635,8 @@ def parse_structure(lines_by_page: dict[int, list[Line]], doc: str = "ITO", note
                                     body[c.line_no].page, object_id=f"div{c.label}", scoped=True))
         omitted_divs = defaultdict(set)          # roman number -> pages of footnotes saying it was omitted
         for f in notes or []:
-            for m in OMITTED_DIVISION_RE.finditer(f.text):
-                omitted_divs[division_key(m.group(1))[0]].add(f.page)
+            for n_ in omitted_division_numbers(f.text):
+                omitted_divs[n_].add(f.page)
         pairs = [(None, chosen_divs[0])] if chosen_divs else []
         pairs += list(zip(chosen_divs, chosen_divs[1:]))
         for a, b in pairs:
@@ -922,7 +952,7 @@ STRUCTURAL = ("front_matter", "chapter", "part", "section", "schedule", "schedul
 
 # A footnote quotes old law between “ and ”: “Table … ”, “Division VII … ”, often closed by ” or ]” on a line of
 # its own. The Ordinance's own text marks inserted law with [ ], not with quotation marks around a table.
-QUOTE_OPENS_BLOCK = re.compile(r"^[\[\s]*[“\"]\s*(?:Table|TABLE|Division|DIVISION|S\.\s?No|S\s?#)\b")
+QUOTE_OPENS_BLOCK = re.compile(r"^[\[\s]*[“\"]\s*(?:Table|Division|S\.\s?No|S\s?#)\b", re.I)
 QUOTE_CLOSES_ALONE = re.compile(r"^[\]\s]*[”\"][\]\s;:.,]*$")
 
 

@@ -306,3 +306,27 @@ def test_quoted_old_table_in_body_fails_without_read_as_follows():
     prov = P.Provision("ITO/sch1/pI/divVIII", "division", "VIII", "div008", "ITO/sch1/pI", "Capital gains", 0, lines=lines)
     found = [(i.code, i.page) for i in P.check_superseded([prov], [])]
     assert found == [("quoted_text_in_body", 7), ("quoted_text_in_body", 7)], found
+
+
+def test_division_omission_notes_naming_several_divisions():
+    _sys.path.insert(0, str(BUILD))
+    import parse_lib as P
+    assert P.omitted_division_numbers("Division VI and VIA omitted by the Finance Act, 2021.") == {6}
+    assert P.omitted_division_numbers("Divisions XXIV and XXV omitted through Finance Act, 2020") == {24, 25}
+    assert P.omitted_division_numbers("DIVISION XXIII omitted by the Finance Act, 2022") == {23}
+    assert P.omitted_division_numbers("Division VII of Part IV substituted by the Finance Act, 2015") == set()
+
+
+def test_disagreement_split_continuation_vs_own_footnotes(monkeypatch):
+    _sys.path.insert(0, str(BUILD))
+    import parse_lib as P
+    # own footnotes: a page set entirely in small type (a schedule table) with footnote 1: A finds it, B cannot
+    rows = [_line("S. No. Category Rate of tax", 8, 0), _line("{{fn:1}}Inserted by the Finance Act, 2016.", 8, 1)]
+    zone, verdict, _ = P.find_footnote_zone(rows, 10, True)
+    assert verdict == "disagree" and [l.idx for l in zone] == [1]
+    # continued text only: the methods differ only on lines above footnote 1 of a page whose previous page had footnotes
+    rows = [_line("(2) The rate shall be as follows.", 10, 0), _line("old row 1 continued", 8, 1),
+            _line("old row 2 continued", 8, 2), _line("{{fn:1}}Inserted by the Finance Act, 2016.", 8, 3)]
+    monkeypatch.setattr(P, "zone_small_run", lambda r, bs, prev, minor_ok=False: [r[3]])
+    zone, verdict, detail = P.find_footnote_zone(rows, 10, True)
+    assert verdict == "disagree_continuation" and [l.idx for l in zone] == [3], (verdict, detail)

@@ -67,7 +67,8 @@ How it reads a page:
     or its closing `]”` can be printed in body size (pp. 491, 497, 511).
   If they agree, fine. If A stopped only at a body-size line of at most 3 characters (the closing `”` of an old
   table quoted from the page before, p498) and otherwise equals B, B is used (`extended`). If B only adds lines at or below footnote 1 that A missed (`extended`, `only_B`), B is
-  used and listed as INFO. Any other difference is `footnote_zone_disagreement`: A is used and the page is
+  used and listed as INFO. Any other difference is `footnote_zone_disagreement` (the console lists separately
+  the pages where only text continued from the previous page differs): A is used and the page is
   reported (ERROR in scope). Lines with no text once markers and brackets are removed (blank lines, `[ ]`) are
   left out of that comparison and only counted in the detail. A footnote number may touch its first word (`{{fn:1}}Inserted by…`); a body marker
   is the one that sits on a `[`.
@@ -95,7 +96,7 @@ Checks (in `checks/scope_salaried.csv` scope they are ERRORs and fail the run; e
 | `footnote_count_dropped` (always ERROR) | a page has fewer footnotes than in the previous run, and a lost footnote's text is not inside another footnote |
 | `golden_*` (always ERROR) | the hand-checked headings in `checks/golden_<doc>.csv` |
 | `inventory_*` (always ERROR) | once reviewed, the full section list in `checks/inventory_<doc>.csv` |
-| `division_gap` (WARN; INFO if a nearby footnote says "Division VI omitted") | a Division number missing, reported on the page where the gap is |
+| `division_gap` (WARN; INFO if a nearby footnote says "Division VI omitted", "Division VI and VIA omitted", any case) | a Division number missing, reported on the page where the gap is |
 | WARN only | `subsection_gap` (INFO if a footnote of the section says it was omitted), `part_gap`, `brackets_unbalanced`, `section_very_long/short`, `marker_repeated` (INFO when its footnote exists) |
 
 **The PDF has no table of contents**, so the independent section list is the reference book. Each run writes
@@ -104,6 +105,13 @@ Checks (in `checks/scope_salaried.csv` scope they are ERRORs and fail the run; e
 difference fails the build.
 
 `checks/scope_salaried.csv` is a proposed salaried scope: confirm or edit it.
+
+## Mutation test on real pages
+
+`tests/test_real_mutation.py` runs only where `sahara.db` exists (stages 1 and 2 done). It copies the database,
+prints the footnote block of p498 and p511 in body-size type, re-runs stage 2 on the copy and requires
+`quoted_text_in_body` on both pages (p498 has no "read as follows", so the quotation marks alone must catch it).
+Its control step requires the unmutated last run to be clean on those pages. It takes as long as one stage-2 run.
 
 ## Waivers
 
