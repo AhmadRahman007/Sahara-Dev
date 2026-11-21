@@ -29,12 +29,15 @@ def page(doc, header, body_html, notes_html, number):
         p.insert_htmlbox(fitz.Rect(72, 30, w - 72, 50), f'<p style="font-size:9pt">{header}</p>')
     p.insert_htmlbox(fitz.Rect(72, 80, w - 72, h - 260), "".join(f'<p style="{BODY}">{x}</p>' for x in body_html))
     if notes_html:
-        p.insert_htmlbox(fitz.Rect(72, h - 220, w - 72, h - 70), "".join(f'<p style="{NOTE}">{x}</p>' for x in notes_html))
+        # an entry starting with ">" is indented, like the rows of an old table quoted inside a footnote
+        p.insert_htmlbox(fitz.Rect(72, h - 220, w - 72, h - 70), "".join(
+            f'<p style="{NOTE}; margin-left: 30pt">{x[1:]}</p>' if x.startswith(">") else f'<p style="{NOTE}">{x}</p>'
+            for x in notes_html))
     if number:
         p.insert_htmlbox(fitz.Rect(w / 2 - 20, h - 50, w / 2 + 20, h - 35), f'<p style="font-size:10pt">{number}</p>')
 
 
-def make_pdf(path: Path, drop_heading_6=False, drop_footnote=False, wrong_header=False) -> None:
+def make_pdf(path: Path, drop_heading_6=False, drop_footnote=False, wrong_header=False, unindented_quote=False) -> None:
     doc = fitz.open()
     page(doc, None, ['<b>INCOME TAX ORDINANCE, 2001</b>', 'AMENDED UPTO 31st JULY, 2025'], [], None)
     page(doc, "Chapter I – Preliminary______________",
@@ -51,7 +54,7 @@ def make_pdf(path: Path, drop_heading_6=False, drop_footnote=False, wrong_header
           '(2) The tax shall be computed by applying the rates in the <sup>1</sup>[First Schedule].',
           '<sup>2</sup>[ ]'],
          (['<sup>1</sup> The words “First Schedule” substituted by the Finance Act, 2019.'] if not drop_footnote else []) +
-         ['<sup>2</sup> Section 5 omitted by the Finance Act, 2006. The omitted section read as follows:',
+         ['<sup>2</sup> Section “5” omitted through Finance Act, 2006. The omitted section read as follows:',
           '“5. Old heading of the omitted section.—(1) This old text must never become a section.”'], 2)
     heading6 = '<b>6. Tax on dividends.</b>—(1) A tax shall be imposed on dividends received.' if not drop_heading_6 else \
         'Tax on dividends shall also be imposed on dividends received.'
@@ -61,11 +64,17 @@ def make_pdf(path: Path, drop_heading_6=False, drop_footnote=False, wrong_header
           '(2) Salary is any amount received by an employee from any employment.',
           '(3) Salary is received when it is actually received.'],
          [], 3)
-    page(doc, "First Schedule – Part I ____________",
+    page_ = (lambda d, h, b, n, num: page(d, h, b, [x.lstrip(">") for x in n], num)) if unindented_quote else page
+    page_(doc, "First Schedule – Part I ____________",
          ['THE FIRST SCHEDULE', 'PART I', 'RATES OF TAX',
-          '<sup>1</sup>[Division I', 'The rates of tax on the taxable income of every individual are as follows.]'],
+          '<sup>1</sup>[Division I', 'The rates of tax on the taxable income of every individual are as follows.]',
+          '<sup>2</sup>[(2) Salaried individuals pay at the rates in the Table.]'],
          ['<sup>1</sup> Division I substituted by the Finance Act, 2019. The substituted Division I read as follows:',
-          '1. Where the taxable income does not exceed Rs. 400,000 0%'], 4)
+          '><sup>1</sup> [(1) The rates of tax on the taxable income of every individual,',
+          '><sup>1</sup> Where the taxable income does not exceed Rs. 400,000 0%',
+          '><sup>2</sup> Where the taxable income exceeds Rs. 400,000 Rs. 1,000',
+          '><sup>3</sup> Where the taxable income exceeds Rs. 800,000 Rs. 2,000',
+          '<sup>2</sup> Clause (2) inserted by the Finance Act, 2024.'], 4)
     doc.save(path)
 
 
@@ -109,6 +118,10 @@ def test_clean_document_passes(tmp_path):
     # the old Division I table in the footnote is footnote text, not schedule text
     sch = conn.execute("SELECT text FROM provision WHERE prov_id = 'ITO/sch1/pI'").fetchone()[0]
     assert "400,000" not in sch and "Division I" in sch
+    # the quoted old table's row numbers and nested marker stay inside footnote 1; footnote 2 is the next real one
+    p5 = conn.execute("SELECT marker, text FROM footnote WHERE pdf_page = 5 ORDER BY marker").fetchall()
+    assert [m for m, _ in p5] == ["1", "2"], p5
+    assert "400,000" in p5[0][1] and "800,000" in p5[0][1] and "Clause (2)" in p5[1][1]
     # footnotes: linked to their provision, with action and instrument
     fn = conn.execute("SELECT prov_id, action, by_instrument FROM footnote WHERE pdf_page = 3 AND marker = '1'").fetchone()
     assert fn == ("ITO/s4", "substituted", "Finance Act, 2019")
@@ -154,3 +167,11 @@ def test_reviewed_inventory_is_enforced(tmp_path):
     again = subprocess.run([sys.executable, str(BUILD / "02_parse_sections.py"), "--doc-id", "TEST", "--db", str(db_path),
                             "--checks-dir", str(tmp_path / "checks")], capture_output=True, text=True, cwd=BUILD)
     assert again.returncode == 1 and "inventory_extra" in again.stdout     # s.3 parsed but not in the reviewed list
+
+
+def test_quoted_table_rows_at_the_margin_fail_loudly(tmp_path):
+    # if the old table's row numbers sat exactly where footnote numbers sit, they cannot be told apart:
+    # the build must then fail on the pairing check rather than quietly pair them
+    proc, s, _ = build(tmp_path, unindented_quote=True)
+    assert proc.returncode == 1
+    assert codes(s) & {"footnote_without_marker", "marker_without_footnote"}

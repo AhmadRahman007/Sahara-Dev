@@ -45,6 +45,8 @@ one stored (different sha256) unless `--replace` is given, so a silent swap of s
 ```bash
 python 02_parse_sections.py --doc-id ITO2001 --sample ITO/s149,ITO/s12,ITO/sch1/pI
 ```
+`--dump-pages 491,497` prints every line of those pages with its zone, x, y and font size (for tuning a page
+without sharing the database).
 
 How it reads a page:
 - **Lines**: spans are grouped into visual lines by vertical overlap. A footnote marker becomes `{{fn:N}}`: either
@@ -54,6 +56,10 @@ How it reads a page:
   small-font block at the bottom that starts with a marker, or continues one from the previous page).
   Footnotes often quote the OLD text of substituted or omitted law (old slab tables, old sections): that text
   stays in `footnote`, never in a provision.
+- **Footnotes**: numbers restart at 1 on each page. A line opens a new footnote only if it carries the NEXT
+  number (a skip of one or two is allowed with a WARN) and its number sits at the left edge of the footnote
+  block. Numbered rows of a quoted old table, and the old text's own markers, are indented or out of sequence,
+  so they stay inside the footnote they belong to.
 - **Structure**: CHAPTER, PART, sections (`N. Title.—` with any dash variant), subsections `(1)`, `(1A)`,
   schedules (`THE FIRST SCHEDULE`) and their parts. Section headings are chosen as the longest increasing run of
   candidate numbers, so a stray numbered line cannot reorder the law; every candidate not chosen is reported.
@@ -69,7 +75,7 @@ Checks (in `checks/scope_salaried.csv` scope they are ERRORs and fail the run; e
 | `duplicate_id`, `duplicate_footnote_marker`, `unowned_line` | structural errors |
 | `golden_*` (always ERROR) | the hand-checked headings in `checks/golden_<doc>.csv` |
 | `inventory_*` (always ERROR) | once reviewed, the full section list in `checks/inventory_<doc>.csv` |
-| WARN only | `subsection_gap`, `part_gap`, `brackets_unbalanced`, `section_very_long/short` |
+| WARN only | `subsection_gap` (INFO if a footnote of the section says it was omitted), `part_gap`, `brackets_unbalanced`, `section_very_long/short`, `marker_repeated` (INFO when its footnote exists) |
 
 **The PDF has no table of contents**, so the independent section list is the reference book. Each run writes
 `reports/inventory_draft_<doc>.csv`; check it against the book's arrangement of sections, put your name in

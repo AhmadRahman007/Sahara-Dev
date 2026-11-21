@@ -48,7 +48,7 @@ SUBSECTION_RE = re.compile(r"^\((\d{1,2}[A-Z]{0,2})\)(?=\s|\S)")
 HEADER_RE = re.compile(r"^(Chapter\s+([IVXL]+[A-Z]?)\b|(" + "|".join(o.title() for o in ORDINALS) + r")\s+Schedule\b)", re.I)
 
 OMITTED_SECTIONS_RE = re.compile(
-    r"\bSections?\s+(\d{1,3}[A-Z]{0,3})(?:\s*(to|and|,)\s*(\d{1,3}[A-Z]{0,3}))?\s*(?:,?\s*(?:were|was|have been|has been)\s+)?omitted",
+    r"\bSections?\s+[“”\"‘’']?(\d{1,3}[A-Z]{0,3})[“”\"‘’']?(?:\s*(to|and|,)\s*[“”\"‘’']?(\d{1,3}[A-Z]{0,3})[“”\"‘’']?)?\s*(?:,?\s*(?:were|was|have been|has been)\s+)?omitted",
     re.I)
 # "Omitted by the Finance Act, 2014. ... The omitted section 4A read as follows"
 OMITTED_READ_RE = re.compile(r"\bThe\s+omitted\s+section\s+[“\"]?(\d{1,3}[A-Z]{0,3})\b", re.I)
@@ -293,39 +293,66 @@ def classify_page(lines: list[Line], height: float, printed_page: str | None, bo
 
 # ----------------------------------------------------------------------------------------------- 3. footnotes
 
-def parse_footnotes(lines_by_page: dict[int, list[Line]]) -> tuple[list[Footnote], list[Issue]]:
+FOOTNOTE_MARGIN_TOLERANCE = 4.0   # points: a real footnote number sits at the left edge of the footnote block
+
+
+def parse_footnotes(lines_by_page: dict[int, list[Line]]) -> tuple[list[Footnote], list[Issue], dict]:
+    """Footnote-zone lines -> footnotes.
+
+    Footnote numbers restart at 1 on every page and run 1, 2, 3 ... A line opens a new footnote only if
+      - it starts with the NEXT number in that sequence (a skip of one or two is allowed, with a WARN), and
+      - its number sits at the left edge of the page's footnote block (within FOOTNOTE_MARGIN_TOLERANCE).
+    Everything else is text of the footnote above it. This matters because many footnotes quote the OLD text
+    they replaced, including old slab tables with their own row numbers ("1.", "2.") and the old text's own
+    footnote markers: those stay inside the footnote as history and never open footnotes of their own.
+    Lines before footnote 1 continue the last footnote of the previous page.
+    """
     notes: list[Footnote] = []
     issues: list[Issue] = []
+    stats = Counter()
     last: Footnote | None = None
     for page in sorted(lines_by_page):
-        seen = Counter()
-        current = None
-        for l in lines_by_page[page]:
-            if l.zone != "footnote":
-                continue
+        zone = [l for l in lines_by_page[page] if l.zone == "footnote" and l.text.strip()]
+        if not zone:
+            continue
+        # the column of the footnote numbers: the left-most line that LOOKS like a footnote start
+        # (quoted table rows are indented further right; wrapped text can sit further left, so it is not used)
+        starts = [l.x0 for l in zone if FOOTNOTE_START.match(l.text)]
+        margin = min(starts) if starts else None
+        expected, current, rejected_here = 1, None, 0
+        for l in zone:
             m = FOOTNOTE_START.match(l.text)
-            if m:
-                marker = m.group(1) or m.group(2)
-                rest = l.text[m.end():].strip()
-                current = Footnote(page=page, marker=marker, text=clean(rest))
+            n = int(m.group(1) or m.group(2)) if m else None
+            at_margin = margin is not None and abs(l.x0 - margin) <= FOOTNOTE_MARGIN_TOLERANCE
+            if n is not None and at_margin and expected <= n <= expected + 2:
+                if n > expected:
+                    issues.append(Issue("WARN", "footnote_number_skipped",
+                                        f"footnote {n} follows footnote {expected - 1}; footnote(s) {list(range(expected, n))} not found",
+                                        page, object_id=f"p{page}/fn{expected}", scoped=True))
+                current = Footnote(page=page, marker=str(n), text=clean(l.text[m.end():]).strip())
                 notes.append(current)
-                seen[marker] += 1
-                last = current
-            elif current is not None:
-                current.text = (current.text + " " + clean(l.text).strip()).strip()
-            elif last is not None:              # first lines on a page continue the previous page's footnote
-                last.text = (last.text + " " + clean(l.text).strip()).strip()
-                last.end_page = page
-            else:
+                last, expected = current, n + 1
+                stats["footnote_starts_accepted"] += 1
+                continue
+            if n is not None:
+                rejected_here += 1
+                stats["footnote_start_candidates_kept_as_text"] += 1
+            target = current or last
+            if target is None:
                 issues.append(Issue("WARN", "orphan_footnote_text", f"footnote-zone text with no footnote: {l.text[:80]!r}", page))
-        for marker, n in seen.items():
-            if n > 1:
-                issues.append(Issue("ERROR", "duplicate_footnote_marker", f"footnote {marker} appears {n} times", page,
-                                    object_id=f"p{page}/fn{marker}", scoped=True))
+                continue
+            target.text = (target.text + "\n" + clean(l.text).strip()).strip()
+            if current is None:
+                target.end_page = page
+                stats["footnote_continuation_lines"] += 1
+        if rejected_here:
+            issues.append(Issue("INFO", "footnote_numbers_kept_as_text",
+                                f"{rejected_here} numbered line(s) in the footnote block were out of sequence or indented "
+                                f"(quoted tables or quoted old text) and kept inside the footnote above them", page))
     for n in notes:
         if not n.text:
             issues.append(Issue("WARN", "empty_footnote", f"footnote {n.marker} has no text", n.page, object_id=f"p{n.page}/fn{n.marker}"))
-    return notes, issues
+    return notes, issues, dict(stats)
 
 
 # ----------------------------------------------------------------------------------------------- 4. structure
@@ -415,7 +442,7 @@ def _upper_title(body: list[Line], i: int, end: int, max_lines: int = 3) -> tupl
     return " ".join(parts), used
 
 
-def parse_structure(lines_by_page: dict[int, list[Line]], doc: str = "ITO") -> ParseResult:
+def parse_structure(lines_by_page: dict[int, list[Line]], doc: str = "ITO", notes: list[Footnote] | None = None) -> ParseResult:
     body = [l for p in sorted(lines_by_page) for l in lines_by_page[p] if l.zone == "body" and l.text.strip()]
     issues: list[Issue] = []
     provs: list[Provision] = []
@@ -508,15 +535,27 @@ def parse_structure(lines_by_page: dict[int, list[Line]], doc: str = "ITO") -> P
         p.end_line = p.start_line + len(p.lines) - 1 if p.lines else p.start_line
 
     # ---- subsections inside each section
+    # footnotes attached to each section (by the marker's line), to explain omitted subsections
+    attach_footnotes(notes or [], body)
+    omitted_by_sec: dict[str, set] = defaultdict(set)
+    for f in notes or []:
+        for m in OMITTED_SUBSECTION_RE.finditer(f.text):
+            a, b = m.group(1), m.group(2)
+            labels = {a}
+            if b and a.isdigit() and b.isdigit():
+                labels = {str(x) for x in range(int(a), int(b) + 1)}
+            elif b:
+                labels.add(b)
+            omitted_by_sec[f.prov_id] |= labels
     subs = []
     for p in [p for p in provs if p.kind == "section"]:
-        subs += split_subsections(p, issues)
+        subs += split_subsections(p, issues, omitted_by_sec.get(p.prov_id))
     provs += subs
 
     return ParseResult(provs, body, issues, rejected, {})
 
 
-def split_subsections(sec: Provision, issues: list[Issue]) -> list[Provision]:
+def split_subsections(sec: Provision, issues: list[Issue], omitted_subs: set[str] | None = None) -> list[Provision]:
     """Subsections '(1)', '(1A)', '(2)' at the start of a line, or '(1)' right after the section title.
 
     A '(n)' that is not the next number in order is treated as text that happens to start a line (e.g. a
@@ -542,12 +581,20 @@ def split_subsections(sec: Provision, issues: list[Issue]) -> list[Provision]:
                                 f"{sec.prov_id}: '({label})' at line start does not follow the order; kept as text", l.page,
                                 object_id=sec.prov_id))
             continue
+        missing = None
         if prev_key is not None and key[0] == prev_key[0] + 2 and not key[1]:
-            issues.append(Issue("WARN", "subsection_gap", f"{sec.prov_id}: ({prev_key[0] + 1}) not found between ({''.join(map(str, prev_key))}) and ({label})",
-                                l.page, object_id=f"{sec.prov_id}/ss{prev_key[0] + 1}"))
-        if prev_key is None and key[0] == 2:
-            issues.append(Issue("WARN", "subsection_gap", f"{sec.prov_id}: first subsection is ({label})", l.page,
-                                object_id=f"{sec.prov_id}/ss1"))
+            missing = str(prev_key[0] + 1)
+        elif prev_key is None and key[0] == 2:
+            missing = "1"
+        if missing is not None:
+            if omitted_subs and missing in omitted_subs:
+                issues.append(Issue("INFO", "subsection_gap_explained",
+                                    f"{sec.prov_id}: ({missing}) absent; a footnote of this section says it was omitted", l.page,
+                                    object_id=f"{sec.prov_id}/ss{missing}"))
+            else:
+                issues.append(Issue("WARN", "subsection_gap",
+                                    f"{sec.prov_id}: ({missing}) not found before ({label}) and no footnote of the section says it was omitted",
+                                    l.page, object_id=f"{sec.prov_id}/ss{missing}"))
         prev_key = key
         n, suf = key
         out.append(Provision(f"{sec.prov_id}/ss{label}", "subsection", label, f"{n:03d}{suf}", sec.prov_id, None,
@@ -694,7 +741,10 @@ def check_footnotes(body: list[Line], notes: list[Footnote], pages: list[int]) -
                                 page, object_id=f"p{page}/fn{mk}", scoped=True))
         for mk, n in body_markers[page].items():
             if n > 1:
-                issues.append(Issue("WARN", "marker_repeated", f"marker {mk} appears {n} times in the page text", page, object_id=f"p{page}/fn{mk}"))
+                # one footnote cited from two places is normal in the PDF; a missing footnote is already an ERROR above
+                sev = "INFO" if mk in nm else "WARN"
+                issues.append(Issue(sev, "marker_repeated", f"marker {mk} appears {n} times in the page text"
+                                    + (" (its footnote exists)" if mk in nm else ""), page, object_id=f"p{page}/fn{mk}"))
     return issues, {"markers_matched": matched, "markers_without_footnote": missing_note, "footnotes_without_marker": missing_marker}
 
 

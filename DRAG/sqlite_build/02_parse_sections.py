@@ -83,6 +83,8 @@ def main() -> int:
     ap.add_argument("--prefix", default="ITO", help="prov_id prefix (ITO for the Ordinance)")
     ap.add_argument("--sample", default="", help="comma-separated prov_ids to print")
     ap.add_argument("--checks-dir", type=Path, default=CHECKS)
+    ap.add_argument("--dump-pages", default="",
+                    help="comma-separated pdf pages: print every line with its zone, x, y and font size (for tuning)")
     args = ap.parse_args()
 
     conn = db.connect(args.db)
@@ -94,8 +96,8 @@ def main() -> int:
     page_nums = [p for p, _, _ in pages]
     printed = {p: pr for p, pr, _ in pages}
 
-    notes, issues = P.parse_footnotes(lines_by_page)
-    res = P.parse_structure(lines_by_page, args.prefix)
+    notes, issues, fn_parse_stats = P.parse_footnotes(lines_by_page)
+    res = P.parse_structure(lines_by_page, args.prefix, notes)
     issues += res.issues
     P.attach_footnotes(notes, res.body)
     provs = res.provisions
@@ -205,6 +207,7 @@ def main() -> int:
         "markers_by_size_and_position": sum(l.inferred_markers for ls in lines_by_page.values() for l in ls),
         "rejected_heading_candidates": len(res.rejected),
         **fn_stats,
+        **fn_parse_stats,
         "salaried_scope_pages": len(in_scope),
         "scope_ids_not_found": missing_scope,
         "golden_checked": len(golden),
@@ -241,6 +244,10 @@ def main() -> int:
         print(p.text_marked[:700])
         for f in notes_by_prov[sid][:6]:
             print(f"  footnote p{f.page} #{f.marker}: {f.text[:110]}  [action={f.action}, by={f.by_instrument}]")
+    for pg in [int(x) for x in args.dump_pages.split(",") if x.strip()]:
+        print(f"\n--- dump pdf_page {pg} (zone | x0 | y0 | size | bold | text) ---")
+        for l in lines_by_page.get(pg, []):
+            print(f"{l.zone[:4]:4} | {l.x0:6.1f} | {l.y0:6.1f} | {l.size or 0:4.1f} | {'B' if l.bold else ' '} | {l.text[:100]}")
     print("=== TO HERE ===")
     print(f"Full issue list: {report}\nInventory draft to review: {draft}")
     return 1 if blocking else 0
