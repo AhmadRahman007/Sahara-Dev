@@ -251,13 +251,16 @@ def body_font_size(all_lines: list[Line]) -> float | None:
 
 # ----------------------------------------------------------------------------------------------- 2. zones
 
-# A footnote number is followed by a space or ends the line; a body marker sits directly on its text ("{{fn:1}}[...").
-FOOTNOTE_START = re.compile(r"^\s*(?:\{\{fn:(\d+)\}\}(?=\s|$)|(\d{1,2})(?=\s*$|\s+[\[A-Z“\"‘'(]))")
+# A body marker sits on the square bracket of the text it marks ("{{fn:1}}[...]"); a footnote number does not.
+# Do NOT require a space after the number: a superscript number usually touches the first word of its footnote,
+# so PyMuPDF gives "{{fn:1}}Inserted by ..." (requiring the space broke hundreds of pages in run 4).
+FOOTNOTE_START = re.compile(r"^\s*(?:\{\{fn:(\d+)\}\}(?!\s*\[)|(\d{1,2})(?=\s*$|\s+[\[A-Z“\"‘'(]))")
 
 
 def classify_page(lines: list[Line], height: float, printed_page: str | None, body_size: float | None,
-                  prev_page_had_footnotes: bool) -> str | None:
-    """Mark header, page_number and footnote lines in place. Returns the running-header text, if any."""
+                  prev_page_had_footnotes: bool) -> tuple[str | None, tuple[str, str]]:
+    """Mark header, page_number and footnote lines in place.
+    Returns the running-header text (if any) and the footnote-zone verdict (see find_footnote_zone)."""
     header_text = None
     content = [l for l in lines if l.text.strip()]
     # printed page number: the line that is exactly that number, at the very bottom or top
@@ -274,28 +277,41 @@ def classify_page(lines: list[Line], height: float, printed_page: str | None, bo
             l.zone, header_text = "header", plain(l.text)
         break
     # footnotes (see find_footnote_zone)
+    zone_verdict = ("none", "")
     if body_size:
-        for l in find_footnote_zone([l for l in lines if l.zone == "body"], body_size, prev_page_had_footnotes):
+        zone, verdict, detail = find_footnote_zone([l for l in lines if l.zone == "body"], body_size, prev_page_had_footnotes)
+        for l in zone:
             l.zone = "footnote"
-    return header_text
+        zone_verdict = (verdict, detail)
+    return header_text, zone_verdict
 
 
-def find_footnote_zone(body: list[Line], body_size: float, prev_page_had_footnotes: bool) -> list[Line]:
-    """The footnote block of a page.
+def zone_small_run(rows: list[Line], body_size: float, prev_page_had_footnotes: bool) -> list[Line]:
+    """Method A (runs 1-3): the run of footnote-size lines at the bottom of the page that starts with a footnote
+    number, or continues the previous page's footnote. Fails when the block ends in a body-size line."""
+    small = lambda l: l.size is not None and l.size <= body_size - 0.75
+    k = len(rows)
+    while k > 0 and small(rows[k - 1]):
+        k -= 1
+    tail = rows[k:]
+    if not tail:
+        return []
+    starts = [i for i, l in enumerate(tail) if FOOTNOTE_START.match(l.text)]
+    if starts and (starts[0] == 0 or (prev_page_had_footnotes and k > 0)):
+        return tail
+    if starts:
+        return tail[starts[0]:]
+    if prev_page_had_footnotes and k > 0:
+        return tail
+    return []
 
-    It starts at footnote number 1: the first line that begins with the number 1 (a marker or a plain digit),
-    in footnote-size type (the number line itself or the line right after it), below at least one line of
-    body-size text. EVERYTHING below that point is footnote, whatever its font: footnotes quote old tables
-    whose rows, and the closing ]” of the quote, can be printed larger than the footnote text. (Requiring
-    every line of the block to be small is what left whole blocks in the body on pp. 491, 497, 510, 511.)
 
-    Lines above footnote 1 (or at the bottom of a page with no footnote 1) continue the previous page's
-    last footnote when that page had footnotes: the run of footnote-size lines directly above, where
-    lines of at most three characters (a stray ]” or ”) do not break the run.
-    """
+def zone_from_footnote_one(rows: list[Line], body_size: float, prev_page_had_footnotes: bool) -> tuple[list[Line], int | None]:
+    """Method B (run 4): from footnote number 1 (footnote-size type, below body text) to the bottom of the page,
+    whatever the font, plus the footnote-size run just above it that continues the previous page's footnote.
+    Returns the zone and the index of footnote 1 in rows."""
     small = lambda l: l.size is not None and l.size <= body_size - 0.75
     minor = lambda l: len(plain(l.text)) <= 3
-    rows = [l for l in body if l.text.strip()]
     start, seen_body = None, False
     for i, l in enumerate(rows):
         m = FOOTNOTE_START.match(l.text)
@@ -314,7 +330,35 @@ def find_footnote_zone(body: list[Line], body_size: float, prev_page_had_footnot
             k -= 1
         if k > 0 and any(small(r) for r in rows[k:end]):
             zone = rows[k:end] + zone
-    return zone
+    return zone, start
+
+
+def find_footnote_zone(body: list[Line], body_size: float, prev_page_had_footnotes: bool) -> tuple[list[Line], str, str]:
+    """Both methods; returns (zone, verdict, detail). verdict:
+      agree     A and B give the same lines
+      extended  B = A plus lines ABOVE A's block, all at or below footnote 1: the block contains body-size lines
+                (a quoted table row, the closing ]”) that cut method A short. B is used.
+      only_B    A found nothing and B found a block starting at footnote 1: same cause, the block ENDS in a
+                body-size line. B is used.
+      disagree  anything else. Method A (the run-3 result) is used and the page is reported.
+    """
+    rows = [l for l in body if l.text.strip()]
+    a = zone_small_run(rows, body_size, prev_page_had_footnotes)
+    b, start = zone_from_footnote_one(rows, body_size, prev_page_had_footnotes)
+    ida, idb = {id(l) for l in a}, {id(l) for l in b}
+    if ida == idb:
+        return a, "agree", ""
+    pos = {id(l): i for i, l in enumerate(rows)}
+    if start is not None and ida < idb:
+        extra = [l for l in b if id(l) not in ida]
+        first_a = min((pos[id(l)] for l in a), default=len(rows))
+        if all(start <= pos[id(l)] < first_a for l in extra):
+            if not a:
+                return b, "only_B", f"block from footnote 1 ({len(b)} lines) ends in a body-size line"
+            return b, "extended", f"{len(extra)} line(s) above the small-font run belong to footnote block from footnote 1"
+    only_a = [plain(l.text)[:50] for l in a if id(l) not in idb]
+    only_b = [plain(l.text)[:50] for l in b if id(l) not in ida]
+    return a, "disagree", (f"method A {len(a)} lines, method B {len(b)} lines; only in A: {only_a[:2]}; only in B: {only_b[:2]}")
 
 
 # ----------------------------------------------------------------------------------------------- 3. footnotes

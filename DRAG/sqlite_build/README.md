@@ -45,7 +45,8 @@ one stored (different sha256) unless `--replace` is given, so a silent swap of s
 ```bash
 python 02_parse_sections.py --doc-id ITO2001 --sample ITO/s149,ITO/s12,ITO/sch1/pI
 ```
-Each run also reports `changes_since_previous_run`; `python diff_runs.py 3 4` lists the issues that appeared
+Each run also reports `changes_since_previous_run`, `sections_added/removed_since_previous_run`, and keeps
+per-page footnote counts in `page_stats` for the regression guard; `python diff_runs.py 3 4` lists the issues that appeared
 or disappeared between any two runs, page by page (all runs stay in `build_issue`).
 
 `--dump-pages 491,497` prints every line of those pages with its zone, x, y and font size (for tuning a page
@@ -55,12 +56,15 @@ How it reads a page:
 - **Lines**: spans are grouped into visual lines by vertical overlap. A footnote marker becomes `{{fn:N}}`: either
   MuPDF flagged it superscript, or (at the start of a line, where MuPDF cannot flag it) it is a bare number that
   is smaller and raised just before `[`. The summary reports how many markers came from each rule.
-- **Zones**: the running header (`Chapter III – …`, top 12%), the printed page number, and footnotes. The
-  footnote block starts at footnote number 1 (in footnote-size type, below body text) and runs to the bottom of
-  the page whatever the font, because quoted old tables and their closing `]”` can be printed larger. Lines just
-  above it continue the previous page's last footnote.
-  Footnotes often quote the OLD text of substituted or omitted law (old slab tables, old sections): that text
-  stays in `footnote`, never in a provision.
+- **Zones**: the running header (`Chapter III – …`, top 12%), the printed page number, and footnotes. The footnote
+  block is found two ways, and the build says which one it used on every page (`footnote_zone_verdicts`):
+  - A (runs 1–3): the run of footnote-size lines at the bottom of the page that starts with a footnote number;
+  - B (run 4): from footnote number 1 to the bottom of the page whatever the font, because a quoted old table
+    or its closing `]”` can be printed in body size (pp. 491, 497, 511).
+  If they agree, fine. If B only adds lines at or below footnote 1 that A missed (`extended`, `only_B`), B is
+  used and listed as INFO. Any other difference is `footnote_zone_disagreement`: A is used and the page is
+  reported (ERROR in scope). A footnote number may touch its first word (`{{fn:1}}Inserted by…`); a body marker
+  is the one that sits on a `[`.
 - **Footnotes**: numbers restart at 1 on each page. A line opens a new footnote only if it carries the NEXT
   number (a skip of one or two is allowed with a WARN) and its number sits at the left edge of the footnote
   block. Numbered rows of a quoted old table, and the old text's own markers, are indented or out of sequence,
@@ -81,6 +85,7 @@ Checks (in `checks/scope_salaried.csv` scope they are ERRORs and fail the run; e
 | `duplicate_id`, `duplicate_footnote_marker`, `unowned_line` | structural errors |
 | `superseded_text_in_body` (always ERROR) | a footnote's "… substituted … read as follows" text inside a provision: a footnote block was read as law |
 | `quoted_text_missing` (always ERROR) | a footnote introduces old text ("read as follows") but none follows it |
+| `footnote_count_dropped` (always ERROR) | a page has fewer footnotes than in the previous run, and a lost footnote's text is not inside another footnote |
 | `golden_*` (always ERROR) | the hand-checked headings in `checks/golden_<doc>.csv` |
 | `inventory_*` (always ERROR) | once reviewed, the full section list in `checks/inventory_<doc>.csv` |
 | WARN only | `subsection_gap` (INFO if a footnote of the section says it was omitted), `part_gap`, `brackets_unbalanced`, `section_very_long/short`, `marker_repeated` (INFO when its footnote exists) |

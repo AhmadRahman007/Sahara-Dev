@@ -54,13 +54,58 @@ def load_lines(conn, doc_id: str):
         spans[row[0]].append(dict(zip(("block_no", "line_no", "x0", "y0", "x1", "y1", "size", "flags", "font", "text"), row[1:])))
     lines_by_page = {p: P.build_page_lines(p, spans[p]) for p, _, _ in pages}
     body_size = P.body_font_size([l for ls in lines_by_page.values() for l in ls])
-    header_by_page, had_notes = {}, False
+    header_by_page, verdicts, had_notes = {}, {}, False
     for p, printed, height in pages:
-        h = P.classify_page(lines_by_page[p], height, printed, body_size, had_notes)
+        h, verdicts[p] = P.classify_page(lines_by_page[p], height, printed, body_size, had_notes)
         if h:
             header_by_page[p] = h
         had_notes = any(l.zone == "footnote" for l in lines_by_page[p])
-    return pages, lines_by_page, body_size, header_by_page
+    return pages, lines_by_page, body_size, header_by_page, verdicts
+
+
+def heads(texts) -> list[str]:
+    return [" ".join(t.split())[:60] for t in texts]
+
+
+def previous_baseline(conn, doc_id: str, run_id: int):
+    """Per-page footnote heads of the previous stage-2 run: from page_stats, or (first time) from the footnote
+    table, which still holds the previous run's result at this point."""
+    prev = conn.execute("SELECT MAX(run_id) FROM page_stats WHERE doc_id = ? AND run_id < ?", (doc_id, run_id)).fetchone()[0]
+    if prev:
+        return prev, {p: json.loads(h) for p, h in conn.execute(
+            "SELECT pdf_page, footnote_heads FROM page_stats WHERE run_id = ? AND doc_id = ?", (prev, doc_id))}
+    rows = conn.execute("SELECT pdf_page, text FROM footnote WHERE doc_id = ? ORDER BY pdf_page, CAST(marker AS INTEGER)", (doc_id,)).fetchall()
+    if not rows:
+        return None, {}
+    base = defaultdict(list)
+    for p, text in rows:
+        base[p] += heads([text])
+    return "previous footnote table", dict(base)
+
+
+def check_footnote_regression(base: dict, notes, page_nums) -> list:
+    """A page may not have fewer footnotes than in the previous run unless every lost footnote's opening text is
+    still inside a footnote of that page or the page before (merged into another footnote, not lost)."""
+    cur = defaultdict(list)
+    for f in notes:
+        cur[f.page].append(f)
+    issues = []
+    for p in page_nums:
+        before, now = base.get(p, []), cur.get(p, [])
+        if len(now) >= len(before):
+            continue
+        now_heads = set(heads(f.text for f in now))
+        pool = " ".join(" ".join(f.text.split()) for f in cur.get(p, []) + cur.get(p - 1, []))
+        lost = [h for h in before if h not in now_heads and h[:40] not in pool]
+        if lost:
+            issues.append(P.Issue("ERROR", "footnote_count_dropped",
+                                  f"{len(before)} footnotes in the previous run, {len(now)} now; not found anywhere: '{lost[0]}'"
+                                  + (f" and {len(lost) - 1} more" if len(lost) > 1 else ""), p, object_id=f"p{p}"))
+        else:
+            issues.append(P.Issue("INFO", "footnote_count_dropped_explained",
+                                  f"{len(before)} -> {len(now)} footnotes; the text of each one no longer separate is inside another footnote",
+                                  p, object_id=f"p{p}"))
+    return issues
 
 
 def scope_pages(provs, scope_ids: set[str]) -> set[int]:
@@ -92,7 +137,9 @@ def main() -> int:
         sys.exit(f"{args.doc_id} is not in the database: run 01_extract_pages.py first.")
     run_id = db.start_run(conn, STAGE, {k: str(v) for k, v in vars(args).items()})
 
-    pages, lines_by_page, body_size, header_by_page = load_lines(conn, args.doc_id)
+    pages, lines_by_page, body_size, header_by_page, verdicts = load_lines(conn, args.doc_id)
+    baseline_from, baseline = previous_baseline(conn, args.doc_id, run_id)
+    sections_before = {r[0] for r in conn.execute("SELECT prov_id FROM provision WHERE doc_id = ? AND kind = 'section'", (args.doc_id,))}
     page_nums = [p for p, _, _ in pages]
     printed = {p: pr for p, pr, _ in pages}
 
@@ -109,6 +156,15 @@ def main() -> int:
     issues += P.check_running_header(provs, header_by_page)
     issues += P.check_parts(provs)
     issues += P.check_superseded(provs, notes)
+    for p, (verdict, detail) in verdicts.items():
+        if verdict in ("extended", "only_B"):
+            issues.append(P.Issue("INFO", "footnote_zone_extended", detail, p, object_id=f"p{p}"))
+        elif verdict == "disagree":
+            issues.append(P.Issue("ERROR", "footnote_zone_disagreement",
+                                  f"the two footnote-zone methods disagree; using the run-3 method (A). {detail}",
+                                  p, object_id=f"p{p}", scoped=True))
+    if baseline:
+        issues += check_footnote_regression(baseline, notes, page_nums)
     issues += P.check_brackets(provs)
     issues += P.check_outliers(provs)
 
@@ -159,6 +215,12 @@ def main() -> int:
             marker = f.marker if seen[(f.page, f.marker)] == 1 else f"{f.marker}~{seen[(f.page, f.marker)]}"
             rows.append((args.doc_id, f.page, marker, f.end_page, f.text, f.action, f.by_instrument, f.prov_id))
         conn.executemany("INSERT INTO footnote VALUES (?, ?, ?, ?, ?, ?, ?, ?)", rows)
+        by_page = defaultdict(list)
+        for f in notes:
+            by_page[f.page].append(f)
+        conn.executemany("INSERT INTO page_stats VALUES (?, ?, ?, ?, ?, ?, ?)",
+                         [(run_id, args.doc_id, p, len(by_page[p]), sum(1 for l in lines_by_page[p] if l.zone == "footnote"),
+                           json.dumps(heads(f.text for f in by_page[p]), ensure_ascii=False), verdicts[p][0]) for p in page_nums])
         for i in issues:
             db.add_issue(conn, run_id, STAGE, i.severity, i.code, i.message, doc_id=args.doc_id, pdf_page=i.page, object_id=i.object_id)
 
@@ -207,6 +269,10 @@ def main() -> int:
         "markers_by_superscript_flag": sum(l.text.count("{{fn:") - l.inferred_markers for ls in lines_by_page.values() for l in ls),
         "markers_by_size_and_position": sum(l.inferred_markers for ls in lines_by_page.values() for l in ls),
         "rejected_heading_candidates": len(res.rejected),
+        "footnote_zone_verdicts": dict(Counter(v for v, _ in verdicts.values())),
+        "footnote_regression_baseline": f"run {baseline_from}" if isinstance(baseline_from, int) else baseline_from,
+        "sections_added_since_previous_run": sorted({p.prov_id for p in secs} - sections_before) if sections_before else None,
+        "sections_removed_since_previous_run": sorted(sections_before - {p.prov_id for p in secs}) if sections_before else None,
         **fn_stats,
         **fn_parse_stats,
         "salaried_scope_pages": len(in_scope),

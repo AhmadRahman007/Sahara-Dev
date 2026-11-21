@@ -6,6 +6,7 @@ Run from DRAG/sqlite_build/:  python -m pytest -q tests
 """
 
 import json
+import sys as _sys
 import sqlite3
 import subprocess
 import sys
@@ -53,14 +54,14 @@ def make_pdf(path: Path, drop_heading_6=False, drop_footnote=False, wrong_header
           '(2) It extends to the whole of Pakistan.',
           '<b>2. Definitions.</b>—In this Ordinance, unless there is anything repugnant in the subject or context,—',
           '<sup>1</sup>[(1A) “active taxpayer” means a taxpayer on the list;]'],
-         ['<sup>1</sup> Clause (1A) inserted by the Finance Act, 2016.'], 1)
+         ['<sup>1</sup>Clause (1A) inserted by the Finance Act, 2016.'], 1)
     page(doc, "Chapter I – Preliminary______________",
          ['<b>3. Ordinance to override other laws.</b>—The provisions of this Ordinance shall apply notwithstanding anything.',
           'CHAPTER II', 'CHARGE OF TAX',
           '<b>4. Tax on taxable income.</b>—(1) Subject to this Ordinance, income tax shall be imposed for each tax year.',
           '(2) The tax shall be computed by applying the rates in the <sup>1</sup>[First Schedule].',
           '<sup>2</sup>[ ]'],
-         (['<sup>1</sup> The words “First Schedule” substituted by the Finance Act, 2019.'] if not drop_footnote else []) +
+         (['<sup>1</sup>The words “First Schedule” substituted by the Finance Act, 2019.'] if not drop_footnote else []) +
          ['<sup>2</sup> Section “5” omitted through Finance Act, 2006. The omitted section read as follows:',
           '“5. Old heading of the omitted section.—(1) This old text must never become a section.”'], 2)
     heading6 = '<b>6. Tax on dividends.</b>—(1) A tax shall be imposed on dividends received.' if not drop_heading_6 else \
@@ -205,3 +206,50 @@ def test_footnote_block_read_as_body_fails_loudly(tmp_path):
     proc, s, _ = build(tmp_path, notes_as_body=True)
     assert proc.returncode == 1
     assert "superseded_text_in_body" in codes(s)
+
+
+def test_footnote_number_touching_its_text_is_a_footnote(tmp_path):
+    # run 4 regression: "{{fn:1}}Clause (1A) inserted ..." (no space) must still open footnote 1
+    proc, s, conn = build(tmp_path)
+    assert proc.returncode == 0, proc.stdout
+    assert conn.execute("SELECT text FROM footnote WHERE pdf_page = 2 AND marker = '1'").fetchone()[0].startswith("Clause (1A)")
+    assert conn.execute("SELECT prov_id FROM footnote WHERE pdf_page = 3 AND marker = '1'").fetchone()[0] == "ITO/s4"
+
+
+def _line(text, size, idx):
+    _sys.path.insert(0, str(BUILD))
+    import parse_lib as P
+    return P.Line(page=1, idx=idx, text=text, size=size, x0=72)
+
+
+def test_zone_methods_agree_extend_or_disagree():
+    _sys.path.insert(0, str(BUILD))
+    import parse_lib as P
+    body = [_line("12. Salary.—(1) Any salary received by an employee shall be chargeable.", 10, 0)]
+    # agree: an ordinary footnote block
+    rows = body + [_line("{{fn:1}}Inserted by the Finance Act, 2016.", 8, 1), _line("{{fn:2}}Substituted by the Finance Act, 2019.", 8, 2)]
+    zone, verdict, _ = P.find_footnote_zone(rows, 10, False)
+    assert verdict == "agree" and len(zone) == 2
+    # only_B: the block ends in a body-size closing quote, which stops method A
+    rows = body + [_line("{{fn:1}}Table substituted by the Finance Act, 2023. The substituted Table read as follows:", 8, 1),
+                   _line("1. Where taxable income does not exceed Rs. 600,000 0%", 10, 2), _line("Rs. 600,000 but not exceeding Rs. 1,200,000", 10, 3)]
+    zone, verdict, _ = P.find_footnote_zone(rows, 10, False)
+    assert verdict == "only_B" and len(zone) == 3
+    # disagree: a small-font block with no footnote 1 on a page that does not continue one (A finds it, B does not)
+    rows = body + [_line("{{fn:2}}Omitted by the Finance Act, 2015.", 8, 1)]
+    zone, verdict, detail = P.find_footnote_zone(rows, 10, False)
+    assert verdict == "disagree" and len(zone) == 1 and "method A 1 lines, method B 0 lines" in detail
+
+
+def test_footnote_count_drop_against_previous_run_fails(tmp_path):
+    proc, s, _ = build(tmp_path)
+    assert proc.returncode == 0
+    pdf, db_path = tmp_path / "doc.pdf", tmp_path / "t.db"
+    make_pdf(pdf, drop_footnote=True)                     # the same document, one footnote fewer on page 3
+    one = subprocess.run([_sys.executable, str(BUILD / "01_extract_pages.py"), "--pdf", str(pdf), "--doc-id", "TEST", "--title", "T",
+                          "--db", str(db_path), "--replace"], capture_output=True, text=True, cwd=BUILD)
+    assert one.returncode == 0, one.stdout + one.stderr
+    two = subprocess.run([_sys.executable, str(BUILD / "02_parse_sections.py"), "--doc-id", "TEST", "--db", str(db_path),
+                          "--checks-dir", str(tmp_path / "checks")], capture_output=True, text=True, cwd=BUILD)
+    assert two.returncode == 1
+    assert "[footnote_count_dropped] p3" in two.stdout and '"footnote_regression_baseline": "run 2"' in two.stdout

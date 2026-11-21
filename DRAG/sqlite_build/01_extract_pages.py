@@ -201,6 +201,11 @@ def main() -> int:
 
     with conn:  # one transaction: either the whole document is stored, or nothing is
         if existing:
+            # stage 2 rows refer to this document: remove them first (stage 2 is re-run after a re-extract)
+            for table in ("footnote", "line"):
+                conn.execute(f"DELETE FROM {table} WHERE doc_id = ?", (args.doc_id,))
+            conn.execute("UPDATE provision SET parent_id = NULL WHERE doc_id = ?", (args.doc_id,))
+            conn.execute("DELETE FROM provision WHERE doc_id = ?", (args.doc_id,))
             conn.execute("DELETE FROM source_doc WHERE doc_id = ?", (args.doc_id,))  # pages and spans cascade
         conn.execute(
             "INSERT INTO source_doc VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",

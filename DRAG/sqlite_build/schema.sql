@@ -162,6 +162,19 @@ CREATE VIRTUAL TABLE IF NOT EXISTS provision_fts USING fts5(
     tokenize = 'porter unicode61'
 );
 
+-- Per-page footnote counts of every stage-2 run, kept for the regression guard: a page may not lose footnotes
+-- against the previous run unless the lost footnotes' text is still inside another footnote (merged, not lost).
+CREATE TABLE IF NOT EXISTS page_stats (
+    run_id         INTEGER NOT NULL,
+    doc_id         TEXT    NOT NULL,
+    pdf_page       INTEGER NOT NULL,
+    footnotes      INTEGER NOT NULL,
+    footnote_lines INTEGER NOT NULL,
+    footnote_heads TEXT    NOT NULL,             -- JSON list: first 60 characters of each footnote on the page
+    zone_verdict   TEXT,                         -- agree / extended / only_B / disagree / none
+    PRIMARY KEY (run_id, doc_id, pdf_page)
+);
+
 -- ---------------------------------------------------------------- build records (every stage)
 
 CREATE TABLE IF NOT EXISTS build_run (
