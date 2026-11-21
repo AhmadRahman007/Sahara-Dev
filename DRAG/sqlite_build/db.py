@@ -1,0 +1,101 @@
+"""Shared helpers for every build stage: open the database, record runs and issues, apply waivers."""
+
+from __future__ import annotations
+
+import csv
+import json
+import sqlite3
+import subprocess
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+SCHEMA = HERE / "schema.sql"
+WAIVERS = HERE / "waivers.csv"
+DEFAULT_DB = HERE / "sahara.db"
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def connect(db_path: Path | str = DEFAULT_DB) -> sqlite3.Connection:
+    """Open the database, create any missing tables and stop at once if SQLite has no FTS5."""
+    conn = sqlite3.connect(str(db_path))
+    conn.execute("PRAGMA foreign_keys = ON")
+    try:
+        conn.execute("CREATE VIRTUAL TABLE IF NOT EXISTS temp._fts5_check USING fts5(x)")
+        conn.execute("DROP TABLE temp._fts5_check")
+    except sqlite3.OperationalError as exc:
+        sys.exit(f"This Python's SQLite ({sqlite3.sqlite_version}) has no FTS5: {exc}")
+    conn.executescript(SCHEMA.read_text(encoding="utf-8"))
+    load_waivers(conn)
+    return conn
+
+
+def load_waivers(conn: sqlite3.Connection) -> int:
+    """Replace the waiver table with waivers.csv (columns: code,doc_id,object_id,reason,approved_by)."""
+    conn.execute("DELETE FROM waiver")
+    if not WAIVERS.exists():
+        conn.commit()
+        return 0
+    with WAIVERS.open(encoding="utf-8", newline="") as fh:
+        rows = [
+            (r["code"].strip(), r["doc_id"].strip(), r["object_id"].strip(), r["reason"].strip(), r["approved_by"].strip())
+            for r in csv.DictReader(fh)
+            if r.get("code", "").strip()
+        ]
+    conn.executemany("INSERT INTO waiver VALUES (?, ?, ?, ?, ?)", rows)
+    conn.commit()
+    return len(rows)
+
+
+def git_sha() -> str | None:
+    try:
+        out = subprocess.run(["git", "rev-parse", "HEAD"], cwd=HERE, capture_output=True, text=True, timeout=10)
+        return out.stdout.strip() or None
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def start_run(conn: sqlite3.Connection, stage: str, args: dict) -> int:
+    cur = conn.execute(
+        "INSERT INTO build_run (stage, started_at, git_sha, python_version, args_json, status) VALUES (?, ?, ?, ?, ?, 'running')",
+        (stage, utc_now(), git_sha(), sys.version.split()[0], json.dumps(args, sort_keys=True, default=str)),
+    )
+    conn.commit()
+    return cur.lastrowid
+
+
+def add_issue(conn, run_id, stage, severity, code, message, doc_id=None, pdf_page=None, object_id=None) -> None:
+    conn.execute(
+        "INSERT INTO build_issue (run_id, stage, severity, code, doc_id, pdf_page, object_id, message) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (run_id, stage, severity, code, doc_id, pdf_page, object_id, message),
+    )
+
+
+def unwaived_errors(conn: sqlite3.Connection, run_id: int) -> list[tuple]:
+    """ERROR issues of this run with no waiver. A waiver matches on code, doc_id and object_id (or pdf_page)."""
+    return conn.execute(
+        """
+        SELECT i.code, i.doc_id, i.pdf_page, i.object_id, i.message
+        FROM build_issue i
+        WHERE i.run_id = ? AND i.severity = 'ERROR'
+          AND NOT EXISTS (
+              SELECT 1 FROM waiver w
+              WHERE w.code = i.code AND w.doc_id = COALESCE(i.doc_id, '')
+                AND w.object_id = COALESCE(i.object_id, CAST(i.pdf_page AS TEXT), '')
+          )
+        ORDER BY i.issue_id
+        """,
+        (run_id,),
+    ).fetchall()
+
+
+def finish_run(conn: sqlite3.Connection, run_id: int, status: str, summary: dict) -> None:
+    conn.execute(
+        "UPDATE build_run SET finished_at = ?, status = ?, summary_json = ? WHERE run_id = ?",
+        (utc_now(), status, json.dumps(summary, sort_keys=True), run_id),
+    )
+    conn.commit()

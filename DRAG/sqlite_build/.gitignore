@@ -1,0 +1,8 @@
+# Built from the PDFs on each machine: never committed
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+reports/
+__pycache__/
+.pytest_cache/

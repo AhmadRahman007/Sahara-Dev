@@ -1,0 +1,179 @@
+-- SAHARA knowledge base: deterministic build, no LLM.
+-- One SQLite file (sahara.db). Every row traces back to a source PDF (sha256) and a page.
+--
+-- Stage 1 (01_extract_pages.py) fills: source_doc, page, span, build_run, build_issue.
+-- Later stages fill the rest; their tables are defined now so the whole design is visible.
+--
+-- Rules for every stage:
+--   * IDs come from the legal address (e.g. ITO/s149/ss1/cl(a)), never from row order.
+--   * Nothing is dropped silently: anything a stage cannot place is written to build_issue.
+--   * A stage exits non-zero if it leaves an ERROR that has no matching row in waiver.
+
+PRAGMA foreign_keys = ON;
+
+-- ---------------------------------------------------------------- sources and pages (stage 1)
+
+CREATE TABLE IF NOT EXISTS source_doc (
+    doc_id            TEXT PRIMARY KEY,          -- short stable name, e.g. ITO2001, RULES2002, FA2026
+    title             TEXT NOT NULL,
+    version_date      TEXT,                      -- "amended up to" date printed on the PDF, ISO yyyy-mm-dd
+    file_name         TEXT NOT NULL,
+    sha256            TEXT NOT NULL UNIQUE,      -- of the PDF bytes: identifies exactly which file was read
+    size_bytes        INTEGER NOT NULL,
+    page_count        INTEGER NOT NULL,
+    extractor         TEXT NOT NULL,             -- library + call used, so text order can be reproduced
+    extractor_version TEXT NOT NULL,
+    extracted_at      TEXT NOT NULL,             -- UTC ISO timestamp
+    run_id            INTEGER REFERENCES build_run(run_id)
+);
+
+CREATE TABLE IF NOT EXISTS page (
+    doc_id              TEXT    NOT NULL REFERENCES source_doc(doc_id) ON DELETE CASCADE,
+    pdf_page            INTEGER NOT NULL,        -- 1-based position in the PDF file (what a PDF viewer shows)
+    printed_page        TEXT,                    -- number printed on the page itself; NULL if none found
+    printed_page_status TEXT    NOT NULL
+        CHECK (printed_page_status IN ('detected', 'missing', 'out_of_sequence')),
+    method              TEXT    NOT NULL
+        CHECK (method IN ('text_layer', 'no_text_layer')),   -- 'ocr' will be added for scanned SROs
+    raw_text            TEXT    NOT NULL,        -- exactly what the extractor returned, unmodified
+    text_sha256         TEXT    NOT NULL,
+    char_count          INTEGER NOT NULL,
+    width               REAL    NOT NULL,
+    height              REAL    NOT NULL,
+    PRIMARY KEY (doc_id, pdf_page)
+);
+
+-- Every text span with its position and font. Stage 2 uses these to tell footnote markers
+-- (superscript, small font) and page furniture (headers, footers) apart from the law text.
+CREATE TABLE IF NOT EXISTS span (
+    doc_id   TEXT    NOT NULL,
+    pdf_page INTEGER NOT NULL,
+    span_no  INTEGER NOT NULL,                   -- order within the page
+    block_no INTEGER NOT NULL,
+    line_no  INTEGER NOT NULL,                   -- line index within its block
+    x0 REAL NOT NULL, y0 REAL NOT NULL, x1 REAL NOT NULL, y1 REAL NOT NULL,
+    size     REAL    NOT NULL,
+    flags    INTEGER NOT NULL,                   -- PyMuPDF span flags; bit 0 = superscript
+    font     TEXT    NOT NULL,
+    text     TEXT    NOT NULL,
+    PRIMARY KEY (doc_id, pdf_page, span_no),
+    FOREIGN KEY (doc_id, pdf_page) REFERENCES page(doc_id, pdf_page) ON DELETE CASCADE
+);
+
+-- ---------------------------------------------------------------- the law (stage 2 onward)
+
+CREATE TABLE IF NOT EXISTS provision (
+    prov_id      TEXT PRIMARY KEY,               -- legal address, e.g. ITO/s149/ss1/cl(a)
+    doc_id       TEXT NOT NULL REFERENCES source_doc(doc_id),
+    parent_id    TEXT REFERENCES provision(prov_id),
+    kind         TEXT NOT NULL,                  -- section, subsection, clause, proviso, schedule, part, division, table, rule
+    number       TEXT NOT NULL,                  -- as printed: 149, 4AB, (ba), (ii)
+    sort_key     TEXT NOT NULL,                  -- natural order key: 3 < 3A < 4 < 4A < 4AA < 4AB
+    heading      TEXT,
+    text         TEXT NOT NULL,
+    status       TEXT NOT NULL CHECK (status IN ('in_force', 'omitted')),
+    start_page   INTEGER NOT NULL,
+    end_page     INTEGER NOT NULL,
+    start_offset INTEGER NOT NULL,               -- character offsets into page.raw_text
+    end_offset   INTEGER NOT NULL,
+    parse_rule   TEXT NOT NULL,                  -- which regex rule produced the row
+    text_sha256  TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS footnote (
+    doc_id       TEXT    NOT NULL REFERENCES source_doc(doc_id),
+    pdf_page     INTEGER NOT NULL,
+    marker       TEXT    NOT NULL,               -- the number printed before the bracket, e.g. 3 in "3[Companies Act]"
+    text         TEXT    NOT NULL,               -- e.g. "Clause (ba) inserted by the Finance Act, 2025."
+    action       TEXT,                           -- inserted / substituted / omitted / added
+    by_instrument TEXT,                          -- e.g. Finance Act, 2025 or SRO 161(I)/2015
+    prov_id      TEXT REFERENCES provision(prov_id),
+    PRIMARY KEY (doc_id, pdf_page, marker)
+);
+
+CREATE TABLE IF NOT EXISTS amendment (
+    amend_id          TEXT PRIMARY KEY,          -- enacting address, e.g. FA2026/s5/44/a/i
+    doc_id            TEXT NOT NULL REFERENCES source_doc(doc_id),
+    pdf_page          INTEGER NOT NULL,
+    printed_page      TEXT,
+    target_act        TEXT NOT NULL,             -- ITO2001, RULES2002, ... (FA 2026 also amends Customs, Sales Tax, FED)
+    target_raw        TEXT NOT NULL,             -- the words used: "in the First Schedule, in Part I, in Division I, in clause (2)"
+    target_prov_id    TEXT REFERENCES provision(prov_id),  -- NULL until resolved; unresolved = build_issue
+    action            TEXT NOT NULL CHECK (action IN ('substituted', 'inserted', 'omitted', 'added', 'renumbered')),
+    old_words         TEXT,                      -- for "for the word X": X, checked to occur in the target text
+    new_text          TEXT,
+    effective_from    TEXT,                      -- ISO date
+    effective_tax_year INTEGER,                  -- FA 2026 -> 2027 unless the Act says otherwise
+    resolution        TEXT NOT NULL CHECK (resolution IN ('resolved', 'unresolved', 'waived')),
+    resolution_note   TEXT
+);
+
+-- Slab tables are entered by hand, then checked by script against the PDF and a reference book.
+CREATE TABLE IF NOT EXISTS slab (
+    tax_year      INTEGER NOT NULL,
+    schedule_path TEXT    NOT NULL,              -- e.g. ITO/sch1/p1/divI/cl2
+    row_no        INTEGER NOT NULL,
+    lower_excl    INTEGER NOT NULL,              -- tax applies to income that EXCEEDS this
+    upper_incl    INTEGER,                       -- NULL = no upper limit
+    fixed_amount  INTEGER NOT NULL,
+    rate_percent  REAL    NOT NULL,
+    amend_id      TEXT REFERENCES amendment(amend_id),
+    doc_id        TEXT    NOT NULL REFERENCES source_doc(doc_id),
+    pdf_page      INTEGER NOT NULL,
+    entered_by    TEXT    NOT NULL,
+    verified_by   TEXT,                          -- NULL until a second person checks it against the PDF
+    verified_against_book TEXT,                  -- book title, edition and page
+    PRIMARY KEY (tax_year, schedule_path, row_no)
+);
+
+-- Hand-curated meaning layer: user words (English or Roman Urdu) -> provisions.
+CREATE TABLE IF NOT EXISTS concept (
+    term     TEXT NOT NULL,                      -- normalised lower case, e.g. "medical allowance", "tankhwah"
+    prov_id  TEXT NOT NULL REFERENCES provision(prov_id),
+    scope    TEXT NOT NULL,                      -- salaried / business / freelancer / general
+    added_by TEXT NOT NULL,
+    PRIMARY KEY (term, prov_id)
+);
+
+-- External-content full-text index over provisions; the text lives once, in provision.
+CREATE VIRTUAL TABLE IF NOT EXISTS provision_fts USING fts5(
+    heading, text,
+    content = 'provision', content_rowid = 'rowid',
+    tokenize = 'porter unicode61'
+);
+
+-- ---------------------------------------------------------------- build records (every stage)
+
+CREATE TABLE IF NOT EXISTS build_run (
+    run_id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    stage          TEXT NOT NULL,
+    started_at     TEXT NOT NULL,
+    finished_at    TEXT,
+    git_sha        TEXT,
+    python_version TEXT NOT NULL,
+    args_json      TEXT NOT NULL,
+    status         TEXT NOT NULL CHECK (status IN ('running', 'passed', 'failed')),
+    summary_json   TEXT
+);
+
+CREATE TABLE IF NOT EXISTS build_issue (
+    issue_id  INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id    INTEGER NOT NULL REFERENCES build_run(run_id),
+    stage     TEXT NOT NULL,
+    severity  TEXT NOT NULL CHECK (severity IN ('ERROR', 'WARN', 'INFO')),
+    code      TEXT NOT NULL,                     -- e.g. no_text_layer, printed_page_missing
+    doc_id    TEXT,
+    pdf_page  INTEGER,
+    object_id TEXT,
+    message   TEXT NOT NULL
+);
+
+-- Hand-approved exceptions, kept in git as waivers.csv and loaded by each stage.
+CREATE TABLE IF NOT EXISTS waiver (
+    code        TEXT NOT NULL,
+    doc_id      TEXT NOT NULL,
+    object_id   TEXT NOT NULL,                   -- e.g. a pdf_page number or a prov_id
+    reason      TEXT NOT NULL,
+    approved_by TEXT NOT NULL,
+    PRIMARY KEY (code, doc_id, object_id)
+);
