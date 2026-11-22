@@ -230,32 +230,61 @@
   }
 
   // ── One plan step: go to its screen, add picker rows, fill cells ──
-  async function runStep(step, report) {
+  // Which input a plan cell points at, on the screen that is open now
+  async function findInput(c, nth, wait = 3000) {
+    let row;
+    if (c.code) row = rowByCode(c.code);
+    else row = await waitFor(() => rowsByDesc(c.find)[nth || 0], "row " + c.find, wait).catch(() => null);
+    return cellOf(row, c.col);
+  }
+
+  function nthOf(step, c) {
+    if (c.code) return 0;
+    return step.cells.filter((x, i) => i < step.cells.indexOf(c) && x.find === c.find && x.col === c.col).length;
+  }
+
+  async function runStep(step, report, progress) {
     await gotoScreen(step.screen);
     if (step.add) await addViaPicker(step.add, report);
-    const seen = {};
     for (const c of step.cells) {
-      let row;
-      if (c.code) row = rowByCode(c.code);
-      else {
-        const k = norm(c.find) + "#" + c.col;
-        const i = (seen[k] = (seen[k] ?? -1) + 1);
-        row = await waitFor(() => rowsByDesc(c.find)[i], "row " + c.find, 3000).catch(() => null);
-      }
-      const input = cellOf(row, c.col);
-      if (!row || !input) {
-        report.push({ ok: false, label: c.label, why: "row not on screen" });
-        continue;
-      }
-      if (input.disabled) {
-        report.push({ ok: false, label: c.label, why: "IRIS has locked this box" });
+      if (engine.stopRequested) throw new Error("Stopped by you");
+      const input = await findInput(c, nthOf(step, c));
+      const ref = { step, cell: c };
+      if (!input) {
+        report.push({ ok: false, label: c.label, value: c.value, why: "row not on this screen", ref });
+      } else if (input.disabled) {
         mark(input, false);
-        continue;
+        report.push({ ok: false, label: c.label, value: c.value, why: "IRIS has locked this box", ref });
+      } else {
+        const ok = await typeValue(input, c.value);
+        mark(input, ok);
+        report.push({ ok, label: c.label, value: c.value, why: ok ? "" : "IRIS did not keep the value", ref });
       }
-      const ok = await typeValue(input, c.value);
-      mark(input, ok);
-      report.push({ ok, label: c.label, value: c.value, why: ok ? "" : "IRIS did not keep the value" });
+      progress && progress(c);
     }
+  }
+
+  // "Show me": open the cell's screen, scroll to the box, flash it and copy the value, so the user can paste it
+  async function reveal(ref) {
+    await gotoScreen(ref.step.screen);
+    const input = await findInput(ref.cell, nthOf(ref.step, ref.cell));
+    if (!input) return false;
+    if (input.scrollIntoView) input.scrollIntoView({ block: "center", behavior: "smooth" });
+    input.style.outline = "3px solid #f59e0b";
+    input.style.backgroundColor = "#fffbeb";
+    try { input.focus(); } catch (e) {}
+    try { await root.navigator.clipboard.writeText(String(Math.round(ref.cell.value))); } catch (e) {}
+    return true;
+  }
+
+  // "Try again": one more, slower attempt at a single cell
+  async function retry(ref) {
+    await gotoScreen(ref.step.screen);
+    const input = await findInput(ref.cell, nthOf(ref.step, ref.cell));
+    if (!input || input.disabled) return false;
+    const ok = await typeOnce(input, String(Math.round(ref.cell.value)), engine.testMode ? 0 : 250);
+    mark(input, ok);
+    return ok;
   }
 
   // ── Verify: revisit every screen and check each value is still there (i.e. reached IRIS's form) ──
@@ -269,19 +298,13 @@
         report.push({ ok: false, label: step.title, why: e.message });
         continue;
       }
-      const seen = {};
       for (const c of step.cells) {
-        let row;
-        if (c.code) row = rowByCode(c.code);
-        else {
-          const k = norm(c.find) + "#" + c.col;
-          row = rowsByDesc(c.find)[(seen[k] = (seen[k] ?? -1) + 1)];
-        }
-        const input = cellOf(row, c.col);
+        const input = await findInput(c, nthOf(step, c), 800);
         const ok = !!input && digits(input.value) === String(Math.round(c.value));
         if (input) mark(input, ok);
-        report.push({ ok, label: c.label, value: c.value,
-          why: ok ? "" : input ? "shows " + (input.value || "nothing") + " instead of " + c.value : "row not on screen" });
+        report.push({ ok, label: c.label, value: c.value, ref: { step, cell: c },
+          why: ok ? "" : input ? "shows " + (input.value || "nothing") + " instead of " + Math.round(c.value).toLocaleString("en-PK")
+            : "row not on screen" });
       }
     }
     onProgress && onProgress(report, "Verified");
@@ -317,27 +340,35 @@
     report.push({ ok: !!radio, label: "Tax resident: " + want, why: radio ? "" : "residency question not found" });
   }
 
+  // Fill every step, then re-open each screen and check (the verify result is what the user sees).
+  // onProgress(info): {phase: "sources"|"fill"|"verify"|"done", done, total, title}
   async function fillAll(plan, onProgress) {
-    const report = [];
+    engine.stopRequested = false;
+    const fill = [];
     if (onSourcesScreen()) {
-      await fillSources(plan, report);
-      onProgress && onProgress(report, "Sources ticked. Click 'Start Return Filling', then press Fill again.");
-      return report;
+      await fillSources(plan, fill);
+      onProgress && onProgress({ phase: "sources", done: 1, total: 1, title: "Income sources" });
+      return { phase: "sources", report: fill };
     }
+    const total = plan.steps.reduce((n, s) => n + s.cells.length, 0);
+    let done = 0;
     for (const step of plan.steps) {
-      onProgress && onProgress(report, step.title);
+      onProgress && onProgress({ phase: "fill", done, total, title: step.title });
       try {
-        await runStep(step, report);
+        await runStep(step, fill, () => { done++; onProgress && onProgress({ phase: "fill", done, total, title: step.title }); });
       } catch (e) {
-        report.push({ ok: false, label: step.title, why: e.message });
+        fill.push({ ok: false, label: step.title, why: e.message });
+        if (engine.stopRequested) return { phase: "stopped", report: fill };
       }
     }
-    onProgress && onProgress(report, "Done");
-    return report;
+    const report = await verifyAll(plan, (r, title) => onProgress && onProgress({ phase: "verify", done: r.length, total, title }));
+    for (const f of fill) if (!f.ref && !f.ok) report.push(f);   // picker/menu problems found while filling
+    onProgress && onProgress({ phase: "done", done: total, total, title: "Done" });
+    return { phase: "done", report };
   }
 
   Object.assign(engine, {
-    norm, setValue, typeValue, verifyAll, rowByCode, rowsByDesc, cellOf, gotoScreen, addViaPicker, addButtonFor,
+    norm, setValue, typeValue, verifyAll, reveal, retry, rowByCode, stopRequested: false, rowsByDesc, cellOf, gotoScreen, addViaPicker, addButtonFor,
     runStep, fillSources, fillAll, onSourcesScreen, safeClick,
   });
   root.SaharaFiller = engine;

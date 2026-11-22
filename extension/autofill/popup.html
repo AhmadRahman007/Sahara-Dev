@@ -1,17 +1,28 @@
 <!doctype html>
 <html><head><meta charset="utf-8"><style>
- body{font:13px system-ui;width:290px;margin:12px;color:#1e293b}
- h1{font-size:15px;margin:0 0 6px;color:#0f766e} p{margin:6px 0;color:#475569}
- label.btn,button{display:block;width:100%;box-sizing:border-box;text-align:center;padding:8px;margin:6px 0;border-radius:6px;
-   border:0;background:#0f766e;color:#fff;font-weight:600;cursor:pointer}
- button.sec{background:#e2e8f0;color:#1e293b}
- #out{font-size:12px;white-space:pre-wrap}
+ *{box-sizing:border-box}
+ body{font:13px/1.45 "Segoe UI",system-ui,sans-serif;width:320px;margin:0;color:#0f172a}
+ .head{background:#0f766e;color:#fff;padding:12px 14px;display:flex;gap:10px;align-items:center}
+ .logo{width:30px;height:30px;border-radius:8px;background:#fff;color:#0f766e;font:800 17px/30px system-ui;text-align:center}
+ .head b{display:block;font-size:14px}.head span{font-size:11.5px;opacity:.85}
+ .body{padding:12px 14px}
+ .card{border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin-bottom:10px}
+ .big{font-size:17px;font-weight:700;color:#0f766e}.big.pay{color:#b45309}
+ .muted{color:#64748b;font-size:12px}
+ .btn{display:block;width:100%;text-align:center;padding:9px;margin:6px 0;border-radius:8px;border:0;
+   background:#0f766e;color:#fff;font:600 13px system-ui;cursor:pointer}
+ .btn:hover{background:#115e59}
+ .btn.sec{background:#f1f5f9;color:#0f172a}.btn.sec:hover{background:#e2e8f0}
+ .foot{font-size:11.5px;color:#64748b;border-top:1px solid #f1f5f9;padding:8px 14px;background:#fafafa}
 </style></head><body>
-<h1>SAHARA IRIS Autofill</h1>
-<div id="out">Checking…</div>
-<label class="btn">Load plan file (.json)<input id="file" type="file" accept=".json,application/json" hidden></label>
-<button class="sec" id="open">Open IRIS</button>
-<button class="sec" id="clear">Remove plan</button>
-<p>Your figures stay in this browser. SAHARA never presses Save or Submit on IRIS.</p>
+<div class="head"><div class="logo">S</div><div><b>SAHARA IRIS Autofill</b><span id="ver"></span></div></div>
+<div class="body">
+  <div class="card" id="status">Checking…</div>
+  <button class="btn" id="open">Open IRIS</button>
+  <button class="btn sec" id="sahara">Open SAHARA</button>
+  <label class="btn sec">Load plan file (.json)<input id="file" type="file" accept=".json,application/json" hidden></label>
+  <button class="btn sec" id="clear">Remove plan</button>
+</div>
+<div class="foot">Your figures stay in this browser. SAHARA never presses Save or Submit on IRIS.</div>
 <script src="popup.js"></script>
 </body></html>

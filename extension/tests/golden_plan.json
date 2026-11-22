@@ -84,9 +84,15 @@
    "title": "Tax already paid (adjustable)",
    "cells": [
     {
+     "col": 0,
+     "value": 3000000,
+     "label": "Purchase / Transfer of Immovable Property u/s 236K: taxable amount",
+     "find": "Purchase / Transfer of Immovable Property u/s 236K"
+    },
+    {
      "col": 1,
      "value": 45000,
-     "label": "Purchase / Transfer of Immovable Property u/s 236K",
+     "label": "Purchase / Transfer of Immovable Property u/s 236K: tax paid",
      "find": "Purchase / Transfer of Immovable Property u/s 236K"
     }
    ],

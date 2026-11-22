@@ -918,7 +918,9 @@ def run(form: TaxForm) -> dict:
     if not c.wealth_missing:
         out["wealth"] = _plain(reconcile(case, result, to_wealth(form)))
     from iris import filing_draft      # the IRIS filing draft, built from the figures above
+    from iris_autofill import autofill_plan   # the same figures as exact IRIS instructions, for the extension
     out["draft"] = filing_draft(form, out)
+    out["draft"]["autofill"] = autofill_plan(form, out)
     return out
 
 

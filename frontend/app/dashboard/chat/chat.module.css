@@ -1111,3 +1111,20 @@
 .loadingBarShort { width: 38%; }
 .loadingComposer { width: 50%; height: 24px; }
 @media (max-width: 860px) { .loadingContent { padding: 30px 16px; } }
+
+/* IRIS draft: Send to IRIS + Download side by side */
+.draftActions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.linkBtn {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

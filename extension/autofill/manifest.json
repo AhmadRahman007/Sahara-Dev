@@ -1,14 +1,50 @@
 {
   "manifest_version": 3,
   "name": "SAHARA IRIS Autofill",
-  "version": "0.3.2",
+  "version": "1.0.0",
   "description": "Fills your FBR IRIS 2.0 income tax return (114(1), salaried) from your SAHARA filing draft. You review; it never saves or submits.",
-  "permissions": ["storage"],
-  "host_permissions": ["https://iris.fbr.gov.pk/*"],
-  "background": { "service_worker": "background.js" },
-  "content_scripts": [
-    { "matches": ["https://iris.fbr.gov.pk/*"], "js": ["filler.js", "panel.js"], "run_at": "document_idle" }
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAiHBdKKDC0RyhqzBRcsg6rbmwwAHybricaoGGNKTFKT2q+axLpLpgNxbLfr33m/s7VGBKjS5c8zWbx0UMMm/gdGyZpTMYP0qZQH6otlkyNYm383Fzqa2+ndLUmqM/+HIYqznrzojAuTiStlNzJgaNs/2BtlU88t6gy7IHl7XchlhbC3keNVNIHIzEQz6/c+7zf2E9ZqZoNJwoNL79GBfvO4jGBSh6IeW9FSfnShGsulTzkivk2wgeVB0bd8cA1cNF1V593BYuhPZ9bHoLmA7IaMyIh7KQkX+1WLGlJBxKab1PC7w7H4G+KV81RSZPJN1H0ZWA52pMCxWZQARtSqEoGQIDAQAB",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": [
+    "storage",
+    "clipboardWrite"
   ],
-  "externally_connectable": { "matches": ["http://localhost:3000/*", "http://127.0.0.1:3000/*"] },
-  "action": { "default_popup": "popup.html", "default_title": "SAHARA IRIS Autofill" }
+  "host_permissions": [
+    "https://iris.fbr.gov.pk/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://iris.fbr.gov.pk/*"
+      ],
+      "js": [
+        "filler.js",
+        "panel.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "externally_connectable": {
+    "matches": [
+      "http://localhost:3000/*",
+      "http://127.0.0.1:3000/*"
+    ]
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "SAHARA IRIS Autofill",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    }
+  }
 }

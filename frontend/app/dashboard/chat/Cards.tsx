@@ -3,6 +3,7 @@
 // The pieces a SAHARA reply can carry: the question card, law sources, the confirm summary and the
 // result. Every figure shown here comes from tax-Calculations; nothing is worked out in the browser.
 
+import { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import type { Citation, Issue, PendingQuestion } from "@/lib/agent/types";
 import styles from "./chat.module.css";
@@ -274,6 +275,28 @@ export interface FilingDraft {
   enter_yourself: string[];
   checks: string[];
   disclaimer: string;
+  /** Exact IRIS instructions for the SAHARA IRIS Autofill extension (tax-Calculations/iris_autofill.py). */
+  autofill?: Record<string, unknown>;
+}
+
+// The SAHARA IRIS Autofill extension's fixed ID (set by the "key" in extension/autofill/manifest.json).
+const EXTENSION_ID = process.env.NEXT_PUBLIC_SAHARA_EXTENSION_ID || "ojooekkmnhbfcfcidmoojolclhbhjlbm";
+
+type SendState = "idle" | "sending" | "sent" | "no-extension";
+
+/** Hand the autofill plan to the extension. It only accepts messages from SAHARA's own address. */
+function sendPlanToExtension(plan: Record<string, unknown>): Promise<SendState> {
+  const rt = (window as unknown as { chrome?: { runtime?: { sendMessage?: Function; lastError?: unknown } } }).chrome?.runtime;
+  if (!rt?.sendMessage) return Promise.resolve("no-extension");
+  return new Promise((resolve) => {
+    try {
+      rt.sendMessage!(EXTENSION_ID, { type: "sahara-plan", plan }, (reply?: { ok?: boolean }) => {
+        resolve(!rt.lastError && reply?.ok ? "sent" : "no-extension");
+      });
+    } catch {
+      resolve("no-extension");
+    }
+  });
 }
 
 const shown = (v: number | string) => (typeof v === "number" ? `Rs ${v.toLocaleString("en-US")}` : `Rs ${v}`);
@@ -323,6 +346,23 @@ export function DraftCard({ draft }: { draft: FilingDraft }) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  const [send, setSend] = useState<SendState>("idle");
+  async function sendToIris() {
+    if (!draft.autofill) return;
+    setSend("sending");
+    setSend(await sendPlanToExtension(draft.autofill));
+  }
+  function downloadPlan() {
+    if (!draft.autofill) return;
+    const blob = new Blob([JSON.stringify(draft.autofill, null, 1)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "sahara-iris-plan-2026.json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   return (
     <div className={`${styles.card} ${styles.draft}`}>
       <div className={styles.draftHead}>
@@ -332,10 +372,31 @@ export function DraftCard({ draft }: { draft: FilingDraft }) {
             What to enter on each IRIS screen, and the documents to keep. Deadline: {draft.deadline}.
           </p>
         </div>
-        <button type="button" className={styles.primaryBtn} onClick={download}>
-          Download draft
-        </button>
+        <div className={styles.draftActions}>
+          {draft.autofill && (
+            <button type="button" className={styles.primaryBtn} onClick={sendToIris} disabled={send === "sending"}>
+              {send === "sent" ? "Sent to IRIS ✓" : send === "sending" ? "Sending…" : "Send to IRIS"}
+            </button>
+          )}
+          <button type="button" className={styles.secondaryBtn} onClick={download}>
+            Download draft
+          </button>
+        </div>
       </div>
+
+      {send === "sent" && (
+        <div className={styles.notice}>
+          Sent. Open <a href="https://iris.fbr.gov.pk" target="_blank" rel="noreferrer">IRIS</a>, open your 2026 return,
+          and press <b>Fill my return</b> in the SAHARA panel. SAHARA never saves or submits for you.
+        </div>
+      )}
+      {send === "no-extension" && (
+        <div className={styles.notice}>
+          The SAHARA IRIS Autofill extension isn&apos;t installed in this browser. Install it, or{" "}
+          <button type="button" className={styles.linkBtn} onClick={downloadPlan}>download the plan file</button> and
+          load it from the extension&apos;s menu.
+        </div>
+      )}
 
       {!draft.wealth_balanced && (
         <div className={styles.notice}>Your wealth statement doesn&apos;t balance yet. IRIS won&apos;t accept the return until it does.</div>

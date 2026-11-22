@@ -131,7 +131,7 @@ test("Verify catches a value that did not stay", async () => {
   F.cellOf(F.rowByCode("1049"), 2).value = "";        // what IRIS did to tax deducted on 21 Nov
   const bad = (await F.verifyAll(plan)).filter((r) => !r.ok);
   assert.equal(bad.length, 1);
-  assert.match(bad[0].why, /instead of 180000/);
+  assert.match(bad[0].why, /nothing instead of 180,000/);
 });
 
 test("the engine refuses to press Submit or Save", () => {

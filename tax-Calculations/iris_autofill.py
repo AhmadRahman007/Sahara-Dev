@@ -154,28 +154,40 @@ def autofill_plan(form: TaxForm, result: dict) -> dict:
              add={"button": "+ Credits", "items": [k for k, _ in credits]})
 
     # ── Tax chargeable: adjustable withholding taxes ──
-    wht = []
+    # (section, taxable amount or None, tax). IRIS marks a row in error when Taxable Amount is empty and may
+    # drop the tax (seen live on 23 Nov 2026 for 236K), so the taxable amount is filled wherever SAHARA knows it.
+    wht: list[tuple[str, Optional[float], float]] = []
     if tax["telecom_tax"]:
-        wht.append(("Cellphone Bill u/s 236(1)(a)", tax["telecom_tax"]))
+        wht.append(("Cellphone Bill u/s 236(1)(a)", None, tax["telecom_tax"]))
+        manual.append("Withholding Tax → Cellphone Bill u/s 236(1)(a): type the total of your phone bills in "
+                      "Taxable Amount (IRIS may already show it from your operator's records)")
     elec = tax["electricity_tax_adjustable"] + tax["electricity_minimum_tax"]
     if elec:
-        wht.append(("Electricity Bill of Domestic Consumer u/s 235", elec))
+        wht.append(("Electricity Bill of Domestic Consumer u/s 235", None, elec))
+        manual.append("Withholding Tax → Electricity Bill u/s 235: type the total of your electricity bills "
+                      "in Taxable Amount")
     for p in form.properties:
         if p.state == "bought" and val(p.advance_tax_236k):
-            wht.append(("Purchase / Transfer of Immovable Property u/s 236K", val(p.advance_tax_236k)))
+            wht.append(("Purchase / Transfer of Immovable Property u/s 236K", val(p.cost) or None,
+                        val(p.advance_tax_236k)))
         if p.state == "sold" and val(p.advance_tax_236c):
-            wht.append(("Sale / Transfer of Immovable Property u/s 236C", val(p.advance_tax_236c)))
+            wht.append(("Sale / Transfer of Immovable Property u/s 236C", val(p.sale_price) or None,
+                        val(p.advance_tax_236c)))
     for v in form.vehicles:
         if val(v.token_tax_234):
-            wht.append(("Private Vehicle Tax u/s 234", val(v.token_tax_234)))
+            wht.append(("Private Vehicle Tax u/s 234", None, val(v.token_tax_234)))
         if v.state == "bought" and val(v.advance_tax_231b):
             manual.append(f"Tax Chargeable → Withholding Tax → + Section: {v.label or 'vehicle'} registration "
                           f"u/s 231B (pick the engine-size line), tax {_n(val(v.advance_tax_231b)):,}")
     if wht:
+        cells = []
+        for item, taxable, amount in wht:
+            if taxable:
+                cells.append(_cell(None, 0, taxable, f"{item}: taxable amount", find=item))
+            cells.append(_cell(None, 1, amount, f"{item}: tax paid", find=item))
         # The same section can appear twice (two properties); the extension fills rows in order of appearance.
-        step(["Tax Chargeable / Payments", "Withholding Tax"], "Tax already paid (adjustable)",
-             [_cell(None, 1, v, k, find=k) for k, v in wht],
-             add={"button": "+ Section", "section": "Adjustable Tax", "items": [k for k, _ in wht]})
+        step(["Tax Chargeable / Payments", "Withholding Tax"], "Tax already paid (adjustable)", cells,
+             add={"button": "+ Section", "section": "Adjustable Tax", "items": [w[0] for w in wht]})
         manual.append("Withholding Tax: each section asks for the withholding agent's name and NTN, as on the "
                       "certificate or challan")
     if tax["other_tax_paid"]:
