@@ -70,12 +70,27 @@
     input.dispatchEvent(ev);
   }
 
+  // Seen live on 23 Nov 2026: focusing a box makes IRIS highlight and redraw its row, and keys typed in that
+  // moment are lost (272400 arrived as 2,400). So: click, wait for the row to settle, type at a human pace,
+  // check, and retry slower if IRIS did not keep the number.
   async function typeValue(input, value) {
     const v = String(Math.round(Number(value) || 0));
+    const delays = engine.testMode ? [0] : [60, 120, 200];
+    for (let attempt = 0; attempt < delays.length; attempt++) {
+      if (await typeOnce(input, v, delays.at(attempt))) return true;
+    }
+    return false;
+  }
+
+  async function typeOnce(input, v, perKey) {
     const set = nativeSetter(input);
+    input.dispatchEvent(new root.MouseEvent("mousedown", { bubbles: true }));
     input.focus();
+    input.dispatchEvent(new root.MouseEvent("mouseup", { bubbles: true }));
+    input.dispatchEvent(new root.MouseEvent("click", { bubbles: true }));
     input.dispatchEvent(new root.FocusEvent("focus"));
     input.dispatchEvent(new root.FocusEvent("focusin", { bubbles: true }));
+    if (!engine.testMode) await sleep(350);             // let IRIS finish redrawing the row
     if (input.value) {                                    // clear what is there
       key(input, "keydown", null);
       set.call(input, "");
@@ -88,7 +103,7 @@
       set.call(input, input.value + ch);
       inputEvent(input, ch, "insertText");
       key(input, "keyup", ch);
-      if (!engine.testMode) await sleep(15);
+      if (!engine.testMode) await sleep(perKey);
     }
     input.dispatchEvent(new root.Event("change", { bubbles: true }));
     if (input.ownerDocument.activeElement === input) input.blur(); // real blur + focusout
