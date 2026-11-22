@@ -106,6 +106,26 @@ difference fails the build.
 
 `checks/scope_salaried.csv` is a proposed salaried scope: confirm or edit it.
 
+## Known limitation: law tables printed in small type (group B)
+
+Some law tables are printed in footnote-size type: the s.182 penalty table (pp. 381–394) and parts of the
+Second Schedule (e.g. the equipment list on p641). Method A then reads their rows as footnotes (row "22 Where
+an offshore tax evader…" on p391 becomes "footnote 22"), so that law text is missing from its provision; method B
+finds no footnote 1 there, so the page stays in the `footnote_zone_disagreement` list.
+
+Until this is fixed, every provision and footnote with a line on such a page has `needs_verification = 1` and a
+`verification_note`; later stages must not present those as verified. The pages are those listed in
+`checks/needs_verification_pages.csv` (pp. 381–394, p641) plus every page the zone methods still disagree on.
+A flagged provision inside the salaried scope fails the build (`scope_needs_verification`).
+
+Pages whose body is only empty-bracket placeholders (`1[ ] 2[ ]`, the rest of the page footnotes quoting omitted
+law: group A, e.g. pp. 90, 132, 505) are handled: method B accepts footnote 1 below such a body.
+
+**Proposed fix, not applied:** a blank line in 12pt type sits directly above each real footnote block (p391:
+y=571.6; p641 has none). `python separator_report.py --doc-id ITO2001` (read-only) tests that rule on every page:
+pages with a block and a separator, a block and no separator, a separator and no block, and every page whose
+footnote zone would change, salaried-scope pages first.
+
 ## Mutation test on real pages
 
 `tests/test_real_mutation.py` runs only where `sahara.db` exists (stages 1 and 2 done). It copies the database,

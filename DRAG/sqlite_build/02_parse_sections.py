@@ -192,6 +192,24 @@ def main() -> int:
         if i.scoped and i.page is not None:
             i.severity = "ERROR" if i.page in in_scope else "WARN"
 
+    # ---- needs_verification: pages whose footnote zone is known to be unreliable (group B: law tables in small
+    # type read as footnotes): the listed pages plus every page the two zone methods still disagree on
+    nv_pages = {int(r["pdf_page"]): r["reason"] for r in
+                (dict(x) for x in csv.DictReader(open(args.checks_dir / "needs_verification_pages.csv", encoding="utf-8")))
+                if r.get("doc_id") == args.doc_id} if (args.checks_dir / "needs_verification_pages.csv").exists() else {}
+    for p, (v, d) in verdicts.items():
+        if v in ("disagree", "disagree_continuation"):
+            nv_pages.setdefault(p, f"footnote-zone methods disagree on this page ({d[:80]})")
+    nv_prov = {}
+    for pr in provs:
+        hit = sorted({l.page for l in pr.lines} & set(nv_pages))
+        if hit:
+            nv_prov[pr.prov_id] = f"p{hit[0]}: {nv_pages[hit[0]]}" + (f" (+{len(hit) - 1} more page(s))" if len(hit) > 1 else "")
+    for sid in sorted(nv_prov):
+        if any(sid == s or sid.startswith(s + "/") for s in scope_ids):
+            issues.append(P.Issue("ERROR", "scope_needs_verification", f"{sid} is in the salaried scope but needs verification: {nv_prov[sid]}",
+                                  object_id=sid))
+
     # ---- write
     with conn:
         conn.execute("DELETE FROM footnote WHERE doc_id = ?", (args.doc_id,))
@@ -200,10 +218,11 @@ def main() -> int:
         conn.execute("DELETE FROM provision WHERE doc_id = ?", (args.doc_id,))
         body_no = {id(l): n for n, l in enumerate(res.body)}
         conn.executemany(
-            "INSERT INTO provision VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO provision VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             [(p.prov_id, args.doc_id, p.parent_id, p.kind, p.number, p.sort_key, p.heading, p.text, p.text_marked,
               p.status, p.start_page or 0, p.end_page or 0, p.start_line, p.end_line, p.parse_rule,
-              hashlib.sha256(p.text.encode("utf-8")).hexdigest()) for p in provs],
+              hashlib.sha256(p.text.encode("utf-8")).hexdigest(), int(p.prov_id in nv_prov), nv_prov.get(p.prov_id))
+             for p in provs],
         )
         conn.executemany(
             "INSERT INTO line VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -215,8 +234,10 @@ def main() -> int:
         for f in notes:
             seen[(f.page, f.marker)] += 1
             marker = f.marker if seen[(f.page, f.marker)] == 1 else f"{f.marker}~{seen[(f.page, f.marker)]}"
-            rows.append((args.doc_id, f.page, marker, f.end_page, f.text, f.action, f.by_instrument, f.prov_id))
-        conn.executemany("INSERT INTO footnote VALUES (?, ?, ?, ?, ?, ?, ?, ?)", rows)
+            nv = next((p for p in range(f.page, (f.end_page or f.page) + 1) if p in nv_pages), None)
+            rows.append((args.doc_id, f.page, marker, f.end_page, f.text, f.action, f.by_instrument, f.prov_id,
+                         int(nv is not None), f"p{nv}: {nv_pages[nv]}" if nv is not None else None))
+        conn.executemany("INSERT INTO footnote VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", rows)
         by_page = defaultdict(list)
         for f in notes:
             by_page[f.page].append(f)
@@ -277,6 +298,8 @@ def main() -> int:
         "sections_removed_since_previous_run": sorted(sections_before - {p.prov_id for p in secs}) if sections_before else None,
         **fn_stats,
         **fn_parse_stats,
+        "needs_verification": {"pages": len(nv_pages), "provisions": sorted(nv_prov),
+                               "footnotes": sum(1 for r in rows if r[8])},
         "salaried_scope_pages": len(in_scope),
         "scope_ids_not_found": missing_scope,
         "golden_checked": len(golden),
@@ -284,6 +307,18 @@ def main() -> int:
         "issues": [{"severity": s, "code": c, "count": n, "pdf_pages": first_pages(pp)} for s, c, n, pp in grouped],
         "blocking_errors": len(blocking),
     }
+    # pages that left the disagreement list since the previous run, and whether each is a placeholder-only page
+    prev_stats = conn.execute("SELECT MAX(run_id) FROM page_stats WHERE doc_id = ? AND run_id < ?", (args.doc_id, run_id)).fetchone()[0]
+    if prev_stats:
+        before = {p for (p,) in conn.execute("SELECT pdf_page FROM page_stats WHERE run_id = ? AND doc_id = ? AND zone_verdict = 'disagree'",
+                                             (prev_stats, args.doc_id))}
+        now = {p for p, (v, _) in verdicts.items() if v == "disagree"}
+        left = sorted(before - now)
+        summary["disagreements_before_and_after"] = f"{len(before)} (run {prev_stats}) -> {len(now)} (this run)"
+        summary["pages_that_left_the_disagreement_list"] = {
+            p: (f"{verdicts[p][0]}, placeholder-only page" if "placeholders only" in verdicts[p][1]
+                else f"{verdicts[p][0]}, NOT a placeholder-only page") for p in left}
+        summary["pages_that_joined_the_disagreement_list"] = sorted(now - before)
     prev = conn.execute("SELECT MAX(run_id) FROM build_run WHERE stage = ? AND run_id < ? AND args_json LIKE ?",
                         (STAGE, run_id, f'%"doc_id": "{args.doc_id}"%')).fetchone()[0]
     if prev:

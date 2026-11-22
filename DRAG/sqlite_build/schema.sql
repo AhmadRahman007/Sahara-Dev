@@ -94,7 +94,9 @@ CREATE TABLE IF NOT EXISTS provision (
     start_line   INTEGER NOT NULL,               -- line.body_no of the first and last line
     end_line     INTEGER NOT NULL,
     parse_rule   TEXT NOT NULL,                  -- which rule produced the row
-    text_sha256  TEXT NOT NULL
+    text_sha256  TEXT NOT NULL,
+    needs_verification INTEGER NOT NULL DEFAULT 0,   -- 1: may be incomplete; later stages must not present it as verified
+    verification_note  TEXT
 );
 
 -- Footnotes record the amendment history printed in the PDF ("Clause (ba) inserted by the Finance Act, 2025").
@@ -108,6 +110,8 @@ CREATE TABLE IF NOT EXISTS footnote (
     action       TEXT,                           -- inserted / substituted / omitted / added / renumbered
     by_instrument TEXT,                          -- e.g. Finance Act, 2025 or SRO 161(I)/2015
     prov_id      TEXT REFERENCES provision(prov_id),
+    needs_verification INTEGER NOT NULL DEFAULT 0,
+    verification_note  TEXT,
     PRIMARY KEY (doc_id, pdf_page, marker)
 );
 

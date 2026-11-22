@@ -55,6 +55,14 @@ def migrate(conn: sqlite3.Connection) -> None:
                 sys.exit(f"Old-layout table {table} has {n} rows; delete sahara.db and rebuild from stage 1.")
         conn.executescript("DROP TABLE IF EXISTS provision_fts; DROP TABLE IF EXISTS footnote; DROP TABLE IF EXISTS provision;")
         conn.commit()
+        return
+    # needs_verification (added after run 12): add the columns in place, keeping every row
+    for table in ("provision", "footnote"):
+        cols = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
+        if cols and "needs_verification" not in cols:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN needs_verification INTEGER NOT NULL DEFAULT 0")
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN verification_note TEXT")
+    conn.commit()
 
 
 def load_waivers(conn: sqlite3.Connection) -> int:

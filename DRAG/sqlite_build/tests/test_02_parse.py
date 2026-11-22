@@ -330,3 +330,59 @@ def test_disagreement_split_continuation_vs_own_footnotes(monkeypatch):
     monkeypatch.setattr(P, "zone_small_run", lambda r, bs, prev, minor_ok=False: [r[3]])
     zone, verdict, detail = P.find_footnote_zone(rows, 10, True)
     assert verdict == "disagree_continuation" and [l.idx for l in zone] == [3], (verdict, detail)
+
+
+def test_footnote_one_below_placeholder_only_body():
+    _sys.path.insert(0, str(BUILD))
+    import parse_lib as P
+    # group A (p90, p132, p505): the body is only "1[ ] 2[ ]"; the rest of the page is footnotes quoting old text
+    rows = [_line("{{fn:1}}[ ]", 10, 0), _line("{{fn:2}}[ ]", 10, 1),
+            _line("{{fn:1}}Section 65C omitted by the Finance Act, 2021. The omitted section read as follows:", 8, 2),
+            _line("“65C. Tax credit for enlistment.—(1) Where a taxpayer ...", 8, 3),
+            _line("{{fn:2}}Added by the Finance Act, 2010.", 8, 4)]
+    zone, verdict, detail = P.find_footnote_zone(rows, 10, False)
+    assert verdict == "agree" and [l.idx for l in zone] == [2, 3, 4] and "placeholders only" in detail, (verdict, detail)
+    # group B (p391): small-type law table rows above footnote 1 are NOT placeholders: B still finds nothing
+    rows = [_line("] ]", 8, 0), _line("{{fn:1}}[21 Any person who purchases immovable property ...", 8, 1),
+            _line("22 Where an offshore tax evader is involved ...", 8, 2),
+            _line("{{fn:1}}New serial numbers (21 to 28) and corresponding entries added through Finance Act, 2019.", 8, 3)]
+    _, verdict, detail = P.find_footnote_zone(rows, 10, False)
+    assert verdict == "disagree" and "method B 0 text lines" in detail, (verdict, detail)
+
+
+def test_needs_verification_pages_are_flagged_and_block_the_scope(tmp_path):
+    proc, s, conn = build(tmp_path)
+    assert proc.returncode == 0
+    nv = dict(conn.execute("SELECT prov_id, needs_verification FROM provision"))
+    assert not any(nv.values())                                   # nothing flagged without a listed page
+    (tmp_path / "checks" / "needs_verification_pages.csv").write_text(
+        "doc_id,pdf_page,reason\nTEST,3,law table in small type read as footnotes\n", encoding="utf-8")
+    again = subprocess.run([_sys.executable, str(BUILD / "02_parse_sections.py"), "--doc-id", "TEST", "--db", str(tmp_path / "t.db"),
+                            "--checks-dir", str(tmp_path / "checks")], capture_output=True, text=True, encoding="utf-8", cwd=BUILD)
+    conn = sqlite3.connect(tmp_path / "t.db")
+    flagged = {r[0] for r in conn.execute("SELECT prov_id FROM provision WHERE needs_verification = 1")}
+    assert {"ITO/s3", "ITO/s4"} <= flagged and "ITO/s7" not in flagged, flagged
+    assert conn.execute("SELECT COUNT(*) FROM footnote WHERE pdf_page = 3 AND needs_verification = 1").fetchone()[0] == 2
+    # ITO/s4 is in the test scope: a flagged scope provision fails the build
+    assert again.returncode == 1 and "[scope_needs_verification]" in again.stdout
+
+
+def test_separator_rule_on_the_p391_and_p641_layouts():
+    _sys.path.insert(0, str(BUILD))
+    import parse_lib as P
+    import separator_report as S
+    L = lambda t, y, size, zone="body": P.Line(page=1, idx=int(y), text=t, y0=y, size=size, zone=zone)
+    # p391: blank 12pt under the header (not a separator), table rows 21-24 (22-24 wrongly footnote now),
+    # blank 12pt at y=571.6 (the separator), the real footnote, the page number, a blank 12pt after it
+    p391 = [L("Chapter X – Procedure", 36, 12, "header"), L("", 50, 12), L("{{fn:1}}[21 Any person who ...", 78, 8),
+            L("22 Where an offshore tax evader ...", 155, 8, "footnote"), L("24 Any person who is involved ...", 410, 8, "footnote"),
+            L("", 571.6, 12), L("{{fn:1}}New serial numbers (21 to 28) added through Finance Act, 2019.", 585, 8, "footnote"),
+            L("390", 604, 12, "page_number"), L("", 618, 12)]
+    # p641: no 12pt blank line at all (only 8pt blanks); items 10-41 wrongly footnote now
+    p641 = [L("Second Schedule – Part IV", 36, 12, "header"), L("9. PCR Cabinet", 157, 8.4), L("", 192, 8),
+            L("10 Real-time PCR kit", 171, 8.4, "footnote"), L("41 Face Shields", 576, 8.4, "footnote"), L("640", 604, 12, "page_number")]
+    res = S.analyse({391: p391, 641: p641}, 10.0, {641})
+    assert res["block_and_separator"] == [391] and res["block_no_separator"] == [641]
+    ch = {c["page"]: c for c in res["would_change"]}
+    assert ch[391]["footnote_lines_under_rule"] == 1 and ch[391]["footnote_to_body"] == 2     # rows 22 and 24 back to body
+    assert ch[641]["footnote_lines_under_rule"] == 0 and ch[641]["salaried_scope"] is True

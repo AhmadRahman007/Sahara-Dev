@@ -338,31 +338,37 @@ def zone_small_run(rows: list[Line], body_size: float, prev_page_had_footnotes: 
     return []
 
 
-def zone_from_footnote_one(rows: list[Line], body_size: float, prev_page_had_footnotes: bool) -> tuple[list[Line], int | None]:
+def zone_from_footnote_one(rows: list[Line], body_size: float, prev_page_had_footnotes: bool) -> tuple[list[Line], int | None, bool]:
     """Method B (run 4): from footnote number 1 (footnote-size type, below body text) to the bottom of the page,
     whatever the font, plus the footnote-size run just above it that continues the previous page's footnote.
-    Returns the zone and the index of footnote 1 in rows."""
+    Returns the zone, the index of footnote 1 in rows, and whether footnote 1 was accepted below a body made only
+    of empty-bracket placeholders ("1[ ] 2[ ]"; group A pages)."""
     small = lambda l: l.size is not None and l.size <= body_size - 0.75
     minor = lambda l: len(plain(l.text)) <= 3
-    start, seen_body = None, False
+    start, seen_body, placeholders_only = None, False, True
     for i, l in enumerate(rows):
         m = FOOTNOTE_START.match(l.text)
-        if m and (m.group(1) or m.group(2)) == "1" and seen_body:
+        # footnote 1 below body text; or (group A pages) below a body that is only empty-bracket placeholders
+        # such as "1[ ] 2[ ]" for omitted provisions, with the rest of the page footnotes quoting the old text
+        if m and (m.group(1) or m.group(2)) == "1" and (seen_body or (placeholders_only and i > 0)):
             nxt = rows[i + 1] if i + 1 < len(rows) else None
             if small(l) or (nxt is not None and small(nxt)):
                 start = i
                 break
         if not small(l) and not minor(l):
             seen_body = True
+        if plain(l.text) != "":
+            placeholders_only = False
     end = start if start is not None else len(rows)
     zone = rows[start:] if start is not None else []
+    via_placeholders = start is not None and not seen_body
     if prev_page_had_footnotes:
         k = end
         while k > 0 and (small(rows[k - 1]) or minor(rows[k - 1])):
             k -= 1
         if k > 0 and any(small(r) for r in rows[k:end]):
             zone = rows[k:end] + zone
-    return zone, start
+    return zone, start, via_placeholders
 
 
 def find_footnote_zone(body: list[Line], body_size: float, prev_page_had_footnotes: bool) -> tuple[list[Line], str, str]:
@@ -376,7 +382,7 @@ def find_footnote_zone(body: list[Line], body_size: float, prev_page_had_footnot
     """
     rows = [l for l in body if l.text.strip()]
     a = zone_small_run(rows, body_size, prev_page_had_footnotes)
-    b, start = zone_from_footnote_one(rows, body_size, prev_page_had_footnotes)
+    b, start, via_placeholders = zone_from_footnote_one(rows, body_size, prev_page_had_footnotes)
     # compare only lines that carry text: a line that is empty once markers and brackets are removed (a blank
     # line, "[ ]", a lone marker) cannot make the two methods disagree about where footnote text is
     has_text = lambda l: plain(l.text) != ""
@@ -384,6 +390,8 @@ def find_footnote_zone(body: list[Line], body_size: float, prev_page_had_footnot
     all_a, all_b = {id(l) for l in a}, {id(l) for l in b}
     blank_diff = len({id(l) for l in a + b if not has_text(l)} & (all_a ^ all_b))
     note = f"; {blank_diff} line(s) without text differ" if blank_diff else ""
+    if via_placeholders:
+        note += "; footnote 1 accepted below a body of empty-bracket placeholders only"
     if ida == idb:
         return a, "agree", note.lstrip("; ")
     pos = {id(l): i for i, l in enumerate(rows)}
