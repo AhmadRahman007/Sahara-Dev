@@ -1,4 +1,7 @@
-"""Test the footnote-separator hypothesis on every page. READ-ONLY: it changes nothing in the database.
+"""DIAGNOSTIC ONLY. The separator rule was tested on run 13 and rejected (it changed 50 pages in both directions);
+the footnote zone does not use it. Kept to re-check the hypothesis later. READ-ONLY: changes nothing in the database.
+
+Test the footnote-separator hypothesis on every page.
 
 Hypothesis (from the dumps of pp. 391 and 641): a blank line in 12pt type sits directly above every real footnote
 block. Rule tested: the footnote block of a page is every content line below the LAST blank line whose type is at

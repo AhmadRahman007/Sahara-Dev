@@ -8,13 +8,24 @@ Replaces the old LLM-parsed Chroma library in `DRAG/library/` (left untouched).
 | Stage | Script | Fills | Status |
 |---|---|---|---|
 | 1 | `01_extract_pages.py` | `source_doc`, `page`, `span` | done (Ordinance) |
-| 2 | `02_parse_sections.py` (logic in `parse_lib.py`) | `line`, `provision`, `footnote` | Ordinance |
+| 2 | `02_parse_sections.py` (logic in `parse_lib.py`) | `line`, `provision`, `footnote` | Ordinance: open until signed off (see below) |
 | 3 | Finance Act / SRO amendments | `amendment` | later |
 | 4 | slab tables (hand-entered, script-checked) | `slab` | later |
 | 5 | concept table + FTS5 index | `concept`, `provision_fts` | later |
 
 `schema.sql` defines every table now, so the whole design is visible. Each stage records a `build_run`,
 writes anything odd to `build_issue`, and exits with code 1 if an ERROR is left without a waiver.
+
+## Status (run 13)
+
+Stage 2 on the Ordinance passes with 0 ERRORs and a clean salaried scope; the footnote-zone methods disagree on
+26 pages, all outside the scope and flagged `needs_verification`. Stage 2 stays **open** until Laiba signs:
+
+1. the 8 `brackets_unbalanced` WARNs in the salaried scope, checked against the printed pages;
+2. the salaried slab table (First Schedule, Part I, Division I, clause (2)), against the PDF and the reference book;
+3. the section inventory (`checks/inventory_ITO2001.csv`), against the book's arrangement of sections.
+
+The Rules 2002 and stage 3 do not start before that.
 
 ## Run stage 1
 
@@ -121,10 +132,12 @@ A flagged provision inside the salaried scope fails the build (`scope_needs_veri
 Pages whose body is only empty-bracket placeholders (`1[ ] 2[ ]`, the rest of the page footnotes quoting omitted
 law: group A, e.g. pp. 90, 132, 505) are handled: method B accepts footnote 1 below such a body.
 
-**Proposed fix, not applied:** a blank line in 12pt type sits directly above each real footnote block (p391:
-y=571.6; p641 has none). `python separator_report.py --doc-id ITO2001` (read-only) tests that rule on every page:
-pages with a block and a separator, a block and no separator, a separator and no block, and every page whose
-footnote zone would change, salaried-scope pages first.
+**Separator rule: tested and rejected (run 13, decided by Laiba).** The idea was that a blank 12pt line sits
+directly above each real footnote block (p391: y=571.6; p641 has none). `separator_report.py` (read-only) tested
+it on all 804 pages: it would change the footnote zone of 50 pages, in both directions. Law lines would become
+footnotes on pp. 100, 162, 167 and 578, and real footnotes would be lost on pp. 381, 383, 385 and 387. The footnote
+zone is therefore left as it is; s.182 and the Second Schedule tables stay `needs_verification`. The report
+script is kept only as a diagnostic.
 
 ## Mutation test on real pages
 
