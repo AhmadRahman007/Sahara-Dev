@@ -1,0 +1,19 @@
+{
+  "fields_total": 853,
+  "lost_in_ocr": {
+    "ZAKAT": 3,
+    "BANK": 14,
+    "GROSS": 22,
+    "NTN": 36,
+    "ACCOUNT": 31,
+    "EMPLOYER": 22,
+    "PERIOD": 44,
+    "MEDICAL": 6,
+    "BASIC": 10,
+    "TAX": 9,
+    "OPENING": 7,
+    "CLOSING": 7,
+    "PROFIT": 7,
+    "TAX_PROFIT": 6
+  }
+}
