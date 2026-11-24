@@ -169,3 +169,7 @@ e2e/expected.json
 e2e/report.json
 e2e/__pycache__/
 e2e/case_e.json
+
+# Real documents: evaluation only, never committed
+training/documents/data/test_real*.jsonl
+training/documents/results/real/
