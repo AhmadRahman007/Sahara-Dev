@@ -104,8 +104,20 @@ export default function Dashboard() {
           .eq('id', user.id)
           .single();
 
-        if (error) {
-          console.error('Error fetching profile:', error);
+        if (error || !profileData) {
+          // No profile row (e.g. the sign-up trigger didn't run): still open the dashboard, from the sign-up details.
+          if (error) console.error('Error fetching profile:', error);
+          const m = user.user_metadata ?? {};
+          setProfile({
+            id: user.id,
+            email: user.email ?? '',
+            first_name: m.first_name ?? '',
+            last_name: m.last_name ?? '',
+            full_name_on_cnic: m.full_name_on_cnic ?? '',
+            cnic_number: m.cnic_number ?? '',
+            phone_number: m.phone_number ?? '',
+            created_at: user.created_at,
+          });
         } else {
           setProfile(profileData);
         }
@@ -147,7 +159,7 @@ export default function Dashboard() {
         {/* Greeting */}
         <div className={styles.greeting}>
           <h1 className={styles.greetingTitle}>
-            {getGreeting()}, {profile.first_name}
+            {getGreeting()}{profile.first_name ? `, ${profile.first_name}` : ''}
           </h1>
           <p className={styles.greetingSubtitle}>Welcome back to your tax dossier</p>
         </div>

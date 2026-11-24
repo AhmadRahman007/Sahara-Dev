@@ -99,15 +99,15 @@ export default function ChatPage() {
   }, [router]);
 
   useEffect(() => {
-    if (currentConvId === null) return;
+    if (currentConvId === null || !userId) return;
     let active = true;
     setChat([]);
     lastCount.current = 0;
-    getMessages(currentConvId).then((messages) => {
+    getMessages(currentConvId, userId).then((messages) => {
       if (active) setChat((current) => current.length && current.every((m) => m.conversationId === currentConvId) ? current : messages);
     });
     return () => { active = false; };
-  }, [currentConvId]);
+  }, [currentConvId, userId]);
 
   // Scroll only the chat pane, never the whole document or the dashboard header.
   useEffect(() => {
@@ -154,12 +154,13 @@ export default function ChatPage() {
   const changeDraft = useCallback(
     (next: Obj) => {
       setDraft(next);
-      if (currentConvId === null) return;
+      if (currentConvId === null || !userId) return;
       if (saveTimeout.current) clearTimeout(saveTimeout.current);
       const id = currentConvId;
-      saveTimeout.current = setTimeout(() => updateConversationBoard(id, next), SAVE_DELAY_MS);
+      const owner = userId;
+      saveTimeout.current = setTimeout(() => updateConversationBoard(id, next, owner), SAVE_DELAY_MS);
     },
-    [currentConvId]
+    [currentConvId, userId]
   );
 
   // When the board is open, fill the wealth statement (and what Nisaab found) from a balanced
@@ -174,7 +175,7 @@ export default function ChatPage() {
       setDraft((current) => {
         const next = applyHandover(current, h, answers);
         if (!next) return current;
-        updateConversationBoard(currentConvId, next);
+        updateConversationBoard(currentConvId, next, userId);
         return next;
       });
       setJohnNote(
@@ -206,7 +207,7 @@ export default function ChatPage() {
     const userText = shown ?? text;
     if (userText) {
       const userMessage: Message = { conversationId: convId, role: "user", content: userText, timestamp: new Date().toISOString() };
-      await saveMessage(userMessage);
+      await saveMessage(userMessage, userId);
       setChat((prev) => [...prev, userMessage]);
     }
     setInput("");
@@ -226,7 +227,7 @@ export default function ChatPage() {
       const response = data as MessageResponse;
       reply = toMessage(convId, response);
       setConvState(response.state);
-      await updateConversationState(convId, response.state);
+      await updateConversationState(convId, response.state, userId);
     } catch (err) {
       reply = {
         conversationId: convId,
@@ -237,7 +238,7 @@ export default function ChatPage() {
       };
     }
 
-    await saveMessage(reply);
+    await saveMessage(reply, userId);
     setChat((prev) => [...prev, reply]);
     setLoading(false);
   }
@@ -257,7 +258,7 @@ export default function ChatPage() {
     if (pendingDeleteId === id) {
       if (confirmTimeout.current) clearTimeout(confirmTimeout.current);
       setPendingDeleteId(null);
-      deleteConversation(id).then(async () => {
+      deleteConversation(id, userId ?? "").then(async () => {
         if (userId) setConversations(await getAllConversations(userId));
         if (currentConvId === id) newFiling();
       });

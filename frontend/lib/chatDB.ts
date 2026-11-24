@@ -100,8 +100,9 @@ export async function createConversation(title: string, userId: string): Promise
 }
 
 // Save message
-export async function saveMessage(msg: Omit<Message, "id">): Promise<number> {
+export async function saveMessage(msg: Omit<Message, "id">, userId: string): Promise<number> {
   const db = await openChatDB();
+  if (!(await owns(db, msg.conversationId, userId))) throw new Error("This filing belongs to another account.");
   return new Promise((resolve, reject) => {
     const tx = db.transaction(MESSAGES_STORE, "readwrite");
     const store = tx.objectStore(MESSAGES_STORE);
@@ -112,33 +113,30 @@ export async function saveMessage(msg: Omit<Message, "id">): Promise<number> {
   });
 }
 
-// Get this user's conversations, newest first.
-// Filings saved before conversations had an owner are given to the first user who opens the filing chat in this
-// browser (a one-time move), so existing filings don't disappear; after that each account only sees its own.
+// Get this user's conversations, newest first. Filings saved before conversations had an owner belong to nobody
+// and are never shown (they used to be handed to whichever account opened the chat first).
 export async function getAllConversations(userId: string): Promise<Conversation[]> {
   const db = await openChatDB();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(CONVERSATIONS_STORE, "readwrite");
-    const store = tx.objectStore(CONVERSATIONS_STORE);
-    const request = store.getAll();
+    const request = db.transaction(CONVERSATIONS_STORE, "readonly").objectStore(CONVERSATIONS_STORE).getAll();
+    request.onsuccess = () => resolve((request.result as Conversation[]).filter((c) => !!userId && c.userId === userId).reverse());
+    request.onerror = () => reject(request.error);
+  });
+}
 
-    request.onsuccess = () => {
-      const results = request.result as Conversation[];
-      for (const conv of results) {
-        if (!conv.userId) {
-          conv.userId = userId;
-          store.put(conv);
-        }
-      }
-      resolve(results.filter((c) => c.userId === userId).reverse()); // newest first
-    };
+/** True if the conversation exists and belongs to this user. Every read or change of a filing goes through this. */
+async function owns(db: IDBDatabase, id: number, userId: string): Promise<boolean> {
+  return new Promise((resolve, reject) => {
+    const request = db.transaction(CONVERSATIONS_STORE, "readonly").objectStore(CONVERSATIONS_STORE).get(id);
+    request.onsuccess = () => resolve(!!userId && (request.result as Conversation | undefined)?.userId === userId);
     request.onerror = () => reject(request.error);
   });
 }
 
 // Get messages for a conversation
-export async function getMessages(conversationId: number): Promise<Message[]> {
+export async function getMessages(conversationId: number, userId: string): Promise<Message[]> {
   const db = await openChatDB();
+  if (!(await owns(db, conversationId, userId))) return [];
   return new Promise((resolve, reject) => {
     const tx = db.transaction(MESSAGES_STORE, "readonly");
     const store = tx.objectStore(MESSAGES_STORE);
@@ -151,8 +149,9 @@ export async function getMessages(conversationId: number): Promise<Message[]> {
 }
 
 // Update conversation title
-export async function updateConversationTitle(id: number, title: string): Promise<void> {
+export async function updateConversationTitle(id: number, title: string, userId: string): Promise<void> {
   const db = await openChatDB();
+  if (!(await owns(db, id, userId))) return;
   return new Promise((resolve, reject) => {
     const tx = db.transaction(CONVERSATIONS_STORE, "readwrite");
     const store = tx.objectStore(CONVERSATIONS_STORE);
@@ -175,8 +174,9 @@ export async function updateConversationTitle(id: number, title: string): Promis
 }
 
 // Save the backend's conversation state
-export async function updateConversationState(id: number, state: ConversationState): Promise<void> {
+export async function updateConversationState(id: number, state: ConversationState, userId: string): Promise<void> {
   const db = await openChatDB();
+  if (!(await owns(db, id, userId))) return;
   return new Promise((resolve, reject) => {
     const tx = db.transaction(CONVERSATIONS_STORE, "readwrite");
     const store = tx.objectStore(CONVERSATIONS_STORE);
@@ -196,8 +196,9 @@ export async function updateConversationState(id: number, state: ConversationSta
 }
 
 // Save the board draft
-export async function updateConversationBoard(id: number, board: Record<string, unknown>): Promise<void> {
+export async function updateConversationBoard(id: number, board: Record<string, unknown>, userId: string): Promise<void> {
   const db = await openChatDB();
+  if (!(await owns(db, id, userId))) return;
   return new Promise((resolve, reject) => {
     const tx = db.transaction(CONVERSATIONS_STORE, "readwrite");
     const store = tx.objectStore(CONVERSATIONS_STORE);
@@ -217,8 +218,9 @@ export async function updateConversationBoard(id: number, board: Record<string, 
 }
 
 // Delete conversation and its messages
-export async function deleteConversation(id: number): Promise<void> {
+export async function deleteConversation(id: number, userId: string): Promise<void> {
   const db = await openChatDB();
+  if (!(await owns(db, id, userId))) return;
   return new Promise((resolve, reject) => {
     const tx = db.transaction([CONVERSATIONS_STORE, MESSAGES_STORE], "readwrite");
     

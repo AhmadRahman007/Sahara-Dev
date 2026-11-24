@@ -18,15 +18,35 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const pathname = usePathname();
   const router = useRouter();
   const [name, setName] = useState('');
+  // Nothing under /dashboard renders until we know who is signed in.
+  const [userId, setUserId] = useState<string | null>(null);
 
   useEffect(() => {
+    let current: string | null = null;
     supabase.auth.getUser().then(({ data }) => {
       const u = data.user;
-      if (!u) return;
+      if (!u) {
+        router.replace(`/auth/login?next=${encodeURIComponent(window.location.pathname)}`);
+        return;
+      }
+      current = u.id;
+      setUserId(u.id);
       const m = u.user_metadata ?? {};
       setName([m.first_name, m.last_name].filter(Boolean).join(' ') || u.email || '');
     });
-  }, []);
+    // Signed out (here or in another tab), or a different account signed in in another tab: never keep showing
+    // the previous account's filings.
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT' || !session) {
+        router.replace('/auth/login');
+      } else if (current && session.user.id !== current) {
+        window.location.assign('/dashboard');
+      }
+    });
+    return () => sub.subscription.unsubscribe();
+  }, [router]);
+
+  if (!userId) return null;
 
   // The older intake pages keep their own header.
   if (pathname.startsWith('/dashboard/intake')) return <>{children}</>;
@@ -58,7 +78,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <button className={styles.out} onClick={signOut}>Sign out</button>
         </div>
       </header>
-      <div>{children}</div>
+      {/* keyed by account, so nothing from a previous account survives a switch */}
+      <div key={userId}>{children}</div>
     </div>
   );
 }

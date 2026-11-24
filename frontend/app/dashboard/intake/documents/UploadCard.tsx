@@ -5,6 +5,7 @@ import type { UploadItem } from "@/lib/intake/config";
 import type { UploadEntry } from "@/lib/intake/storage";
 import { parseDocument, type ParseContext } from "@/lib/intake/extract/parsers";
 import { readDocumentText } from "@/lib/intake/extract/readText";
+import { assertOwnDocument, NotYourDocumentError } from "@/lib/docOwner";
 import { canConfirm, cleanAmount, formatAmount, newId, type ItemStatus } from "@/lib/intake/progress";
 import StatusStamp from "./StatusStamp";
 import styles from "./documents.module.css";
@@ -68,7 +69,10 @@ export default function UploadCard({ item, entries, status, context, onAdd, onUp
       if (text.replace(/\s/g, "").length < 20) {
         throw new Error("No readable text was found in this file.");
       }
-      const { fields, warnings } = parseDocument(item.extractor, text, context);
+      const ownerWarning = await assertOwnDocument(text, method);
+      const parsed = parseDocument(item.extractor, text, context);
+      const fields = parsed.fields;
+      const warnings = ownerWarning ? [ownerWarning, ...parsed.warnings] : parsed.warnings;
       const forReview = fields.map((f) => ({
         ...f,
         // Show amounts with commas so they're easy to check against the paper.
@@ -89,7 +93,9 @@ export default function UploadCard({ item, entries, status, context, onAdd, onUp
     } catch (err) {
       console.error("Could not read document:", err);
       setError(
-        err instanceof Error && err.message.startsWith("No readable text")
+        err instanceof NotYourDocumentError
+          ? err.message
+          : err instanceof Error && err.message.startsWith("No readable text")
           ? "We couldn't read any text in this file. Try a clearer photo, or download the PDF version from your bank or employer."
           : "We couldn't read this file. Check it isn't password-protected, or try a different copy."
       );

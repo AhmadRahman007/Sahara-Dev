@@ -8,6 +8,7 @@ import Link from 'next/link';
 import Notice, { NoticeData } from '@/components/Notice';
 import SignedInGate from '@/components/SignedInGate';
 import { authCallbackUrl, friendlyAuthError } from '@/lib/authRules';
+import { nextPath } from '@/lib/nextPath';
 import styles from '../auth.module.css';
 
 export default function LoginPage() {
@@ -53,7 +54,7 @@ export default function LoginPage() {
     }
     if (data.user) {
       localStorage.setItem('sahara_session_started_at', Date.now().toString());
-      router.replace('/dashboard');
+      router.replace(nextPath());
     }
   };
 

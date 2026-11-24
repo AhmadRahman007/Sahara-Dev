@@ -5,6 +5,7 @@
 // text never leave the device. Name, CNIC, account numbers and NTN are not put on the board.
 
 import { readDocumentText } from "@/lib/intake/extract/readText";
+import { assertOwnDocument } from "@/lib/docOwner";
 import { parseDocument } from "@/lib/intake/extract/parsers";
 import { fromDocument, parseAmount } from "./draft";
 import type { Obj, Reader } from "./spec";
@@ -51,11 +52,14 @@ const LABEL_FIELD: Record<Reader, string> = {
 };
 
 export async function readDoc(file: File, reader: Reader, onProgress?: (m: string) => void): Promise<Reading> {
-  const { text } = await readDocumentText(file, onProgress);
+  const { text, method } = await readDocumentText(file, onProgress);
   if (!text.trim()) {
     return { values: {}, warnings: ["No text could be read from this file. Try a clearer photo or the PDF download."], notFound: [] };
   }
+  // Refuses someone else's document (throws); otherwise maybe a warning to show.
+  const ownerWarning = await assertOwnDocument(text, method);
   const parsed = parseDocument(reader, text);
+  if (ownerWarning) parsed.warnings = [ownerWarning, ...parsed.warnings];
   const doc = READER_NAMES[reader];
   const values: Obj = {};
   const notFound: string[] = [];

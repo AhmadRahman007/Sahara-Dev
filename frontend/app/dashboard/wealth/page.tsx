@@ -17,6 +17,7 @@ import { supabase } from "@/lib/supabaseClient";
 import Link from "next/link";
 import type { MessageResponse, WealthCheck, WealthFinding } from "@/lib/agent/types";
 import { readDocumentText } from "@/lib/intake/extract/readText";
+import { assertOwnDocument, NotYourDocumentError } from "@/lib/docOwner";
 import {
   CATEGORY_LABELS,
   IN_CATEGORIES,
@@ -294,12 +295,13 @@ export default function WealthPage() {
     for (const file of Array.from(files)) {
       setReading(`Reading ${file.name}…`);
       try {
-        const { text } = await readDocumentText(file, (m) => setReading(`${file.name}: ${m}`));
+        const { text, method } = await readDocumentText(file, (m) => setReading(`${file.name}: ${m}`));
+        await assertOwnDocument(text, method); // someone else's statement is refused
         const st = readStatement(text, file.name);
         statements.push(st);
       } catch (e) {
         setReading(`${file.name}: ${e instanceof Error ? e.message : "couldn't be read"}`);
-        await new Promise((r) => setTimeout(r, 1500));
+        await new Promise((r) => setTimeout(r, e instanceof NotYourDocumentError ? 6000 : 1500));
       }
     }
     statements = pairOwnTransfers(statements);
