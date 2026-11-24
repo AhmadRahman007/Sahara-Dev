@@ -21,7 +21,7 @@ for (const f of ['docType', 'tagger', 'checks', 'schema']) {
   fs.writeFileSync(path.join(tmp, `${f}.mjs`), js);
 }
 const { classify } = await import(path.join(tmp, 'docType.mjs'));
-const { toPieces, windows, decode, bestPerField } = await import(path.join(tmp, 'tagger.mjs'));
+const { toPieces, windows, decode, bestPerField, whole } = await import(path.join(tmp, 'tagger.mjs'));
 const { checkFields, toAmount, yearMonth } = await import(path.join(tmp, 'checks.mjs'));
 const FX = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/fixtures_extract.json'), 'utf8'));
 const MODEL = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/models/m1a_doctype.json'), 'utf8'));
@@ -97,6 +97,15 @@ test('decoding: gold tags in, the right field values out', () => {
   const fields = bestPerField(text, decode(text, pieces, windows(pieces.length), probs, tags));
   assert.equal(fields.GROSS.value, '2,450,000');
   assert.equal(fields.TAX.value, '272,400');
+});
+
+test('span growing and trimming: same as Python on 3,000 partial spans (clean and OCR text)', () => {
+  let bad = 0;
+  for (const c of FX.whole) {
+    const got = whole(c.text, c.s, c.e);
+    if (got[0] !== c.want[0] || got[1] !== c.want[1]) bad++;
+  }
+  assert.equal(bad, 0, `${bad} differ`);
 });
 
 test('checks: amounts, months and the sums that must add up', () => {

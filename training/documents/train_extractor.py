@@ -11,9 +11,11 @@ M1b: where is each field in the document's text? Token classification with Disti
    overlap, each token keeps the prediction from the window where it sits furthest from the edge.
 3. Training. Hugging Face Trainer, AdamW, linear decay, the best epoch by token-level F1 on val.
 4. Reading the fields back. Consecutive tokens with the same field become one span (character offsets back into the
-   text). A field found more than once keeps its most confident span.
+   text), never across a line break or a column gap; each span is grown to the whole number or word it touches.
+   A field found more than once keeps its most confident span.
 5. Scoring. score.py, the same comparison the rules baseline uses: val, test_synthetic (layouts never trained on)
-   and test_ocr (through Tesseract). results/m1b_eval.json, predictions in results/pred_m1b_<split>.jsonl.
+   test_ocr (through Tesseract), and test_v2 / test_v2_ocr (13 layouts written after the first results were analysed).
+   results/m1b_eval.json, predictions in results/pred_m1b_<split>.jsonl.
 6. Saving. models/m1b/ (weights, tokenizer, labels) and models/m1b/onnx/model_quantized.onnx (int8), which the
    app runs in the browser with transformers.js.
 """
@@ -24,6 +26,7 @@ import json
 import math
 import os
 import random
+import re
 from pathlib import Path
 
 import numpy as np
@@ -94,6 +97,40 @@ class Windows(torch.utils.data.Dataset):
 # ------------------------------------------------------------------------------------------------------------
 # 4. From token predictions back to fields
 # ------------------------------------------------------------------------------------------------------------
+COLUMN_GAP = re.compile(r"\n|\t| {2,}")  # never join tokens across a line break or a column gap
+EDGE_PUNCT = ":;,."
+CURRENCY = re.compile(r"(?i)^(rs\.?|pkr)")
+VALUE_CHAR = re.compile(r"[A-Za-z0-9,./\-]")  # what a value can be made of (not "|", brackets or other OCR junk)
+NUMBER_CHAR = re.compile(r"[0-9,.]")
+
+
+def whole(text, s, e):
+    """Grow a span to the whole number or word it starts and ends in ("3971" -> "713971", "dus Motor" -> "Indus
+    Motor"), then drop what isn't the value: "Rs." / "PKR" in front, "/-" behind, and ':' ';' ',' '.' at either end.
+    A number grows only through digits, ',' and '.', so OCR glue like "1,886,317.00.was" stays "1,886,317.00"."""
+    numeric = any(c.isdigit() for c in text[s:e]) and not any(c.isalpha() for c in text[s:e])
+    ok = NUMBER_CHAR if numeric else VALUE_CHAR
+    while s > 0 and ok.match(text[s - 1]):
+        s -= 1
+    while e < len(text) and ok.match(text[e]):
+        e += 1
+    m = CURRENCY.match(text[s:e])
+    if m and e - s > len(m.group()) and (text[s + len(m.group())].isdigit() or text[s + len(m.group())] in "-. "):
+        s += len(m.group())
+    changed = True
+    while changed and e > s:
+        changed = False
+        if text[s:e].endswith("/-"):
+            e -= 2
+            changed = True
+        while e > s and text[e - 1] in EDGE_PUNCT:
+            e -= 1
+            changed = True
+    while s < e and text[s] in EDGE_PUNCT + "-":
+        s += 1
+    return s, e
+
+
 def predict_fields(model, tok, rows, max_len, stride, batch=32, device="cpu"):
     """{doc id: {FIELD: value}} plus the spans with their confidence."""
     items = encode(tok, rows, max_len, stride, with_labels=False)
@@ -126,11 +163,12 @@ def predict_fields(model, tok, rows, max_len, stride, batch=32, device="cpu"):
                 continue
             prefix, label = tag.split("-", 1)
             gap = row["text"][spans[-1][2]:s] if spans else ""
-            if spans and spans[-1][0] == label and (prefix == "I" or gap.strip() == "") and "\n" not in gap:
+            if spans and spans[-1][0] == label and (prefix == "I" or gap.strip() == "") and not COLUMN_GAP.search(gap):
                 spans[-1][2] = e
                 spans[-1][3].append(float(p[k]))
             else:
                 spans.append([label, s, e, [float(p[k])]])
+        spans = [[l, *whole(row["text"], s, e), ps] for l, s, e, ps in spans]
         fields, conf = {}, {}
         for label, s, e, ps in spans:
             c = float(np.mean(ps))
@@ -247,7 +285,7 @@ def main():
     device = "cuda" if torch.cuda.is_available() else "cpu"
     lim = args.limit or (400 if args.smoke else None)
     train, val = load("train", lim), load("val", 120 if args.smoke else None)
-    tests = {s: load(s, 120 if args.smoke else None) for s in ("test_synthetic", "test_ocr")}
+    tests = {s: load(s, 120 if args.smoke else None) for s in ("test_synthetic", "test_ocr", "test_v2", "test_v2_ocr")}
     out_dir = MODELS / ("m1b_smoke" if args.smoke else "m1b")
     print(f"{len(train)} train / {len(val)} val documents, device {device}")
 

@@ -233,7 +233,8 @@ def insurance(r):
         F("REF", ["Policy No", "Participant ID", "Policy number"], str(r.randint(10**6, 10**9)), money=False),
         F("AMOUNT", ["Premium Paid", "Total Premium", "Contribution Paid", "Premium", "Contribution"], prem),
         F("PERIOD", ["Period", "For the period"], period(r), money=False),
-    ], [X(["Sum Assured", "Cover"], r.randrange(500_000, 20_000_000, 50_000)), X(["Cash Value", "Fund value"], prem * r.randint(2, 9)),
+        *([F("DATE", ["Paid on", "Received on", "Payment date", "Date of payment"], date(r), money=False)] if r.random() < 0.6 else []),
+    ], [X(["Due date", "Policy start date", "Maturity date"], date(r), money=False), X(["Sum Assured", "Cover"], r.randrange(500_000, 20_000_000, 50_000)), X(["Cash Value", "Fund value"], prem * r.randint(2, 9)),
         X(["Next premium due"], date(r), money=False)]
 
 
@@ -343,6 +344,72 @@ def two_columns(d, r, items):
             d.add(pad(word, 30)).add(val, it["label"]).nl()
 
 
+def header_row(d, r, items):
+    """Field names on one line, their values on the line below (like a receipt or a token tax booklet)."""
+    for chunk in (items[i:i + r.choice([3, 4, 5])] for i in range(0, len(items), 5)):
+        widths = []
+        for it in chunk:
+            word = r.choice(it["words"])
+            pre, val, post = value_text(r, it)
+            widths.append(max(len(word), len(pre + val + post)) + r.choice([2, 3, 4]))
+            it["_shown"] = (word, pre, val, post)
+        d.add("".join(pad(it["_shown"][0], w) for it, w in zip(chunk, widths)).rstrip()).nl()
+        for it, w in zip(chunk, widths):
+            word, pre, val, post = it["_shown"]
+            d.add(pre).add(val, it["label"]).add(post + " " * max(2, w - len(pre + val + post)))
+        d.nl()
+
+
+def rows_total(d, r, items):
+    """A row per month / account / invoice and a Total row: only the totals are the fields."""
+    money = [i for i in items if i["money"] and isinstance(i["value"], int)]
+    if not money:
+        return False
+    for it in [i for i in items if i not in money]:
+        line_kv(d, r, it, "kv")
+    names = [r.choice(it["words"]) for it in money]
+    first = r.choice(["Month", "Account", "Invoice", "Date", "Description"])
+    widths = [max(len(n), 12) + 3 for n in names]
+    d.add(pad(first, 16) + "".join(pad(n, w) for n, w in zip(names, widths))).nl()
+    k = r.randint(2, 7)
+    shares = [[r.random() + 0.1 for _ in range(k)] for _ in money]
+    for row in range(k):
+        label = {"Month": ["Jul-25", "Aug-25", "Sep-25", "Oct-25", "Nov-25", "Dec-25", "Jan-26"][row],
+                 "Account": f"{r.randint(1000, 9999)}-{r.randint(100000, 999999)}", "Invoice": f"INV-{r.randint(100, 9999)}",
+                 "Date": date(r), "Description": r.choice(["Payment", "Instalment", "Credit", "Bill"])}[first]
+        d.add(pad(label, 16))
+        for it, sh, w in zip(money, shares, widths):
+            part = int(it["value"] * sh[row] / sum(sh))
+            d.add(pad(amt(r, part), w))
+        d.nl()
+    d.add(pad(r.choice(["Total", "TOTAL", "Grand Total", "Total for the year"]), 16))
+    for it, w in zip(money, widths):
+        v = amt(r, it["value"])
+        d.add(v, it["label"]).add(" " * max(2, w - len(v)))
+    d.nl()
+    return True
+
+
+def running_balance(d, r, opening_item, closing_item):
+    """A transaction table that starts from the opening balance and ends on the closing balance, unlabelled."""
+    d.add(pad("Date", 14) + pad("Description", 16) + pad("Debit", 12) + pad("Credit", 12) + "Balance").nl()
+    bal = opening_item["value"]
+    if opening_item.get("_inline"):
+        d.add(pad("", 14) + pad(r.choice(["OPENING BALANCE", "BALANCE B/F", "Brought forward"]), 40)).add(amt(r, bal), "OPENING").nl()
+    rows = r.randint(3, 10)
+    target = closing_item["value"]
+    for i in range(rows):
+        if i == rows - 1:
+            delta = target - bal
+        else:
+            delta = r.randrange(-min(bal, 400_000), 400_000) if bal > 0 else r.randrange(1, 400_000)
+        credit = delta >= 0
+        bal += delta
+        line = f"{date(r):<14}{pad(r.choice(['IBFT', 'ATM WDL', 'POS', 'SALARY CR', '1BILL', 'RAAST P2P']), 16)}"
+        line += pad("" if credit else amt(r, -delta), 12) + pad(amt(r, delta) if credit else "", 12)
+        d.add(line).add(amt(r, bal), "CLOSING" if i == rows - 1 else None).nl()
+
+
 def statement_rows(d, r):
     """A few transaction lines: many amounts, none of them a field."""
     for _ in range(r.randint(2, 8)):
@@ -356,11 +423,35 @@ def compose(doc_type):
     def layout(r: random.Random) -> Doc:
         title, head, fields, distract = spec(r)
         d = Doc()
+        if doc_type == "invoice" and r.random() < 0.45:
+            # buyer printed first, the seller named lower down ("Bill to ... / From ...")
+            seller = head["ISSUER"]
+            head = {"ISSUER": None}
+            fields = fields + [F("ISSUER", ["From", "Seller", "Supplier", "Sold by", "Vendor"], seller, money=False),
+                               F("ISSUER_NTN", ["Seller NTN", "Supplier NTN", "NTN of seller", "Vendor NTN"], ntn(r), money=False),
+                               F("STRN", ["Seller STRN", "STRN", "Sales Tax Reg. No."], strn(r), money=False)]
         header(d, r, title, head)
         items = fields + r.sample(distract, k=r.randint(min(1, len(distract)), len(distract)))
         r.shuffle(items)
-        style = r.choice(["kv", "table", "split", "value_first", "bullets", "prose", "two_columns", "mixed", "mixed"])
-        if style == "prose":
+        if doc_type == "bank_statement" and r.random() < 0.4:
+            # the closing balance is only the running balance on the last row
+            closing = next(i for i in items if i["label"] == "CLOSING")
+            opening = next(i for i in items if i["label"] == "OPENING")
+            rest = [i for i in items if i is not closing and (i is not opening or r.random() < 0.5)]
+            opening["_inline"] = opening not in rest
+            for it in rest:
+                line_kv(d, r, it, r.choice(["kv", "table"]))
+            running_balance(d, r, opening, closing)
+            return d
+        style = r.choice(["kv", "table", "split", "value_first", "bullets", "prose", "two_columns", "mixed", "mixed",
+                          "header_row", "rows_total"])
+        if style == "header_row":
+            header_row(d, r, items)
+        elif style == "rows_total":
+            if not rows_total(d, r, items):
+                for it in items:
+                    line_kv(d, r, it, "kv")
+        elif style == "prose":
             text_items = [i for i in items if not i["money"] or not isinstance(i["value"], int)]
             money_items = [i for i in items if i not in text_items]
             for it in text_items:

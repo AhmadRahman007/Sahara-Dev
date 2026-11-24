@@ -1,0 +1,28 @@
+{
+  "fields_total": 1340,
+  "lost_in_ocr": {
+    "ISSUER_NTN": 56,
+    "PERIOD": 31,
+    "BASIC": 4,
+    "GROSS": 1,
+    "TAX": 11,
+    "MEDICAL": 1,
+    "ISSUER": 37,
+    "PROFIT": 4,
+    "ZAKAT": 5,
+    "CLOSING": 3,
+    "ACCOUNT": 1,
+    "OPENING": 1,
+    "AMOUNT": 14,
+    "SECTION": 5,
+    "DATE": 14,
+    "BUYER_NTN": 11,
+    "STRN": 8,
+    "BUYER": 2,
+    "SALES_TAX": 4,
+    "TOTAL": 9,
+    "VALUE_EXCL": 1,
+    "REF": 6,
+    "NET_ASSETS": 3
+  }
+}

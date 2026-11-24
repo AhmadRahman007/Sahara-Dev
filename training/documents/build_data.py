@@ -5,6 +5,8 @@ Training data for M1, SAHARA's document reader.
     python build_data.py --ocr-train 2500   # + that many training documents printed and read back by Tesseract,
                                             #   added to train, so the model learns OCR mistakes (about 15 min)
     python build_data.py --ocr-test 300     # + data/test_ocr.jsonl: test documents through Tesseract
+Always writes data/test_v2.jsonl too: a second held-out test with 13 new layouts (gen/test_v2.py) written after the
+first Colab results were analysed, so nothing was tuned to it.
 
 M1 has two parts, trained on the same documents:
     M1a  document type   which of the 16 types this is (salary certificate, IESCO bill, invoice, ... or "other")
@@ -111,6 +113,19 @@ def main():
     for split, rows in out.items():
         write(rows, DATA / f"{split}.jsonl")
         summary(split, rows)
+    # test_v2: a second held-out test (gen/test_v2.py), new layouts written after the first results were analysed
+    from gen import test_v2
+    v2 = []
+    for doc_type, fn in test_v2.LAYOUTS.items():
+        rv = random.Random(f"{SEED}:test_v2:{doc_type}")
+        for i in range(100):
+            STYLE[0] = rv.random()
+            d = fn(rv)
+            check(d, doc_type)
+            v2.append({"id": f"{fn.__name__}-{i}", "doc_type": doc_type, "layout": fn.__name__, "text": d.text,
+                       "spans": d.spans, "source": "synthetic"})
+    write(v2, DATA / "test_v2.jsonl")
+    summary("test_v2", v2)
     if args.ocr_test:
         from ocr_test import ocr_documents
         by = collections.defaultdict(list)

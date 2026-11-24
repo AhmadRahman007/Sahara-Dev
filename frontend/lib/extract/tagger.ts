@@ -6,7 +6,8 @@
 //      here; tests/tagger.test.mjs checks the pieces equal the Python tokenizer's.
 //   2. Windows of at most 510 pieces (+ [CLS] and [SEP]) overlapping by 128, like the tokenizer's stride.
 //   3. Each piece keeps the prediction from the window where it is furthest from an edge.
-//   4. Neighbouring pieces with the same field join into one span; a field found twice keeps its most confident span.
+//   4. Neighbouring pieces with the same field join into one span (never across a line break or a column gap), grown
+//      to the whole number or word it touches; a field found twice keeps its most confident span.
 
 export interface Piece {
   id: number;
@@ -129,14 +130,52 @@ export function decode(text: string, pieces: Piece[], wins: Window[], probs: Flo
     const [prefix, label] = [tag.slice(0, 1), tag.slice(2)];
     const last = spans[spans.length - 1];
     const gap = last ? text.slice(last.end, pieces[k].start) : '';
-    if (last && last.label === label && (prefix === 'I' || gap.trim() === '') && !gap.includes('\n')) {
+    if (last && last.label === label && (prefix === 'I' || gap.trim() === '') && !COLUMN_GAP.test(gap)) {
       last.end = pieces[k].end;
       last.ps.push(p[arg]);
     } else {
       spans.push({ label, start: pieces[k].start, end: pieces[k].end, ps: [p[arg]] });
     }
   }
-  return spans.map((s) => ({ label: s.label, start: s.start, end: s.end, confidence: s.ps.reduce((a, b) => a + b, 0) / s.ps.length }));
+  return spans.map((s) => {
+    const [start, end] = whole(text, s.start, s.end);
+    return { label: s.label, start, end, confidence: s.ps.reduce((a, b) => a + b, 0) / s.ps.length };
+  });
+}
+
+const COLUMN_GAP = /\n|\t| {2,}/; // never join pieces across a line break or a column gap
+const EDGE_PUNCT = ':;,.';
+const CURRENCY = /^(rs\.?|pkr)/i;
+const VALUE_CHAR = /[A-Za-z0-9,./-]/; // what a value can be made of (not "|", brackets or other OCR junk)
+const NUMBER_CHAR = /[0-9,.]/;
+
+/**
+ * Grow a span to the whole number or word it starts and ends in ("3971" -> "713971", "dus Motor" -> "Indus Motor"),
+ * then drop what isn't the value: "Rs." / "PKR" in front, "/-" behind, and ':' ';' ',' '.' at either end. A number
+ * grows only through digits, ',' and '.'. Same as whole() in training/documents/train_extractor.py.
+ */
+export function whole(text: string, s: number, e: number): [number, number] {
+  const piece = text.slice(s, e);
+  const numeric = /\d/.test(piece) && !/[A-Za-z]/.test(piece);
+  const ok = numeric ? NUMBER_CHAR : VALUE_CHAR;
+  while (s > 0 && ok.test(text[s - 1])) s--;
+  while (e < text.length && ok.test(text[e])) e++;
+  const m = text.slice(s, e).match(CURRENCY);
+  if (m && e - s > m[0].length && /[\d\-. ]/.test(text[s + m[0].length])) s += m[0].length;
+  let changed = true;
+  while (changed && e > s) {
+    changed = false;
+    if (text.slice(s, e).endsWith('/-')) {
+      e -= 2;
+      changed = true;
+    }
+    while (e > s && EDGE_PUNCT.includes(text[e - 1])) {
+      e--;
+      changed = true;
+    }
+  }
+  while (s < e && (EDGE_PUNCT + '-').includes(text[s])) s++;
+  return [s, e];
 }
 
 /** One value per field: the most confident span. */

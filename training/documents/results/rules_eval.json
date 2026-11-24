@@ -52,5 +52,41 @@
       "TAX": 0.323,
       "ZAKAT": 0
     }
+  },
+  "test_v2": {
+    "documents": 300,
+    "amount_fields_correct": 0.4044,
+    "documents_with_every_amount_right": 0.2133,
+    "per_field": {
+      "ACCOUNT": 1,
+      "BASIC": 0,
+      "CLOSING": 0,
+      "GROSS": 0,
+      "ISSUER": 0.877,
+      "ISSUER_NTN": 0,
+      "MEDICAL": 0,
+      "OPENING": 0,
+      "PROFIT": 1,
+      "TAX": 1,
+      "ZAKAT": 0.64
+    }
+  },
+  "test_v2_ocr": {
+    "documents": 60,
+    "amount_fields_correct": 0.3827,
+    "documents_with_every_amount_right": 0.2167,
+    "per_field": {
+      "ACCOUNT": 0.842,
+      "BASIC": 0,
+      "CLOSING": 0,
+      "GROSS": 0,
+      "ISSUER": 0.957,
+      "ISSUER_NTN": 0,
+      "MEDICAL": 0,
+      "OPENING": 0,
+      "PROFIT": 1,
+      "TAX": 0.919,
+      "ZAKAT": 0.632
+    }
   }
 }
