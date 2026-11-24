@@ -16,11 +16,11 @@ Replaces the old LLM-parsed Chroma library in `DRAG/library/` (left untouched).
 `schema.sql` defines every table now, so the whole design is visible. Each stage records a `build_run`,
 writes anything odd to `build_issue`, and exits with code 1 if an ERROR is left without a waiver.
 
-## Status (run 13)
+## Status (run 18): stage 2 on the Ordinance is closed
 
 Stage 2 on the Ordinance passes with 0 ERRORs and a clean salaried scope; the footnote-zone methods disagree on
-26 pages, all outside the scope and flagged `needs_verification`. Stage 2 stays **open** until Laiba signs three
-checks, recorded in `checks/signoffs.csv`:
+26 pages, all outside the scope and flagged `needs_verification`. All three sign-offs are recorded in
+`checks/signoffs.csv`:
 
 1. **signed 2026-11-24 (Laiba)**: the 8 `brackets_unbalanced` WARNs in the salaried scope. All 14 unmatched
    brackets (s.4, 13, 60A, 61, 101, 114 ×7, 116, 169) were checked on the printed pages and are printed that way
@@ -31,10 +31,12 @@ checks, recorded in `checks/signoffs.csv`:
    TY2027 (8 rows, Finance Act 2026 s.5 item (44)(a)(i), in force 1 July 2026; equal to the reference book p.386).
    `tests/test_checks_files.py` re-checks both on every run (contiguous slabs, rising rates, and each fixed
    amount equal to the tax at the top of the slab before it);
-3. **open**: the section inventory (`checks/inventory_ITO2001.csv`), against the book's arrangement of sections:
-   the ~50 hand rows from `make_inventory.py` are checked by hand, the rest are marked `auto` (see below).
+3. **signed 2026-11-25 (Laiba)**: the section inventory, `checks/inventory_ITO2001.csv` (498 rows). The 52 hand
+   rows from `make_inventory.py` were checked against the Ordinance PDF pages and all match; the other 446 are
+   marked `auto` and rest on the stage-2 cross-checks. This is a check against the same PDF the parser reads, not
+   an independent printed edition. Runs 17 and 18: 0 blocking errors.
 
-The Rules 2002 and stage 3 do not start before that.
+The Rules 2002 and stage 3 have not been started; they start only when Laiba says so.
 
 ## Run stage 1
 

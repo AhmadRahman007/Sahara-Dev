@@ -48,3 +48,13 @@ def test_bracket_verdicts_file():
     signed = {s["check"]: s for s in csv.DictReader(open(CHECKS / "signoffs.csv", encoding="utf-8-sig"))}
     if signed["scope_bracket_warns"]["status"] == "signed":
         assert all(r["verdict"] for r in rows), "sign-off 1 needs a verdict on every row"
+
+
+def test_signed_inventory_has_every_hand_row_signed():
+    signed = {s["check"]: s for s in csv.DictReader(open(CHECKS / "signoffs.csv", encoding="utf-8-sig"))}
+    if signed["section_inventory"]["status"] != "signed":
+        return
+    rows = list(csv.DictReader(open(CHECKS / "inventory_ITO2001.csv", encoding="utf-8-sig")))
+    hand = [r for r in rows if r["check"] == "hand"]
+    assert len(hand) >= 40 and all(r["checked_by"] and r["checked_by"] != "auto" for r in hand)
+    assert all(r["checked_by"] for r in rows)
