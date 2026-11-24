@@ -97,6 +97,10 @@ def _omitted_units_re(unit: str) -> re.Pattern:
 
 OMITTED_SECTIONS_RE = _omitted_units_re("section")
 OMITTED_RULES_RE = _omitted_units_re("rule")
+# Rules: 'Omitted “rule 46” due to substitution ...' (verb first)
+OMITTED_RULE_VERB_FIRST_RE = re.compile(r"\bOmitted\s+[“\"]?rules?\s+" + NUM, re.I)
+# Rules: 'Part III omitted by SRO 641(I)/2005' (the rule numbers of the omitted Part are not stated)
+OMITTED_PART_RE = re.compile(r"\bPart\s*-?\s*([IVXL]+)\s+(?:was\s+|has\s+been\s+)?omitted\b", re.I)
 # "“Division VI” omitted by the Finance Act, 2013", "Division VIB Omitted ...", "Division VI and VIA omitted ...",
 # "Divisions XXIV and XXV omitted ...", "Divisions VI to VIII omitted ..." (any case)
 _DIV = r"[“\"]?([IVXL]+[A-Z]{0,2})\b[”\"]?"
@@ -567,7 +571,8 @@ class Candidate:
     title_lines: int
 
 
-def section_candidates(body: list[Line], start: int, end: int, untitled_bold_ok: bool = False) -> tuple[list[Candidate], list[Issue]]:
+def section_candidates(body: list[Line], start: int, end: int, untitled_bold_ok: bool = False,
+                       weak: list | None = None) -> tuple[list[Candidate], list[Issue]]:
     """Lines in body[start:end] that look like 'N. Title.—'. A title may wrap onto two more lines."""
     cands, issues = [], []
     for i in range(start, end):
@@ -588,6 +593,8 @@ def section_candidates(body: list[Line], start: int, end: int, untitled_bold_ok:
             cands.append(Candidate(i, label, "", True, 1))
             issues.append(Issue("INFO", "untitled_heading_candidate", f"'{p[:70]}': bold, numbered, no title", body[i].page))
             continue
+        if not t and weak is not None:
+            weak.append(Candidate(i, label, "", False, 1))     # used only to fill a gap (see parse_structure)
         if not t:
             issues.append(Issue("INFO", "heading_shape_no_title_end",
                                 f"'{p[:70]}' looks like a heading but no title end ('.—') within 3 lines", body[i].page))
@@ -687,11 +694,30 @@ def parse_structure(lines_by_page: dict[int, list[Line]], doc: str = "ITO", note
             heads.append((i, "part", m.group(1), title))
 
     # ---- sections
-    cands, cand_issues = section_candidates(body, 0, sched_start, prof.untitled_bold_ok)
+    weak: list[Candidate] = [] if prof.untitled_bold_ok else None
+    cands, cand_issues = section_candidates(body, 0, sched_start, prof.untitled_bold_ok, weak)
     issues += cand_issues
     chosen = best_increasing(cands)
     chosen_ids = {id(c) for c in chosen}
     rejected = [c for c in cands if id(c) not in chosen_ids]
+    # Rules: a plain (not bold) "6. For the purpose of this part, ..." is a rule only if it fills a gap exactly:
+    # its number is missing between the two accepted headings around it, it sits at their left margin, and the
+    # numbers it adds keep increasing (pdf p16: rules 6 and 7 of Part I, Salary)
+    if weak:
+        filled = []
+        for a, b in zip(chosen, chosen[1:]):
+            want = missing_between(a.label, b.label)
+            margin = min(body[a.line_no].x0, body[b.line_no].x0) + 2.0
+            last = a.label
+            for w in weak:
+                if a.line_no < w.line_no < b.line_no and w.label in want and body[w.line_no].x0 <= margin \
+                        and nat_key(w.label) > nat_key(last):
+                    filled.append(w)
+                    last = w.label
+                    issues.append(Issue("INFO", "untitled_rule_fills_gap",
+                                        f"'{plain(body[w.line_no].text)[:70]}' accepted as rule {w.label} (between {a.label} and {b.label})",
+                                        body[w.line_no].page, object_id=f"s{w.label}"))
+        chosen = sorted(chosen + filled, key=lambda c: c.line_no)
 
     # ---- schedules and their parts
     sched_heads = []
@@ -911,6 +937,9 @@ def omitted_sections(notes: list[Footnote], unit: str = "section") -> dict[str, 
                 labels = [a, b]
             for lab in labels:
                 out[lab].append(f)
+        for m in (OMITTED_RULE_VERB_FIRST_RE.finditer(f.text) if unit == "rule" else ()):
+            if f not in out[m.group(1)]:
+                out[m.group(1)].append(f)
         for m in read_re.finditer(f.text):
             if f not in out[m.group(1)]:
                 out[m.group(1)].append(f)
@@ -939,6 +968,12 @@ def check_gaps(provs: list[Provision], notes: list[Footnote], unit: str = "secti
             near = [f for f in omitted.get(lab, []) if a.start_page - 1 <= f.page <= (b.start_page or f.page) + 1]
             if near:
                 explained += 1
+            elif unit == "rule" and (parts := [f for f in notes if OMITTED_PART_RE.search(f.text)
+                                               and a.start_page - 1 <= f.page <= (b.start_page or f.page)]):
+                issues.append(Issue("INFO", "gap_explained_by_omitted_part",
+                                    f"s.{lab} missing between s.{a.number} and s.{b.number}; footnote on p{parts[0].page} says "
+                                    f"'{OMITTED_PART_RE.search(parts[0].text).group(0)}' (the rule numbers are not stated: check by hand)",
+                                    b.start_page, object_id=f"s{lab}"))
             elif omitted.get(lab):
                 issues.append(Issue("WARN", "gap_explained_elsewhere",
                                     f"s.{lab} missing between s.{a.number} and s.{b.number}; omission footnote found on page(s) "

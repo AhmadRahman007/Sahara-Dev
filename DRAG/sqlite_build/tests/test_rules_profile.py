@@ -188,3 +188,45 @@ def test_untitled_bold_rule_is_a_heading_in_the_rules_only():
     ids = {p.prov_id for p in P.parse_structure(by_page, "ITR", []).provisions}
     assert {"ITR/s29", "ITR/s30", "ITR/s31"} <= ids
     assert "ITO/s30" not in {p.prov_id for p in P.parse_structure(by_page, "ITO", []).provisions}
+
+
+def P15_16():
+    def l(pg, i, t, y, bold=False, x=126.0):
+        line = L(pg, i, t, y, 9.5, bold)
+        line.x0 = x
+        return line
+    return {
+        15: [l(15, 0, "{{fn:1}}[PART-l: SALARY", 175.8, x=262.2),
+             l(15, 1, "3. Valuation of perquisites, allowances and benefits.-", 198.2, True),
+             l(15, 2, "4. Valuation of accommodation.-", 274.7, True),
+             l(15, 3, "5. Valuation of conveyance.-", 449.5, True),
+             l(15, 4, "(i) Partly for personal 5% of:", 504.1, x=167.4)],
+        16: [l(16, 0, "6. For the purpose of this part, \"employee\" includes a director of a company.", 195.9),
+             l(16, 1, "7. These rules shall be applicable for the salary income received after thirtieth", 217.8),
+             l(16, 2, "of June, 2006.]", 228.7)],
+        17: [l(17, 0, "PART-II : INCOME FROM BUSINESS", 126.4, True, x=220.5),
+             l(17, 1, "10. Entertainment expenditure.-", 154.5, True),
+             l(17, 2, "1. a numbered list item at the heading margin", 300.0)],
+    }
+
+
+def test_plain_untitled_rules_fill_a_gap_only():
+    res = P.parse_structure(P15_16(), "ITR", [])
+    secs = [p.prov_id for p in res.provisions if p.kind == "section"]
+    assert secs == ["ITR/s3", "ITR/s4", "ITR/s5", "ITR/s6", "ITR/s7", "ITR/s10"]     # "1." after rule 10 is not a rule
+    notes = [P.Footnote(page=16, marker="1", text="Rule “8” omitted due to substitution of “Part-I” vide SRO 668(I)/2006."),
+             P.Footnote(page=16, marker="2", text="Rule “9” omitted due to substitution of “Part-I” vide SRO 668(I)/2006.")]
+    assert not [g for g in P.check_gaps(res.provisions, notes, "rule") if g.code == "section_gap"]
+    assert "ITO/s6" not in {p.prov_id for p in P.parse_structure(P15_16(), "ITO", []).provisions}
+
+
+def test_verb_first_rule_omission_and_omitted_part():
+    by_page = {187: [L(187, 0, "45. Statement of tax deducted under the Sixth Schedule.-", 221.7, bold=True)],
+               188: [L(188, 0, "67. Application of Chapter.-", 189.6, bold=True)]}
+    res = P.parse_structure(by_page, "ITR", [])
+    notes = [P.Footnote(page=187, marker="2", text="Omitted “rule 46” due to substitution by S.R.O. 651(I)/2004."),
+             P.Footnote(page=187, marker="3", text="Part III omitted by SRO 641(I)/2005, dated 27th June, 2005.")]
+    gaps = P.check_gaps(res.provisions, notes, "rule")
+    assert not [g for g in gaps if g.code == "section_gap"]
+    assert len([g for g in gaps if g.code == "gap_explained_by_omitted_part"]) == 20           # rules 47-66
+    assert len([g for g in P.check_gaps(res.provisions, notes, "section") if g.code == "section_gap"]) == 21  # Ordinance wording
