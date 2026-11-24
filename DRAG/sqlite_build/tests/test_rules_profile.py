@@ -175,3 +175,16 @@ def test_incompletely_read_contents_confirms_nothing():
     issues = P.check_toc(res.provisions, front, gaps)
     assert not [g for g in gaps if g.code == "gap_matches_toc"]
     assert [i.severity for i in issues if i.code == "toc_compared"] == ["WARN"]
+    assert not [i for i in issues if i.code in ("toc_rule_not_parsed", "rule_not_in_toc")]   # no per-rule noise
+
+
+def test_untitled_bold_rule_is_a_heading_in_the_rules_only():
+    by_page = {
+        130: [L(130, 0, "29. Books of account.-", 120.0, bold=True), L(130, 1, "(1) Every person shall keep books.", 140.0),
+              L(130, 2, "30. In particular, and without prejudice to the generality of rule 29, every taxpayer", 160.0, bold=True),
+              L(130, 3, "shall issue and maintain the following minimum books of account", 172.0),
+              L(130, 4, "31. Every taxpayer deriving income from salary shall keep records", 190.0, bold=True)],
+    }
+    ids = {p.prov_id for p in P.parse_structure(by_page, "ITR", []).provisions}
+    assert {"ITR/s29", "ITR/s30", "ITR/s31"} <= ids
+    assert "ITO/s30" not in {p.prov_id for p in P.parse_structure(by_page, "ITO", []).provisions}

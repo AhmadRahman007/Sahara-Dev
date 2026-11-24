@@ -73,12 +73,13 @@ class Profile:
     header_cluster: bool = False         # the header may be several lines side by side: "FURNISHING OF ... /
                                          # CHAPTER - XI / DOCUMENTS; FORMS ..." (Rules pp.189, 271)
     chapter_re: re.Pattern | None = None  # None: CHAPTER_RE
+    untitled_bold_ok: bool = False       # a bold "30. In particular, ..." line with no title is a rule heading
 
 
 PROFILES = {
     "ITO": Profile("section", HEADER_RE, 0.12, PART_RE, None),
     "ITR": Profile("rule", RULES_HEADER_RE, 0.16, RULES_PART_RE, RULES_SCHEDULE_PART_RE, front_until_numbered=True,
-                   header_cluster=True, chapter_re=RULES_CHAPTER_RE),
+                   header_cluster=True, chapter_re=RULES_CHAPTER_RE, untitled_bold_ok=True),
 }
 
 
@@ -566,7 +567,7 @@ class Candidate:
     title_lines: int
 
 
-def section_candidates(body: list[Line], start: int, end: int) -> tuple[list[Candidate], list[Issue]]:
+def section_candidates(body: list[Line], start: int, end: int, untitled_bold_ok: bool = False) -> tuple[list[Candidate], list[Issue]]:
     """Lines in body[start:end] that look like 'N. Title.—'. A title may wrap onto two more lines."""
     cands, issues = [], []
     for i in range(start, end):
@@ -581,6 +582,12 @@ def section_candidates(body: list[Line], start: int, end: int) -> tuple[list[Can
             joined += " " + plain(body[i + used].text)
             used += 1
             t = TITLE_END.search(joined)
+        if not t and untitled_bold_ok and body[i].bold:
+            # Rules: some rules have no title ("30. In particular, and without prejudice ..."); a bold numbered line
+            # is still a heading candidate. The longest-increasing-sequence choice keeps stray numbered lines out.
+            cands.append(Candidate(i, label, "", True, 1))
+            issues.append(Issue("INFO", "untitled_heading_candidate", f"'{p[:70]}': bold, numbered, no title", body[i].page))
+            continue
         if not t:
             issues.append(Issue("INFO", "heading_shape_no_title_end",
                                 f"'{p[:70]}' looks like a heading but no title end ('.—') within 3 lines", body[i].page))
@@ -680,7 +687,7 @@ def parse_structure(lines_by_page: dict[int, list[Line]], doc: str = "ITO", note
             heads.append((i, "part", m.group(1), title))
 
     # ---- sections
-    cands, cand_issues = section_candidates(body, 0, sched_start)
+    cands, cand_issues = section_candidates(body, 0, sched_start, prof.untitled_bold_ok)
     issues += cand_issues
     chosen = best_increasing(cands)
     chosen_ids = {id(c) for c in chosen}
@@ -1026,6 +1033,15 @@ def check_toc(provs: list[Provision], front_lines: list[Line], gap_issues: list[
     if not toc:
         return []
     parsed = {p.number for p in provs if p.kind == "section" and "~" not in p.prov_id}
+    reliable = len(parsed - toc) <= TOC_MAX_UNLISTED * len(parsed)
+    if not reliable:
+        # Rules 2002 (run 32): the contents is an OCR text layer; most entries lost their rule numbers
+        # ("Short title and commencement 1") or have them misread ("138." for 13B, "278" for 27B), so per-rule
+        # differences would be noise. One WARN says so; gaps are not confirmed by it.
+        return [Issue("WARN", "toc_compared",
+                      f"{len(toc)} numbered entries read from the table of contents, {len(parsed)} rules parsed, "
+                      f"{len(parsed - toc)} parsed rules not found in it: the contents was not read completely, so it is not "
+                      f"used (no per-rule comparison, no gap confirmed by it)")]
     issues = []
     for n in sorted(toc - parsed, key=nat_key):
         issues.append(Issue("WARN", "toc_rule_not_parsed", f"rule {n} is in the table of contents but was not parsed",
@@ -1034,20 +1050,15 @@ def check_toc(provs: list[Provision], front_lines: list[Line], gap_issues: list[
         page = next((p.start_page for p in provs if p.kind == "section" and p.number == n), None)
         issues.append(Issue("WARN", "rule_not_in_toc", f"rule {n} was parsed but is not in the table of contents",
                             page, object_id=f"s{n}", scoped=True))
-    # the contents may confirm a gap only if it was read completely: a rule missing from an incompletely read
-    # contents would otherwise "confirm" every gap (run 30: 193 of 319 parsed rules not found in it)
-    reliable = len(parsed - toc) <= TOC_MAX_UNLISTED * len(parsed)
+    # reached only when the contents was read completely (see above): it may confirm a gap
     confirmed = 0
-    for g in gap_issues if reliable else []:
+    for g in gap_issues:
         if g.code == "section_gap" and g.object_id and g.object_id[1:] not in toc:
             g.severity, g.code, g.scoped, confirmed = "INFO", "gap_matches_toc", False, confirmed + 1
             g.message += "; the table of contents does not list it either"
-    issues.append(Issue("INFO" if reliable else "WARN", "toc_compared",
-                        f"{len(toc)} rules in the table of contents, {len(parsed)} parsed; "
+    issues.append(Issue("INFO", "toc_compared", f"{len(toc)} rules in the table of contents, {len(parsed)} parsed; "
                         f"{len(toc - parsed)} only in the contents, {len(parsed - toc)} only parsed; "
-                        + (f"{confirmed} rule-number gaps confirmed by the contents" if reliable else
-                           f"contents NOT used to confirm gaps: more than {TOC_MAX_UNLISTED:.0%} of the parsed rules are not "
-                           f"found in it, so it was not read completely")))
+                        f"{confirmed} rule-number gaps confirmed by the contents"))
     return issues
 
 
