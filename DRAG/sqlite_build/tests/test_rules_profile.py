@@ -104,3 +104,28 @@ def test_schedule_header_must_match_body():
     assert not [i for i in ok if i.code == "header_schedule_mismatch"]
     bad = P.check_running_header(res.provisions, {18: "PART-I FIRST SCHEDULE"})
     assert [i.page for i in bad if i.code == "header_schedule_mismatch"] == [18]
+
+
+def test_stage2_runs_end_to_end_with_the_rules_profile(tmp_path):
+    """Runs 25/26 crashed after parsing (zone CHECK, then a missing verdict for front pages): run the whole of
+    stage 2 with --prefix ITR on the generated document, whose unnumbered cover page becomes front matter."""
+    import json
+    import sqlite3
+    import subprocess
+    sys.path.insert(0, str(BUILD / "tests"))
+    from test_02_parse import make_pdf, write_checks
+    pdf, db_path = tmp_path / "doc.pdf", tmp_path / "t.db"
+    make_pdf(pdf)
+    one = subprocess.run([sys.executable, str(BUILD / "01_extract_pages.py"), "--pdf", str(pdf), "--doc-id", "TEST",
+                          "--title", "T", "--db", str(db_path)], capture_output=True, text=True, encoding="utf-8", cwd=BUILD)
+    assert one.returncode == 0, one.stdout + one.stderr
+    checks = write_checks(tmp_path / "checks")
+    two = subprocess.run([sys.executable, str(BUILD / "02_parse_sections.py"), "--doc-id", "TEST", "--db", str(db_path),
+                          "--checks-dir", str(checks), "--prefix", "ITR"], capture_output=True, text=True, encoding="utf-8", cwd=BUILD)
+    assert "Traceback" not in two.stderr, two.stderr
+    block = two.stdout.split("=== PASTE FROM HERE ===")[1].split("=== TO HERE ===")[0]
+    summary = json.loads(block[:block.index("\n}") + 2])
+    assert summary["footnote_zone_verdicts"].get("front") == 1
+    conn = sqlite3.connect(db_path)
+    assert conn.execute("SELECT COUNT(*) FROM line WHERE zone = 'front' AND pdf_page = 1").fetchone()[0] > 0
+    assert conn.execute("SELECT COUNT(*) FROM provision WHERE prov_id = 'ITR/s1'").fetchone()[0] == 1

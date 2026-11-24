@@ -69,7 +69,7 @@ def load_lines(conn, doc_id: str, prefix: str = "ITO"):
                 for l in lines_by_page[p]:
                     l.zone = "front"
                 header_by_page.pop(p, None)
-                verdicts.pop(p, None)
+                verdicts[p] = ("front", "cover or table of contents: not parsed")
     return pages, lines_by_page, body_size, header_by_page, verdicts
 
 
