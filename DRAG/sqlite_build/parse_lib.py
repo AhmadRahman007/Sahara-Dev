@@ -1005,6 +1005,43 @@ def check_running_header(provs: list[Provision], header_by_page: dict[int, str])
     return issues
 
 
+def toc_numbers(front_lines: list[Line]) -> set[str]:
+    """Rule numbers listed in the printed table of contents (front-matter lines shaped 'N. Title ... page')."""
+    out = set()
+    for l in front_lines:
+        m = SECTION_RE.match(plain(l.text))
+        if m:
+            out.add(m.group(1))
+    return out
+
+
+def check_toc(provs: list[Provision], front_lines: list[Line], gap_issues: list[Issue]) -> list[Issue]:
+    """The printed table of contents is a second, independent list of the rules (the Ordinance has none).
+    Rules listed there but not parsed, and parsed rules not listed, are reported; a rule-number gap that the
+    contents also skips is confirmed by it (section_gap -> INFO gap_matches_toc, changed in place)."""
+    toc = toc_numbers(front_lines)
+    if not toc:
+        return []
+    parsed = {p.number for p in provs if p.kind == "section" and "~" not in p.prov_id}
+    issues = []
+    for n in sorted(toc - parsed, key=nat_key):
+        issues.append(Issue("WARN", "toc_rule_not_parsed", f"rule {n} is in the table of contents but was not parsed",
+                            object_id=f"s{n}", scoped=True))
+    for n in sorted(parsed - toc, key=nat_key):
+        page = next((p.start_page for p in provs if p.kind == "section" and p.number == n), None)
+        issues.append(Issue("WARN", "rule_not_in_toc", f"rule {n} was parsed but is not in the table of contents",
+                            page, object_id=f"s{n}", scoped=True))
+    confirmed = 0
+    for g in gap_issues:
+        if g.code == "section_gap" and g.object_id and g.object_id[1:] not in toc:
+            g.severity, g.code, g.scoped, confirmed = "INFO", "gap_matches_toc", False, confirmed + 1
+            g.message += "; the table of contents does not list it either"
+    issues.append(Issue("INFO", "toc_compared", f"{len(toc)} rules in the table of contents, {len(parsed)} parsed; "
+                        f"{len(toc - parsed)} only in the contents, {len(parsed - toc)} only parsed; "
+                        f"{confirmed} rule-number gaps confirmed by the contents"))
+    return issues
+
+
 def check_parts(provs: list[Provision]) -> list[Issue]:
     issues = []
     by_parent = defaultdict(list)

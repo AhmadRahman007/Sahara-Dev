@@ -154,3 +154,15 @@ def test_mixed_case_chapter_heading_with_its_title():
     assert ids["ITR/s83A"].parent_id == "ITR/chXIIIA"
     # the Ordinance profile does not take a mixed-case "Chapter" line as a heading
     assert "ITO/chXIIIA" not in {p.prov_id for p in P.parse_structure(by_page, "ITO", []).provisions}
+
+
+def test_table_of_contents_confirms_gaps_and_finds_missed_rules():
+    res = P.parse_structure(body_lines(), "ITR", [])          # rules 1, 10, 12 parsed
+    front = [L(3, 0, "1. Short title and commencement 1", 100), L(3, 1, "10. Entertainment expenditure 5", 110),
+             L(3, 2, "11. Agricultural produce 5", 120), L(3, 3, "12. Something else 6", 130)]
+    gaps = P.check_gaps(res.provisions, [], "rule")           # 2-9 and 11 missing, no omission notes
+    issues = P.check_toc(res.provisions, front, gaps)
+    assert [i.object_id for i in issues if i.code == "toc_rule_not_parsed"] == ["s11"]
+    assert {g.object_id for g in gaps if g.code == "gap_matches_toc"} == {f"s{n}" for n in range(2, 10)}
+    assert [g.object_id for g in gaps if g.code == "section_gap"] == ["s11"]   # listed in the contents: still a gap
+    assert P.check_toc(res.provisions, [], gaps) == []                          # no contents (Ordinance): no check
