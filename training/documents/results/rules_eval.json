@@ -1,0 +1,56 @@
+{
+  "val": {
+    "documents": 360,
+    "amount_fields_correct": 0.8857,
+    "documents_with_every_amount_right": 0.6667,
+    "per_field": {
+      "ACCOUNT": 1,
+      "BASIC": 1,
+      "CLOSING": 1,
+      "GROSS": 1,
+      "ISSUER": 0.897,
+      "ISSUER_NTN": 0.32,
+      "MEDICAL": 1,
+      "OPENING": 1,
+      "PROFIT": 1,
+      "TAX": 1,
+      "ZAKAT": 0
+    }
+  },
+  "test_synthetic": {
+    "documents": 480,
+    "amount_fields_correct": 0.5325,
+    "documents_with_every_amount_right": 0.5,
+    "per_field": {
+      "ACCOUNT": 1,
+      "BASIC": 0.594,
+      "CLOSING": 1,
+      "GROSS": 0.529,
+      "ISSUER": 0.89,
+      "ISSUER_NTN": 0.36,
+      "MEDICAL": 0.59,
+      "OPENING": 1,
+      "PROFIT": 0,
+      "TAX": 0.517,
+      "ZAKAT": 0
+    }
+  },
+  "test_ocr": {
+    "documents": 60,
+    "amount_fields_correct": 0.5145,
+    "documents_with_every_amount_right": 0.4333,
+    "per_field": {
+      "ACCOUNT": 1,
+      "BASIC": 0.7,
+      "CLOSING": 0.947,
+      "GROSS": 0.933,
+      "ISSUER": 0.935,
+      "ISSUER_NTN": 0.5,
+      "MEDICAL": 0.455,
+      "OPENING": 0.895,
+      "PROFIT": 0,
+      "TAX": 0.323,
+      "ZAKAT": 0
+    }
+  }
+}

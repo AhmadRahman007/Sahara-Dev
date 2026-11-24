@@ -42,3 +42,5 @@ next-env.d.ts
 
 # OCR files copied by scripts/copy-ocr-assets.mjs
 /public/tesseract
+# the trained field model (about 65 MB): copy from training/documents/models/m1b after the Colab run
+/public/models/m1b/

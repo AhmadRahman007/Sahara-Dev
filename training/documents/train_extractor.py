@@ -1,0 +1,283 @@
+"""
+M1b: where is each field in the document's text? Token classification with DistilBERT.
+
+    python train_extractor.py                       # full training (GPU: Colab T4 about 20 min)
+    python train_extractor.py --smoke               # tiny local model, a few hundred documents: checks the
+                                                    # whole script works (no download needed)
+
+1. Labels. Every token gets B-<FIELD> (first token of a field), I-<FIELD> (the rest) or O, from the character
+   spans in the data, using the tokenizer's offsets. 24 fields (gen/common.py LABELS) -> 49 tags.
+2. Long documents. More than 512 tokens: overlapping windows (stride 128), so every part is seen. When windows
+   overlap, each token keeps the prediction from the window where it sits furthest from the edge.
+3. Training. Hugging Face Trainer, AdamW, linear decay, the best epoch by token-level F1 on val.
+4. Reading the fields back. Consecutive tokens with the same field become one span (character offsets back into the
+   text). A field found more than once keeps its most confident span.
+5. Scoring. score.py, the same comparison the rules baseline uses: val, test_synthetic (layouts never trained on)
+   and test_ocr (through Tesseract). results/m1b_eval.json, predictions in results/pred_m1b_<split>.jsonl.
+6. Saving. models/m1b/ (weights, tokenizer, labels) and models/m1b/onnx/model_quantized.onnx (int8), which the
+   app runs in the browser with transformers.js.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import os
+import random
+from pathlib import Path
+
+import numpy as np
+import torch
+
+from gen.common import LABELS
+from score import score
+
+HERE = Path(__file__).resolve().parent
+DATA, RESULTS, MODELS = HERE / "data", HERE / "results", HERE / "models"
+
+TAGS = ["O"] + [f"{p}-{l}" for l in LABELS for p in ("B", "I")]
+TAG2ID = {t: i for i, t in enumerate(TAGS)}
+
+
+def load(split, limit=None):
+    p = DATA / f"{split}.jsonl"
+    if not p.exists():
+        return []
+    rows = [json.loads(l) for l in open(p, encoding="utf-8")]
+    return rows[:limit] if limit else rows
+
+
+# ------------------------------------------------------------------------------------------------------------
+# 1-2. Tokens, tags and windows
+# ------------------------------------------------------------------------------------------------------------
+def encode(tok, rows, max_len, stride, with_labels=True):
+    """One item per window: input_ids, attention_mask, labels (-100 on special tokens), plus where it came from."""
+    enc = tok([r["text"] for r in rows], truncation=True, max_length=max_len, stride=stride,
+              return_overflowing_tokens=True, return_offsets_mapping=True)
+    items = []
+    for w, doc_i in enumerate(enc["overflow_to_sample_mapping"]):
+        row = rows[doc_i]
+        offsets = enc["offset_mapping"][w]
+        item = {"input_ids": enc["input_ids"][w], "attention_mask": enc["attention_mask"][w], "doc": doc_i, "offsets": offsets}
+        if with_labels:
+            spans = sorted(row["spans"], key=lambda s: s["start"])
+            labels, prev_span = [], None
+            for (s, e) in offsets:
+                if s == e:  # special token ([CLS], [SEP], padding)
+                    labels.append(-100)
+                    prev_span = None
+                    continue
+                hit = next((k for k, sp in enumerate(spans) if sp["start"] <= s < sp["end"]), None)
+                if hit is None:
+                    labels.append(TAG2ID["O"])
+                else:
+                    prefix = "I" if hit == prev_span else "B"
+                    labels.append(TAG2ID[f"{prefix}-{spans[hit]['label']}"])
+                prev_span = hit
+            item["labels"] = labels
+        items.append(item)
+    return items
+
+
+class Windows(torch.utils.data.Dataset):
+    def __init__(self, items):
+        self.items = items
+
+    def __len__(self):
+        return len(self.items)
+
+    def __getitem__(self, i):
+        it = self.items[i]
+        return {k: it[k] for k in ("input_ids", "attention_mask", "labels") if k in it}
+
+
+# ------------------------------------------------------------------------------------------------------------
+# 4. From token predictions back to fields
+# ------------------------------------------------------------------------------------------------------------
+def predict_fields(model, tok, rows, max_len, stride, batch=32, device="cpu"):
+    """{doc id: {FIELD: value}} plus the spans with their confidence."""
+    items = encode(tok, rows, max_len, stride, with_labels=False)
+    model.eval()
+    # per document: per character-offset token -> (distance from window edge, probs)
+    best: list[dict] = [dict() for _ in rows]
+    for b in range(0, len(items), batch):
+        chunk = items[b:b + batch]
+        width = max(len(x["input_ids"]) for x in chunk)
+        ids = torch.tensor([x["input_ids"] + [tok.pad_token_id] * (width - len(x["input_ids"])) for x in chunk], device=device)
+        att = torch.tensor([x["attention_mask"] + [0] * (width - len(x["attention_mask"])) for x in chunk], device=device)
+        with torch.no_grad():
+            probs = torch.softmax(model(input_ids=ids, attention_mask=att).logits, -1).cpu().numpy()
+        for x, p in zip(chunk, probs):
+            n = len(x["input_ids"])
+            for j, (s, e) in enumerate(x["offsets"]):
+                if s == e:
+                    continue
+                edge = min(j, n - 1 - j)
+                cur = best[x["doc"]].get((s, e))
+                if cur is None or edge > cur[0]:
+                    best[x["doc"]][(s, e)] = (edge, p[j])
+    out, spans_out = {}, {}
+    for row, toks in zip(rows, best):
+        spans = []  # [label, start, end, [probs]]
+        for (s, e), (_, p) in sorted(toks.items()):
+            k = int(p.argmax())
+            tag = TAGS[k]
+            if tag == "O":
+                continue
+            prefix, label = tag.split("-", 1)
+            gap = row["text"][spans[-1][2]:s] if spans else ""
+            if spans and spans[-1][0] == label and (prefix == "I" or gap.strip() == "") and "\n" not in gap:
+                spans[-1][2] = e
+                spans[-1][3].append(float(p[k]))
+            else:
+                spans.append([label, s, e, [float(p[k])]])
+        fields, conf = {}, {}
+        for label, s, e, ps in spans:
+            c = float(np.mean(ps))
+            if c > conf.get(label, -1):
+                fields[label] = row["text"][s:e].strip()
+                conf[label] = c
+        out[row["id"]] = fields
+        spans_out[row["id"]] = [{"label": l, "start": s, "end": e, "confidence": round(float(np.mean(ps)), 4)} for l, s, e, ps in spans]
+    return out, spans_out
+
+
+# ------------------------------------------------------------------------------------------------------------
+# Token-level F1 for choosing the best epoch
+# ------------------------------------------------------------------------------------------------------------
+def token_f1(eval_pred):
+    logits, labels = eval_pred
+    pred = logits.argmax(-1)
+    mask = labels != -100
+    p, y = pred[mask], labels[mask]
+    tp = np.sum((p == y) & (y != 0))
+    fp = np.sum((p != y) & (p != 0))
+    fn = np.sum((p != y) & (y != 0))
+    prec, rec = tp / max(1, tp + fp), tp / max(1, tp + fn)
+    return {"f1": 2 * prec * rec / max(1e-9, prec + rec), "precision": prec, "recall": rec}
+
+
+# ------------------------------------------------------------------------------------------------------------
+# A tiny local model for --smoke (no download): WordPiece tokenizer trained on our text + a 2-layer DistilBERT
+# ------------------------------------------------------------------------------------------------------------
+def smoke_model(train_rows, out_dir: Path):
+    from tokenizers import Tokenizer, models, normalizers, pre_tokenizers, trainers
+    from transformers import DistilBertConfig, DistilBertForTokenClassification, PreTrainedTokenizerFast
+
+    t = Tokenizer(models.WordPiece(unk_token="[UNK]"))
+    t.normalizer = normalizers.BertNormalizer(lowercase=False)
+    t.pre_tokenizer = pre_tokenizers.BertPreTokenizer()
+    t.train_from_iterator((r["text"] for r in train_rows), trainers.WordPieceTrainer(
+        vocab_size=4000, special_tokens=["[PAD]", "[UNK]", "[CLS]", "[SEP]", "[MASK]"]))
+    from tokenizers.processors import TemplateProcessing
+    t.post_processor = TemplateProcessing(single="[CLS] $A [SEP]", special_tokens=[("[CLS]", t.token_to_id("[CLS]")), ("[SEP]", t.token_to_id("[SEP]"))])
+    tok = PreTrainedTokenizerFast(tokenizer_object=t, unk_token="[UNK]", pad_token="[PAD]", cls_token="[CLS]", sep_token="[SEP]",
+                                  mask_token="[MASK]", model_max_length=512)
+    cfg = DistilBertConfig(vocab_size=t.get_vocab_size(), dim=128, hidden_dim=256, n_layers=2, n_heads=2, num_labels=len(TAGS),
+                           id2label=dict(enumerate(TAGS)), label2id=TAG2ID)
+    return tok, DistilBertForTokenClassification(cfg)
+
+
+# ------------------------------------------------------------------------------------------------------------
+# 6. ONNX export for the browser
+# ------------------------------------------------------------------------------------------------------------
+def export_onnx(model, tok, out_dir: Path):
+    onnx_dir = out_dir / "onnx"
+    onnx_dir.mkdir(parents=True, exist_ok=True)
+    model = model.to("cpu").eval()
+    sample = tok("Gross Salary 2,450,000", return_tensors="pt")
+    torch.onnx.export(model, (sample["input_ids"], sample["attention_mask"]), str(onnx_dir / "model.onnx"),
+                      input_names=["input_ids", "attention_mask"], output_names=["logits"],
+                      dynamic_axes={"input_ids": {0: "batch", 1: "sequence"}, "attention_mask": {0: "batch", 1: "sequence"},
+                                    "logits": {0: "batch", 1: "sequence"}}, opset_version=17, dynamo=False)
+    from onnxruntime.quantization import QuantType, quantize_dynamic
+    quantize_dynamic(str(onnx_dir / "model.onnx"), str(onnx_dir / "model_quantized.onnx"), weight_type=QuantType.QInt8)
+    # check: the quantised model agrees with PyTorch on the tags
+    import onnxruntime as ort
+    sess = ort.InferenceSession(str(onnx_dir / "model_quantized.onnx"))
+    enc = tok("Income Tax Deducted u/s 149: 272,400\nGross Salary 2,450,000", return_tensors="np")
+    onnx_tags = sess.run(None, {"input_ids": enc["input_ids"].astype(np.int64), "attention_mask": enc["attention_mask"].astype(np.int64)})[0].argmax(-1)
+    with torch.no_grad():
+        pt_tags = model(input_ids=torch.tensor(enc["input_ids"]), attention_mask=torch.tensor(enc["attention_mask"])).logits.argmax(-1).numpy()
+    agree = float((onnx_tags == pt_tags).mean())
+    sizes = {p.name: round(p.stat().st_size / 1e6, 1) for p in onnx_dir.glob("*.onnx")}
+    print(f"ONNX exported {sizes} MB; int8 model agrees with PyTorch on {agree:.0%} of tags in the check sentence")
+    return {"sizes_mb": sizes, "int8_agreement": agree}
+
+
+# ------------------------------------------------------------------------------------------------------------
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--model", default="distilbert-base-cased")
+    ap.add_argument("--epochs", type=float, default=4)
+    ap.add_argument("--lr", type=float, default=5e-5)
+    ap.add_argument("--batch", type=int, default=16)
+    ap.add_argument("--max-len", type=int, default=512)
+    ap.add_argument("--stride", type=int, default=128)
+    ap.add_argument("--smoke", action="store_true")
+    ap.add_argument("--limit", type=int, default=None, help="train on only this many documents (quick runs)")
+    ap.add_argument("--no-export", action="store_true")
+    args = ap.parse_args()
+
+    from transformers import (AutoModelForTokenClassification, AutoTokenizer, DataCollatorForTokenClassification, Trainer,
+                              TrainingArguments)
+
+    random.seed(0)
+    torch.manual_seed(0)
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    lim = args.limit or (400 if args.smoke else None)
+    train, val = load("train", lim), load("val", 120 if args.smoke else None)
+    tests = {s: load(s, 120 if args.smoke else None) for s in ("test_synthetic", "test_ocr")}
+    out_dir = MODELS / ("m1b_smoke" if args.smoke else "m1b")
+    print(f"{len(train)} train / {len(val)} val documents, device {device}")
+
+    if args.smoke:
+        tok, model = smoke_model(train, out_dir)
+        args.max_len, args.stride = 256, 64
+    else:
+        tok = AutoTokenizer.from_pretrained(args.model)
+        model = AutoModelForTokenClassification.from_pretrained(args.model, num_labels=len(TAGS),
+                                                                id2label=dict(enumerate(TAGS)), label2id=TAG2ID)
+    tr_items, va_items = encode(tok, train, args.max_len, args.stride), encode(tok, val, args.max_len, args.stride)
+    print(f"{len(tr_items)} train windows, {len(va_items)} val windows")
+
+    epochs = args.epochs if (not args.smoke or args.limit) else 1
+    steps = math.ceil(len(tr_items) / args.batch) * math.ceil(epochs)
+    targs = TrainingArguments(
+        output_dir=str(HERE / "checkpoints" / out_dir.name), num_train_epochs=epochs,
+        learning_rate=1e-3 if args.smoke else args.lr, per_device_train_batch_size=args.batch,
+        per_device_eval_batch_size=args.batch * 2, warmup_steps=max(1, int(0.06 * steps)), weight_decay=0.01,
+        eval_strategy="epoch", save_strategy="epoch", load_best_model_at_end=True, metric_for_best_model="f1",
+        save_total_limit=2, logging_steps=50, fp16=(device == "cuda"), report_to=[], seed=0)
+    trainer = Trainer(model=model, args=targs, train_dataset=Windows(tr_items), eval_dataset=Windows(va_items),
+                      data_collator=DataCollatorForTokenClassification(tok), compute_metrics=token_f1)
+    trainer.train()
+    model = trainer.model
+
+    results = {"model": "smoke (2-layer, local tokenizer)" if args.smoke else args.model, "epochs": targs.num_train_epochs,
+               "train_documents": len(train), "train_windows": len(tr_items), "token_f1_val": trainer.evaluate()["eval_f1"]}
+    RESULTS.mkdir(exist_ok=True)
+    for name, rows in [("val", val), *tests.items()]:
+        if not rows:
+            continue
+        preds, spans = predict_fields(model, tok, rows, args.max_len, args.stride, device=device)
+        results[name] = score(rows, preds)
+        tag = "smoke_" if args.smoke else ""
+        with open(RESULTS / f"pred_m1b_{tag}{name}.jsonl", "w", encoding="utf-8") as f:
+            for r in rows:
+                f.write(json.dumps({"id": r["id"], "doc_type": r["doc_type"], "fields": preds[r["id"]], "spans": spans[r["id"]]}) + "\n")
+        print(f"{name:15s} amount fields {results[name]['amount_fields_correct']:.3f}   all fields {results[name]['all_fields_correct']:.3f}   "
+              f"documents fully right {results[name]['documents_with_every_amount_right']:.3f}")
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    model.save_pretrained(out_dir)
+    tok.save_pretrained(out_dir)
+    (out_dir / "labels.json").write_text(json.dumps({"tags": TAGS, "fields": LABELS}, indent=1))
+    if not args.no_export:
+        results["onnx"] = export_onnx(model, tok, out_dir)
+    (RESULTS / ("m1b_smoke_eval.json" if args.smoke else "m1b_eval.json")).write_text(json.dumps(results, indent=2))
+    print(f"saved {out_dir}")
+
+
+if __name__ == "__main__":
+    main()

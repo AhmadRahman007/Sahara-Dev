@@ -1,0 +1,5 @@
+__pycache__/
+checkpoints/
+models/
+sahara_m1.zip
+sahara_m1b_model.zip

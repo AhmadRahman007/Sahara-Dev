@@ -1,0 +1,19 @@
+/* FILE: frontend/app/dashboard/reader/reader.module.css | DOCUMENT READER TEST PAGE */
+.main { max-width: 860px; margin: 0 auto; padding: 48px 24px 80px; }
+.title { font-family: var(--font-display); font-size: 32px; font-weight: 500; margin-bottom: 6px; }
+.sub { color: var(--ink-faint); margin-bottom: 28px; line-height: 1.6; }
+.drop { border: 1px dashed var(--ink); padding: 28px; text-align: center; cursor: pointer; background: var(--paper-2); }
+.drop:hover { border-style: solid; }
+.status { margin-top: 14px; color: var(--ink-faint); font-size: 14px; }
+.error { margin-top: 14px; color: #b42318; }
+.card { margin-top: 28px; border: 1px solid var(--rule); background: var(--paper-2); padding: 24px; }
+.type { font-family: var(--font-display); font-size: 24px; }
+.conf { color: var(--ink-faint); font-size: 13px; margin-left: 8px; }
+.table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 15px; }
+.table td { padding: 8px 6px; border-top: 1px solid var(--rule); vertical-align: top; }
+.table td:first-child { color: var(--ink-faint); width: 40%; }
+.flag { color: #b54708; font-size: 12px; margin-left: 8px; }
+.list { margin-top: 14px; padding-left: 18px; line-height: 1.6; }
+.warn { color: #b54708; }
+.text { margin-top: 16px; white-space: pre-wrap; font-family: var(--font-mono, monospace); font-size: 12px; max-height: 280px; overflow: auto; background: var(--paper); padding: 12px; border: 1px solid var(--rule); }
+select { margin-left: 8px; font-size: 14px; }

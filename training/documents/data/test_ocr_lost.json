@@ -1,0 +1,27 @@
+{
+  "fields_total": 1284,
+  "lost_in_ocr": {
+    "PERIOD": 39,
+    "ISSUER": 41,
+    "AMOUNT": 16,
+    "ISSUER_NTN": 39,
+    "BASIC": 5,
+    "GROSS": 5,
+    "TAX": 13,
+    "DATE": 16,
+    "REF": 4,
+    "CLOSING": 1,
+    "ACCOUNT": 7,
+    "OPENING": 1,
+    "NET_ASSETS": 6,
+    "BUYER": 4,
+    "BUYER_NTN": 10,
+    "SALES_TAX": 3,
+    "STRN": 5,
+    "TOTAL": 8,
+    "VALUE_EXCL": 9,
+    "SECTION": 1,
+    "PROFIT": 4,
+    "ZAKAT": 3
+  }
+}
