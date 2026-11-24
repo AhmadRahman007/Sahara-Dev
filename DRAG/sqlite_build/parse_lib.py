@@ -74,12 +74,14 @@ class Profile:
                                          # CHAPTER - XI / DOCUMENTS; FORMS ..." (Rules pp.189, 271)
     chapter_re: re.Pattern | None = None  # None: CHAPTER_RE
     untitled_bold_ok: bool = False       # a bold "30. In particular, ..." line with no title is a rule heading
+    detached_markers: bool = False       # footnote markers printed apart from their "[": a tiny "1" on its own
+                                         # line above "[13J. ..." (p27), or "1 [78K. ..." on one line (p245)
 
 
 PROFILES = {
     "ITO": Profile("section", HEADER_RE, 0.12, PART_RE, None),
     "ITR": Profile("rule", RULES_HEADER_RE, 0.16, RULES_PART_RE, RULES_SCHEDULE_PART_RE, front_until_numbered=True,
-                   header_cluster=True, chapter_re=RULES_CHAPTER_RE, untitled_bold_ok=True),
+                   header_cluster=True, chapter_re=RULES_CHAPTER_RE, untitled_bold_ok=True, detached_markers=True),
 }
 
 
@@ -374,6 +376,8 @@ def classify_page(lines: list[Line], height: float, printed_page: str | None, bo
             if is_header(l):
                 l.zone, header_text = "header", plain(l.text)
             break
+    if profile.detached_markers and body_size:
+        reattach_markers([l for l in lines if l.zone == "body"], body_size)
     # footnotes (see find_footnote_zone)
     zone_verdict = ("none", "")
     if body_size:
@@ -382,6 +386,30 @@ def classify_page(lines: list[Line], height: float, printed_page: str | None, bo
             l.zone = "footnote"
         zone_verdict = (verdict, detail)
     return header_text, zone_verdict
+
+
+DETACHED_MARKER_INLINE = re.compile(r"^\s*(\d{1,2})\s+\[(?=\s*\d{1,3}[A-Z]{0,3}\.\s)")
+
+
+def reattach_markers(body: list[Line], body_size: float) -> None:
+    """Rules: give a footnote marker printed apart from its bracket back to the text it marks.
+    - a line that is only a number, in type at least 3pt smaller than the body, directly above a line that opens
+      with "[": the number is that line's marker (p27: "1" in 6.1pt above "[13J. Exchange of information.-");
+      without this the footnote-zone method B takes the lone "1" for footnote number 1 and files the rule as a footnote
+    - "1 [78K. Record keeping ..." (p245): a number, a space and "[" before a rule number on the same line."""
+    rows = [l for l in body if l.text.strip()]
+    for a, b in zip(rows, rows[1:]):
+        t = a.text.strip()
+        if re.fullmatch(r"\d{1,2}", t) and a.size is not None and a.size <= body_size - 3.0 \
+                and b.text.lstrip().startswith("[") and 0 < b.y0 - a.y0 < 15:
+            b.text = "{{fn:" + t + "}}" + b.text.lstrip()
+            a.text = ""
+            b.inferred_markers += 1
+    for l in rows:
+        m = DETACHED_MARKER_INLINE.match(l.text)
+        if m:
+            l.text = "{{fn:" + m.group(1) + "}}" + l.text[m.end(1):].lstrip()
+            l.inferred_markers += 1
 
 
 def zone_small_run(rows: list[Line], body_size: float, prev_page_had_footnotes: bool, minor_ok: bool = False) -> list[Line]:

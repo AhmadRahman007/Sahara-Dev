@@ -245,3 +245,27 @@ def test_loose_titles_of_bold_rules():
     assert ids["ITR/s33C"] == "Accreditation of points of sales (POS) systems"
     assert ids["ITR/s76M"] == "Uploading Manual Orders/letters Received" and ids["ITR/s76N"] == "Electronic Order"
     assert ids["ITR/s199"] == ""                                   # a sentence, not a title
+
+
+def test_detached_markers_keep_the_rule_in_the_body():
+    # pdf p27: tiny "1" on its own line above "[13J. Exchange of information.-", then the page's footnotes
+    lines = [L(27, 0, "CHAPTER - II DETERMINATION OF INCOME - HEADS OF INCOME", 99.3, 11.0, True),
+             L(27, 1, "13I. Maintenance of records.-", 181.8, bold=True),
+             L(27, 2, "(f) record of funds withdrawn from the investors brokerage account.", 507.2),
+             L(27, 3, "1", 540.8, 6.1, True),
+             L(27, 4, "[13J. Exchange of information.-", 545.7, 9.6, True),
+             L(27, 5, "Information regarding member, broker, investor shall be obtained from NCCPL.]", 567.5, 9.6),
+             L(27, 6, "1  Rule 13J substituted by SRO 1149(I)/2011, dated December 27, 2011.", 636.7, 8.0),
+             L(27, 7, "2  The expression inserted by the SRO 1145(I)/2016 dated 7th December, 2016.", 647.6, 8.0),
+             L(27, 8, "Income Tax Rules, 2002 15", 682.6, 11.0, True)]
+    P.classify_page(lines, H, "15", 9.5, False, P.profile_for("ITR"))
+    assert lines[4].zone == "body" and lines[4].text.startswith("{{fn:1}}[13J.")
+    assert lines[5].zone == "body" and lines[6].zone == "footnote"
+    # p245: "1 [78K. Record keeping ..." on one line
+    l245 = [L(245, 0, "1 [78K. Record keeping for due diligence procedures.– Reporting", 122.8, 9.5, True)]
+    P.classify_page(l245, H, None, 9.5, False, P.profile_for("ITR"))
+    assert l245[0].text.startswith("{{fn:1}}[78K.")
+    # the Ordinance profile leaves both alone
+    o = [L(27, 0, "1  [13J. something", 122.8)]
+    P.classify_page(o, H, None, 9.5, False, P.profile_for("ITO"))
+    assert o[0].text == "1  [13J. something"

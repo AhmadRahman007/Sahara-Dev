@@ -25,6 +25,7 @@ import argparse
 import csv
 import hashlib
 import json
+import re
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -42,6 +43,16 @@ def read_csv(path: Path) -> list[dict]:
         return []
     with path.open(encoding="utf-8-sig", newline="") as fh:  # -sig: Excel's "CSV UTF-8" starts with a BOM
         return [{k: (v or "").strip() for k, v in r.items()} for r in csv.DictReader(fh) if (r.get("prov_id") or "").strip()]
+
+
+def schedule_parts_by_header(header_by_page: dict[int, str]) -> dict[str, int]:
+    """First pdf page of each schedule part named in the running header ("PART-IX  FIRST SCHEDULE")."""
+    first: dict[str, int] = {}
+    for p, h in sorted(header_by_page.items()):
+        m = re.match(r"PART\s*-\s*([IVXL]+)\s+(FIRST|SECOND|THIRD)\s+SCHEDULE", h or "")
+        if m:
+            first.setdefault(f"{m.group(2)}/{m.group(1)}", p)
+    return first
 
 
 def load_lines(conn, doc_id: str, prefix: str = "ITO"):
@@ -317,6 +328,9 @@ def main() -> int:
         "footnote_font_sizes": [f"{s}pt: {n} lines" for s, n in note_sizes.most_common(3)],
         "pages_with_footnotes": len({l.page for ls in lines_by_page.values() for l in ls if l.zone == "footnote"}),
         "pages_with_running_header": len(header_by_page),
+        # Rules: where each schedule part starts according to the running header ("PART-IX  FIRST SCHEDULE"),
+        # to find the pages of schedule parts the body headings did not give
+        "schedule_parts_by_header": schedule_parts_by_header(header_by_page) or None,
         "sections_with_bold_heading": f"{sum(1 for p in secs if p.parse_rule.endswith('+bold'))} of {len(secs)}",
         "first_and_last_section": [secs[0].prov_id, secs[-1].prov_id] if secs else None,
         "markers_by_superscript_flag": sum(l.text.count("{{fn:") - l.inferred_markers for ls in lines_by_page.values() for l in ls),
