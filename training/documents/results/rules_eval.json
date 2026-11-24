@@ -88,5 +88,23 @@
       "TAX": 0.919,
       "ZAKAT": 0.632
     }
+  },
+  "test_v2_ocr_hard": {
+    "documents": 60,
+    "amount_fields_correct": 0.2406,
+    "documents_with_every_amount_right": 0.0833,
+    "per_field": {
+      "ACCOUNT": 1,
+      "BASIC": 0,
+      "CLOSING": 0,
+      "GROSS": 0,
+      "ISSUER": 0.8,
+      "ISSUER_NTN": 0,
+      "MEDICAL": 0,
+      "OPENING": 0,
+      "PROFIT": 0.333,
+      "TAX": 0.88,
+      "ZAKAT": 0.333
+    }
   }
 }

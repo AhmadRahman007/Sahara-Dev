@@ -17,3 +17,4 @@
 .warn { color: #b54708; }
 .text { margin-top: 16px; white-space: pre-wrap; font-family: var(--font-mono, monospace); font-size: 12px; max-height: 280px; overflow: auto; background: var(--paper); padding: 12px; border: 1px solid var(--rule); }
 select { margin-left: 8px; font-size: 14px; }
+.evidence { color: var(--ink-faint); font-size: 12px; margin-top: 3px; font-family: var(--font-mono, monospace); }

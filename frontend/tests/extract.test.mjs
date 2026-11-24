@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ts = createRequire(path.join(ROOT, 'package.json'))('typescript');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'extract-'));
-for (const f of ['docType', 'tagger', 'checks', 'schema']) {
+for (const f of ['docType', 'tagger', 'checks', 'schema', 'evaluate']) {
   const js = ts.transpileModule(fs.readFileSync(path.join(ROOT, `lib/extract/${f}.ts`), 'utf8'),
     { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText
     .replace(/from '\.\/(\w+)'/g, "from './$1.mjs'");
@@ -121,4 +121,18 @@ test('checks: amounts, months and the sums that must add up', () => {
   assert.equal(checkFields('invoice', { VALUE_EXCL: '100,000', SALES_TAX: '18,000', TOTAL: '181,000' })[0].field, 'TOTAL');
   assert.equal(checkFields('electricity_bill', { PERIOD: 'MAR-2025', AMOUNT: '9,000', TAX: '600' })[0].field, 'PERIOD');
   assert.equal(checkFields('electricity_bill', { PERIOD: 'MAR-2026', AMOUNT: '9,000', TAX: '600' }).length, 0);
+});
+
+const { mask, scoreDoc } = await import(path.join(tmp, 'evaluate.mjs'));
+
+test('masking: holder name, CNIC and long numbers hidden; amounts kept; gold masked the same way still matches', () => {
+  const names = ['Muhammad Ahmed Rehman', 'Ahmed', 'Rehman'];
+  const t = mask('Account Title: AHMED REHMAN\nCNIC 61101-1234567-1  IBAN PK36SCBL0000001123456702\nA/C 0123456789012\nClosing 2,450,000', names);
+  assert.doesNotMatch(t, /AHMED|REHMAN|1234567|1123456702|456789/i);
+  assert.match(t, /Closing 2,450,000/);
+  const account = mask('0123456789012', names);
+  assert.ok(t.includes(account));
+  const s = scoreDoc({ id: 'x', docType: 'bank_statement', method: 'pdf-text', kind: 'pdf', text: t, addedAt: '',
+    gold: { ACCOUNT: account, CLOSING: '2,450,000', OPENING: null } }, { ACCOUNT: account, CLOSING: '2450000.00', OPENING: '5' });
+  assert.deepEqual([s.amount, s.absent], [[1, 1], [1, 1]]);
 });

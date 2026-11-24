@@ -48,11 +48,11 @@ test('document listing several CNICs including mine (e.g. a property deed): acce
   assert.equal(D.checkDocumentOwner(t, ME).status, 'yours');
 });
 
-test('a photo whose CNIC OCR read one digit wrong: accepted with a warning; the same from a PDF: refused', () => {
+test('a photo whose CNIC OCR read one digit wrong: the user must confirm; the same from a PDF: refused', () => {
   const t = 'Account Title: Ahmed Rehman\nCNIC 61101-1234567-7';
   const ocr = D.checkDocumentOwner(t, ME, 'ocr');
-  assert.equal(ocr.status, 'yours');
-  assert.ok(ocr.warning);
+  assert.equal(ocr.status, 'confirm');
+  assert.match(ocr.question, /one digit different/);
   assert.equal(D.checkDocumentOwner(t, ME, 'pdf-text').status, 'not-yours');
 });
 
@@ -62,11 +62,11 @@ test('OCR look-alike letters in my CNIC still match', () => {
 
 test('a 13-digit account number is not mistaken for a CNIC', () => {
   const t = 'Account Title: Muhammad Ahmed Rehman\nAccount No: 0123456789012\nClosing Balance 120,000';
-  assert.equal(D.checkDocumentOwner(t, ME).status, 'yours'); // decided by the name, not the account number
+  assert.equal(D.checkDocumentOwner(t, ME).status, 'confirm'); // decided by the name (then confirmed), not the account number
 });
 
-test('no CNIC, my name as account title (with title and OCR slip): accepted', () => {
-  assert.equal(D.checkDocumentOwner('Account Title: MR. AHMED REHMAAN\nClosing Balance 1', ME).status, 'yours');
+test('no CNIC, my name as account title (with title and OCR slip): the user must confirm', () => {
+  assert.equal(D.checkDocumentOwner('Account Title: MR. AHMED REHMAAN\nClosing Balance 1', ME).status, 'confirm');
 });
 
 test("no CNIC, someone else's name: refused", () => {
@@ -84,17 +84,17 @@ test('sharing one common word is not enough ("Bilal Ahmed" vs "Ahmed Rehman")', 
 test('certificate written as a sentence: the person it certifies is checked', () => {
   const mine = 'This is to certify that Mr. Ahmed Rehman, Lecturer, has been paid a gross salary of Rs. 2,450,000';
   const theirs = 'This is to certify that Ms. Hira Shah, Lecturer, has been paid a gross salary of Rs. 2,450,000';
-  assert.equal(D.checkDocumentOwner(mine, ME).status, 'yours');
+  assert.equal(D.checkDocumentOwner(mine, ME).status, 'confirm');
   assert.equal(D.checkDocumentOwner(theirs, ME).status, 'not-yours');
 });
 
 test("the employer's or bank's name is not taken for the holder's", () => {
   const t = 'Name of withholding agent: Systems Limited\nNTN 1234567\nIncome tax deducted 272,400';
-  assert.equal(D.checkDocumentOwner(t, ME).status, 'unknown');
+  assert.equal(D.checkDocumentOwner(t, ME).status, 'confirm');
 });
 
-test('neither a name nor a CNIC: accepted with a warning', () => {
+test('neither a name nor a CNIC: the user must confirm', () => {
   const r = D.checkDocumentOwner('IESCO\nElectricity bill\nAmount 12,340\nIncome tax 1,850', ME);
-  assert.equal(r.status, 'unknown');
-  assert.ok(r.warning);
+  assert.equal(r.status, 'confirm');
+  assert.ok(r.question);
 });

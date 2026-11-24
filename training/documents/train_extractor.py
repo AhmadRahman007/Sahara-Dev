@@ -319,7 +319,7 @@ def main():
         if not rows:
             continue
         preds, spans = predict_fields(model, tok, rows, args.max_len, args.stride, device=device)
-        results[name] = score(rows, preds)
+        results[name] = score(rows, preds, ci=True)
         tag = "smoke_" if args.smoke else ""
         with open(RESULTS / f"pred_m1b_{tag}{name}.jsonl", "w", encoding="utf-8") as f:
             for r in rows:

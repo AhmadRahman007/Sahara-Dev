@@ -57,6 +57,46 @@ def render(text: str, r: random.Random) -> Image.Image:
     return img
 
 
+def photo(img: Image.Image, r: random.Random) -> Image.Image:
+    """Make a clean render look like a phone photo: perspective, uneven light, a stamp, low resolution, JPEG."""
+    import io
+
+    from PIL import ImageEnhance
+
+    img = img.convert("RGB")
+    w, h = img.size
+    # perspective: pull the corners in by up to 6%
+    dx, dy = w * 0.06, h * 0.06
+    quad = (r.uniform(0, dx), r.uniform(0, dy), r.uniform(0, dx), h - r.uniform(0, dy),
+            w - r.uniform(0, dx), h - r.uniform(0, dy), w - r.uniform(0, dx), r.uniform(0, dy))
+    img = img.transform((w, h), Image.QUAD, quad, resample=Image.BILINEAR, fillcolor=(235, 232, 225))
+    # uneven light: a shadow gradient across the page
+    shade = Image.new("L", (w, h))
+    sd = ImageDraw.Draw(shade)
+    start, depth = r.uniform(0.2, 0.8), r.randint(40, 110)
+    for x in range(w):
+        t = max(0.0, (x / w - start) / (1 - start))
+        sd.line([(x, 0), (x, h)], fill=int(depth * t))
+    img = Image.composite(Image.new("RGB", (w, h), (0, 0, 0)), img, shade)
+    # a round stamp somewhere, in blue or purple ink
+    if r.random() < 0.6:
+        st = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        dr = ImageDraw.Draw(st)
+        cx, cy, rad = r.randint(w // 3, w - 60), r.randint(h // 3, h - 60), r.randint(45, 80)
+        ink = r.choice([(30, 50, 160, 150), (110, 40, 140, 150)])
+        dr.ellipse([cx - rad, cy - rad, cx + rad, cy + rad], outline=ink, width=4)
+        dr.text((cx - rad + 12, cy - 8), r.choice(["RECEIVED", "PAID", "VERIFIED", "ACCOUNTS"]), fill=ink)
+        img = Image.alpha_composite(img.convert("RGBA"), st).convert("RGB")
+    img = ImageEnhance.Contrast(img).enhance(r.uniform(0.7, 1.0))
+    # low resolution, then JPEG
+    scale = r.uniform(0.55, 0.85)
+    img = img.resize((int(w * scale), int(h * scale)), Image.BILINEAR)
+    buf = io.BytesIO()
+    img.save(buf, "JPEG", quality=r.randint(35, 70))
+    buf.seek(0)
+    return Image.open(buf).convert("L")
+
+
 def _digits(s: str) -> str:
     return re.sub(r"[^0-9]", "", re.sub(r"\.00$", "", s))
 
@@ -121,9 +161,12 @@ def find_again(ocr: str, value: str, label: str, used, fuzzy: bool):
 def _one(job):
     import pytesseract
 
-    row, seed, fuzzy = job
+    row, seed, fuzzy, hard = job
     r = random.Random(seed)
-    ocr = pytesseract.image_to_string(render(row["text"], r), config="--psm 6")
+    img = render(row["text"], r)
+    if hard:
+        img = photo(img, r)
+    ocr = pytesseract.image_to_string(img, config="--psm 6")
     spans, used, lost = [], [], []
     for s in sorted(row["spans"], key=lambda s: s["start"]):
         value = row["text"][s["start"]:s["end"]]
@@ -136,9 +179,10 @@ def _one(job):
     return {**row, "id": row["id"] + "-ocr", "text": ocr, "spans": spans, "source": "tesseract"}, lost
 
 
-def ocr_documents(rows, seed=5, fuzzy=False, drop_if_lost=False, lost_report: Path | None = None):
+def ocr_documents(rows, seed=5, fuzzy=False, drop_if_lost=False, lost_report: Path | None = None, hard=False):
+    """hard=True: phone-photo damage too (perspective, shadow, stamp, low resolution, JPEG)."""
     os.environ.setdefault("OMP_THREAD_LIMIT", "1")
-    jobs = [(row, seed * 100003 + i, fuzzy) for i, row in enumerate(rows)]
+    jobs = [(row, seed * 100003 + i, fuzzy, hard) for i, row in enumerate(rows)]
     out, lost_count, dropped = [], {}, 0
     with Pool(os.cpu_count() or 2) as pool:
         for i, (row, lost) in enumerate(pool.imap(_one, jobs, chunksize=4)):

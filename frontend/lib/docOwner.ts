@@ -2,10 +2,11 @@
 // Every upload (Sahara's board, Nisaab's statements, the intake page) is checked here before anything is read
 // into the account. A return may only use the filer's own documents.
 //
-//   1. A CNIC on the document decides: yours if one of them is the CNIC on your account, otherwise refused.
-//   2. No CNIC: the holder's name next to a label ("Employee Name", "Account Title", "certify that Mr. ...")
-//      decides, compared with the names on your account.
-//   3. Neither found: accepted with a warning, since many genuine documents print neither.
+//   1. A CNIC on the document decides. Exactly yours: accepted. A different CNIC: refused. Read from a photo and one
+//      digit off yours: the user is asked to confirm (an identity check never accepts a near-match silently).
+//   2. No CNIC: the holder's name next to a label ("Employee Name", "Account Title", "certify that Mr. ...").
+//      A different name: refused. Your name: the user is asked to confirm (a name alone is weaker evidence).
+//   3. Neither found: the user is asked to confirm, since many genuine documents (bills) print neither.
 //
 // The owner's details come from the `profiles` row (falling back to the sign-up details), not from anything the
 // page can change.
@@ -19,8 +20,8 @@ export interface Owner {
 }
 
 export type OwnerCheck =
-  | { status: 'yours'; warning?: string }
-  | { status: 'unknown'; warning: string }
+  | { status: 'yours' }
+  | { status: 'confirm'; question: string }
   | { status: 'not-yours'; reason: string };
 
 export class NotYourDocumentError extends Error {
@@ -138,8 +139,9 @@ export function checkDocumentOwner(text: string, owner: Owner, method?: string):
   const cnics = cnicsOnDocument(text);
   if (cnics.length && owner.cnic) {
     if (cnics.includes(owner.cnic)) return { status: 'yours' };
-    if (method === 'ocr' && cnics.some((c) => hamming(c, owner.cnic!) === 1)) {
-      return { status: 'yours', warning: 'The CNIC on this photo was read with one digit different from yours. Check it is your document.' };
+    const near = method === 'ocr' ? cnics.find((c) => hamming(c, owner.cnic!) === 1) : undefined;
+    if (near) {
+      return { status: 'confirm', question: `The CNIC on this photo reads ${formatCnic(near)}, one digit different from yours. That is probably a misread. Is this your own document?` };
     }
     return {
       status: 'not-yours',
@@ -148,23 +150,33 @@ export function checkDocumentOwner(text: string, owner: Owner, method?: string):
   }
   const name = holderNameOnDocument(text);
   if (name && owner.names.length) {
-    if (sameName(name, owner.names)) return { status: 'yours' };
+    if (sameName(name, owner.names)) {
+      return { status: 'confirm', question: `This document is in the name of "${name}" but shows no CNIC. Is it your own document?` };
+    }
     return {
       status: 'not-yours',
       reason: `This document is in the name of "${name}", not the name on your account. Only your own documents can be added to your account.`,
     };
   }
   return {
-    status: 'unknown',
-    warning: "We couldn't find a name or CNIC on this document to confirm it's yours. Only upload your own documents.",
+    status: 'confirm',
+    question: "This document shows no name or CNIC we can check (bills often don't). Is it in your own name?",
   };
 }
 
-/** For the upload paths: throws NotYourDocumentError if the document is someone else's, else returns a warning (if any). */
-export async function assertOwnDocument(text: string, method?: string): Promise<string | undefined> {
+/**
+ * For the upload paths. Throws NotYourDocumentError if the document is someone else's, or if it needs the user's
+ * confirmation and they don't give it. Returns a note to show when the user confirmed it themselves.
+ */
+export async function assertOwnDocument(text: string, method: string | undefined,
+  confirm: (question: string) => Promise<boolean>): Promise<string | undefined> {
   const owner = await getOwner();
   if (!owner) throw new NotYourDocumentError('You are signed out. Sign in again to upload documents.');
   const check = checkDocumentOwner(text, owner, method);
   if (check.status === 'not-yours') throw new NotYourDocumentError(check.reason);
-  return check.warning;
+  if (check.status === 'confirm') {
+    if (!(await confirm(check.question))) throw new NotYourDocumentError('Not added: only your own documents can be used for your return.');
+    return 'You confirmed this is your own document.';
+  }
+  return undefined;
 }

@@ -21,7 +21,7 @@ export default function ReaderPage() {
     setDoc(null);
     setStatus('Opening file…');
     try {
-      setDoc(await readDocument(file, setStatus));
+      setDoc(await readDocument(file, { onProgress: setStatus, confirmOwner: async (q) => window.confirm(q) }));
     } catch (e) {
       setError(e instanceof NotYourDocumentError || e instanceof Error ? e.message : "This file couldn't be read.");
     } finally {
@@ -77,7 +77,10 @@ export default function ReaderPage() {
                 {doc.fields.map((f) => (
                   <tr key={f.key}>
                     <td>{f.label}</td>
-                    <td>{f.value}{f.check && <span className={styles.flag}>check this ({Math.round(f.confidence * 100)}%)</span>}</td>
+                    <td>
+                      {f.value}{f.check && <span className={styles.flag}>check this ({Math.round(f.confidence * 100)}%)</span>}
+                      <div className={styles.evidence} title="Where this was read from">“{f.evidence}”</div>
+                    </td>
                   </tr>
                 ))}
               </tbody>

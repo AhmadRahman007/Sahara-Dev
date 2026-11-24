@@ -21,6 +21,10 @@ export interface ReadField {
   label: string; // what it is on this document, e.g. "Gross salary"
   value: string;
   confidence: number;
+  /** the line of the document the value was read from, so the user can see the evidence */
+  evidence: string;
+  start: number;
+  end: number;
   /** read by OCR or below 0.80 confidence: the user should compare it with the paper */
   check: boolean;
 }
@@ -44,6 +48,16 @@ export interface ReadDocument {
 const CONFIDENT = 0.8;
 const TYPE_SURE = 0.6;
 
+/** The line holding a value (trimmed to 160 characters around it). */
+export function lineAround(text: string, start: number, end: number): string {
+  const a = text.lastIndexOf('\n', start - 1) + 1;
+  const b = text.indexOf('\n', end);
+  const line = text.slice(a, b < 0 ? undefined : b).replace(/\s+/g, ' ').trim();
+  if (line.length <= 160) return line;
+  const at = Math.max(0, text.slice(a, start).replace(/\s+/g, ' ').length - 70);
+  return `…${line.slice(at, at + 160)}…`;
+}
+
 /** Fields for an already-read text (also used when the user corrects the document type). */
 export async function fieldsFor(text: string, type: DocType, method: ReadMethod, onProgress?: (m: string) => void) {
   const wanted = FIELDS[type] ?? {};
@@ -62,20 +76,27 @@ export async function fieldsFor(text: string, type: DocType, method: ReadMethod,
   for (const [key, label] of Object.entries(wanted)) {
     const t = tagged[key];
     if (!t || !label) continue;
-    fields.push({ key, label, value: t.value, confidence: t.confidence, check: method === 'ocr' || t.confidence < CONFIDENT });
+    fields.push({ key, label, value: t.value, confidence: t.confidence, evidence: lineAround(text, t.start, t.end),
+      start: t.start, end: t.end, check: method === 'ocr' || t.confidence < CONFIDENT });
   }
   const missing = Object.entries(wanted).filter(([k]) => !tagged[k]).map(([, label]) => label as string);
   const checks = checkFields(type, Object.fromEntries(fields.map((f) => [f.key, f.value])));
   return { fields, missing, checks, warnings: [] as string[] };
 }
 
-export async function readDocument(file: File, onProgress?: (m: string) => void): Promise<ReadDocument> {
+export interface ReadOptions {
+  onProgress?: (m: string) => void;
+  /** asked when ownership can't be proven from the document (no CNIC, a near-match read by OCR, name only) */
+  confirmOwner: (question: string) => Promise<boolean>;
+}
+
+export async function readDocument(file: File, { onProgress, confirmOwner }: ReadOptions): Promise<ReadDocument> {
   const { text, method } = await readDocumentText(file, onProgress);
   if (text.replace(/\s/g, '').length < 20) {
     throw new Error("We couldn't read any text in this file. Try a clearer photo, or the PDF from your bank or employer.");
   }
   const warnings: string[] = [];
-  const ownerWarning = await assertOwnDocument(text, method); // throws for someone else's document
+  const ownerWarning = await assertOwnDocument(text, method, confirmOwner); // throws for someone else's document
   if (ownerWarning) warnings.push(ownerWarning);
 
   onProgress?.('Working out what this document is…');

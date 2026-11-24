@@ -185,6 +185,7 @@ export default function Dashboard() {
 
         <p className={styles.sectionSubtitle} style={{ marginBottom: 32 }}>
           <Link href="/dashboard/reader">Try the document reader →</Link> upload a document and see what SAHARA reads from it.
+          {' · '}<Link href="/dashboard/evaluate">Real-document test →</Link>
         </p>
 
         {/* Profile details */}

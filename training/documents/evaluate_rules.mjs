@@ -74,7 +74,7 @@ function score(file) {
 }
 
 const out = {};
-for (const split of ["val", "test_synthetic", "test_ocr", "test_v2", "test_v2_ocr", "test_real"]) {
+for (const split of ["val", "test_synthetic", "test_ocr", "test_v2", "test_v2_ocr", "test_v2_ocr_hard", "test_real"]) {
   const f = path.join(HERE, "data", `${split}.jsonl`);
   if (!fs.existsSync(f)) continue;
   out[split] = score(f);
