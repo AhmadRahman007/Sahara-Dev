@@ -386,3 +386,15 @@ def test_separator_rule_on_the_p391_and_p641_layouts():
     ch = {c["page"]: c for c in res["would_change"]}
     assert ch[391]["footnote_lines_under_rule"] == 1 and ch[391]["footnote_to_body"] == 2     # rows 22 and 24 back to body
     assert ch[641]["footnote_lines_under_rule"] == 0 and ch[641]["salaried_scope"] is True
+
+
+def test_bracket_report_finds_open_and_stray_brackets():
+    _sys.path.insert(0, str(BUILD))
+    import bracket_report as B
+    lines = [(33, "(1) income tax {{fn:2}}[shall be imposed"), (33, "for each tax year]."),
+             (34, "(2) the rates in the {{fn:3}}[First Schedule."), (34, "as specified]] below.")]
+    found = [(k.split("'")[1], p, m) for k, p, _, _, m in B.unmatched(lines)]
+    # line 1's "[" is closed on line 2; line 3's "[" is closed by the first "]" of line 4; the second "]" is stray
+    assert found == [("]", 34, None)], found
+    found = [(k.split("'")[1], p, m) for k, p, _, _, m in B.unmatched(lines[:3])]
+    assert found == [("[", 34, "3")], found

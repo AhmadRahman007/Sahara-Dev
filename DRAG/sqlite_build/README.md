@@ -22,7 +22,9 @@ Stage 2 on the Ordinance passes with 0 ERRORs and a clean salaried scope; the fo
 26 pages, all outside the scope and flagged `needs_verification`. Stage 2 stays **open** until Laiba signs three
 checks, recorded in `checks/signoffs.csv`:
 
-1. **open**: the 8 `brackets_unbalanced` WARNs in the salaried scope, checked against the printed pages;
+1. **open**: the 8 `brackets_unbalanced` WARNs in the salaried scope, checked against the printed pages.
+   `python bracket_report.py` (read-only) lists each unmatched bracket with its PDF and printed page, the line,
+   and the footnote on that bracket; also saved as `reports/bracket_report.txt`;
 2. **signed 2026-11-24 (Laiba)**: the salaried slab table (First Schedule, Part I, Division I, clause (2)). Both
    tables are in `checks/slab_salaried_ITO2001.csv` with their sources: TY2026 (6 rows, Ordinance pdf p.493) and
    TY2027 (8 rows, Finance Act 2026 s.5 item (44)(a)(i), in force 1 July 2026; equal to the reference book p.386).
