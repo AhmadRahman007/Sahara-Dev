@@ -39,6 +39,7 @@ SEED = 11
 TRAIN_PER_LAYOUT = 260
 HELDOUT_PER_LAYOUT = 120
 NO_FIELD_DOCS = 400  # per layout for rent agreement / deed / other
+COMPOSED_DOCS = 1000  # per type, from gen/compose.py (fields in random layouts)
 FIELDLESS = {"rent_agreement", "property_deed", "other"}
 
 
@@ -59,7 +60,8 @@ def generate():
             elif name in val:
                 split, n = "val", HELDOUT_PER_LAYOUT
             else:
-                split, n = "train", NO_FIELD_DOCS if doc_type in FIELDLESS else TRAIN_PER_LAYOUT
+                split = "train"
+                n = COMPOSED_DOCS if name.startswith("compose_") else NO_FIELD_DOCS if doc_type in FIELDLESS else TRAIN_PER_LAYOUT
             r = random.Random(f"{SEED}:{doc_type}:{name}")
             for i in range(n):
                 STYLE[0] = r.random()

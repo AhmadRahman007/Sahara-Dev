@@ -1,7 +1,7 @@
 """Every document type SAHARA reads: (doc_type, layouts, test layouts, val layouts) and the fields each one has."""
 from __future__ import annotations
 
-from . import bank_tax, bills, cpr, dividend, invoice, other, receipts, salary, statement, wht
+from . import bank_tax, bills, compose, cpr, dividend, invoice, other, receipts, salary, statement, wht
 
 
 def _m(mod):
@@ -13,6 +13,9 @@ TYPES = [
     bills.ELECTRICITY, bills.PHONE, bills.TOKEN, receipts.DONATION, receipts.INSURANCE, receipts.WEALTH,
     other.RENT, other.DEED, other.OTHER,
 ]
+
+# Every type with fields also trains on documents composed from its fields in random layouts (gen/compose.py).
+TYPES = [(t, layouts + ([compose.LAYOUTS[t]] if t in compose.LAYOUTS else []), test, val) for t, layouts, test, val in TYPES]
 
 DOC_TYPES = [t[0] for t in TYPES]
 

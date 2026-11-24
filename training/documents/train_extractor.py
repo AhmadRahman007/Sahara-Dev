@@ -1,7 +1,7 @@
 """
 M1b: where is each field in the document's text? Token classification with DistilBERT.
 
-    python train_extractor.py                       # full training (GPU: Colab T4 about 20 min)
+    python train_extractor.py                       # full training (GPU: Colab T4 about 15 min)
     python train_extractor.py --smoke               # tiny local model, a few hundred documents: checks the
                                                     # whole script works (no download needed)
 
@@ -181,7 +181,9 @@ def smoke_model(train_rows, out_dir: Path):
 # ------------------------------------------------------------------------------------------------------------
 # 6. ONNX export for the browser
 # ------------------------------------------------------------------------------------------------------------
-def export_onnx(model, tok, out_dir: Path):
+def export_onnx(model, tok, out_dir: Path, check_rows=None, max_len=512, stride=128):
+    """fp32 and int8 ONNX. The int8 model (what the browser downloads) is scored on real test documents, not just
+    compared on one sentence, so the report says exactly what quantisation costs."""
     onnx_dir = out_dir / "onnx"
     onnx_dir.mkdir(parents=True, exist_ok=True)
     model = model.to("cpu").eval()
@@ -191,25 +193,43 @@ def export_onnx(model, tok, out_dir: Path):
                       dynamic_axes={"input_ids": {0: "batch", 1: "sequence"}, "attention_mask": {0: "batch", 1: "sequence"},
                                     "logits": {0: "batch", 1: "sequence"}}, opset_version=17, dynamo=False)
     from onnxruntime.quantization import QuantType, quantize_dynamic
-    quantize_dynamic(str(onnx_dir / "model.onnx"), str(onnx_dir / "model_quantized.onnx"), weight_type=QuantType.QInt8)
-    # check: the quantised model agrees with PyTorch on the tags
+    # per-channel int8 weights on the matrix multiplications only (attention and feed-forward); the rest stays fp32
+    quantize_dynamic(str(onnx_dir / "model.onnx"), str(onnx_dir / "model_quantized.onnx"), weight_type=QuantType.QInt8,
+                     per_channel=True, op_types_to_quantize=["MatMul"])
     import onnxruntime as ort
-    sess = ort.InferenceSession(str(onnx_dir / "model_quantized.onnx"))
-    enc = tok("Income Tax Deducted u/s 149: 272,400\nGross Salary 2,450,000", return_tensors="np")
-    onnx_tags = sess.run(None, {"input_ids": enc["input_ids"].astype(np.int64), "attention_mask": enc["attention_mask"].astype(np.int64)})[0].argmax(-1)
-    with torch.no_grad():
-        pt_tags = model(input_ids=torch.tensor(enc["input_ids"]), attention_mask=torch.tensor(enc["attention_mask"])).logits.argmax(-1).numpy()
-    agree = float((onnx_tags == pt_tags).mean())
+
+    class OnnxModel(torch.nn.Module):
+        def __init__(self, path):
+            super().__init__()
+            self.sess = ort.InferenceSession(path)
+
+        def forward(self, input_ids, attention_mask):
+            out = self.sess.run(None, {"input_ids": input_ids.numpy().astype(np.int64), "attention_mask": attention_mask.numpy().astype(np.int64)})[0]
+            class R: pass
+            r = R()
+            r.logits = torch.tensor(out)
+            return r
+
     sizes = {p.name: round(p.stat().st_size / 1e6, 1) for p in onnx_dir.glob("*.onnx")}
-    print(f"ONNX exported {sizes} MB; int8 model agrees with PyTorch on {agree:.0%} of tags in the check sentence")
-    return {"sizes_mb": sizes, "int8_agreement": agree}
+    report = {"sizes_mb": sizes}
+    if check_rows:
+        for name in ("model.onnx", "model_quantized.onnx"):
+            preds, _ = predict_fields(OnnxModel(str(onnx_dir / name)), tok, check_rows, max_len, stride, batch=8)
+            sc = score(check_rows, preds, by_type=False)
+            report[name] = {"amount_fields_correct": sc["amount_fields_correct"], "all_fields_correct": sc["all_fields_correct"]}
+        preds, _ = predict_fields(model, tok, check_rows, max_len, stride, batch=8)
+        sc = score(check_rows, preds, by_type=False)
+        report["pytorch"] = {"amount_fields_correct": sc["amount_fields_correct"], "all_fields_correct": sc["all_fields_correct"]}
+        report["checked_on"] = f"{len(check_rows)} test_synthetic documents"
+    print(f"ONNX exported {sizes} MB; scores on the same documents: {json.dumps({k: v for k, v in report.items() if k not in ('sizes_mb',)})}")
+    return report
 
 
 # ------------------------------------------------------------------------------------------------------------
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="distilbert-base-cased")
-    ap.add_argument("--epochs", type=float, default=4)
+    ap.add_argument("--epochs", type=float, default=3)
     ap.add_argument("--lr", type=float, default=5e-5)
     ap.add_argument("--batch", type=int, default=16)
     ap.add_argument("--max-len", type=int, default=512)
@@ -274,7 +294,9 @@ def main():
     tok.save_pretrained(out_dir)
     (out_dir / "labels.json").write_text(json.dumps({"tags": TAGS, "fields": LABELS}, indent=1))
     if not args.no_export:
-        results["onnx"] = export_onnx(model, tok, out_dir)
+        check = tests["test_synthetic"][:300] if tests["test_synthetic"] else val[:300]
+        random.Random(3).shuffle(check)
+        results["onnx"] = export_onnx(model, tok, out_dir, check, args.max_len, args.stride)
     (RESULTS / ("m1b_smoke_eval.json" if args.smoke else "m1b_eval.json")).write_text(json.dumps(results, indent=2))
     print(f"saved {out_dir}")
 
