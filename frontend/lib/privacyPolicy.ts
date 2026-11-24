@@ -12,7 +12,7 @@ export const PRIVACY_SECTIONS: PrivacySection[] = [
   },
   {
     label: 'How We Process Your Documents',
-    body: `When you upload a salary slip or financial document, text recognition (OCR) runs directly in your browser. The original image never leaves your device during this step. Once you review and confirm the extracted fields, the resulting data — not the original image — is saved locally on your device using your browser's built-in storage (IndexedDB). We do not upload your documents to our servers as part of the upload flow.`,
+    body: `When you upload a document, it is opened in your browser: the PDF's text is read, or text recognition (OCR) runs on a photo, and the check that the document is yours runs there too. The file itself never leaves your device. The extracted text is then sent to SAHARA's document reader, which finds the figures (such as gross salary or tax deducted) and sends them back; the reader does not store, cache or log the text. Once you review and confirm the figures, they are saved on your device using your browser's built-in storage. We do not upload your documents themselves to our servers.`,
   },
   {
     label: 'CNIC Verification Photo',

@@ -1,6 +1,6 @@
 // FILE: frontend/app/dashboard/reader/page.tsx | TRY THE DOCUMENT READER (M1: document type + fields)
-// Upload one of your documents; it is read on this device (nothing is uploaded) and the page shows what SAHARA
-// understood: the kind of document, every figure it found, what it couldn't find, and anything that doesn't add up.
+// Upload one of your documents. The file stays on this device; only its text goes to SAHARA's reader, which keeps
+// nothing. The page shows what SAHARA understood: the kind of document, every figure it found, what it couldn't find, and anything that doesn't add up.
 'use client';
 
 import { useRef, useState } from 'react';
@@ -47,8 +47,8 @@ export default function ReaderPage() {
     <main className={styles.main}>
       <h1 className={styles.title}>Document reader</h1>
       <p className={styles.sub}>
-        Upload a salary certificate, bank certificate or statement, a bill, a receipt or an invoice. It is read on this
-        device and never uploaded. Only your own documents are accepted.
+        Upload a salary certificate, bank certificate or statement, a bill, a receipt or an invoice. The file stays on
+        this device: only its text is sent to SAHARA&apos;s reader, which keeps nothing. Only your own documents are accepted.
       </p>
       <div className={styles.drop} role="button" tabIndex={0} onClick={() => input.current?.click()}
         onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && input.current?.click()}>

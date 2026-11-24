@@ -4,7 +4,7 @@
 //    before anything is kept. You pick the kind of document and type every field's right value from the paper,
 //    without seeing what the model reads (so the labels are independent of the model).
 // 2. The labelled set stays in this browser (and can be downloaded as test_real.jsonl, already masked).
-// 3. "Run the evaluation" runs M1a and M1b here, exactly as the app does, and scores them with the same comparisons
+// 3. "Run the evaluation" runs M1a here and M1b on the reader service, exactly as the app does, and scores them with the same comparisons
 //    as the synthetic tests (training/documents/score.py).
 'use client';
 
@@ -135,7 +135,8 @@ export default function EvaluatePage() {
       <p className={styles.sub}>
         Add your own real documents and type the right value of each field from the paper. The model&apos;s answers are
         hidden while you label, so the test is independent. Names, CNICs and long numbers are masked before anything is
-        kept, and nothing leaves this browser unless you download it.
+        kept. The labelled set stays in this browser unless you download it; running the evaluation sends the masked
+        text to SAHARA&apos;s reader, which keeps nothing.
       </p>
 
       <section className={styles.card}>

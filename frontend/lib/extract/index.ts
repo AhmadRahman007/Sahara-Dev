@@ -1,10 +1,13 @@
-// FILE: frontend/lib/extract/index.ts | READ AN UPLOADED DOCUMENT, ENTIRELY IN THE BROWSER
+// FILE: frontend/lib/extract/index.ts | READ AN UPLOADED DOCUMENT
 //
-//   file ─► text          PDF text layer, or OCR for photos and scans (readText.ts)
-//        ─► whose is it?  refused if it's someone else's (lib/docOwner.ts)
-//        ─► what is it?   M1a document type (docType.ts)
-//        ─► the fields    M1b field tagger (fields.ts), named for that kind of document (schema.ts)
+//   file ─► text          PDF text layer, or OCR for photos and scans, in the browser (readText.ts)
+//        ─► whose is it?  refused if it's someone else's, in the browser (lib/docOwner.ts)
+//        ─► what is it?   M1a document type, in the browser (docType.ts)
+//        ─► the fields    M1b field tagger on SAHARA's reader service: only the text is sent, nothing is kept
+//                         (fields.ts, services/extract), named for that kind of document (schema.ts)
 //        ─► checks        figures that don't make sense are flagged, never changed (checks.ts)
+//
+// The file itself never leaves the browser.
 //
 // The user confirms every figure on the board. Anything read by OCR, or tagged with low confidence, is marked for a
 // closer look.
@@ -69,7 +72,7 @@ export async function fieldsFor(text: string, type: DocType, method: ReadMethod,
     console.error('Field reader unavailable:', e);
     return {
       fields: [] as ReadField[], missing: Object.values(wanted) as string[], checks: [] as Check[],
-      warnings: ["The field reader isn't installed on this copy of SAHARA yet (public/models/m1b), so type the figures in."],
+      warnings: [`${e instanceof Error ? e.message : "The document reader isn't available."} Type the figures in from the document.`],
     };
   }
   const fields: ReadField[] = [];
