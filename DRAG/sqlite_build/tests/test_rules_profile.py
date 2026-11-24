@@ -269,3 +269,16 @@ def test_detached_markers_keep_the_rule_in_the_body():
     o = [L(27, 0, "1  [13J. something", 122.8)]
     P.classify_page(o, H, None, 9.5, False, P.profile_for("ITO"))
     assert o[0].text == "1  [13J. something"
+
+
+def test_bracket_closed_before_the_full_stop():
+    by_page = {102: [L(102, 0, "19C. Certificate for tax sparing credit.-", 120.0, bold=True)],
+               105: [L(105, 0, "{{fn:2}}[19D]. Application for initiation of Mutual Agreement Procedure (MAP).-", 487.0, 9.6, True)],
+               106: [L(106, 0, "{{fn:1}}[19E]. Action by the Competent Authority of Pakistan on an application", 504.3, 9.6, True),
+                     L(106, 1, "received through the Competent Authority of a treaty partner", 515.5, 9.6, True),
+                     L(106, 2, "country.-", 526.5, 9.6, True)],
+               114: [L(114, 0, "{{fn:1}}[19H. Application of this rule: - (1) This rule applies", 497.3, 9.6)]}
+    ids = {p.prov_id: p.heading for p in P.parse_structure(by_page, "ITR", []).provisions if p.kind == "section"}
+    assert ids["ITR/s19D"] == "Application for initiation of Mutual Agreement Procedure (MAP)"
+    assert ids["ITR/s19E"].startswith("Action by the Competent Authority")
+    assert "ITO/s19D" not in {p.prov_id for p in P.parse_structure(by_page, "ITO", []).provisions}

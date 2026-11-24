@@ -608,6 +608,9 @@ def section_candidates(body: list[Line], start: int, end: int, untitled_bold_ok:
     cands, issues = [], []
     for i in range(start, end):
         p = plain(body[i].text)
+        if untitled_bold_ok:
+            # Rules: "[19D]. Application ..." (bracket closed before the full stop) reads "19D . Application"
+            p = re.sub(r"^(\d{1,3}[A-Z]{0,3}) \.", r"\1.", p)
         m = SECTION_RE.match(p)
         if not m:
             continue
