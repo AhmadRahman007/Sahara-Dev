@@ -571,6 +571,9 @@ class Candidate:
     title_lines: int
 
 
+RULES_LOOSE_TITLE = re.compile(r"^([A-Z][^.:]{2,120}?)(?:\.\s*[-−–—]|:\s+[A-Z])")
+
+
 def section_candidates(body: list[Line], start: int, end: int, untitled_bold_ok: bool = False,
                        weak: list | None = None) -> tuple[list[Candidate], list[Issue]]:
     """Lines in body[start:end] that look like 'N. Title.—'. A title may wrap onto two more lines."""
@@ -590,8 +593,12 @@ def section_candidates(body: list[Line], start: int, end: int, untitled_bold_ok:
         if not t and untitled_bold_ok and body[i].bold:
             # Rules: some rules have no title ("30. In particular, and without prejudice ..."); a bold numbered line
             # is still a heading candidate. The longest-increasing-sequence choice keeps stray numbered lines out.
-            cands.append(Candidate(i, label, "", True, 1))
-            issues.append(Issue("INFO", "untitled_heading_candidate", f"'{p[:70]}': bold, numbered, no title", body[i].page))
+            # a title the strict TITLE_END does not see: ".− " (minus sign), ".-The" (no space), "Received: The"
+            loose = RULES_LOOSE_TITLE.match(rest)
+            title = loose.group(1).strip() if loose else ""
+            cands.append(Candidate(i, label, title, True, 1))
+            issues.append(Issue("INFO", "untitled_heading_candidate",
+                                f"'{p[:70]}': bold, numbered, " + (f"title '{title}'" if title else "no title"), body[i].page))
             continue
         if not t and weak is not None:
             weak.append(Candidate(i, label, "", False, 1))     # used only to fill a gap (see parse_structure)

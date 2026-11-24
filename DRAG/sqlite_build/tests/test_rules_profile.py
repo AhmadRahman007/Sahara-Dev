@@ -230,3 +230,18 @@ def test_verb_first_rule_omission_and_omitted_part():
     assert not [g for g in gaps if g.code == "section_gap"]
     assert len([g for g in gaps if g.code == "gap_explained_by_omitted_part"]) == 20           # rules 47-66
     assert len([g for g in P.check_gaps(res.provisions, notes, "section") if g.code == "section_gap"]) == 21  # Ordinance wording
+
+
+def test_loose_titles_of_bold_rules():
+    by_page = {153: [L(153, 0, "33B. Obligations.- (1) A person shall integrate.", 120.0, bold=True),
+                     L(153, 1, "33C. Accreditation of points of sales (POS) systems.− (1) A vendor, who", 140.0, bold=True),
+                     L(153, 2, "wishes to be accredited shall apply to the Board in the form", 150.0),
+                     L(153, 3, "specified by it and shall be accredited within thirty days", 160.0),
+                     L(153, 4, "33D. Record, access and examination.- (1) The Board may access.", 180.0, bold=True)],
+               205: [L(205, 0, "76M. Uploading Manual Orders/letters Received: The Commissioner Inland", 120.0, bold=True),
+                     L(205, 1, "76N. Electronic Order: The order passed electronically on Iris web portal", 140.0, bold=True)],
+               327: [L(327, 0, "199. The sum under rule 198, shall be calculated on the scale fixed by", 120.0, bold=True)]}
+    ids = {p.prov_id: p.heading for p in P.parse_structure(by_page, "ITR", []).provisions if p.kind == "section"}
+    assert ids["ITR/s33C"] == "Accreditation of points of sales (POS) systems"
+    assert ids["ITR/s76M"] == "Uploading Manual Orders/letters Received" and ids["ITR/s76N"] == "Electronic Order"
+    assert ids["ITR/s199"] == ""                                   # a sentence, not a title
