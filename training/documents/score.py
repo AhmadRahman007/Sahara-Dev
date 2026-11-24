@@ -61,8 +61,9 @@ def gold_fields(row: dict) -> dict:
     out: dict = {}
     for s in row["spans"]:
         out.setdefault(s["label"], []).append(row["text"][s["start"]:s["end"]])
-    for k in FIELDS.get(row["doc_type"], {}):
-        out.setdefault(k, None)  # a field this type has, not on this document
+    if row.get("source") != "tesseract":  # on OCR copies a missing field may just have been destroyed by the OCR
+        for k in FIELDS.get(row["doc_type"], {}):
+            out.setdefault(k, None)  # a field this type has, not on this document
     return out
 
 

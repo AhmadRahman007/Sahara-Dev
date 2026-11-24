@@ -73,7 +73,10 @@ def whole(text: str, s: int, e: int, label: str | None = None) -> tuple[int, int
 class Reader:
     def __init__(self, model_dir: str | Path):
         model_dir = Path(model_dir)
-        self.tags: list[str] = json.loads((model_dir / "labels.json").read_text())["tags"]
+        labels = json.loads((model_dir / "labels.json").read_text())
+        self.tags: list[str] = labels["tags"]
+        # models trained on table-aware text (run 4 on) say so; earlier models (run 3) read the text as it is
+        self.prepare = labels.get("prepare") == "linearize"
         self.tok = Tokenizer.from_file(str(model_dir / "tokenizer.json"))
         self.tok.no_padding()
         self.tok.enable_truncation(max_length=MAX_LEN, stride=STRIDE)
@@ -87,7 +90,10 @@ class Reader:
         return [enc] + list(enc.overflowing)
 
     def read(self, original: str) -> dict:
-        text, new_to_orig = linearize(original)  # table-aware text: "<Tax> 433,518"
+        if self.prepare:
+            text, new_to_orig = linearize(original)  # table-aware text: "<Tax> 433,518"
+        else:
+            text, new_to_orig = original, list(range(len(original)))
         best: dict[tuple[int, int], tuple[int, np.ndarray]] = {}
         for w in self.windows(text):
             ids = np.array([w.ids], dtype=np.int64)

@@ -368,7 +368,7 @@ def main():
     out_dir.mkdir(parents=True, exist_ok=True)
     model.save_pretrained(out_dir)
     tok.save_pretrained(out_dir)
-    (out_dir / "labels.json").write_text(json.dumps({"tags": TAGS, "fields": LABELS}, indent=1))
+    (out_dir / "labels.json").write_text(json.dumps({"tags": TAGS, "fields": LABELS, "prepare": "linearize"}, indent=1))
     if not args.no_export:
         check = tests["test_synthetic"][:300] if tests["test_synthetic"] else val[:300]
         random.Random(3).shuffle(check)
