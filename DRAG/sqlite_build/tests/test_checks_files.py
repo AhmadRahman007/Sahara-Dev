@@ -1,0 +1,37 @@
+"""Hand-entered data and sign-offs in checks/: re-checked on every test run, so a typo cannot slip in later."""
+
+import csv
+from collections import defaultdict
+from pathlib import Path
+
+CHECKS = Path(__file__).resolve().parents[1] / "checks"
+
+
+def test_salaried_slab_tables_are_consistent():
+    rows = defaultdict(list)
+    for r in csv.DictReader(open(CHECKS / "slab_salaried_ITO2001.csv", encoding="utf-8")):
+        rows[int(r["tax_year"])].append(r)
+    assert sorted(rows) == [2026, 2027]
+    assert [len(rows[2026]), len(rows[2027])] == [6, 8]
+    for year, slabs in rows.items():
+        slabs.sort(key=lambda r: int(r["row_no"]))
+        assert [int(r["row_no"]) for r in slabs] == list(range(1, len(slabs) + 1)), year
+        assert int(slabs[0]["lower_excl"]) == 0 and int(slabs[0]["fixed_amount"]) == 0, year
+        assert slabs[-1]["upper_incl"] == "", f"{year}: the last slab has no upper limit"
+        for prev, cur in zip(slabs, slabs[1:]):
+            lo, hi = int(prev["lower_excl"]), int(prev["upper_incl"])
+            assert int(cur["lower_excl"]) == hi, f"{year} row {cur['row_no']}: slabs must be contiguous"
+            assert float(cur["rate_percent"]) > float(prev["rate_percent"]), f"{year} row {cur['row_no']}: rates must rise"
+            # each fixed amount is the tax due at the top of the slab before it
+            expected = int(prev["fixed_amount"]) + round((hi - lo) * float(prev["rate_percent"]) / 100)
+            assert int(cur["fixed_amount"]) == expected, f"{year} row {cur['row_no']}: {cur['fixed_amount']} != {expected}"
+        assert all(r["verified_by"] and r["verified_on"] and r["source"] for r in slabs), year
+
+
+def test_signoffs_file_is_well_formed():
+    rows = list(csv.DictReader(open(CHECKS / "signoffs.csv", encoding="utf-8")))
+    assert {r["check"] for r in rows} == {"salaried_slab_table", "scope_bracket_warns", "section_inventory"}
+    for r in rows:
+        assert r["status"] in ("open", "signed")
+        if r["status"] == "signed":
+            assert r["signed_by"] and r["signed_on"] and r["evidence"], r["check"]

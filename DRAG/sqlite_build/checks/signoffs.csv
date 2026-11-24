@@ -1,0 +1,4 @@
+check,status,signed_by,signed_on,evidence
+salaried_slab_table,signed,Laiba,2026-11-24,"TY2026: 6-row table from ITO2001 pdf p.493 (printed 492), arithmetic chain holds, parsed ITO/sch1/pI/divI/cl2 contains 616000 / 346000 / 23% and none of the old footnote rates (2.5% / 12.5% / 22.5%). TY2027: 8-row table from Finance Act 2026 s.5 item (44)(a)(i), equal to reference book p.386 on all rows, arithmetic chain holds; in force 1 July 2026 per s.1(2). Rows in slab_salaried_ITO2001.csv."
+scope_bracket_warns,open,,,"8 brackets_unbalanced WARNs in s.4, 13, 60A, 61, 101, 114, 116, 169: to check against the printed pages"
+section_inventory,open,,,"reports/inventory_draft_ITO2001.csv against the reference book's arrangement of sections; save as checks/inventory_ITO2001.csv with checked_by filled"

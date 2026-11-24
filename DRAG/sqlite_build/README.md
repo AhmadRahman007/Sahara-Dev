@@ -19,11 +19,16 @@ writes anything odd to `build_issue`, and exits with code 1 if an ERROR is left 
 ## Status (run 13)
 
 Stage 2 on the Ordinance passes with 0 ERRORs and a clean salaried scope; the footnote-zone methods disagree on
-26 pages, all outside the scope and flagged `needs_verification`. Stage 2 stays **open** until Laiba signs:
+26 pages, all outside the scope and flagged `needs_verification`. Stage 2 stays **open** until Laiba signs three
+checks, recorded in `checks/signoffs.csv`:
 
-1. the 8 `brackets_unbalanced` WARNs in the salaried scope, checked against the printed pages;
-2. the salaried slab table (First Schedule, Part I, Division I, clause (2)), against the PDF and the reference book;
-3. the section inventory (`checks/inventory_ITO2001.csv`), against the book's arrangement of sections.
+1. **open**: the 8 `brackets_unbalanced` WARNs in the salaried scope, checked against the printed pages;
+2. **signed 2026-11-24 (Laiba)**: the salaried slab table (First Schedule, Part I, Division I, clause (2)). Both
+   tables are in `checks/slab_salaried_ITO2001.csv` with their sources: TY2026 (6 rows, Ordinance pdf p.493) and
+   TY2027 (8 rows, Finance Act 2026 s.5 item (44)(a)(i), in force 1 July 2026; equal to the reference book p.386).
+   `tests/test_checks_files.py` re-checks both on every run (contiguous slabs, rising rates, and each fixed
+   amount equal to the tax at the top of the slab before it);
+3. **open**: the section inventory (`checks/inventory_ITO2001.csv`), against the book's arrangement of sections.
 
 The Rules 2002 and stage 3 do not start before that.
 
