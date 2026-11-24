@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import json
+import re
 import sqlite3
 import subprocess
 import sys
@@ -62,6 +63,15 @@ def migrate(conn: sqlite3.Connection) -> None:
         if cols and "needs_verification" not in cols:
             conn.execute(f"ALTER TABLE {table} ADD COLUMN needs_verification INTEGER NOT NULL DEFAULT 0")
             conn.execute(f"ALTER TABLE {table} ADD COLUMN verification_note TEXT")
+    # zone 'front' (cover and table of contents, added for the Rules): rebuild the line table with the new
+    # CHECK, copying every row (SQLite cannot change a CHECK constraint in place)
+    sql = conn.execute("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'line'").fetchone()
+    if sql and "'front'" not in sql[0]:
+        conn.execute("ALTER TABLE line RENAME TO line_old")
+        create = re.search(r"CREATE TABLE IF NOT EXISTS line \(.*?\n\);", SCHEMA.read_text(encoding="utf-8"), re.S).group(0)
+        conn.execute(create)
+        conn.execute("INSERT INTO line SELECT * FROM line_old")
+        conn.execute("DROP TABLE line_old")
     conn.commit()
 
 

@@ -70,7 +70,7 @@ CREATE TABLE IF NOT EXISTS line (
     pdf_page INTEGER NOT NULL,
     idx      INTEGER NOT NULL,                   -- position on the page, top to bottom
     body_no  INTEGER,                            -- position among all body lines of the document; NULL if not body
-    zone     TEXT    NOT NULL CHECK (zone IN ('body', 'header', 'page_number', 'footnote')),
+    zone     TEXT    NOT NULL CHECK (zone IN ('body', 'header', 'page_number', 'footnote', 'front')),  -- front: cover/contents
     owner    TEXT,                               -- prov_id (body lines only)
     text     TEXT    NOT NULL,                   -- footnote markers kept as {{fn:N}}
     y0 REAL, x0 REAL, size REAL, bold INTEGER,
