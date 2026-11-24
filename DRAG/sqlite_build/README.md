@@ -31,7 +31,8 @@ checks, recorded in `checks/signoffs.csv`:
    TY2027 (8 rows, Finance Act 2026 s.5 item (44)(a)(i), in force 1 July 2026; equal to the reference book p.386).
    `tests/test_checks_files.py` re-checks both on every run (contiguous slabs, rising rates, and each fixed
    amount equal to the tax at the top of the slab before it);
-3. **open**: the section inventory (`checks/inventory_ITO2001.csv`), against the book's arrangement of sections.
+3. **open**: the section inventory (`checks/inventory_ITO2001.csv`), against the book's arrangement of sections:
+   the ~50 hand rows from `make_inventory.py` are checked by hand, the rest are marked `auto` (see below).
 
 The Rules 2002 and stage 3 do not start before that.
 
@@ -119,9 +120,18 @@ Checks (in `checks/scope_salaried.csv` scope they are ERRORs and fail the run; e
 | WARN only | `subsection_gap` (INFO if a footnote of the section says it was omitted), `part_gap`, `brackets_unbalanced`, `section_very_long/short`, `marker_repeated` (INFO when its footnote exists) |
 
 **The PDF has no table of contents**, so the independent section list is the reference book. Each run writes
-`reports/inventory_draft_<doc>.csv`; check it against the book's arrangement of sections, put your name in
-`checked_by` on each row you confirmed, and save it as `checks/inventory_<doc>.csv`. From then on any
-difference fails the build.
+`reports/inventory_draft_<doc>.csv`. `python make_inventory.py` turns it into `checks/inventory_<doc>.csv`
+(it will not overwrite an existing one without `--force`):
+
+- **hand** rows, listed first with `checked_by` empty: the whole salaried scope, the known tricky provisions
+  (re-inserted sections, both sides of the s.230E gap, Divisions IIIB/IV, the salary chapter and parts) and a
+  random sample of 20 other sections spread over the chapters (seed 2026, so the same sample every time). Check
+  each against the book, put your name in `checked_by`, and write any difference in `note`;
+- **auto** rows, `checked_by` = `auto`: not checked against the book; they rest on the stage-2 cross-checks
+  (independent pdftotext section list, running headers, gaps explained by omission footnotes, golden headings).
+
+Until every hand row has a name, stage 2 fails with `inventory_extra`. From then on any difference from the
+inventory fails the build.
 
 `checks/scope_salaried.csv` is a proposed salaried scope: confirm or edit it.
 
