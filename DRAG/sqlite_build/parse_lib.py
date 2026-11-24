@@ -54,6 +54,8 @@ HEADER_RE = re.compile(r"^(Chapter\s+([IVXL]+[A-Z]?)\b|(" + "|".join(o.title() f
 RULES_HEADER_RE = re.compile(r"^(CHAPTER\s*[-–—]\s*([IVXL]+[A-Z]?)\b|PART\s*-\s*([IVXL]+)\s+(" + "|".join(ORDINALS) + r")\s+SCHEDULE\b)")
 # Rules: a schedule part announced together with its schedule, "PART-IX OF THE FIRST SCHEDULE"
 RULES_SCHEDULE_PART_RE = re.compile(r"^PART\s*-?\s*([IVXL]+[A-Z]?)\s+OF\s+THE\s+(" + "|".join(ORDINALS) + r")\s+SCHEDULE\s*$")
+# Rules: "CHAPTER - I", and "Chapter XIIIA" printed in mixed case (p260, added by SRO 1117(I)/2023)
+RULES_CHAPTER_RE = re.compile(r"^(?i:CHAPTER)\s*[-–—]?\s*([IVXL]+[A-Z]?)\s*$")
 # Rules: a part with its title on the same line, "PART-II : INCOME FROM BUSINESS"
 RULES_PART_RE = re.compile(r"^PART[\s-]+([IVXL]+[A-Z]{0,2})\s*(?:[:–—-]\s*([A-Z].*))?$")
 
@@ -68,11 +70,15 @@ class Profile:
     schedule_part_re: re.Pattern | None
     front_until_numbered: bool = False   # pages before the first page with an arabic printed number are front
                                          # matter (cover, table of contents): not parsed as law
+    header_cluster: bool = False         # the header may be several lines side by side: "FURNISHING OF ... /
+                                         # CHAPTER - XI / DOCUMENTS; FORMS ..." (Rules pp.189, 271)
+    chapter_re: re.Pattern | None = None  # None: CHAPTER_RE
 
 
 PROFILES = {
     "ITO": Profile("section", HEADER_RE, 0.12, PART_RE, None),
-    "ITR": Profile("rule", RULES_HEADER_RE, 0.16, RULES_PART_RE, RULES_SCHEDULE_PART_RE, front_until_numbered=True),
+    "ITR": Profile("rule", RULES_HEADER_RE, 0.16, RULES_PART_RE, RULES_SCHEDULE_PART_RE, front_until_numbered=True,
+                   header_cluster=True, chapter_re=RULES_CHAPTER_RE),
 }
 
 
@@ -345,12 +351,24 @@ def classify_page(lines: list[Line], height: float, printed_page: str | None, bo
             if last.y0 >= height * 0.80 and re.search(r"\s" + re.escape(printed_page) + r"$", plain(last.text)):
                 last.zone = "page_number"
     # running header: first line in the top band that looks like "Chapter III – ..." / "First Schedule – ..."
-    for l in content:
-        if l.zone != "body":
-            continue
-        if l.y1 <= height * profile.header_band and profile.header_re.match(plain(l.text)) and re.search(r"[–—_-]", l.text):
-            l.zone, header_text = "header", plain(l.text)
-        break
+    is_header = lambda l: (l.y1 <= height * profile.header_band and profile.header_re.match(plain(l.text))
+                           and re.search(r"[–—_-]", l.text))
+    if profile.header_cluster:
+        # any line of the top band may carry "CHAPTER - XI"; the lines beside it (same few points) are its title
+        top = [l for l in content if l.zone == "body" and l.y1 <= height * profile.header_band]
+        hit = next((l for l in top if is_header(l)), None)
+        if hit:
+            group = [l for l in top if hit.y0 - 10 <= l.y0 <= hit.y1 + 10]
+            for l in group:
+                l.zone = "header"
+            header_text = " ".join([plain(hit.text)] + [plain(l.text) for l in group if l is not hit])
+    else:
+        for l in content:
+            if l.zone != "body":
+                continue
+            if is_header(l):
+                l.zone, header_text = "header", plain(l.text)
+            break
     # footnotes (see find_footnote_zone)
     zone_verdict = ("none", "")
     if body_size:
@@ -638,6 +656,7 @@ def parse_structure(lines_by_page: dict[int, list[Line]], doc: str = "ITO", note
     prof = profile_for(doc)
     part_re = prof.part_re
     sp_re = prof.schedule_part_re
+    chapter_re = prof.chapter_re or CHAPTER_RE
 
     def is_schedule_start(t: str) -> bool:
         return bool(SCHEDULE_RE.match(t) or (sp_re and sp_re.match(t)))
@@ -649,8 +668,11 @@ def parse_structure(lines_by_page: dict[int, list[Line]], doc: str = "ITO", note
     heads = []  # (line_no, kind, number, title)
     for i in range(sched_start):
         p = plain(body[i].text)
-        if m := CHAPTER_RE.match(p):
+        if m := chapter_re.match(p):
             title, _ = _upper_title(body, i, sched_start, part_re=part_re)
+            nxt = plain(body[i + 1].text) if i + 1 < sched_start else ""
+            if not title and not p.isupper() and body[i + 1].bold and nxt and len(nxt) < 100 and not SECTION_RE.match(nxt):
+                title = nxt          # "Chapter XIIIA" / "Record of Beneficial Owners": a mixed-case title
             heads.append((i, "chapter", m.group(1), title))
         elif m := part_re.match(p):
             same_line = m.group(2) if m.re.groups >= 2 else None

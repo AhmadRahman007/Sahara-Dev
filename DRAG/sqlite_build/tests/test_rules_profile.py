@@ -129,3 +129,28 @@ def test_stage2_runs_end_to_end_with_the_rules_profile(tmp_path):
     conn = sqlite3.connect(db_path)
     assert conn.execute("SELECT COUNT(*) FROM line WHERE zone = 'front' AND pdf_page = 1").fetchone()[0] > 0
     assert conn.execute("SELECT COUNT(*) FROM provision WHERE prov_id = 'ITR/s1'").fetchone()[0] == 1
+
+
+def test_three_line_running_header_is_one_header():
+    # pdf p189: chapter number on the left, its title wrapped on the right, then the real chapter heading
+    lines = [L(189, 0, "FURNISHING OF DOCUMENTS; SERVICE OF", 96.3, 11.0, True),
+             L(189, 1, "CHAPTER - XI", 102.7, 11.0, True),
+             L(189, 2, "DOCUMENTS; FORMS AND NOTICES", 108.9, 11.0, True),
+             L(189, 3, "CHAPTER - XI", 129.7, 13.0, True),
+             L(189, 4, "73. Furnishing of documents and returns etc.-", 183.4, 9.6, True)]
+    header, _ = P.classify_page(lines, H, None, 9.5, False, P.profile_for("ITR"))
+    assert header.startswith("CHAPTER - XI") and "FORMS AND NOTICES" in header
+    assert [l.zone for l in lines] == ["header", "header", "header", "body", "body"]
+
+
+def test_mixed_case_chapter_heading_with_its_title():
+    by_page = {
+        259: [L(259, 0, "CHAPTER - XIII", 130.0, 13.0, True), L(259, 1, "83. Something.-", 160.0, bold=True)],
+        260: [L(260, 0, "{{fn:1}}[Chapter XIIIA", 126.1, 12.0), L(260, 1, "Record of Beneficial Owners", 140.2, 12.0, True),
+              L(260, 2, "83A. Application of Chapter. – (1) The rules in this chapter apply.", 166.5, bold=True)],
+    }
+    ids = {p.prov_id: p for p in P.parse_structure(by_page, "ITR", []).provisions}
+    assert ids["ITR/chXIIIA"].heading == "Record of Beneficial Owners"
+    assert ids["ITR/s83A"].parent_id == "ITR/chXIIIA"
+    # the Ordinance profile does not take a mixed-case "Chapter" line as a heading
+    assert "ITO/chXIIIA" not in {p.prov_id for p in P.parse_structure(by_page, "ITO", []).provisions}
