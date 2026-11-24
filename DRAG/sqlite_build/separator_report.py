@@ -94,7 +94,7 @@ def main() -> int:
     scope_ids = set()
     scope_file = args.checks_dir / "scope_salaried.csv"
     if scope_file.exists():
-        scope_ids = {r["prov_id"].strip() for r in csv.DictReader(open(scope_file, encoding="utf-8")) if r.get("prov_id")}
+        scope_ids = {r["prov_id"].strip() for r in csv.DictReader(open(scope_file, encoding="utf-8-sig")) if r.get("prov_id")}
     scope_pages = {l.page for ls in lines_by_page.values() for l in ls
                    if l.owner and any(l.owner == s or l.owner.startswith(s + "/") for s in scope_ids)}
 

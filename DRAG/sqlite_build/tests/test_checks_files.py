@@ -9,7 +9,7 @@ CHECKS = Path(__file__).resolve().parents[1] / "checks"
 
 def test_salaried_slab_tables_are_consistent():
     rows = defaultdict(list)
-    for r in csv.DictReader(open(CHECKS / "slab_salaried_ITO2001.csv", encoding="utf-8")):
+    for r in csv.DictReader(open(CHECKS / "slab_salaried_ITO2001.csv", encoding="utf-8-sig")):
         rows[int(r["tax_year"])].append(r)
     assert sorted(rows) == [2026, 2027]
     assert [len(rows[2026]), len(rows[2027])] == [6, 8]
@@ -29,7 +29,7 @@ def test_salaried_slab_tables_are_consistent():
 
 
 def test_signoffs_file_is_well_formed():
-    rows = list(csv.DictReader(open(CHECKS / "signoffs.csv", encoding="utf-8")))
+    rows = list(csv.DictReader(open(CHECKS / "signoffs.csv", encoding="utf-8-sig")))
     assert {r["check"] for r in rows} == {"salaried_slab_table", "scope_bracket_warns", "section_inventory"}
     for r in rows:
         assert r["status"] in ("open", "signed")
@@ -38,13 +38,13 @@ def test_signoffs_file_is_well_formed():
 
 
 def test_bracket_verdicts_file():
-    rows = list(csv.DictReader(open(CHECKS / "bracket_verdicts_ITO2001.csv", encoding="utf-8")))
+    rows = list(csv.DictReader(open(CHECKS / "bracket_verdicts_ITO2001.csv", encoding="utf-8-sig")))
     # one row per unmatched bracket found by bracket_report.py on run 13 (s.114 has 7)
     assert len(rows) == 14
     for r in rows:
         assert r["verdict"] in ("", "source", "parser"), r
         if r["verdict"]:
             assert r["checked_by"], f"{r['prov_id']} p{r['pdf_page']}: a verdict needs checked_by"
-    signed = {s["check"]: s for s in csv.DictReader(open(CHECKS / "signoffs.csv", encoding="utf-8"))}
+    signed = {s["check"]: s for s in csv.DictReader(open(CHECKS / "signoffs.csv", encoding="utf-8-sig"))}
     if signed["scope_bracket_warns"]["status"] == "signed":
         assert all(r["verdict"] for r in rows), "sign-off 1 needs a verdict on every row"

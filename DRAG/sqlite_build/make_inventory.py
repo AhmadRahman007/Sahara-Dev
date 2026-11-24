@@ -100,9 +100,9 @@ def main() -> int:
         sys.exit(f"{draft} not found: run 02_parse_sections.py --doc-id {args.doc_id} first")
     if target.exists() and not args.force:
         sys.exit(f"{target} already exists (it may hold your checks). Use --force to overwrite it.")
-    rows = list(csv.DictReader(open(draft, encoding="utf-8")))
+    rows = list(csv.DictReader(open(draft, encoding="utf-8-sig")))
     scope_file = db.HERE / "checks" / "scope_salaried.csv"
-    scope = {r["prov_id"].strip() for r in csv.DictReader(open(scope_file, encoding="utf-8"))} if scope_file.exists() else set()
+    scope = {r["prov_id"].strip() for r in csv.DictReader(open(scope_file, encoding="utf-8-sig"))} if scope_file.exists() else set()
     out = build(rows, scope)
     with open(target, "w", encoding="utf-8", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=["prov_id", "kind", "heading", "pdf_page", "printed_page", "check", "why", "checked_by", "note"],

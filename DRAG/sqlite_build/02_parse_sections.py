@@ -39,7 +39,7 @@ CHECKS = db.HERE / "checks"
 def read_csv(path: Path) -> list[dict]:
     if not path.exists():
         return []
-    with path.open(encoding="utf-8", newline="") as fh:
+    with path.open(encoding="utf-8-sig", newline="") as fh:  # -sig: Excel's "CSV UTF-8" starts with a BOM
         return [{k: (v or "").strip() for k, v in r.items()} for r in csv.DictReader(fh) if (r.get("prov_id") or "").strip()]
 
 
@@ -174,7 +174,12 @@ def main() -> int:
     issues += P.check_expected(provs, golden, "golden", "golden heading")
     inventory_path = args.checks_dir / f"inventory_{args.doc_id}.csv"
     inventory = [r for r in read_csv(inventory_path) if r.get("checked_by")]
-    if inventory:
+    if inventory_path.exists() and not inventory:
+        # the file is there but no row could be read (wrong columns or encoding): never let that pass as "not reviewed"
+        issues.append(P.Issue("ERROR", "inventory_unreadable",
+                              f"{inventory_path.name} exists but no row with prov_id and checked_by was read from it"))
+        inventory_status = "file present but unreadable"
+    elif inventory:
         issues += P.check_inventory(provs, inventory)
         inventory_status = f"compared with {len(inventory)} reviewed rows in {inventory_path.name}"
     else:
@@ -195,7 +200,7 @@ def main() -> int:
     # ---- needs_verification: pages whose footnote zone is known to be unreliable (group B: law tables in small
     # type read as footnotes): the listed pages plus every page the two zone methods still disagree on
     nv_pages = {int(r["pdf_page"]): r["reason"] for r in
-                (dict(x) for x in csv.DictReader(open(args.checks_dir / "needs_verification_pages.csv", encoding="utf-8")))
+                (dict(x) for x in csv.DictReader(open(args.checks_dir / "needs_verification_pages.csv", encoding="utf-8-sig")))
                 if r.get("doc_id") == args.doc_id} if (args.checks_dir / "needs_verification_pages.csv").exists() else {}
     for p, (v, d) in verdicts.items():
         if v in ("disagree", "disagree_continuation"):

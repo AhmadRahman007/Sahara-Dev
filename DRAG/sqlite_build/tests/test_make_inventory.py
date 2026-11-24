@@ -46,3 +46,13 @@ def test_sample_is_reproducible():
     a = [r["prov_id"] for r in mi.build(draft(), set()) if r["check"] == "hand"]
     b = [r["prov_id"] for r in mi.build(draft(), set()) if r["check"] == "hand"]
     assert a == b
+
+
+def test_read_csv_accepts_excel_bom(tmp_path):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("stage2", Path(__file__).resolve().parents[1] / "02_parse_sections.py")
+    stage2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(stage2)
+    f = tmp_path / "inv.csv"
+    f.write_bytes("prov_id,checked_by\r\nITO/s9,Laiba\r\n".encode("utf-8-sig"))   # what Excel's "CSV UTF-8" writes
+    assert stage2.read_csv(f) == [{"prov_id": "ITO/s9", "checked_by": "Laiba"}]

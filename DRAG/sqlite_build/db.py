@@ -71,7 +71,7 @@ def load_waivers(conn: sqlite3.Connection) -> int:
     if not WAIVERS.exists():
         conn.commit()
         return 0
-    with WAIVERS.open(encoding="utf-8", newline="") as fh:
+    with WAIVERS.open(encoding="utf-8-sig", newline="") as fh:
         rows = [
             (r["code"].strip(), r["doc_id"].strip(), r["object_id"].strip(), r["reason"].strip(), r["approved_by"].strip())
             for r in csv.DictReader(fh)
