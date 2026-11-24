@@ -10,7 +10,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabaseClient';
-import { assertOwnDocument, getOwner, NotYourDocumentError } from '@/lib/docOwner';
+import { getOwner, NotYourDocumentError } from '@/lib/docOwner';
 import { readDocumentText } from '@/lib/extract/readText';
 import { classify, loadDocTypeModel } from '@/lib/extract/docType';
 import { tagFields } from '@/lib/extract/fields';
@@ -56,7 +56,8 @@ export default function EvaluatePage() {
     try {
       const { text, method } = await readDocumentText(file, setStatus);
       if (text.replace(/\s/g, '').length < 20) throw new Error('No readable text in this file.');
-      await assertOwnDocument(text, method, async (q) => window.confirm(q));
+      // Test tool: documents here may be public samples (personal details masked), not the account holder's own, so
+      // the ownership check that guards the real upload flow is not applied on this page.
       const kind: GoldDoc['kind'] = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf') ? 'pdf'
         : file.type.startsWith('image/') ? 'photo' : 'other';
       setDraft({ text: mask(text, names), method, kind, fileName: file.name });
@@ -136,7 +137,8 @@ export default function EvaluatePage() {
         Add your own real documents and type the right value of each field from the paper. The model&apos;s answers are
         hidden while you label, so the test is independent. Names, CNICs and long numbers are masked before anything is
         kept. The labelled set stays in this browser unless you download it; running the evaluation sends the masked
-        text to SAHARA&apos;s reader, which keeps nothing.
+        text to SAHARA&apos;s reader, which keeps nothing. This is a test tool: the &quot;is this your document?&quot; check
+        of the real upload flow is not applied here, so public sample documents can be used.
       </p>
 
       <section className={styles.card}>
