@@ -66,11 +66,13 @@ class Profile:
     header_band: float           # running header must end above this fraction of the page height
     part_re: re.Pattern
     schedule_part_re: re.Pattern | None
+    front_until_numbered: bool = False   # pages before the first page with an arabic printed number are front
+                                         # matter (cover, table of contents): not parsed as law
 
 
 PROFILES = {
     "ITO": Profile("section", HEADER_RE, 0.12, PART_RE, None),
-    "ITR": Profile("rule", RULES_HEADER_RE, 0.16, RULES_PART_RE, RULES_SCHEDULE_PART_RE),
+    "ITR": Profile("rule", RULES_HEADER_RE, 0.16, RULES_PART_RE, RULES_SCHEDULE_PART_RE, front_until_numbered=True),
 }
 
 

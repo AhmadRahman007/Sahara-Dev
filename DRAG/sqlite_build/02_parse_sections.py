@@ -60,6 +60,16 @@ def load_lines(conn, doc_id: str, prefix: str = "ITO"):
         if h:
             header_by_page[p] = h
         had_notes = any(l.zone == "footnote" for l in lines_by_page[p])
+    # Rules: the cover and the table of contents (pp.1-12, no arabic page number) list every chapter and rule;
+    # parsed as law they gave duplicate chapters and rules (run 24). They stay in the page table, zone "front".
+    if P.profile_for(prefix).front_until_numbered:
+        first = next((p for p, printed, _ in pages if printed and str(printed).isdigit()), None)
+        for p, _, _ in pages:
+            if first is not None and p < first:
+                for l in lines_by_page[p]:
+                    l.zone = "front"
+                header_by_page.pop(p, None)
+                verdicts.pop(p, None)
     return pages, lines_by_page, body_size, header_by_page, verdicts
 
 
