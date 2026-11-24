@@ -282,3 +282,16 @@ def test_bracket_closed_before_the_full_stop():
     assert ids["ITR/s19D"] == "Application for initiation of Mutual Agreement Procedure (MAP)"
     assert ids["ITR/s19E"].startswith("Action by the Competent Authority")
     assert "ITO/s19D" not in {p.prov_id for p in P.parse_structure(by_page, "ITO", []).provisions}
+
+
+def test_mixed_case_schedule_part_only_in_bold_inside_the_schedules():
+    by_page = {
+        188: [L(188, 0, "68. Amended assessment notice.-", 244.2, 9.6, True),
+              L(188, 1, "Part III of the First Schedule", 287.9, 9.6)],          # text of rule 68, not bold
+        406: [L(406, 0, "PART-II OF THE FIRST SCHEDULE", 126.4, 10.0, True), L(406, 1, "FORM", 140.0, 10.0, True)],
+        407: [L(407, 0, "Part-III of the First Schedule", 137.9, 10.0, True), L(407, 1, "Government of Pakistan", 160.3)],
+        409: [L(409, 0, "Part-IV of the First Schedule", 126.4, 10.2, True), L(409, 1, "Government of Pakistan", 148.8)],
+    }
+    ids = {p.prov_id: p for p in P.parse_structure(by_page, "ITR", []).provisions}
+    assert {"ITR/sch1/pII", "ITR/sch1/pIII", "ITR/sch1/pIV"} <= set(ids)
+    assert ids["ITR/s68"].end_page == 188            # rule 68 is not cut short by the plain mention

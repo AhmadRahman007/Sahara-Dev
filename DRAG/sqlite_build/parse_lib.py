@@ -56,6 +56,10 @@ RULES_HEADER_RE = re.compile(r"^(CHAPTER\s*[-–—]\s*([IVXL]+[A-Z]?)\b|PART\s*
 RULES_SCHEDULE_PART_RE = re.compile(r"^PART\s*-?\s*([IVXL]+[A-Z]?)\s+OF\s+THE\s+(" + "|".join(ORDINALS) + r")\s+SCHEDULE\s*$")
 # Rules: "CHAPTER - I", and "Chapter XIIIA" printed in mixed case (p260, added by SRO 1117(I)/2023)
 RULES_CHAPTER_RE = re.compile(r"^(?i:CHAPTER)\s*[-–—]?\s*([IVXL]+[A-Z]?)\s*$")
+# Rules: the same in mixed case, "Part-III of the First Schedule" (pp.407, 409); accepted only in bold and only
+# inside the schedules, so a rule's text mentioning "Part III of the First Schedule" can never end the rules
+RULES_SCHEDULE_PART_MIXED_RE = re.compile(r"^Part\s*-?\s*([IVXL]+[A-Z]?)\s+of\s+the\s+(" + "|".join(o.title() for o in ORDINALS)
+                                          + r")\s+Schedule\s*$")
 # Rules: a part with its title on the same line, "PART-II : INCOME FROM BUSINESS"
 RULES_PART_RE = re.compile(r"^PART[\s-]+([IVXL]+[A-Z]{0,2})\s*(?:[:–—-]\s*([A-Z].*))?$")
 
@@ -768,7 +772,7 @@ def parse_structure(lines_by_page: dict[int, list[Line]], doc: str = "ITO", note
             current_sched = str(ORDINALS.index(m.group(1).upper()) + 1)
             sched_heads.append((i, "schedule", current_sched, p))
             current_part = None
-        elif sp_re and (m := sp_re.match(p)):
+        elif sp_re and ((m := sp_re.match(p)) or (body[i].bold and (m := RULES_SCHEDULE_PART_MIXED_RE.match(p)))):
             # "PART-IX OF THE FIRST SCHEDULE": opens the schedule if it is not open yet, then the part
             number = str(ORDINALS.index(m.group(2).upper()) + 1)
             if number != current_sched:

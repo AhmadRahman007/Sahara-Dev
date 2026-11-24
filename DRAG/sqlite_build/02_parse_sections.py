@@ -180,7 +180,21 @@ def main() -> int:
     issues += P.check_toc(provs, front, gap_issues)
     issues += gap_issues
     issues += P.check_running_header(provs, header_by_page)
-    issues += P.check_parts(provs)
+    part_issues = P.check_parts(provs)
+    # Rules: say which missing schedule parts the running headers name (pages printed as images, no heading in
+    # the text) and which appear nowhere (check by hand). The WARN stays.
+    by_header = schedule_parts_by_header(header_by_page)
+    for i in part_issues:
+        m = re.match(r"(\S+)/sch(\d+): PART (\d+) is followed by PART (\d+)", i.message)
+        if i.code == "part_gap" and m and by_header:
+            sched = P.ORDINALS[int(m.group(2)) - 1]
+            seen, unseen = [], []
+            for n in range(int(m.group(3)) + 1, int(m.group(4))):
+                key = f"{sched}/{P.roman(n)}"
+                (seen if key in by_header else unseen).append(f"Part {P.roman(n)}" + (f" (p{by_header[key]})" if key in by_header else ""))
+            i.message += (f"; named in the running header but no heading in the text (page printed as an image): {', '.join(seen) or '-'}"
+                          f"; not named anywhere (check by hand): {', '.join(unseen) or '-'}")
+    issues += part_issues
     issues += P.check_superseded(provs, notes)
     for p, (verdict, detail) in verdicts.items():
         if verdict in ("extended", "only_B"):
