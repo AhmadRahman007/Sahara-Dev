@@ -1,9 +1,0 @@
-# evaluation against the DRAG database
-chromadb
-requests
-# fine-tuning and evaluating embedding models (Colab installs these itself)
-sentence-transformers
-# generating the training questions (gen_questions.py only; the app itself uses Gemini)
-anthropic
-# training the router and the orchestrator
-scikit-learn

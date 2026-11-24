@@ -1,9 +1,0 @@
-slab_no,income_from,income_to,fixed_amount,rate_percent,notes
-1,0,600000,0,0,Salaried individuals (salary > 75% of taxable income) - Finance Act 2026
-2,600001,1200000,0,1,1% of amount exceeding 600000
-3,1200001,2200000,6000,11,Rs. 6000 + 11% of amount exceeding 1200000
-4,2200001,3200000,116000,20,Rs. 116000 + 20% of amount exceeding 2200000
-5,3200001,4100000,316000,25,Rs. 316000 + 25% of amount exceeding 3200000
-6,4100001,5600000,541000,29,Rs. 541000 + 29% of amount exceeding 4100000
-7,5600001,7000000,976000,32,Rs. 976000 + 32% of amount exceeding 5600000
-8,7000001,,1424000,35,Rs. 1424000 + 35% of amount exceeding 7000000

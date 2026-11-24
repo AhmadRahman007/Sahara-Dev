@@ -1,7 +1,0 @@
-slab_no,income_from,income_to,fixed_amount,rate_percent,notes
-1,0,600000,0,0,Non-salaried individuals & AOPs - Finance Act 2025 (still in force)
-2,600001,1200000,0,15,15% of amount exceeding 600000
-3,1200001,1600000,90000,20,Rs. 90000 + 20% of amount exceeding 1200000
-4,1600001,3200000,170000,30,Rs. 170000 + 30% of amount exceeding 1600000
-5,3200001,5600000,650000,40,Rs. 650000 + 40% of amount exceeding 3200000
-6,5600001,,1610000,45,Rs. 1610000 + 45% of amount exceeding 5600000 (professional firms get 40% instead of 45%)

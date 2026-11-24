@@ -21,7 +21,6 @@ interface Profile {
 const FILER_LABELS: Record<string, string> = {
   salaried: 'Salaried person',
   business_owner: 'Business owner',
-  freelancer: 'Freelancer',
 };
 
 // Greeting based on time of day

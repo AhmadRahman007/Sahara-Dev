@@ -1,7 +1,0 @@
-# DRAG law search (search/retriever.py)
-chromadb
-sentence-transformers==6.1.0     # SAHARA's search model + reranker (DRAG/models)
-transformers==5.20.0
-requests                         # only for the original database (nomic-embed-text through Ollama)
-# tests: python -m pytest -q
-pytest

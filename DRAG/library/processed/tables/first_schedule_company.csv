@@ -1,6 +1,0 @@
-company_type,tax_year_from,tax_year_to,rate_percent,notes
-Banking Company,2025,2025,44,Finance Act amendments
-Banking Company,2026,2026,43,Finance Act amendments
-Banking Company,2027,,42,Tax Year 2027 and onwards
-Small Company,,,20,As defined in section 2
-Any other company,,,29,Default company rate

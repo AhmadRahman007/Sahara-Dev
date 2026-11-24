@@ -1,12 +1,11 @@
 // FILE: frontend/components/FilerTypeSelect.tsx | FILER TYPE MULTI-SELECT (used by the signup page)
 "use client";
 
-export type FilerType = "salaried" | "business_owner" | "freelancer";
+export type FilerType = "salaried" | "business_owner";
 
 const OPTIONS: { value: FilerType; label: string; hint: string }[] = [
   { value: "salaried", label: "Salaried person", hint: "You earn a salary from an employer" },
   { value: "business_owner", label: "Business owner", hint: "You run a business or are in an AOP" },
-  { value: "freelancer", label: "Freelancer", hint: "You earn from clients independently" },
 ];
 
 export default function FilerTypeSelect({
