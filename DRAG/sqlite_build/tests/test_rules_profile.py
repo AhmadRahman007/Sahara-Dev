@@ -1,0 +1,106 @@
+"""Rules 2002 profile (prefix ITR), built from the layouts of RULES2002 pdf pp.13, 17, 129, 420, 432 (run 21 dump).
+The Ordinance profile must be unchanged; the Ordinance-shaped tests in test_02_parse.py cover that."""
+
+import importlib.util
+import sys
+from pathlib import Path
+
+BUILD = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(BUILD))
+
+import parse_lib as P  # noqa: E402
+
+H = 792.0  # letter page
+
+
+def L(page, idx, text, y, size=9.5, bold=False):
+    return P.Line(page=page, idx=idx, text=text, y0=y, y1=y + size, x0=126.0, size=size, bold=bold)
+
+
+def stage1():
+    spec = importlib.util.spec_from_file_location("stage1", BUILD / "01_extract_pages.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def test_printed_page_found_in_rules_footer():
+    s1 = stage1()
+    span = lambda t, y: dict(text=t, y0=y, y1=y + 11, flags=0)
+    # "Income Tax Rules, 2002 38" at y=682.6 on a letter page: outside the 10% band, inside the 15% fallback
+    assert s1.find_printed_page([span("Income Tax Rules, 2002 38", 682.6)], H) == "38"
+    assert s1.find_printed_page([span("Income Tax Rules, 2002", 682.6), span("38", 682.6)], H) == "38"
+    assert s1.find_printed_page([span("420", 683.8)], H) == "420"
+    assert s1.find_printed_page([span("Income Tax Rules, 2002   i", 682.6)], H) == "i"
+    # the Ordinance layout (number inside the 10% band) is found exactly as before
+    assert s1.find_printed_page([span("1", 650.0), span("46", 740.0)], H) == "46"
+
+
+def test_rules_footer_header_and_footnotes_are_classified():
+    lines = [
+        L(17, 0, "CHAPTER - II DETERMINATION OF INCOME - HEADS OF INCOME", 99.3, 11.0, True),
+        L(17, 1, "PART-II : INCOME FROM BUSINESS", 126.4, 10.0, True),
+        L(17, 2, "10. Entertainment expenditure.-", 154.5, bold=True),
+        L(17, 3, "(1) For the purpose of clause (d) of section 21,", 176.4),
+        L(17, 4, "1  Clause \"(f)\" omitted by SRO 392(I)/2009, dated May 19, 2009.", 656.9, 8.0),
+        L(17, 5, "Income Tax Rules, 2002 5", 682.6, 11.0, True),
+    ]
+    header, (verdict, _) = P.classify_page(lines, H, "5", 9.5, False, P.profile_for("ITR"))
+    assert header and header.startswith("CHAPTER - II")
+    assert [l.zone for l in lines] == ["header", "body", "body", "body", "footnote", "page_number"]
+    assert verdict == "agree"   # the footer is no longer read as part of the footnote block
+
+
+def test_ordinance_profile_does_not_take_rules_headers():
+    lines = [L(17, 0, "CHAPTER - II DETERMINATION OF INCOME - HEADS OF INCOME", 99.3, 11.0, True),
+             L(17, 1, "body text", 150.0)]
+    header, _ = P.classify_page(lines, H, None, 9.5, False, P.profile_for("ITO"))
+    assert header is None and lines[0].zone == "body"
+
+
+def body_lines():
+    rows = [
+        (13, "CHAPTER - I", 13.0, True), (13, "1. Short title and commencement.-", 9.5, True),
+        (13, "(1) These rules may be called the Income Tax Rules, 2002.", 9.5, False),
+        (17, "CHAPTER - II", 13.0, True), (17, "DETERMINATION OF INCOME", 11.0, True),
+        (17, "PART-II : INCOME FROM BUSINESS", 10.0, True),
+        (17, "10. Entertainment expenditure.-", 9.5, True), (17, "(1) For the purpose of clause (d).", 9.5, False),
+        (18, "12. Agricultural produce.-", 9.5, True), (18, "(1) This rule applies.", 9.5, False),
+        (420, "{{fn:1}}[PART-IX OF THE FIRST SCHEDULE", 11.5, True), (420, "FORM OF E-ENROLMENT", 11.5, True),
+        (420, "Name ______", 9.5, False),
+        (432, "PART-II OF THE SECOND SCHEDULE", 9.6, True), (432, "Return form text", 9.5, False),
+    ]
+    by_page = {}
+    for i, (pg, t, size, bold) in enumerate(rows):
+        by_page.setdefault(pg, []).append(L(pg, i, t, 100.0 + i, size, bold))
+    return by_page
+
+
+def test_rules_structure_chapters_parts_and_schedules():
+    res = P.parse_structure(body_lines(), "ITR", [P.Footnote(page=18, marker="1", text="Rule 11 omitted by SRO 1/2009.")])
+    ids = {p.prov_id: p for p in res.provisions}
+    assert {"ITR/chI", "ITR/chII", "ITR/chII/pII", "ITR/s1", "ITR/s10", "ITR/s12"} <= set(ids)
+    assert ids["ITR/chII"].heading == "DETERMINATION OF INCOME"
+    assert ids["ITR/chII/pII"].heading == "INCOME FROM BUSINESS"
+    # the last rule ends where the First Schedule begins
+    assert "ITR/sch1" in ids and "ITR/sch1/pIX" in ids and "ITR/sch2/pII" in ids
+    assert ids["ITR/s12"].end_page == 18
+    assert ids["ITR/sch1/pIX"].heading == "FORM OF E-ENROLMENT"
+    assert ids["ITR/sch2/pII"].parent_id == "ITR/sch2"
+
+
+def test_rule_gaps_are_explained_by_rule_omission_notes():
+    res = P.parse_structure(body_lines(), "ITR", [])
+    note = P.Footnote(page=18, marker="1", text="Rule 11 omitted by SRO 392(I)/2009.")
+    gaps = [i for i in P.check_gaps(res.provisions, [note], "rule") if i.code == "section_gap"]
+    assert [g.object_id for g in gaps] == [f"s{n}" for n in range(2, 10)]          # 11 explained, 2-9 not
+    gaps_as_sections = [i for i in P.check_gaps(res.provisions, [note], "section") if i.code == "section_gap"]
+    assert "s11" in [g.object_id for g in gaps_as_sections]                        # the Ordinance wording does not
+
+
+def test_schedule_header_must_match_body():
+    res = P.parse_structure(body_lines(), "ITR", [])
+    ok = P.check_running_header(res.provisions, {420: "PART-IX FIRST SCHEDULE", 432: "PART-II SECOND SCHEDULE"})
+    assert not [i for i in ok if i.code == "header_schedule_mismatch"]
+    bad = P.check_running_header(res.provisions, {18: "PART-I FIRST SCHEDULE"})
+    assert [i.page for i in bad if i.code == "header_schedule_mismatch"] == [18]

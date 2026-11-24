@@ -47,6 +47,8 @@ ARABIC = re.compile(r"^\d{1,4}$")
 ROMAN = re.compile(r"^[ivxlc]{1,7}$")
 NUMBER_AFTER_GAP = re.compile(r"\S\s{2,}(\d{1,4})$")    # "THE GAZETTE OF PAKISTAN ...      581"
 NUMBER_BEFORE_GAP = re.compile(r"^(\d{1,4})\s{2,}\S")   # "582   THE GAZETTE OF PAKISTAN ..."
+TITLE_THEN_NUMBER = re.compile(r"\b(?:Rules|Ordinance|Act),?\s+\d{4}\s+(\d{1,4}|[ivxlc]{1,7})$")  # "Income Tax Rules, 2002 38"
+WIDE_BAND = 0.15         # tried only when nothing is found in BAND (the Rules print their footer at 86% of the page)
 
 
 def extractor_version() -> str:
@@ -76,7 +78,7 @@ def page_spans(page) -> list[dict]:
     return spans
 
 
-def find_printed_page(spans: list[dict], height: float) -> str | None:
+def find_printed_page(spans: list[dict], height: float, band: float = BAND) -> str | None:
     """The printed number is the bottom-most bare number in the bottom band, else the top-most in the top band.
 
     Footnote markers also appear near the bottom as bare numbers, but always above the page number,
@@ -89,18 +91,20 @@ def find_printed_page(spans: list[dict], height: float) -> str | None:
         t = s["text"].strip()
         value = t if (ARABIC.match(t) or ROMAN.match(t)) else None
         if value is None:
-            m = NUMBER_AFTER_GAP.search(t) or NUMBER_BEFORE_GAP.match(t)
+            m = NUMBER_AFTER_GAP.search(t) or NUMBER_BEFORE_GAP.match(t) or TITLE_THEN_NUMBER.search(t)
             value = m.group(1) if m else None
         if value is None:
             continue
-        if s["y0"] >= height * (1 - BAND):
+        if s["y0"] >= height * (1 - band):
             bottom.append((s["y0"], value))
-        elif s["y1"] <= height * BAND:
+        elif s["y1"] <= height * band:
             top.append((s["y0"], value))
     if bottom:
         return max(bottom)[1]
     if top:
         return min(top)[1]
+    if band < WIDE_BAND:
+        return find_printed_page(spans, height, WIDE_BAND)
     return None
 
 

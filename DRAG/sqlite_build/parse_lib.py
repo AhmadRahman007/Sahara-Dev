@@ -32,7 +32,8 @@ ORDINALS = ["FIRST", "SECOND", "THIRD", "FOURTH", "FIFTH", "SIXTH", "SEVENTH", "
             "ELEVENTH", "TWELFTH", "THIRTEENTH", "FOURTEENTH", "FIFTEENTH"]
 
 # Structural headings, matched on plain text (marker tokens and square brackets removed).
-CHAPTER_RE = re.compile(r"^CHAPTER\s+([IVXL]+[A-Z]?)\s*$")
+# "CHAPTER III" (Ordinance) and "CHAPTER - I" (Rules)
+CHAPTER_RE = re.compile(r"^CHAPTER\s*[-–—]?\s*([IVXL]+[A-Z]?)\s*$")
 PART_RE = re.compile(r"^PART[\s-]+([IVXL]+[A-Z]{0,2})\s*$")
 # A schedule heading is a short upper-case line of its own ("THE FIRST SCHEDULE"); running text that mentions
 # "the First Schedule" must not match.
@@ -49,11 +50,44 @@ TITLE_END = re.compile(r"[.:]\s*[" + DASHES + r"]+|:\s*-+|\.\s*-+(?=\s|\(|\[|\{|
 SUBSECTION_RE = re.compile(r"^\((\d{1,2}[A-Z]{0,2})\)(?=\s|\S)")
 # Running page header, e.g. "Chapter III – Tax on Taxable Income____" or "First Schedule – Part I ____".
 HEADER_RE = re.compile(r"^(Chapter\s+([IVXL]+[A-Z]?)\b|(" + "|".join(o.title() for o in ORDINALS) + r")\s+Schedule\b)", re.I)
+# Rules: "CHAPTER - II  DETERMINATION OF INCOME ...", "CHAPTER – VIA ...", "PART-IX  FIRST SCHEDULE"
+RULES_HEADER_RE = re.compile(r"^(CHAPTER\s*[-–—]\s*([IVXL]+[A-Z]?)\b|PART\s*-\s*([IVXL]+)\s+(" + "|".join(ORDINALS) + r")\s+SCHEDULE\b)")
+# Rules: a schedule part announced together with its schedule, "PART-IX OF THE FIRST SCHEDULE"
+RULES_SCHEDULE_PART_RE = re.compile(r"^PART\s*-?\s*([IVXL]+[A-Z]?)\s+OF\s+THE\s+(" + "|".join(ORDINALS) + r")\s+SCHEDULE\s*$")
+# Rules: a part with its title on the same line, "PART-II : INCOME FROM BUSINESS"
+RULES_PART_RE = re.compile(r"^PART[\s-]+([IVXL]+[A-Z]{0,2})\s*(?:[:–—-]\s*([A-Z].*))?$")
+
+
+@dataclass(frozen=True)
+class Profile:
+    """What differs between documents. The Ordinance profile reproduces the signed stage-2 behaviour exactly."""
+    unit: str                    # "section" | "rule": the word footnotes use when they say a provision was omitted
+    header_re: re.Pattern
+    header_band: float           # running header must end above this fraction of the page height
+    part_re: re.Pattern
+    schedule_part_re: re.Pattern | None
+
+
+PROFILES = {
+    "ITO": Profile("section", HEADER_RE, 0.12, PART_RE, None),
+    "ITR": Profile("rule", RULES_HEADER_RE, 0.16, RULES_PART_RE, RULES_SCHEDULE_PART_RE),
+}
+
+
+def profile_for(prefix: str) -> Profile:
+    return PROFILES.get(prefix, PROFILES["ITO"])
 
 NUM = r"[“”\"‘’']?(\d{1,3}[A-Z]{0,3})[“”\"‘’']?"
-OMITTED_SECTIONS_RE = re.compile(
-    r"(?:^|[.;:]\s+|\d\s+|\bEarlier\s+|\bThe\s+)[Ss]ections?\s+" + NUM + r"(?:\s*(to|and|,)\s*" + NUM + r")?"
-    r"\s*(?:,?\s*(?:were|was|have been|has been)\s+)?omitted")
+def _omitted_units_re(unit: str) -> re.Pattern:
+    """'Section 17 omitted', 'Sections 184 to 190 omitted' (or 'Rule 7 omitted' for the Rules)."""
+    w = unit[0]
+    return re.compile(
+        r"(?:^|[.;:]\s+|\d\s+|\bEarlier\s+|\bThe\s+)[" + w.upper() + w + r"]" + unit[1:] + r"s?\s+" + NUM
+        + r"(?:\s*(to|and|,)\s*" + NUM + r")?" + r"\s*(?:,?\s*(?:were|was|have been|has been)\s+)?omitted")
+
+
+OMITTED_SECTIONS_RE = _omitted_units_re("section")
+OMITTED_RULES_RE = _omitted_units_re("rule")
 # "“Division VI” omitted by the Finance Act, 2013", "Division VIB Omitted ...", "Division VI and VIA omitted ...",
 # "Divisions XXIV and XXV omitted ...", "Divisions VI to VIII omitted ..." (any case)
 _DIV = r"[“\"]?([IVXL]+[A-Z]{0,2})\b[”\"]?"
@@ -78,6 +112,8 @@ def omitted_division_numbers(text: str) -> set[int]:
 
 # "Omitted by the Finance Act, 2014. ... The omitted section 4A read as follows"
 OMITTED_READ_RE = re.compile(r"\bThe\s+omitted\s+section\s+[“\"]?(\d{1,3}[A-Z]{0,3})\b", re.I)
+OMITTED_READ_RULE_RE = re.compile(r"\bThe\s+omitted\s+rule\s+[“\"]?(\d{1,3}[A-Z]{0,3})\b", re.I)
+OMITTED_SUBRULE_RE = re.compile(r"\bSub-?\s?rules?\s+\((\d{1,2}[A-Z]{0,2})\)(?:\s*(?:to|and|,)\s*\((\d{1,2}[A-Z]{0,2})\))?[^.]{0,40}?omitted", re.I)
 OMITTED_SUBSECTION_RE = re.compile(r"\bSub-?\s?sections?\s+\((\d{1,2}[A-Z]{0,2})\)(?:\s*(?:to|and|,)\s*\((\d{1,2}[A-Z]{0,2})\))?[^.]{0,40}?omitted", re.I)
 ACTION_RE = re.compile(r"\b(inserted|substituted|omitted|added|renumbered|re-numbered)\b", re.I)
 BY_RE = re.compile(r"\b(?:by|through|vide)\s+(?:the\s+)?("
@@ -288,22 +324,29 @@ FOOTNOTE_START = re.compile(r"^\s*(?:\{\{fn:(\d+)\}\}(?!\s*\[)|(\d{1,2})(?=\s*$|
 
 
 def classify_page(lines: list[Line], height: float, printed_page: str | None, body_size: float | None,
-                  prev_page_had_footnotes: bool) -> tuple[str | None, tuple[str, str]]:
+                  prev_page_had_footnotes: bool, profile: Profile | None = None) -> tuple[str | None, tuple[str, str]]:
     """Mark header, page_number and footnote lines in place.
     Returns the running-header text (if any) and the footnote-zone verdict (see find_footnote_zone)."""
     header_text = None
     content = [l for l in lines if l.text.strip()]
     # printed page number: the line that is exactly that number, at the very bottom or top
+    profile = profile or PROFILES["ITO"]
     if printed_page:
+        found = False
         for l in reversed(content):
             if plain(l.text) == printed_page and (l.y0 >= height * 0.85 or l.y1 <= height * 0.15):
-                l.zone = "page_number"
+                l.zone, found = "page_number", True
                 break
+        # Rules footer: "Income Tax Rules, 2002   38" — the bottom-most line, ending in the printed number
+        if not found and content:
+            last = content[-1]
+            if last.y0 >= height * 0.80 and re.search(r"\s" + re.escape(printed_page) + r"$", plain(last.text)):
+                last.zone = "page_number"
     # running header: first line in the top band that looks like "Chapter III – ..." / "First Schedule – ..."
     for l in content:
         if l.zone != "body":
             continue
-        if l.y1 <= height * 0.12 and HEADER_RE.match(plain(l.text)) and re.search(r"[–—_-]", l.text):
+        if l.y1 <= height * profile.header_band and profile.header_re.match(plain(l.text)) and re.search(r"[–—_-]", l.text):
             l.zone, header_text = "header", plain(l.text)
         break
     # footnotes (see find_footnote_zone)
@@ -570,12 +613,13 @@ class ParseResult:
     header_by_page: dict[int, str]
 
 
-def _upper_title(body: list[Line], i: int, end: int, max_lines: int = 3) -> tuple[str, int]:
+def _upper_title(body: list[Line], i: int, end: int, max_lines: int = 3, part_re: re.Pattern = PART_RE) -> tuple[str, int]:
     """Title lines right after a CHAPTER/PART heading: upper-case lines that are not headings themselves."""
     parts, used = [], 0
     while used < max_lines and i + 1 + used < end:
         t = plain(body[i + 1 + used].text)
-        if not t or CHAPTER_RE.match(t) or PART_RE.match(t) or SECTION_RE.match(t) or SCHEDULE_RE.match(t):
+        if (not t or CHAPTER_RE.match(t) or PART_RE.match(t) or part_re.match(t) or SECTION_RE.match(t) or SCHEDULE_RE.match(t)
+                or RULES_SCHEDULE_PART_RE.match(t)):
             break
         letters = [c for c in t if c.isalpha()]
         if not letters or sum(c.isupper() for c in letters) / len(letters) < 0.8:
@@ -589,19 +633,26 @@ def parse_structure(lines_by_page: dict[int, list[Line]], doc: str = "ITO", note
     body = [l for p in sorted(lines_by_page) for l in lines_by_page[p] if l.zone == "body" and l.text.strip()]
     issues: list[Issue] = []
     provs: list[Provision] = []
+    prof = profile_for(doc)
+    part_re = prof.part_re
+    sp_re = prof.schedule_part_re
+
+    def is_schedule_start(t: str) -> bool:
+        return bool(SCHEDULE_RE.match(t) or (sp_re and sp_re.match(t)))
 
     # where the sections end: the first schedule heading
-    sched_start = next((i for i, l in enumerate(body) if SCHEDULE_RE.match(plain(l.text))), len(body))
+    sched_start = next((i for i, l in enumerate(body) if is_schedule_start(plain(l.text))), len(body))
 
     # ---- chapters and parts in the sections region
     heads = []  # (line_no, kind, number, title)
     for i in range(sched_start):
         p = plain(body[i].text)
         if m := CHAPTER_RE.match(p):
-            title, _ = _upper_title(body, i, sched_start)
+            title, _ = _upper_title(body, i, sched_start, part_re=part_re)
             heads.append((i, "chapter", m.group(1), title))
-        elif m := PART_RE.match(p):
-            title, _ = _upper_title(body, i, sched_start)
+        elif m := part_re.match(p):
+            same_line = m.group(2) if m.re.groups >= 2 else None
+            title = same_line.strip() if same_line else _upper_title(body, i, sched_start, part_re=part_re)[0]
             heads.append((i, "part", m.group(1), title))
 
     # ---- sections
@@ -615,11 +666,22 @@ def parse_structure(lines_by_page: dict[int, list[Line]], doc: str = "ITO", note
     sched_heads = []
     div_cands: dict[int, list[Candidate]] = defaultdict(list)   # per schedule part (keyed by its line number)
     current_part = None
+    current_sched = None
     for i in range(sched_start, len(body)):
         p = plain(body[i].text)
         if m := SCHEDULE_RE.match(p):
-            sched_heads.append((i, "schedule", str(ORDINALS.index(m.group(1).upper()) + 1), p))
+            current_sched = str(ORDINALS.index(m.group(1).upper()) + 1)
+            sched_heads.append((i, "schedule", current_sched, p))
             current_part = None
+        elif sp_re and (m := sp_re.match(p)):
+            # "PART-IX OF THE FIRST SCHEDULE": opens the schedule if it is not open yet, then the part
+            number = str(ORDINALS.index(m.group(2).upper()) + 1)
+            if number != current_sched:
+                current_sched = number
+                sched_heads.append((i, "schedule", number, f"THE {m.group(2).upper()} SCHEDULE"))
+            title, _ = _upper_title(body, i, len(body))
+            sched_heads.append((i, "schedule_part", m.group(1), title))
+            current_part = i
         elif m := PART_RE.match(p):
             title, _ = _upper_title(body, i, len(body))
             sched_heads.append((i, "schedule_part", m.group(1), title))
@@ -729,7 +791,7 @@ def parse_structure(lines_by_page: dict[int, list[Line]], doc: str = "ITO", note
     attach_footnotes(notes or [], body)
     omitted_by_sec: dict[str, set] = defaultdict(set)
     for f in notes or []:
-        for m in OMITTED_SUBSECTION_RE.finditer(f.text):
+        for m in (OMITTED_SUBRULE_RE if prof.unit == "rule" else OMITTED_SUBSECTION_RE).finditer(f.text):
             a, b = m.group(1), m.group(2)
             labels = {a}
             if b and a.isdigit() and b.isdigit():
@@ -803,11 +865,13 @@ def split_subsections(sec: Provision, issues: list[Issue], omitted_subs: set[str
 
 # ----------------------------------------------------------------------------------------------- 5. checks
 
-def omitted_sections(notes: list[Footnote]) -> dict[str, list[Footnote]]:
-    """Section numbers a footnote says were omitted: 'Section 17 omitted', 'Sections 184 to 190 omitted'."""
+def omitted_sections(notes: list[Footnote], unit: str = "section") -> dict[str, list[Footnote]]:
+    """Section numbers a footnote says were omitted: 'Section 17 omitted', 'Sections 184 to 190 omitted'
+    (unit='rule': 'Rule 7 omitted', 'Rules 13 to 15 omitted')."""
+    units_re, read_re = (OMITTED_RULES_RE, OMITTED_READ_RULE_RE) if unit == "rule" else (OMITTED_SECTIONS_RE, OMITTED_READ_RE)
     out: dict[str, list[Footnote]] = defaultdict(list)
     for f in notes:
-        for m in OMITTED_SECTIONS_RE.finditer(f.text):
+        for m in units_re.finditer(f.text):
             a, joiner, b = m.group(1), m.group(2), m.group(3)
             labels = [a]
             if b and joiner and joiner.lower() == "to" and a.isdigit() and b.isdigit():
@@ -816,7 +880,7 @@ def omitted_sections(notes: list[Footnote]) -> dict[str, list[Footnote]]:
                 labels = [a, b]
             for lab in labels:
                 out[lab].append(f)
-        for m in OMITTED_READ_RE.finditer(f.text):
+        for m in read_re.finditer(f.text):
             if f not in out[m.group(1)]:
                 out[m.group(1)].append(f)
     return out
@@ -834,8 +898,8 @@ def missing_between(a: str, b: str) -> list[str]:
     return []
 
 
-def check_gaps(provs: list[Provision], notes: list[Footnote]) -> list[Issue]:
-    omitted = omitted_sections(notes)
+def check_gaps(provs: list[Provision], notes: list[Footnote], unit: str = "section") -> list[Issue]:
+    omitted = omitted_sections(notes, unit)
     secs = [p for p in provs if p.kind == "section" and "~" not in p.prov_id]
     issues = []
     explained = 0
@@ -879,7 +943,7 @@ def check_running_header(provs: list[Provision], header_by_page: dict[int, str])
         expected = chapter_of[ch].number
         for page in sorted({l.page for l in p.lines}):
             h = header_by_page.get(page)
-            m = re.match(r"Chapter\s+([IVXL]+[A-Z]?)\b", h or "", re.I)
+            m = re.match(r"Chapter\s*[-–—]?\s*([IVXL]+[A-Z]?)\b", h or "", re.I)
             if not m:
                 continue
             checked += 1
@@ -888,7 +952,32 @@ def check_running_header(provs: list[Provision], header_by_page: dict[int, str])
                 issues.append(Issue("ERROR", "header_chapter_mismatch",
                                     f"{p.prov_id} is under CHAPTER {expected} in the body, but page header says '{h[:40]}'",
                                     page, object_id=p.prov_id, scoped=True))
-    issues.append(Issue("INFO", "header_pages_checked", f"{checked} section-pages checked against the running header, {mismatched} mismatched"))
+    # Rules: a page whose header says "PART-IX  FIRST SCHEDULE" must hold schedule text in the body, not a rule
+    by_id = {p.prov_id: p for p in provs}
+
+    def schedule_of(p):
+        while p is not None and p.kind != "schedule":
+            p = by_id.get(p.parent_id) if p.parent_id else None
+        return p
+
+    owners_by_page = defaultdict(set)
+    for p in provs:
+        for l in p.lines:
+            owners_by_page[l.page].add(p.prov_id)
+    sched_checked = 0
+    for page, h in sorted(header_by_page.items()):
+        m = re.match(r"PART\s*-\s*([IVXL]+)\s+(" + "|".join(ORDINALS) + r")\s+SCHEDULE\b", h or "")
+        if not m:
+            continue
+        sched_checked += 1
+        want = str(ORDINALS.index(m.group(2)) + 1)
+        got = {schedule_of(by_id[o]).number if schedule_of(by_id[o]) else None for o in owners_by_page.get(page, ())}
+        if got and want not in got:
+            issues.append(Issue("ERROR", "header_schedule_mismatch",
+                                f"page header says '{h[:40]}', but the body text belongs to {sorted(owners_by_page[page])[:3]}",
+                                page, object_id=f"p{page}", scoped=True))
+    issues.append(Issue("INFO", "header_pages_checked", f"{checked} section-pages checked against the running header, {mismatched} mismatched"
+                        + (f"; {sched_checked} schedule pages checked" if sched_checked else "")))
     return issues
 
 

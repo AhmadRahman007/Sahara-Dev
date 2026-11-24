@@ -43,7 +43,7 @@ def read_csv(path: Path) -> list[dict]:
         return [{k: (v or "").strip() for k, v in r.items()} for r in csv.DictReader(fh) if (r.get("prov_id") or "").strip()]
 
 
-def load_lines(conn, doc_id: str):
+def load_lines(conn, doc_id: str, prefix: str = "ITO"):
     pages = conn.execute("SELECT pdf_page, printed_page, height FROM page WHERE doc_id = ? ORDER BY pdf_page", (doc_id,)).fetchall()
     if not pages:
         sys.exit(f"No pages for {doc_id}: run 01_extract_pages.py first.")
@@ -56,7 +56,7 @@ def load_lines(conn, doc_id: str):
     body_size = P.body_font_size([l for ls in lines_by_page.values() for l in ls])
     header_by_page, verdicts, had_notes = {}, {}, False
     for p, printed, height in pages:
-        h, verdicts[p] = P.classify_page(lines_by_page[p], height, printed, body_size, had_notes)
+        h, verdicts[p] = P.classify_page(lines_by_page[p], height, printed, body_size, had_notes, P.profile_for(prefix))
         if h:
             header_by_page[p] = h
         had_notes = any(l.zone == "footnote" for l in lines_by_page[p])
@@ -138,7 +138,7 @@ def main() -> int:
         sys.exit(f"{args.doc_id} is not in the database: run 01_extract_pages.py first.")
     run_id = db.start_run(conn, STAGE, {k: str(v) for k, v in vars(args).items()})
 
-    pages, lines_by_page, body_size, header_by_page, verdicts = load_lines(conn, args.doc_id)
+    pages, lines_by_page, body_size, header_by_page, verdicts = load_lines(conn, args.doc_id, args.prefix)
     baseline_from, baseline = previous_baseline(conn, args.doc_id, run_id)
     sections_before = {r[0] for r in conn.execute("SELECT prov_id FROM provision WHERE doc_id = ? AND kind = 'section'", (args.doc_id,))}
     page_nums = [p for p, _, _ in pages]
@@ -153,7 +153,7 @@ def main() -> int:
     fn_issues, fn_stats = P.check_footnotes(res.body, notes, page_nums)
     issues += fn_issues
     issues += P.check_rejected(res.rejected, res.body)
-    issues += P.check_gaps(provs, notes)
+    issues += P.check_gaps(provs, notes, P.profile_for(args.prefix).unit)
     issues += P.check_running_header(provs, header_by_page)
     issues += P.check_parts(provs)
     issues += P.check_superseded(provs, notes)
@@ -188,7 +188,10 @@ def main() -> int:
         inventory_status = "not reviewed yet (draft written)"
 
     # severity: scoped issues are ERRORs on salaried-scope pages, WARNs elsewhere
-    scope_ids = {r["prov_id"] for r in read_csv(args.checks_dir / "scope_salaried.csv")}
+    # one scope file for all documents: each run uses only the ids of its own document (prefix), so the
+    # Ordinance's scope never shows up as "not found" in the Rules
+    scope_ids = {r["prov_id"] for r in read_csv(args.checks_dir / "scope_salaried.csv")
+                 if r["prov_id"].startswith(args.prefix + "/")}
     missing_scope = sorted(scope_ids - {p.prov_id for p in provs})
     for sid in missing_scope:
         issues.append(P.Issue("ERROR", "scope_id_not_found", f"{sid} is listed in scope_salaried.csv but was not parsed", object_id=sid))
