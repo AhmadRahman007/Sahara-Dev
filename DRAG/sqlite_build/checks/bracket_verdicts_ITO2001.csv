@@ -1,0 +1,15 @@
+prov_id,pdf_page,printed_page,bracket,line_starts,footnote,verdict,checked_by,note
+ITO/s4,34,33,open [,"[(4AB) Subject to this Ordinance, a surcharge shall be payable","4: Section (4AB) inserted by the Finance Act, 2024",,,"lead: the proviso ends 'in a tax year.]' with ONE ] (closes 5[ of the proviso); nothing closes 4[ of (4AB)"
+ITO/s13,52,51,stray ],include an amount computed as may be prescribed.],,,,"lead: marker 1 is printed directly before '(3) Where, in a tax year, a motor vehicle...' with no [ (opening bracket missing in the PDF?)"
+ITO/s60A,118,117,open [,[60A. Workers' Welfare Fund.— A person shall be entitled to a deductible,"1: Added by the Finance Act, 2003",,,"check the end of s.60A (before 60B) for a closing ]"
+ITO/s61,120,119,open [,61. Charitable donations.—[(1) A person shall be entitled to a tax credit in,"1: Sub-section (1) substituted by the Finance Act, 2003",,,"check the end of sub-section (1) (before (2)) for a closing ]"
+ITO/s101,190,189,open [,[(d) any business connection in Pakistan [; or],"4: Inserted by the Finance Act, 2003",,,"check the end of clause (d) for a second ] (the one on the line closes '[; or]')"
+ITO/s114,224,223,open [,[(ac) any non-profit organization as defined in clause (36) of section 2; [ ],"4: Inserted by the Finance Act, 2006",,,"check the end of clause (ac); the '[ ]' on the line is a separate omitted clause"
+ITO/s114,226,225,open [,[(viii) is the holder of commercial or industrial connection of,"1: Inserted by the Finance Act, 2011",,,check the end of item (viii) for a closing ]
+ITO/s114,226,225,open [,[(ix) is [a resident person] registered with any chamber of,"5: Added by the Finance Act, 2013",,,"check the end of item (ix); '[a resident person]' on the line is closed separately"
+ITO/s114,227,226,open [,[(d) shall be accompanied with evidence of payment of due tax as,"4: Inserted by the Finance Act, 2011",,,check the end of clause (d) for a closing ]
+ITO/s114,227,226,open [,[(e) shall be accompanied with a wealth statement as required,"6: Inserted by the Finance Act, 2011",,,check the end of clause (e) for a closing ]
+ITO/s114,229,228,open [,"[(6) Subject to sub-section (6A), any person who, having furnished a","1: Sub-section (6) substituted by the Finance Act, 2010",,,check the end of sub-section (6) (before (6A)) for a closing ]
+ITO/s114,230,229,open [,[Provided further that the condition specified in clause (ba),"1: Added by Finance Act, 2015",,,check the end of this proviso for a closing ]
+ITO/s116,237,236,open [,"[(3) Where a person, who has furnished a wealth statement, discovers any","9: Added by the Finance Act, 2003",,,check the end of sub-section (3) (before (4)) for a closing ]
+ITO/s169,353,352,open [,"5, 6 [and] 7 [ ] [an assessment shall be treated to have been made under section","3: Inserted by the Finance Act, 2002",,,"check the end of the words inserted after '7 [ ]' for a closing ]"

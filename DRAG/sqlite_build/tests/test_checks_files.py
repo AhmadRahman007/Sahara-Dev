@@ -35,3 +35,16 @@ def test_signoffs_file_is_well_formed():
         assert r["status"] in ("open", "signed")
         if r["status"] == "signed":
             assert r["signed_by"] and r["signed_on"] and r["evidence"], r["check"]
+
+
+def test_bracket_verdicts_file():
+    rows = list(csv.DictReader(open(CHECKS / "bracket_verdicts_ITO2001.csv", encoding="utf-8")))
+    # one row per unmatched bracket found by bracket_report.py on run 13 (s.114 has 7)
+    assert len(rows) == 14
+    for r in rows:
+        assert r["verdict"] in ("", "source", "parser"), r
+        if r["verdict"]:
+            assert r["checked_by"], f"{r['prov_id']} p{r['pdf_page']}: a verdict needs checked_by"
+    signed = {s["check"]: s for s in csv.DictReader(open(CHECKS / "signoffs.csv", encoding="utf-8"))}
+    if signed["scope_bracket_warns"]["status"] == "signed":
+        assert all(r["verdict"] for r in rows), "sign-off 1 needs a verdict on every row"
