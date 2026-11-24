@@ -33,6 +33,7 @@ import db
 import parse_lib as P
 
 STAGE = "02_parse_sections"
+FORM_PAGE_CODES = ("superseded_text_in_body", "quoted_text_in_body", "quoted_text_missing")
 CHECKS = db.HERE / "checks"
 
 
@@ -218,6 +219,14 @@ def main() -> int:
     nv_pages = {int(r["pdf_page"]): r["reason"] for r in
                 (dict(x) for x in csv.DictReader(open(args.checks_dir / "needs_verification_pages.csv", encoding="utf-8-sig")))
                 if r.get("doc_id") == args.doc_id} if (args.checks_dir / "needs_verification_pages.csv").exists() else {}
+    # Form pages reviewed and listed by Laiba (2026-11-25, Rules): the form is printed as an image or sits inside a
+    # rule, so its quoted old text cannot be read. On a LISTED page only, these three checks are WARN, not ERROR;
+    # the provisions are flagged needs_verification below. Pages the zone methods merely disagree on stay ERROR.
+    reviewed = set(nv_pages)
+    for i in issues:
+        if i.code in FORM_PAGE_CODES and i.page in reviewed and i.severity == "ERROR":
+            i.severity = "WARN"
+            i.message += f" [listed in needs_verification_pages.csv: {nv_pages[i.page][:60]}]"
     for p, (v, d) in verdicts.items():
         if v in ("disagree", "disagree_continuation"):
             nv_pages.setdefault(p, f"footnote-zone methods disagree on this page ({d[:80]})")

@@ -398,3 +398,19 @@ def test_bracket_report_finds_open_and_stray_brackets():
     assert found == [("]", 34, None)], found
     found = [(k.split("'")[1], p, m) for k, p, _, _, m in B.unmatched(lines[:3])]
     assert found == [("[", 34, "3")], found
+
+
+def test_form_page_checks_are_warn_only_on_reviewed_listed_pages(tmp_path):
+    # footnotes printed as body: the old text they quote lands in the law body (superseded/quoted ERRORs)
+    proc, s, conn = build(tmp_path, notes_as_body=True)
+    form = [d for d in json.loads((tmp_path / "reports" / "02_parse_TEST.json").read_text(encoding="utf-8"))["issue_detail"]
+            if d["code"] in ("superseded_text_in_body", "quoted_text_in_body")]
+    assert form and all(d["severity"] == "ERROR" for d in form)
+    pages = sorted({d["pdf_page"] for d in form})
+    (tmp_path / "checks" / "needs_verification_pages.csv").write_text(
+        "doc_id,pdf_page,reason\n" + "".join(f"TEST,{p},form printed as image\n" for p in pages), encoding="utf-8")
+    subprocess.run([_sys.executable, str(BUILD / "02_parse_sections.py"), "--doc-id", "TEST", "--db", str(tmp_path / "t.db"),
+                    "--checks-dir", str(tmp_path / "checks")], capture_output=True, text=True, encoding="utf-8", cwd=BUILD)
+    again = [d for d in json.loads((tmp_path / "reports" / "02_parse_TEST.json").read_text(encoding="utf-8"))["issue_detail"]
+             if d["code"] in ("superseded_text_in_body", "quoted_text_in_body")]
+    assert again and all(d["severity"] == "WARN" and "needs_verification_pages.csv" in d["message"] for d in again)

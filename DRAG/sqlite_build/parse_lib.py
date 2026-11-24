@@ -1005,6 +1005,9 @@ def check_running_header(provs: list[Provision], header_by_page: dict[int, str])
     return issues
 
 
+TOC_MAX_UNLISTED = 0.05   # at most 5% of parsed rules may be missing from the contents for it to confirm gaps
+
+
 def toc_numbers(front_lines: list[Line]) -> set[str]:
     """Rule numbers listed in the printed table of contents (front-matter lines shaped 'N. Title ... page')."""
     out = set()
@@ -1031,14 +1034,20 @@ def check_toc(provs: list[Provision], front_lines: list[Line], gap_issues: list[
         page = next((p.start_page for p in provs if p.kind == "section" and p.number == n), None)
         issues.append(Issue("WARN", "rule_not_in_toc", f"rule {n} was parsed but is not in the table of contents",
                             page, object_id=f"s{n}", scoped=True))
+    # the contents may confirm a gap only if it was read completely: a rule missing from an incompletely read
+    # contents would otherwise "confirm" every gap (run 30: 193 of 319 parsed rules not found in it)
+    reliable = len(parsed - toc) <= TOC_MAX_UNLISTED * len(parsed)
     confirmed = 0
-    for g in gap_issues:
+    for g in gap_issues if reliable else []:
         if g.code == "section_gap" and g.object_id and g.object_id[1:] not in toc:
             g.severity, g.code, g.scoped, confirmed = "INFO", "gap_matches_toc", False, confirmed + 1
             g.message += "; the table of contents does not list it either"
-    issues.append(Issue("INFO", "toc_compared", f"{len(toc)} rules in the table of contents, {len(parsed)} parsed; "
+    issues.append(Issue("INFO" if reliable else "WARN", "toc_compared",
+                        f"{len(toc)} rules in the table of contents, {len(parsed)} parsed; "
                         f"{len(toc - parsed)} only in the contents, {len(parsed - toc)} only parsed; "
-                        f"{confirmed} rule-number gaps confirmed by the contents"))
+                        + (f"{confirmed} rule-number gaps confirmed by the contents" if reliable else
+                           f"contents NOT used to confirm gaps: more than {TOC_MAX_UNLISTED:.0%} of the parsed rules are not "
+                           f"found in it, so it was not read completely")))
     return issues
 
 

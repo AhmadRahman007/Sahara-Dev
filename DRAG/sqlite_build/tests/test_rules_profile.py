@@ -166,3 +166,12 @@ def test_table_of_contents_confirms_gaps_and_finds_missed_rules():
     assert {g.object_id for g in gaps if g.code == "gap_matches_toc"} == {f"s{n}" for n in range(2, 10)}
     assert [g.object_id for g in gaps if g.code == "section_gap"] == ["s11"]   # listed in the contents: still a gap
     assert P.check_toc(res.provisions, [], gaps) == []                          # no contents (Ordinance): no check
+
+
+def test_incompletely_read_contents_confirms_nothing():
+    res = P.parse_structure(body_lines(), "ITR", [])           # rules 1, 10, 12
+    front = [L(3, 0, "12. Something else 6", 130)]             # the reader found only one entry
+    gaps = P.check_gaps(res.provisions, [], "rule")
+    issues = P.check_toc(res.provisions, front, gaps)
+    assert not [g for g in gaps if g.code == "gap_matches_toc"]
+    assert [i.severity for i in issues if i.code == "toc_compared"] == ["WARN"]
