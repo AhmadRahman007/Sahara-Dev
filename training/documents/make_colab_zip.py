@@ -7,7 +7,7 @@ import zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-FILES = ["train_extractor.py", "score.py"]
+FILES = ["train_extractor.py", "score.py", "linearize.py"]
 DATA = ["train.jsonl", "val.jsonl", "test_synthetic.jsonl", "test_ocr.jsonl", "test_v2.jsonl", "test_v2_ocr.jsonl", "test_v2_ocr_hard.jsonl"]
 
 with zipfile.ZipFile(HERE / "sahara_m1.zip", "w", zipfile.ZIP_DEFLATED) as z:
