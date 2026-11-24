@@ -36,7 +36,26 @@ Stage 2 on the Ordinance passes with 0 ERRORs and a clean salaried scope; the fo
    marked `auto` and rest on the stage-2 cross-checks. This is a check against the same PDF the parser reads, not
    an independent printed edition. Runs 17 and 18: 0 blocking errors.
 
-The Rules 2002 and stage 3 have not been started; they start only when Laiba says so.
+### Income Tax Rules, 2002 (RULES2002, prefix ITR): stage 2 closed (run 40)
+
+`python 02_parse_sections.py --doc-id RULES2002 --prefix ITR` passes with 0 ERRORs: 357 rules, 27 chapters,
+2 schedules, no unexplained rule gap. The Rules have their own parsing profile (`PROFILES["ITR"]` in
+`parse_lib.py`): footer page numbers, three-line running headers, the cover and contents kept as front matter,
+untitled rules, '[19D].' headings, detached footnote markers, 'PART-IX OF THE FIRST SCHEDULE'. The Ordinance
+profile is unchanged (Ordinance runs 22-on: no change). Signed by Laiba on 2026-11-25 in `checks/signoffs.csv`:
+
+1. **rules_scope_bracket_warns**: salaried scope = rules 3-7 (Part I, Salary); its one WARN is the bracket of the
+   Part I substitution (opens p15, closes after rule 7 on p16), printed that way in the source;
+2. **rules_form_pages**: pp.378, 380, 446, 455, 470, 477, 511, 799, 927 are forms printed as images or forms inside
+   rule 231C; listed in `checks/needs_verification_pages.csv`, where their checks are WARN and provisions flagged;
+3. **rules_section_inventory**: `checks/inventory_RULES2002.csv`, 40 hand rows all match, 385 auto.
+
+Known limits, recorded in the inventory notes: rules 47-66 are inferred to be the omitted Part III of Chapter IX
+(the note does not list them); Second Schedule Parts III, V, VI, VIII are not in the text, VII and IX are image
+pages; the printed table of contents is an OCR layer and is not used as a check; the Rules are amended only up to
+24 Nov 2023 (later changes would come from the SROs).
+
+Stage 3 has not been started; it starts only when Laiba says so.
 
 ## Run stage 1
 

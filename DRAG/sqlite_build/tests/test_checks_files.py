@@ -30,7 +30,8 @@ def test_salaried_slab_tables_are_consistent():
 
 def test_signoffs_file_is_well_formed():
     rows = list(csv.DictReader(open(CHECKS / "signoffs.csv", encoding="utf-8-sig")))
-    assert {r["check"] for r in rows} == {"salaried_slab_table", "scope_bracket_warns", "section_inventory"}
+    assert {r["check"] for r in rows} == {"salaried_slab_table", "scope_bracket_warns", "section_inventory",
+                                          "rules_scope_bracket_warns", "rules_form_pages", "rules_section_inventory"}
     for r in rows:
         assert r["status"] in ("open", "signed")
         if r["status"] == "signed":
@@ -58,3 +59,14 @@ def test_signed_inventory_has_every_hand_row_signed():
     hand = [r for r in rows if r["check"] == "hand"]
     assert len(hand) >= 40 and all(r["checked_by"] and r["checked_by"] != "auto" for r in hand)
     assert all(r["checked_by"] for r in rows)
+
+
+def test_signed_rules_inventory_has_every_hand_row_signed():
+    signed = {s["check"]: s for s in csv.DictReader(open(CHECKS / "signoffs.csv", encoding="utf-8-sig"))}
+    if signed["rules_section_inventory"]["status"] != "signed":
+        return
+    rows = list(csv.DictReader(open(CHECKS / "inventory_RULES2002.csv", encoding="utf-8-sig")))
+    hand = [r for r in rows if r["check"] == "hand"]
+    assert len(hand) >= 40 and all(r["checked_by"] and r["checked_by"] != "auto" for r in hand)
+    assert all(r["checked_by"] for r in rows)
+    assert {"ITR/s3", "ITR/s4", "ITR/s5", "ITR/s6", "ITR/s7"} <= {r["prov_id"] for r in hand}
