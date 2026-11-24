@@ -45,10 +45,10 @@ def salary(r):
                   "I.Tax Ded.", "Tax deducted at source", "Withholding Tax on Salary"], tax),
         F("PERIOD", ["Period", "Salary Period", "For the period", "Tax period"], period(r), money=False),
     ], [
+        X(["Net Salary", "Net Pay", "Net Amount Paid", "Take home"], gross - tax),
+        X(["Taxable Income", "Taxable Salary", "Income chargeable to tax"], gross - medical),
         X(["House Rent Allowance", "House Rent", "HRA"], hra),
         X(["Bonus", "Performance Bonus"], bonus or r.randrange(10_000, 400_000)),
-        X(["Taxable Income", "Taxable Salary", "Income chargeable to tax"], gross - medical),
-        X(["Net Salary", "Net Pay", "Net Amount Paid", "Take home"], gross - tax),
         X(["Tax Payable", "Tax chargeable", "Tax liability"], tax + r.randint(0, 9000)),
         X(["Provident Fund", "PF Deduction", "EOBI"], round(basic * 0.0833)),
         X(["Exempt medical allowance", "Exempt income"], medical),
@@ -65,8 +65,8 @@ def bank_tax(r):
         F("TAX", ["Withholding Tax", "Tax Deducted u/s 151", "WHT", "Income Tax Deducted", "Tax on profit"], tax),
         F("ZAKAT", ["Zakat", "Zakat Deducted", "Zakat amount"], zakat),
     ], [
-        X(["Tax Rate", "Rate of tax"], f"{int(rate * 100)}%", money=False),
         X(["Net Profit", "Net profit paid", "Profit after tax"], profit - tax),
+        X(["Tax Rate", "Rate of tax"], f"{int(rate * 100)}%", money=False),
         X(["Balance as at 30-06-2026", "Principal", "Deposit amount"], r.randrange(100_000, 20_000_000)),
         X(["Account No", "A/C No."], r.choice([f"{r.randint(1000, 9999)}-{r.randint(1000000, 9999999)}-{r.randint(10, 99)}"]), money=False),
     ]
@@ -106,8 +106,8 @@ def wht(r):
         F("TAX", ["Tax Deducted", "Income Tax Withheld", "WHT", "Tax withheld", "Income tax deducted"], tax),
         F("PERIOD", ["Period", "Tax period", "For the period"], period(r), money=False),
     ], [
-        X(["Rate", "Rate of deduction"], f"{rate * 100:g}%", money=False),
         X(["Net Amount Paid", "Cheque amount", "Net payment"], gross - tax),
+        X(["Rate", "Rate of deduction"], f"{rate * 100:g}%", money=False),
         X(["Supplier NTN", "Vendor NTN"], ntn(r), money=False),
         X(["Invoice No", "Bill No."], f"INV-{r.randint(100, 9999)}", money=False),
     ]
@@ -124,9 +124,9 @@ def dividend(r):
         F("ZAKAT", ["Zakat", "Zakat Deducted"], zakat),
         F("DATE", ["Payment Date", "Date of Payment", "Paid on"], date(r), money=False),
     ], [
-        X(["No. of Shares", "Units held"], f"{r.randint(100, 50_000):,}", money=False),
-        X(["Rate per share", "Dividend per unit"], f"Rs. {r.randint(1, 30)}.00", money=False),
         X(["Net Dividend", "Net amount paid", "Net profit"], gross - tax - zakat),
+        X(["Rate per share", "Dividend per unit"], f"Rs. {r.randint(1, 30)}.00", money=False),
+        X(["No. of Shares", "Units held"], f"{r.randint(100, 50_000):,}", money=False),
         X(["Face value", "Investment"], r.randrange(100_000, 10_000_000, 50_000)),
     ]
 
@@ -144,10 +144,10 @@ def cpr(r):
     if r.random() < 0.6:
         fields.append(F("AMOUNT", ["Value of property", "Taxable value", "Assessed value", "Value of vehicle"], value))
     return "Computerized payment receipt", {"ISSUER": None}, fields, [
+        X(["Stamp duty", "Transfer fee", "Registration fee"], r.randrange(5_000, 900_000)),
         X(["Tax Year"], tax_year(r), money=False),
         X(["NTN/CNIC", "Taxpayer CNIC"], cnic(r), money=False),
         X(["Branch Code"], str(r.randint(100, 9999)), money=False),
-        X(["Stamp duty", "Transfer fee", "Registration fee"], r.randrange(5_000, 900_000)),
     ]
 
 
@@ -184,9 +184,10 @@ def electricity(r):
         F("AMOUNT", ["Payable Within Due Date", "Amount Payable", "Current Bill", "Total Bill", "Net Payable"], total),
         F("TAX", ["Income Tax", "Inc. Tax", "Income Tax u/s 235", "I.Tax"], tax),
     ], [
-        X(["GST", "Sales Tax"], gst), X(["Electricity Duty", "ED"], round(energy * 0.015)), X(["TV Fee", "PTV Fee"], 35),
+        X(["Payable After Due Date", "Late Payment Amount"], round(total * 1.1)), X(["GST", "Sales Tax"], gst),
+        X(["Electricity Duty", "ED"], round(energy * 0.015)), X(["TV Fee", "PTV Fee"], 35),
         X(["Fuel Price Adjustment", "FPA"], r.randrange(0, 5000)), X(["Units", "Units consumed"], str(r.randint(50, 2000)), money=False),
-        X(["Arrears", "Arrear/Age"], r.randrange(0, 20_000)), X(["Payable After Due Date", "Late Payment Amount"], round(total * 1.1)),
+        X(["Arrears", "Arrear/Age"], r.randrange(0, 20_000)),
         X(["Cost of electricity", "Energy charges"], energy),
     ]
 
@@ -200,8 +201,8 @@ def phone(r):
         F("AMOUNT", ["Total Amount Due", "Total Payable", "Bill Amount", "Amount Due"], charges + st + tax),
         F("TAX", ["Withholding Tax", "Advance Income Tax", "W.H.T u/s 236", "Income Tax"], tax),
     ], [
-        X(["Sales Tax", "FED / Sales Tax", "GST"], st), X(["Previous Balance", "Arrears"], r.randrange(0, 8000)),
-        X(["Late fee", "Late payment surcharge"], r.randrange(100, 900)), X(["Current charges", "Monthly charges"], charges),
+        X(["Current charges", "Monthly charges"], charges), X(["Sales Tax", "FED / Sales Tax", "GST"], st),
+        X(["Previous Balance", "Arrears"], r.randrange(0, 8000)), X(["Late fee", "Late payment surcharge"], r.randrange(100, 900)),
     ]
 
 
@@ -431,9 +432,16 @@ def compose(doc_type):
                                F("ISSUER_NTN", ["Seller NTN", "Supplier NTN", "NTN of seller", "Vendor NTN"], ntn(r), money=False),
                                F("STRN", ["Seller STRN", "STRN", "Sales Tax Reg. No."], strn(r), money=False)]
         header(d, r, title, head)
-        items = fields + r.sample(distract, k=r.randint(min(1, len(distract)), len(distract)))
+        if doc_type == "invoice" and r.random() < 0.5:
+            for _ in range(r.randint(1, 6)):
+                q, p = r.randint(1, 300), r.randrange(50, 40_000)
+                d.add(pad(f"{q} x {r.choice(['Steel bars', 'Cement bag', 'LED light', 'Cable roll', 'Service charge', 'Fabric'])}", 30)
+                      + pad(amt(r, p), 12) + amt(r, q * p)).nl()
+            d.nl()
+        hard, rest = distract[:2], distract[2:]  # the two most confusable numbers are always on the page
+        items = fields + hard + r.sample(rest, k=r.randint(0, len(rest)))
         r.shuffle(items)
-        if doc_type == "bank_statement" and r.random() < 0.4:
+        if doc_type == "bank_statement" and r.random() < 0.55:
             # the closing balance is only the running balance on the last row
             closing = next(i for i in items if i["label"] == "CLOSING")
             opening = next(i for i in items if i["label"] == "OPENING")
@@ -442,6 +450,10 @@ def compose(doc_type):
             for it in rest:
                 line_kv(d, r, it, r.choice(["kv", "table"]))
             running_balance(d, r, opening, closing)
+            for _ in range(r.randint(0, 3)):
+                d.nl(r.randint(0, 1)).add(r.choice([f"Page 1 of {r.randint(1, 3)}", f"Generated on {date(r)}", "*** End of statement ***",
+                                                    f"Total debits {amt(r, r.randrange(10_000, 3_000_000))}   Total credits {amt(r, r.randrange(10_000, 3_000_000))}",
+                                                    "This is a system generated statement", f"Branch code {r.randint(100, 9999)}"])).nl()
             return d
         style = r.choice(["kv", "table", "split", "value_first", "bullets", "prose", "two_columns", "mixed", "mixed",
                           "header_row", "rows_total"])

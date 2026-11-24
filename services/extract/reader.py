@@ -2,6 +2,7 @@
 M1b on the server: the fine-tuned DistilBERT field tagger (full-accuracy fp32 ONNX) run with onnxruntime.
 
 The steps are the ones the model was trained and scored with (training/documents/train_extractor.py):
+  - the same table-aware text (linearize.py: "<Tax> 433,518"), mapped back to the original afterwards;
   - the same tokenizer (tokenizer.json), 512-token windows overlapping by 128;
   - each token keeps the prediction from the window where it is furthest from an edge;
   - neighbouring tokens with the same field join into one span, never across a line break or a column gap;
@@ -19,6 +20,8 @@ import numpy as np
 import onnxruntime as ort
 from tokenizers import Tokenizer
 
+from linearize import back, linearize
+
 MAX_LEN, STRIDE = 512, 128
 
 COLUMN_GAP = re.compile(r"\n|\t| {2,}")
@@ -28,8 +31,22 @@ VALUE_CHAR = re.compile(r"[A-Za-z0-9,./\-]")
 NUMBER_CHAR = re.compile(r"[0-9,.]")
 
 
-def whole(text: str, s: int, e: int) -> tuple[int, int]:
+ID_LABELS = {"ISSUER_NTN", "BUYER_NTN", "STRN", "ACCOUNT", "REF"}
+ID_CHAR = re.compile(r"[A-Za-z0-9\-/]")
+
+
+def whole(text: str, s: int, e: int, label: str | None = None) -> tuple[int, int]:
     """Same as train_extractor.whole()."""
+    if label in ID_LABELS:
+        while s > 0 and ID_CHAR.match(text[s - 1]):
+            s -= 1
+        while e < len(text) and ID_CHAR.match(text[e]):
+            e += 1
+        while e > s and text[e - 1] in "-/.,:;":
+            e -= 1
+        while s < e and text[s] in "-/.,:;":
+            s += 1
+        return s, e
     numeric = any(c.isdigit() for c in text[s:e]) and not any(c.isalpha() for c in text[s:e])
     ok = NUMBER_CHAR if numeric else VALUE_CHAR
     while s > 0 and ok.match(text[s - 1]):
@@ -69,7 +86,8 @@ class Reader:
         enc = self.tok.encode(text)
         return [enc] + list(enc.overflowing)
 
-    def read(self, text: str) -> dict:
+    def read(self, original: str) -> dict:
+        text, new_to_orig = linearize(original)  # table-aware text: "<Tax> 433,518"
         best: dict[tuple[int, int], tuple[int, np.ndarray]] = {}
         for w in self.windows(text):
             ids = np.array([w.ids], dtype=np.int64)
@@ -100,10 +118,13 @@ class Reader:
                 spans.append([label, s, e, [float(p[k])]])
         out_spans = []
         for label, s, e, ps in spans:
-            s, e = whole(text, s, e)
+            b = back(new_to_orig, s, e, len(original))
+            if not b:
+                continue
+            s, e = whole(original, b[0], b[1], label)
             out_spans.append({"label": label, "start": s, "end": e, "confidence": round(float(np.mean(ps)), 4)})
         fields = {}
         for sp in out_spans:
             if sp["label"] not in fields or sp["confidence"] > fields[sp["label"]]["confidence"]:
-                fields[sp["label"]] = {"value": text[sp["start"]:sp["end"]].strip(), **sp}
+                fields[sp["label"]] = {"value": original[sp["start"]:sp["end"]].strip(), **sp}
         return {"fields": fields, "spans": out_spans}

@@ -37,6 +37,9 @@ def main():
                 print("differs:", row["id"], got, want[row["id"]])
     print(f"{len(rows)} documents, {diff} differ")
     assert diff == 0
+    same_file = (HERE / "linearize.py").read_text() == (TRAIN / "linearize.py").read_text()
+    print("linearize.py identical to training's:", same_file)
+    assert same_file
 
 
 if __name__ == "__main__":

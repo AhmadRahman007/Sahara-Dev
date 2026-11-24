@@ -7,6 +7,9 @@ M1b: where is each field in the document's text? Token classification with Disti
 
 1. Labels. Every token gets B-<FIELD> (first token of a field), I-<FIELD> (the rest) or O, from the character
    spans in the data, using the tokenizer's offsets. 24 fields (gen/common.py LABELS) -> 49 tags.
+1b. Tables. Before the model reads a document, every number in a table gets its column header written in front of it
+   ("<Tax> 433,518"), so the model knows which column it sits under (linearize.py). Values keep their characters;
+   spans are moved into the prepared text for training and mapped back to the original for reading.
 2. Long documents. More than 512 tokens: overlapping windows (stride 128), so every part is seen. When windows
    overlap, each token keeps the prediction from the window where it sits furthest from the edge.
 3. Training. Hugging Face Trainer, AdamW, linear decay, the best epoch by token-level F1 on val.
@@ -33,6 +36,7 @@ import numpy as np
 import torch
 
 from gen.common import LABELS
+from linearize import back, forward_map, linearize
 from score import score
 
 HERE = Path(__file__).resolve().parent
@@ -53,8 +57,20 @@ def load(split, limit=None):
 # ------------------------------------------------------------------------------------------------------------
 # 1-2. Tokens, tags and windows
 # ------------------------------------------------------------------------------------------------------------
+def prepared(rows):
+    """Rows with the table-aware text (linearize.py) and their spans moved into it."""
+    out = []
+    for r in rows:
+        text, m = linearize(r["text"])
+        f = forward_map(m, len(r["text"]))
+        spans = [{**s, "start": f[s["start"]], "end": f[s["end"] - 1] + 1} for s in r.get("spans", [])]
+        out.append({**r, "text": text, "spans": spans, "_map": m, "_orig": r["text"]})
+    return out
+
+
 def encode(tok, rows, max_len, stride, with_labels=True):
-    """One item per window: input_ids, attention_mask, labels (-100 on special tokens), plus where it came from."""
+    """One item per window: input_ids, attention_mask, labels (-100 on special tokens), plus where it came from.
+    Rows must already be prepared()."""
     enc = tok([r["text"] for r in rows], truncation=True, max_length=max_len, stride=stride,
               return_overflowing_tokens=True, return_offsets_mapping=True)
     items = []
@@ -104,10 +120,25 @@ VALUE_CHAR = re.compile(r"[A-Za-z0-9,./\-]")  # what a value can be made of (not
 NUMBER_CHAR = re.compile(r"[0-9,.]")
 
 
-def whole(text, s, e):
+ID_LABELS = {"ISSUER_NTN", "BUYER_NTN", "STRN", "ACCOUNT", "REF"}
+ID_CHAR = re.compile(r"[A-Za-z0-9\-/]")
+
+
+def whole(text, s, e, label=None):
     """Grow a span to the whole number or word it starts and ends in ("3971" -> "713971", "dus Motor" -> "Indus
     Motor"), then drop what isn't the value: "Rs." / "PKR" in front, "/-" behind, and ':' ';' ',' '.' at either end.
-    A number grows only through digits, ',' and '.', so OCR glue like "1,886,317.00.was" stays "1,886,317.00"."""
+    A number grows only through digits, ',' and '.', so OCR glue like "1,886,317.00.was" stays "1,886,317.00".
+    NTN, STRN, account and reference numbers grow through letters, digits, '-' and '/' ("323910" -> "323910-5")."""
+    if label in ID_LABELS:
+        while s > 0 and ID_CHAR.match(text[s - 1]):
+            s -= 1
+        while e < len(text) and ID_CHAR.match(text[e]):
+            e += 1
+        while e > s and text[e - 1] in "-/.,:;":
+            e -= 1
+        while s < e and text[s] in "-/.,:;":
+            s += 1
+        return s, e
     numeric = any(c.isdigit() for c in text[s:e]) and not any(c.isalpha() for c in text[s:e])
     ok = NUMBER_CHAR if numeric else VALUE_CHAR
     while s > 0 and ok.match(text[s - 1]):
@@ -132,7 +163,8 @@ def whole(text, s, e):
 
 
 def predict_fields(model, tok, rows, max_len, stride, batch=32, device="cpu"):
-    """{doc id: {FIELD: value}} plus the spans with their confidence."""
+    """{doc id: {FIELD: value}} plus the spans with their confidence (offsets in the original text)."""
+    rows = prepared(rows)
     items = encode(tok, rows, max_len, stride, with_labels=False)
     model.eval()
     # per document: per character-offset token -> (distance from window edge, probs)
@@ -168,12 +200,18 @@ def predict_fields(model, tok, rows, max_len, stride, batch=32, device="cpu"):
                 spans[-1][3].append(float(p[k]))
             else:
                 spans.append([label, s, e, [float(p[k])]])
-        spans = [[l, *whole(row["text"], s, e), ps] for l, s, e, ps in spans]
+        orig, m = row["_orig"], row["_map"]
+        mapped = []
+        for l, s, e, ps in spans:
+            b = back(m, s, e, len(orig))
+            if b:
+                mapped.append([l, *whole(orig, b[0], b[1], l), ps])
+        spans = mapped
         fields, conf = {}, {}
         for label, s, e, ps in spans:
             c = float(np.mean(ps))
             if c > conf.get(label, -1):
-                fields[label] = row["text"][s:e].strip()
+                fields[label] = orig[s:e].strip()
                 conf[label] = c
         out[row["id"]] = fields
         spans_out[row["id"]] = [{"label": l, "start": s, "end": e, "confidence": round(float(np.mean(ps)), 4)} for l, s, e, ps in spans]
@@ -285,7 +323,7 @@ def main():
     device = "cuda" if torch.cuda.is_available() else "cpu"
     lim = args.limit or (400 if args.smoke else None)
     train, val = load("train", lim), load("val", 120 if args.smoke else None)
-    tests = {s: load(s, 120 if args.smoke else None) for s in ("test_synthetic", "test_ocr", "test_v2", "test_v2_ocr")}
+    tests = {s: load(s, 120 if args.smoke else None) for s in ("test_synthetic", "test_ocr", "test_v2", "test_v2_ocr", "test_v2_ocr_hard")}
     out_dir = MODELS / ("m1b_smoke" if args.smoke else "m1b")
     print(f"{len(train)} train / {len(val)} val documents, device {device}")
 
@@ -296,7 +334,7 @@ def main():
         tok = AutoTokenizer.from_pretrained(args.model)
         model = AutoModelForTokenClassification.from_pretrained(args.model, num_labels=len(TAGS),
                                                                 id2label=dict(enumerate(TAGS)), label2id=TAG2ID)
-    tr_items, va_items = encode(tok, train, args.max_len, args.stride), encode(tok, val, args.max_len, args.stride)
+    tr_items, va_items = encode(tok, prepared(train), args.max_len, args.stride), encode(tok, prepared(val), args.max_len, args.stride)
     print(f"{len(tr_items)} train windows, {len(va_items)} val windows")
 
     epochs = args.epochs if (not args.smoke or args.limit) else 1
