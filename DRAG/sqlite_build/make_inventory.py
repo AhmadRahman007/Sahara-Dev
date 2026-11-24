@@ -29,7 +29,7 @@ import db
 
 SEED = 2026
 SAMPLE_SIZE = 20
-TRICKY = {
+TRICKY_ITO = {
     "ITO/s64B": "in force, but missed by the old text extraction",
     "ITO/s229": "omitted by FA 2005, re-inserted later",
     "ITO/s236Y": "omitted by FA 2021, re-inserted by FA 2022",
@@ -43,19 +43,43 @@ TRICKY = {
     "ITO/sch1": "First Schedule",
     "ITO/sch1/pI": "First Schedule Part I (rates of tax)",
 }
+TRICKY_RULES = {
+    "ITR/s6": "plain untitled line, accepted only because it fills the gap 5 -> 10 (Part I, Salary)",
+    "ITR/s7": "plain untitled line, accepted only because it fills the gap 5 -> 10 (Part I, Salary)",
+    "ITR/s13J": "its marker printed apart on its own line; earlier runs filed the whole rule as a footnote",
+    "ITR/s19D": "printed '[19D]. Title' (bracket before the full stop)",
+    "ITR/s19G": "printed '[19G]. Title'; followed by a bank-guarantee form",
+    "ITR/s22": "rule with no title",
+    "ITR/s27B": "rule with no title (Chapter VIA, 27B-27Q all untitled)",
+    "ITR/s30": "rule with no title",
+    "ITR/s45": "last rule before the omitted Part III: are rules 46-66 really that Part?",
+    "ITR/s67": "first rule after the omitted Part III (46 omitted by its own note)",
+    "ITR/s78K": "printed '1 [78K. ...' (marker glued to the number)",
+    "ITR/s220B": "inside the long rule 220A area (pp.346-358)",
+    "ITR/s231": "listed in the contents; found only after the marker fix",
+    "ITR/chXI": "three-line running header 'title / CHAPTER - XI / title'",
+    "ITR/chXIIIA": "heading printed in mixed case 'Chapter XIIIA' (SRO 1117(I)/2023)",
+    "ITR/sch1/pIII": "heading printed in mixed case 'Part-III of the First Schedule'",
+    "ITR/sch2": "Second Schedule: Parts III, V, VI, VIII named nowhere in the text; VII and IX are image pages",
+}
+TRICKY_BY_DOC = {"ITO2001": TRICKY_ITO, "RULES2002": TRICKY_RULES}
+PREFIX_BY_DOC = {"ITO2001": "ITO", "RULES2002": "ITR"}
+TRICKY = TRICKY_ITO   # kept for the tests and for older calls
+
 AUTO_NOTE = ("auto: not checked against the book; covered by the stage-2 cross-checks (independent pdftotext "
              "section list, running headers 745/745, gaps explained by omission footnotes, golden headings)")
 
 
-def build(draft_rows: list[dict], scope_ids: set[str]) -> list[dict]:
+def build(draft_rows: list[dict], scope_ids: set[str], tricky: dict[str, str] | None = None) -> list[dict]:
+    tricky = TRICKY if tricky is None else tricky
     hand, why = [], {}
     by_id = {r["prov_id"]: r for r in draft_rows}
     for r in draft_rows:
         pid = r["prov_id"]
         if any(pid == s or pid.startswith(s + "/") for s in scope_ids):
             why[pid] = "salaried scope"
-        elif pid in TRICKY:
-            why[pid] = TRICKY[pid]
+        elif pid in tricky:
+            why[pid] = tricky[pid]
     # random sample of the other sections, spread over the chapters (round-robin by chapter, fixed seed)
     rng = random.Random(SEED)
     by_chapter = defaultdict(list)
@@ -82,7 +106,7 @@ def build(draft_rows: list[dict], scope_ids: set[str]) -> list[dict]:
         else:
             row.update(check="auto", why="", checked_by="auto", note=AUTO_NOTE)
             out.append(row)
-    missing = [pid for pid in TRICKY if pid not in by_id]
+    missing = [pid for pid in tricky if pid not in by_id]
     if missing:
         print(f"note: not in the draft, so not listed: {missing}")
     return hand + out
@@ -102,8 +126,10 @@ def main() -> int:
         sys.exit(f"{target} already exists (it may hold your checks). Use --force to overwrite it.")
     rows = list(csv.DictReader(open(draft, encoding="utf-8-sig")))
     scope_file = db.HERE / "checks" / "scope_salaried.csv"
-    scope = {r["prov_id"].strip() for r in csv.DictReader(open(scope_file, encoding="utf-8-sig"))} if scope_file.exists() else set()
-    out = build(rows, scope)
+    prefix = PREFIX_BY_DOC.get(args.doc_id, "ITO")
+    scope = {r["prov_id"].strip() for r in csv.DictReader(open(scope_file, encoding="utf-8-sig"))
+             if r["prov_id"].strip().startswith(prefix + "/")} if scope_file.exists() else set()
+    out = build(rows, scope, TRICKY_BY_DOC.get(args.doc_id, {}))
     with open(target, "w", encoding="utf-8", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=["prov_id", "kind", "heading", "pdf_page", "printed_page", "check", "why", "checked_by", "note"],
                            lineterminator="\n")

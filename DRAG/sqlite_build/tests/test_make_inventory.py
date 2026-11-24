@@ -56,3 +56,12 @@ def test_read_csv_accepts_excel_bom(tmp_path):
     f = tmp_path / "inv.csv"
     f.write_bytes("prov_id,checked_by\r\nITO/s9,Laiba\r\n".encode("utf-8-sig"))   # what Excel's "CSV UTF-8" writes
     assert stage2.read_csv(f) == [{"prov_id": "ITO/s9", "checked_by": "Laiba"}]
+
+
+def test_rules_use_their_own_tricky_list():
+    rows = [{"prov_id": "ITR/chII", "kind": "chapter", "heading": "", "pdf_page": "15", "printed_page": "3"}]
+    rows += [{"prov_id": f"ITR/s{n}", "kind": "section", "heading": "", "pdf_page": "15", "printed_page": "3"} for n in range(1, 40)]
+    out = mi.build(rows, {"ITR/s3"}, mi.TRICKY_RULES)
+    why = {r["prov_id"]: r["why"] for r in out if r["check"] == "hand"}
+    assert why["ITR/s3"] == "salaried scope" and why["ITR/s6"].startswith("plain untitled") and "ITR/s22" in why
+    assert not any(k.startswith("ITO/") for k in why)
