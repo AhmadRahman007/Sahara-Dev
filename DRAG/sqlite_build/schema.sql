@@ -129,7 +129,9 @@ CREATE TABLE IF NOT EXISTS amendment (
     effective_from    TEXT,                      -- ISO date
     effective_tax_year INTEGER,                  -- FA 2026 -> 2027 unless the Act says otherwise
     resolution        TEXT NOT NULL CHECK (resolution IN ('resolved', 'unresolved', 'waived')),
-    resolution_note   TEXT
+    resolution_note   TEXT,
+    needs_verification INTEGER NOT NULL DEFAULT 0,   -- 1: read with a doubt (unclosed quote, old words not found ...)
+    verification_note  TEXT
 );
 
 -- Slab tables are entered by hand, then checked by script against the PDF and a reference book.
