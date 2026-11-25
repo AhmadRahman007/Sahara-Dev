@@ -132,3 +132,26 @@ def test_last_page_items_46_to_48():
     assert d["47/a"].action == "omitted" and d["47/b/i"].new_text.startswith("(aa) tax deducted under section 151B")
     assert not any("47 has sub-items" in p for p in problems)
     assert (d["45/c/vii"].old_words, d["45/c/vii"].new_text) == ("one", "two")
+
+
+def test_a_reviewed_finding_needs_a_name(tmp_path):
+    path, checks = make_db(tmp_path)
+    conn = db.connect(path)
+    conn.execute("INSERT INTO provision (prov_id, doc_id, kind, number, sort_key, heading, text, text_marked, status, start_page, "
+                 "end_page, start_line, end_line, parse_rule, text_sha256) VALUES ('ITO/s4AB', 'ITO2001', 'section', '4AB', "
+                 "'0004AB', '', ?, ?, 'in_force', 34, 34, 0, 0, 't', 'x')",
+                 ("(4AB) a surcharge ... (4AB) ... where the taxable income exceeds rupees ten million in a tax year",) * 2)
+    conn.commit()
+    conn.close()
+    with open(checks / "scope_salaried.csv", "a", encoding="utf-8") as fh:
+        fh.write("ITO/s4AB,x\n")
+    f = checks / "amendment_verdicts_FA2026.csv"
+    f.write_text("amend_id,issue,verdict,checked_by,checked_on,note\nFA2026/s5/2/b,old_words_not_found,target_correct,,,n\n",
+                 encoding="utf-8")
+    proc, s = run(path, checks)
+    assert proc.returncode == 1 and s["issues"].get("ERROR old_words_not_found") == 1     # unsigned: counts for nothing
+    f.write_text("amend_id,issue,verdict,checked_by,checked_on,note\nFA2026/s5/2/b,old_words_not_found,target_correct,Tester,"
+                 "2026-11-25,n\n", encoding="utf-8")
+    proc, s = run(path, checks)
+    assert "ERROR old_words_not_found" not in s["issues"] and proc.returncode == 0, s["issues"]
+    assert "FA2026/s5/2/b -> ITO/s4AB (substituted)" in "\n".join(s["salaried_scope_instructions"])

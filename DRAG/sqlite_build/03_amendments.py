@@ -15,6 +15,9 @@ Checks (ERROR if the target is in the salaried scope, otherwise WARN, unless mar
   - target_unresolved                  none of the provision ids its words point to exists
   - old_words_not_found                the words to be replaced (or the anchor) do not occur in the target text
   - slab_table_mismatch         ERROR  the new Division I table (44)(a)(i) differs from the signed TY2027 slab rows
+A finding reviewed by a person and recorded in checks/amendment_verdicts_FA2026.csv (amend_id, issue, verdict,
+checked_by, checked_on) is a WARN that names the reviewer, and the row is no longer needs_verification. A row whose
+checked_by is empty counts for nothing. There are no waivers.
 Every flagged instruction is stored with needs_verification = 1 and the reason.
 Usage (from DRAG/sqlite_build/):
   python 03_amendments.py
@@ -73,9 +76,16 @@ def main() -> int:
     # "in Division IIB" falling back to Part I is not about Division I)
     in_scope = lambda pid: bool(pid) and any(pid == s or pid.startswith(s + "/") for s in scope)
 
+    vfile = checks / f"amendment_verdicts_{DOC}.csv"
+    verdicts = {(r["amend_id"], r["issue"]): r for r in csv.DictReader(open(vfile, encoding="utf-8-sig"))
+                if (r.get("checked_by") or "").strip()} if vfile.exists() else {}
+
     def issue(sev, code, msg, page=None, obj=None, target=None):
         if sev == "SCOPED":
             sev = "ERROR" if in_scope(target) else "WARN"
+        v = verdicts.get((obj, code))
+        if v:
+            sev, msg = "WARN", f"{msg} [reviewed by {v['checked_by']} {v.get('checked_on') or ''}: {v['verdict']}]"
         issues.append((sev, code, msg, page, obj))
 
     pages = conn.execute("SELECT pdf_page, printed_page, raw_text FROM page WHERE doc_id = ? ORDER BY pdf_page", (DOC,)).fetchall()
@@ -122,6 +132,13 @@ def main() -> int:
             flags.append(f"old words '{i.old_words[:60]}' not found in {target}")
             issue("SCOPED", "old_words_not_found", f"{i.amend_id}: '{i.old_words[:60]}' not in {target}", i.page, i.amend_id, intended)
         hard = [f for f in flags if not f.startswith("attached to")]
+        needed = (["quotes_unbalanced"] if not i.quotes_balanced else []) + \
+                 (["old_words_not_found"] if any(f.startswith("old words") for f in hard) else []) + \
+                 (["target_unresolved"] if not target else [])
+        if hard and all((i.amend_id, c) in verdicts for c in needed):
+            flags.append("reviewed: " + "; ".join(f"{verdicts[(i.amend_id, c)]['verdict']} "
+                                                  f"({verdicts[(i.amend_id, c)]['checked_by']})" for c in needed))
+            hard = []
         rows.append(dict(
             amend_id=i.amend_id, doc_id=DOC, pdf_page=i.page, printed_page=i.printed, target_act=TARGET_DOC,
             target_raw=i.target_raw, target_prov_id=target, action=i.action, old_words=i.old_words, new_text=i.new_text,
