@@ -1,31 +1,31 @@
 question,expect,route,why,checked_by,checked_on
-is my bonus taxable,ITO/s12,concept,s.12(2)(a) bonus,,
-meri tankhwah par kitna tax hai,ITO/s12,concept,Roman Urdu: salary,,
-company car ka tax kitna hai,ITO/s13;ITR/s5,concept,s.13(3) motor vehicle; rule 5 valuation,,
-house rent allowance taxable hai,ITO/s12,concept,s.12(2)(c) allowance,,
-company provided accommodation value,ITO/s13;ITR/s4,concept,s.13(12); rule 4,,
-golden handshake on termination,ITO/s12,concept,s.12(2)(e)(iii),,
-tax on arrears of salary,ITO/s12,concept,s.12(7),,
-pension income tax,ITO/s12,concept,s.12(2)(f) and (2A),,
-employee stock option tax,ITO/s14,concept,s.14,,
-utilities provided by employer,ITO/s13,concept,s.13(6),,
-director fee taxable as salary,ITR/s6,concept,rule 6 employee includes a director,,
-salary from abroad taxable in pakistan,ITO/s101,concept,s.101,,
-what are the tax slabs for salaried individuals,ITO/sch1/pI/divI,concept,First Schedule Part I Division I clause (2),,
-is surcharge applicable on salary above 10 million,ITO/s4AB,concept,s.4AB,,
-zakat deduction,ITO/s60,concept,s.60,,
-donation tax credit,ITO/s61,concept,s.61,,
-voluntary pension scheme contribution,ITO/s63,concept,s.63,,
-tax deducted by employer,ITO/s149;ITO/s168,concept,s.149 deduction; s.168 credit,,
-is surcharge final tax,ITO/s4AB;ITO/s169,concept,two terms in one question,,
-am i required to file a return,ITO/s114,concept,s.114(1),,
-do i need to submit a wealth statement,ITO/s116,concept,s.116,,
-last date for filing return,ITO/s118,concept,s.118(3)(a) 30 September,,
-iris pe return kaise file karein,ITO/s118,concept,s.118(2A) electronic filing,,
-section 149,ITO/s149,exact,section number,,
-s.4AB,ITO/s4AB,exact,section number with letters,,
-section 13(3),ITO/s13,exact,sub-section reference,,
-rule 5,ITR/s5,exact,rule number,,
-interest free loan given by my company,ITO/s13,bm25,s.13(7) loan below the benchmark rate (no concept term),,
-employer pays the tax on my behalf grossed up,ITO/s12,bm25,s.12(3) grossing up (no concept term),,
-driver and gardener provided by employer,ITO/s13,bm25,s.13(5) domestic assistant (no concept term),,
+is my bonus taxable,ITO/s12,concept,s.12(2)(a) bonus,Laiba,'2026-11-25
+meri tankhwah par kitna tax hai,ITO/s12,concept,Roman Urdu: salary,Laiba,'2026-11-25
+company car ka tax kitna hai,ITO/s13;ITR/s5,concept,s.13(3) motor vehicle; rule 5 valuation,Laiba,'2026-11-25
+house rent allowance taxable hai,ITO/s12,concept,s.12(2)(c) allowance,Laiba,'2026-11-25
+company provided accommodation value,ITO/s13;ITR/s4,concept,s.13(12); rule 4,Laiba,'2026-11-25
+golden handshake on termination,ITO/s12,concept,s.12(2)(e)(iii),Laiba,'2026-11-25
+tax on arrears of salary,ITO/s12,concept,s.12(7),Laiba,'2026-11-25
+pension income tax,ITO/s12,concept,s.12(2)(f) and (2A),Laiba,'2026-11-25
+employee stock option tax,ITO/s14,concept,s.14,Laiba,'2026-11-25
+utilities provided by employer,ITO/s13,concept,s.13(6),Laiba,'2026-11-25
+company car given to a director,"ITR/s6;ITR/s5;ITO/s13	",concept,rule 6 director is an employee; rule 5 and s.13(3) value the car,Laiba,'2026-11-25
+salary from abroad taxable in pakistan,ITO/s101,concept,s.101,Laiba,'2026-11-25
+what are the tax slabs for salaried individuals,ITO/sch1/pI/divI,concept,First Schedule Part I Division I clause (2),Laiba,'2026-11-25
+is surcharge applicable on salary above 10 million,ITO/s4AB,concept,s.4AB,Laiba,'2026-11-25
+zakat deduction,ITO/s60,concept,s.60,Laiba,'2026-11-25
+donation tax credit,ITO/s61,concept,s.61,Laiba,'2026-11-25
+voluntary pension scheme contribution,ITO/s63,concept,s.63,Laiba,'2026-11-25
+tax deducted by employer,ITO/s149;ITO/s168,concept,s.149 deduction; s.168 credit,Laiba,'2026-11-25
+is surcharge final tax,ITO/s4AB;ITO/s169,concept,two terms in one question,Laiba,'2026-11-25
+am i required to file a return,ITO/s114,concept,s.114(1),Laiba,'2026-11-25
+do i need to submit a wealth statement,ITO/s116,concept,s.116,Laiba,'2026-11-25
+last date for filing return,ITO/s118,concept,s.118(3)(a) 30 September,Laiba,'2026-11-25
+iris pe return kaise file karein,ITO/s118,concept,s.118(2A) electronic filing,Laiba,'2026-11-25
+section 149,ITO/s149,exact,section number,Laiba,'2026-11-25
+s.4AB,ITO/s4AB,exact,section number with letters,Laiba,'2026-11-25
+section 13(3),ITO/s13,exact,sub-section reference,Laiba,'2026-11-25
+rule 5,ITR/s5,exact,rule number,Laiba,'2026-11-25
+interest free loan given by my company,ITO/s13,concept,"s.13(7); law says profit on loan, so keyword search misses it (run 59)",Laiba,'2026-11-25
+employer pays the tax on my behalf grossed up,ITO/s12,bm25,s.12(3) grossing up (no concept term),Laiba,'2026-11-25
+driver and gardener provided by employer,ITO/s13,bm25,s.13(5) domestic assistant (no concept term),Laiba,'2026-11-25
