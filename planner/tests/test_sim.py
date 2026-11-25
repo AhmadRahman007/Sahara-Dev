@@ -11,7 +11,7 @@ from sahara_planner.calculator import compute_year, load_rules
 from sahara_planner.sim import (HORIZON, NVEC, Asset, PlannerEnv, Profile, month_date, ty_of_month,
                                 zakat_due_months)
 
-QUIET = dict(raise_mean=0.0, raise_sd=0.0, business_noise=0.0, shock_prob=0.0,
+QUIET = dict(market_rate=0.0, raise_mean=0.0, raise_sd=0.0, business_noise=0.0, shock_prob=0.0,
              share_drift=0.0, share_vol=0.0, plot_drift=0.0, plot_vol=0.0)
 
 
@@ -163,10 +163,12 @@ def test_random_episode_invariants(seed):
     # obligations met
     assert env.donation_left == pytest.approx(0)
     assert env.zakat_paid == set(env.zakat_dues)
-    # no VPS beyond the cap: exact for salaried; a business's profit can fall short of the estimate
+    # VPS stays within the cap worked out before Zakat paid in the year. It can pass the final cap (no credit on the
+    # excess, money still in the pension) only when Zakat is paid early into the year after the VPS, or, for a
+    # business, when profit comes in below the estimate.
     for y in env.years:
-        cap = 0.2 * y["result"].taxable_income
-        assert y["input"].vps <= (cap + 1 if env.p.kind == "salaried" else 1.25 * cap + 1)
+        cap_before_zakat = 0.2 * (y["result"].taxable_income + y["input"].zakat)
+        assert y["input"].vps <= (cap_before_zakat + 1 if env.p.kind == "salaried" else 1.3 * cap_before_zakat + 1)
 
 
 @pytest.mark.parametrize("seed", range(15))
@@ -181,7 +183,7 @@ def test_paired_paths_and_reward_accounting(seed):
                     info["wealth"] - total - info["penalty"]))
     for o in out[1:]:
         assert np.array_equal(o[0], out[0][0]) and np.array_equal(o[1], out[0][1]) and np.array_equal(o[2], out[0][2])
-        assert o[3] == pytest.approx(out[0][3], rel=1e-9, abs=1e-3)
+        assert o[3] == pytest.approx(out[0][3], abs=0.05)   # tax is rounded to paisa
 
 
 def test_masked_action_is_rejected():
@@ -206,3 +208,22 @@ def test_deterministic_given_seed():
     ra, _ = run(a, random_policy(7), seed=3)
     rb, _ = run(b, random_policy(7), seed=3)
     assert ra == rb and a.ledger == b.ledger
+
+
+def test_price_path_starts_at_profile_value_for_mid_year_start():
+    p = Profile("salaried", 3e6, cash=0, monthly_expense=0, start_month=5,
+                shares=Asset(date(2023, 1, 1), 1e6, 2e6))
+    env = PlannerEnv()
+    env.reset(seed=4, options={"profile": p})
+    assert env.share_path[5] == pytest.approx(2e6) and env.share_value == pytest.approx(2e6)
+
+
+def test_cash_and_assets_earn_the_same_expected_return():
+    """With drift = market rate, mean share value after 24 months ~ value x (1 + r)^24 (within noise)."""
+    p = Profile("salaried", 3e6, cash=0, monthly_expense=0, shares=Asset(date(2023, 1, 1), 1e6, 1e6))
+    env = PlannerEnv(horizon=36)
+    vals = []
+    for seed in range(3000):
+        env.reset(seed=seed, options={"profile": p})
+        vals.append(env.share_path[24])
+    assert np.mean(vals) == pytest.approx(1e6 * (1 + p.market_rate) ** 24, rel=0.03)

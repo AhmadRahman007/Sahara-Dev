@@ -17,8 +17,12 @@ Each month, in this order:
 
 The shortfall penalty is a cost in the reward only; it is not taken from cash.
 
+Cash and VPS earn market_rate a month; asset prices have the same expected return (with noise), so selling
+earlier or later changes nothing on average except tax and cash.
+
 Reward (rupees, divided by the profile's income scale before it reaches the agent):
-    change in market value of assets still held  - tax for each closed year  - shortfall penalty
+    change in market value of assets still held  + interest on cash and VPS  - tax for each closed year
+    - shortfall penalty
     and at the end, minus the tax a sale on the last day would cost for anything still held.
 Income, living costs, Zakat and the donation total are the same for every policy, so they are left out. VPS
 moves cash into a locked account: wealth is unchanged, but the cash is gone, which is what the penalty prices.
@@ -101,19 +105,20 @@ class Profile:
     business_noise: float = 0.25      # monthly profit noise (business only)
     shock_prob: float = 0.03          # chance of a surprise expense each month
     shock_months: float = 1.0         # mean surprise size, in months of income
-    share_drift: float = 0.010        # monthly log-drift and volatility of prices
-    share_vol: float = 0.07
-    plot_drift: float = 0.008
+    market_rate: float = 0.085 / 12   # monthly return on cash and VPS, after tax on profit (s.7B)
+    share_drift: float | None = None  # monthly log-drift of prices; None = same expected return as cash,
+    share_vol: float = 0.07           #   so the planner never bets on the market, only on tax and cash timing
+    plot_drift: float | None = None
     plot_vol: float = 0.03
 
 
-def zakat_due_months(p: Profile) -> list[int]:
+def zakat_due_months(p: Profile, horizon: int = HORIZON) -> list[int]:
     if p.zakat_amount <= 0:
         return []
     out, i = [], 0
     while True:
         due = p.zakat_due + 12 * i - (11 * i) // 30    # lunar year is ~11 days shorter
-        if due >= HORIZON:
+        if due >= horizon:
             return out
         if due >= p.start_month:
             out.append(due)
@@ -134,7 +139,7 @@ def check_profile(p: Profile) -> list[str]:
     return why
 
 
-def random_profile(rng: np.random.Generator) -> Profile:
+def random_profile(rng: np.random.Generator, horizon: int = HORIZON) -> Profile:
     """Training/test profile generator. Ranges are part of the frozen test specification."""
     kind = "salaried" if rng.random() < 0.55 else "business"
     income = float(np.exp(rng.uniform(np.log(1.2e6 if kind == "salaried" else 1.0e6), np.log(8e6 if kind == "salaried" else 5e6))))
@@ -142,9 +147,11 @@ def random_profile(rng: np.random.Generator) -> Profile:
     start = int(rng.integers(0, 12)) if rng.random() < 0.5 else 0
     p = Profile(kind=kind, income=round(income, -3), cash=round(monthly * rng.uniform(0.5, 6), -3),
                 monthly_expense=round(monthly * rng.uniform(0.55, 0.85), -3), start_month=start)
+    span = lambda lo, hi: int(rng.integers(lo, hi)) if lo < hi else None   # None when the horizon is too short
     if rng.random() < 0.6:
-        p.donation_total = round(income * rng.uniform(0.01, 0.10), -3)
-        p.donation_deadline = int(rng.integers(start + 3, min(start + 36, HORIZON)))
+        deadline = span(start + 3, min(start + 36, horizon))
+        if deadline is not None:
+            p.donation_total, p.donation_deadline = round(income * rng.uniform(0.01, 0.10), -3), deadline
     if rng.random() < 0.7:
         p.zakat_amount = round(income * rng.uniform(0.005, 0.05), -3)
         p.zakat_due = int(rng.integers(start, start + 12))
@@ -157,9 +164,9 @@ def random_profile(rng: np.random.Generator) -> Profile:
         acq = date(2015, 1, 1).toordinal() + int(rng.integers(0, (date(2024, 6, 30) - date(2015, 1, 1)).days))
         cost = income * rng.uniform(0.5, 4.0)
         p.plot = Asset(date.fromordinal(acq), round(cost, -3), round(cost * rng.uniform(1.0, 2.5), -3),
-                       sell_by=int(rng.integers(start + 12, HORIZON)) if rng.random() < 0.3 else None)
+                       sell_by=span(start + 12, horizon) if rng.random() < 0.3 else None)
     for _ in range(int(rng.integers(0, 4))):
-        p.expenses.append((int(rng.integers(start, HORIZON)), round(monthly * rng.uniform(1, 6), -3)))
+        p.expenses.append((int(rng.integers(start, horizon)), round(monthly * rng.uniform(1, 6), -3)))
     return p
 
 
@@ -171,7 +178,13 @@ class PlannerEnv(gym.Env):
     metadata = {"render_modes": []}
     OBS_DIM = 37
 
-    def __init__(self, rules: dict | None = None, penalty_rate: float = 0.05, profile_fn=random_profile):
+    def __init__(self, rules: dict | None = None, penalty_rate: float = 0.05, profile_fn=random_profile,
+                 horizon: int = HORIZON, decide_every: int = 1, coarse: bool = False):
+        """horizon: months, a multiple of 12 (cut-down versions for the exact solver use 24 or 36).
+        decide_every: voluntary actions only every k-th month (forced ones still happen every month).
+        coarse: VPS only 0 or 100% of the room, donation only 0 or all. The action space keeps its shape."""
+        assert horizon % 12 == 0 and 12 <= horizon <= HORIZON
+        self.H, self.decide_every, self.coarse = horizon, decide_every, coarse
         self.base_rules = rules            # None = enacted files, projected forward
         self.penalty_rate = penalty_rate   # per month, on negative cash
         self.profile_fn = profile_fn
@@ -189,9 +202,11 @@ class PlannerEnv(gym.Env):
             p = replace(p, shares=None) if p.shares else p
         if any("Active Taxpayers" in u or "after 30 June 2024" in u for u in self.unsupported):
             p = replace(p, plot=None) if p.plot else p
+        if p.donation_total > 0 and p.donation_deadline >= self.H:
+            p = replace(p, donation_deadline=self.H - 1)   # a cut-down horizon brings the deadline in
         self.p, self.scale = p, max(p.income, 1.0)
-        n = HORIZON
-        years = HORIZON // 12
+        n = self.H
+        years = self.H // 12
         growth = np.concatenate([[1.0], np.exp(rng.normal(p.raise_mean, p.raise_sd, years - 1))]).cumprod()
         self.year_income = p.income * growth                                 # expected income per tax year
         noise = np.exp(rng.normal(-p.business_noise ** 2 / 2, p.business_noise, n)) if p.kind == "business" else np.ones(n)
@@ -202,10 +217,13 @@ class PlannerEnv(gym.Env):
         for mo, amt in p.expenses:
             self.known[mo] += amt
         self.outflow += self.known
-        rel = lambda d, v: np.exp(np.cumsum(rng.normal(d - v ** 2 / 2, v, n)))
-        self.share_path = p.shares.value * rel(p.share_drift, p.share_vol) if p.shares else np.zeros(n)
-        self.plot_path = p.plot.value * rel(p.plot_drift, p.plot_vol) if p.plot else np.zeros(n)
-        self.zakat_dues = zakat_due_months(p)
+        rel = lambda d, v: np.exp(np.cumsum(rng.normal((np.log1p(p.market_rate) if d is None else d) - v ** 2 / 2, v, n)))
+        sp, pp = rel(p.share_drift, p.share_vol), rel(p.plot_drift, p.plot_vol)   # always drawn: same paths per seed
+        sp, pp = np.concatenate([[1.0], sp[:-1]]), np.concatenate([[1.0], pp[:-1]])
+        k = p.start_month                                   # value given in the profile is the value at the start
+        self.share_path = sp / sp[k] * (p.shares.value if p.shares else 0.0)
+        self.plot_path = pp / pp[k] * (p.plot.value if p.plot else 0.0)
+        self.zakat_dues = zakat_due_months(p, self.H)
 
         # state
         self.m = p.start_month
@@ -222,7 +240,7 @@ class PlannerEnv(gym.Env):
         self.share_value, self.plot_value = (p.shares.value if p.shares else 0.0), (p.plot.value if p.plot else 0.0)
         self.pending = []                        # [(month to settle, amount)] filing settlements
         self.totals = dict(tax=0.0, penalty=0.0, shortfall_months=0, vps=float(p.vps_so_far),
-                           sale_tax_end=0.0, unsettled=0.0)
+                           sale_tax_end=0.0, unsettled=0.0, interest=0.0)
         self.years, self.ledger = [], []
         self._month_flows()
         return self._obs(), self._info()
@@ -314,21 +332,37 @@ class PlannerEnv(gym.Env):
             k += 1
         return cur, rates[band], min(k, 36) / 36
 
+    def clone(self) -> "PlannerEnv":
+        """Cheap copy for search: shares the fixed paths, copies everything that changes."""
+        c = copy.copy(self)
+        c.y = dict(self.y)
+        c.zakat_paid = set(self.zakat_paid)
+        c.pending = list(self.pending)
+        c.totals = dict(self.totals)
+        c.years = list(self.years)
+        c.ledger = list(self.ledger)
+        return c
+
     # ---------------------------------------------------------------- masks
     def action_masks(self) -> np.ndarray:
         cash = max(self.cash, 0.0)
         room = self._vps_room()
-        vps = [lvl == 0 or (room > 0 and lvl * room <= cash) for lvl in VPS_LEVELS]
+        free = (self.m - self.p.start_month) % self.decide_every == 0
+        vps = [lvl == 0 or (free and room > 0 and lvl * room <= cash) for lvl in VPS_LEVELS]
         left = self.donation_left
         if left > 0 and self.m >= self.p.donation_deadline:
             don = [False, False, True]                     # forced: pay the rest
         else:
-            don = [lvl == 0 or (left > 0 and lvl * left <= cash) for lvl in DONATION_LEVELS]
+            don = [lvl == 0 or (free and left > 0 and lvl * left <= cash) for lvl in DONATION_LEVELS]
         opens = self._zakat_open()
         due_now = any(d == self.m for d in opens)
-        zak = [not due_now, bool(opens) and (due_now or self.p.zakat_amount <= cash)]
-        sh = [not self._forced_sell("shares"), self._can_sell("shares")]
-        pl = [not self._forced_sell("plot"), self._can_sell("plot")]
+        zak = [not due_now, bool(opens) and (due_now or (free and self.p.zakat_amount <= cash))]
+        fs, fp = self._forced_sell("shares"), self._forced_sell("plot")
+        sh = [not fs, self._can_sell("shares") and (free or fs)]
+        pl = [not fp, self._can_sell("plot") and (free or fp)]
+        if self.coarse:
+            vps[1] = vps[2] = False
+            don[1] = False
         return np.array(vps + don + zak + sh + pl, dtype=bool)
 
     # ---------------------------------------------------------------- step
@@ -384,7 +418,7 @@ class PlannerEnv(gym.Env):
 
         # next month: prices move, exogenous flows, penalty
         self.m += 1
-        done = self.m >= HORIZON
+        done = self.m >= self.H
         if not done:
             dv = 0.0
             if self.share_held:
@@ -393,7 +427,13 @@ class PlannerEnv(gym.Env):
             if self.plot_held:
                 dv += self.plot_path[self.m] - self.plot_value
                 self.plot_value = float(self.plot_path[self.m])
-            reward += dv
+            p_rate = self.p.market_rate
+            interest = p_rate * max(self.cash, 0.0)
+            vps_growth = p_rate * self.vps_locked
+            self.cash += interest
+            self.vps_locked += vps_growth
+            self.totals["interest"] += interest + vps_growth
+            reward += dv + interest + vps_growth
             self._month_flows()
         pen = self.penalty_rate * max(-self.cash, 0.0)
         if pen:
@@ -405,9 +445,9 @@ class PlannerEnv(gym.Env):
             end = 0.0
             for which in ("shares", "plot"):
                 if (self.share_held if which == "shares" else self.plot_held):
-                    self.m = HORIZON - 1
+                    self.m = self.H - 1
                     end += self._sale_tax_now(which)
-                    self.m = HORIZON
+                    self.m = self.H
             self.totals["sale_tax_end"] = end
             reward -= end
             self.totals["unsettled"] = sum(v for _, v in self.pending)
@@ -448,14 +488,14 @@ class PlannerEnv(gym.Env):
         B = self._expected_B()
         A = float(slab_tax(_f(round(B, 2)), rows))
         marg = (float(slab_tax(_f(round(B + 1000, 2)), rows)) - A) / 1000   # marginal rate
-        upcoming = [float(self.outflow[m + k]) if m + k < HORIZON else 0.0 for k in range(1, 13)]
-        known_next = [self.known[m + 1: m + 1 + k].sum() if m + 1 < HORIZON else 0.0 for k in (3, 6, 12)]
+        upcoming = [float(self.outflow[m + k]) if m + k < self.H else 0.0 for k in range(1, 13)]
+        known_next = [self.known[m + 1: m + 1 + k].sum() if m + 1 < self.H else 0.0 for k in (3, 6, 12)]
         opens = self._zakat_open()
-        z_next = min([d for d in self.zakat_dues if d not in self.zakat_paid] or [HORIZON])
+        z_next = min([d for d in self.zakat_dues if d not in self.zakat_paid] or [self.H])
         sh, pl = self._rate_info("shares"), self._rate_info("plot")
         pend = sum(v for _, v in self.pending)
         obs = [
-            m / HORIZON, (m % 12) / 11, (HORIZON - m) / HORIZON, float(p.kind == "business"),
+            m / HORIZON, (m % 12) / 11, (self.H - m) / HORIZON, float(p.kind == "business"),
             self.cash / s, self.year_income[m // 12] / s, self.y["income"] / s, self.y["vps"] / s, self._vps_room() / s,
             self.vps_locked / s, self.donation_left / s, max(p.donation_deadline - m, 0) / HORIZON,
             float(bool(opens)), max(z_next - m, 0) / 12, p.zakat_amount / s, self.y["zakat"] / s,
