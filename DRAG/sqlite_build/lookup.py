@@ -108,8 +108,13 @@ def fts_query(question: str) -> str:
     return " OR ".join(f'"{w}"' for w in words)
 
 
+# schedule parts, divisions and clauses hold the rate tables (First Schedule Part I Division I: the salaried slabs);
+# run 44 showed they could never be found by a word search when only sections were searched
+SEARCHABLE_KINDS = "('section', 'subsection', 'schedule_part', 'division', 'clause')"
+
+
 def bm25(conn: sqlite3.Connection, question: str, k: int = 5, doc_ids: tuple[str, ...] = ("ITO2001", "RULES2002")) -> list[Hit]:
-    """BM25 over provisions in force, headings weighted 5x the text; sections and subsections only."""
+    """BM25 over provisions in force (sections, subsections, schedule parts, divisions, clauses), headings 5x the text."""
     q = fts_query(question)
     if not q:
         return []
@@ -118,7 +123,7 @@ def bm25(conn: sqlite3.Connection, question: str, k: int = 5, doc_ids: tuple[str
         f"SELECT p.prov_id, p.heading, p.kind, p.start_page, p.end_page, p.needs_verification, "
         f"       bm25(provision_fts, 5.0, 1.0) AS score, snippet(provision_fts, 1, '[', ']', ' … ', 12) "
         f"FROM provision_fts JOIN provision p ON p.rowid = provision_fts.rowid "
-        f"WHERE provision_fts MATCH ? AND p.status = 'in_force' AND p.kind IN ('section', 'subsection') "
+        f"WHERE provision_fts MATCH ? AND p.status = 'in_force' AND p.kind IN {SEARCHABLE_KINDS} "
         f"  AND p.doc_id IN ({marks}) ORDER BY score LIMIT ?", (q, *doc_ids, k)).fetchall()
     return [Hit(*r[:6], via="bm25", score=r[6], snippet=r[7]) for r in rows]
 

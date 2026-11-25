@@ -92,3 +92,8 @@ def test_build_index_stage_checks_every_address(tmp_path):
     assert s["exact_lookups_tried"] == 5 and s["exact_lookups_failed"] == 0
     assert s["scope"]["ITO/sch1/pI/divI"]["exact"] == ["ITO/sch1/pI/divI"]
     assert s["scope"]["ITR/s4"]["heading_search_top3"][0] == "ITR/s4"
+
+
+def test_rate_tables_are_searchable(tmp_path):
+    _, conn = make_db(tmp_path)
+    assert "ITO/sch1/pI/divI" in [h.prov_id for h in L.bm25(conn, "rates of tax for individuals", k=3)]

@@ -34,11 +34,23 @@ def main() -> int:
     db.utf8_console()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--doc-id", required=True)
-    ap.add_argument("--pattern", required=True, help="regular expression, case-insensitive")
+    ap.add_argument("--pattern", help="regular expression, case-insensitive")
+    ap.add_argument("--pages", help="instead of searching, write the full text of these pdf pages, e.g. 29-60")
     ap.add_argument("--context", type=int, default=0)
     ap.add_argument("--db", default=str(db.DEFAULT_DB))
     args = ap.parse_args()
     conn = db.connect(args.db)
+    if args.pages:
+        lo, _, hi = args.pages.partition("-")
+        rows = conn.execute("SELECT pdf_page, printed_page, raw_text FROM page WHERE doc_id = ? AND pdf_page BETWEEN ? AND ? "
+                            "ORDER BY pdf_page", (args.doc_id, int(lo), int(hi or lo))).fetchall()
+        out = db.HERE / "reports" / f"text_{args.doc_id}_{args.pages}.txt"
+        out.parent.mkdir(exist_ok=True)
+        out.write_text("".join(f"\n===== pdf page {p} (printed {pp}) =====\n{t}" for p, pp, t in rows), encoding="utf-8")
+        print(f"{len(rows)} pages written to {out}")
+        return 0
+    if not args.pattern:
+        sys.exit("give --pattern or --pages")
     hits = search(conn, args.doc_id, args.pattern, args.context)
     out = db.HERE / "reports" / f"find_{args.doc_id}.txt"
     out.parent.mkdir(exist_ok=True)
