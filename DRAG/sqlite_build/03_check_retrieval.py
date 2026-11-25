@@ -64,7 +64,7 @@ def main() -> int:
         elif via != route:
             issues.append(("WARN", "route_differs", f"line {n}: {q!r} found via {via}, expected {route}"))
         lines.append(f"{'PASS' if ok else 'MISS'}  {q}\n      expect {';'.join(want)} ({route}); got via {via}: "
-                     + ", ".join(f"{h.prov_id} {h.heading[:40]!r}" for h in hits))
+                     + ", ".join(f"{h.prov_id} {(h.heading or '')[:40]!r}" for h in hits))
 
     errors = [i for i in issues if i[0] == "ERROR"]
     for sev, code, msg in issues:
