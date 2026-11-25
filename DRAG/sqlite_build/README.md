@@ -16,6 +16,14 @@ Replaces the old LLM-parsed Chroma library in `DRAG/library/` (left untouched).
 `schema.sql` defines every table now, so the whole design is visible. Each stage records a `build_run`,
 writes anything odd to `build_issue`, and exits with code 1 if an ERROR is left without a waiver.
 
+## Status: Ordinance sign-off 3 (inventory) REOPENED on 2026-11-25
+
+The Finance Act 2026 amendments (stage 3b) point at two sections the parser had missed: s.4AB (the surcharge,
+printed `(4AB) Subject to ...` like a sub-section, so it was read as part of s.4) and s.227D (heading `227D.- ...`).
+Both are now parsed (a bracketed number is a section only when a footnote on the same page says "Section (N)
+inserted"; a dash after the full stop is accepted) and added to `checks/inventory_ITO2001.csv` as hand rows.
+Stage 2 fails with `inventory_extra` until Laiba checks them. The earlier status follows.
+
 ## Status (run 18): stage 2 on the Ordinance is closed
 
 Stage 2 on the Ordinance passes with 0 ERRORs and a clean salaried scope; the footnote-zone methods disagree on

@@ -42,6 +42,12 @@ SCHEDULE_RE = re.compile(r"^(?:THE\s+)?(" + "|".join(ORDINALS) + r")\s+SCHEDULE\
 # "Division II of Part I ..." does not match (the word after the number must start with a capital).
 DIVISION_RE = re.compile(r"^(?i:Division)\s+([IVXL]+[A-Z]{0,2})\s*\.?\s*(?:[\[(]?([A-Z][^.]{0,150}?)[\])]?)?\s*$")
 SECTION_RE = re.compile(r"^(\d{1,3}[A-Z]{0,3})\.\s*(?=[A-Z“\"‘'(])(.*)$")
+# "227D.- Automated impersonal tax regime.-" (p445): a dash right after the number's full stop
+SECTION_DASH_RE = re.compile(r"^(\d{1,3}[A-Z]{0,3})\.\s*[-–—]\s*(?=[A-Z“\"‘'(])(.*)$")
+# "(4AB) Subject to this Ordinance, a surcharge shall be payable ..." (p34): a section printed like a sub-section,
+# with no title; a section only if a footnote on the same page says so ("Section (4AB) inserted by the Finance Act, 2024")
+BRACKETED_SECTION_RE = re.compile(r"^\((\d{1,3}[A-Z]{1,3})\)\s+(?=[A-Z])(.*)$")
+FOOTNOTE_DECLARES_SECTION = re.compile(r"\bSection\s+\(?(\d{1,3}[A-Z]{1,3})\)?\s+(?:inserted|added|substituted)\b")
 # A section title ends with ".—", ". —", ".-", or a dash on its own. The PDF prints the dash as an em dash (—),
 # en dash (–), horizontal bar (―) or box-drawing line (─). A hyphen inside a word ("low-cost") is not an end.
 # Some titles end with a full stop straight before "(1)" ("... (NADRA). (1) The ...").
@@ -607,15 +613,22 @@ RULES_LOOSE_TITLE = re.compile(r"^([A-Z][^.:]{2,120}?)(?:\.\s*[-−–—]|:\s+[
 
 
 def section_candidates(body: list[Line], start: int, end: int, untitled_bold_ok: bool = False,
-                       weak: list | None = None) -> tuple[list[Candidate], list[Issue]]:
-    """Lines in body[start:end] that look like 'N. Title.—'. A title may wrap onto two more lines."""
+                       weak: list | None = None, declared: dict | None = None) -> tuple[list[Candidate], list[Issue]]:
+    """Lines in body[start:end] that look like 'N. Title.—'. A title may wrap onto two more lines.
+    declared: {pdf_page: {labels}} of sections a footnote on that page says were inserted (for '(4AB) Subject to ...')."""
     cands, issues = [], []
     for i in range(start, end):
         p = plain(body[i].text)
         if untitled_bold_ok:
             # Rules: "[19D]. Application ..." (bracket closed before the full stop) reads "19D . Application"
             p = re.sub(r"^(\d{1,3}[A-Z]{0,3}) \.", r"\1.", p)
-        m = SECTION_RE.match(p)
+        if declared and (b := BRACKETED_SECTION_RE.match(p)) and b.group(1) in declared.get(body[i].page, ()):
+            cands.append(Candidate(i, b.group(1), "", body[i].bold, 1))
+            issues.append(Issue("INFO", "section_declared_by_footnote",
+                                f"'({b.group(1)}) {b.group(2)[:50]}' is section {b.group(1)}: a footnote on this page says "
+                                f"it was inserted", body[i].page, object_id=f"s{b.group(1)}"))
+            continue
+        m = SECTION_RE.match(p) or SECTION_DASH_RE.match(p)
         if not m:
             continue
         label, rest = m.group(1), m.group(2)
@@ -737,7 +750,11 @@ def parse_structure(lines_by_page: dict[int, list[Line]], doc: str = "ITO", note
 
     # ---- sections
     weak: list[Candidate] = [] if prof.untitled_bold_ok else None
-    cands, cand_issues = section_candidates(body, 0, sched_start, prof.untitled_bold_ok, weak)
+    declared: dict[int, set[str]] = defaultdict(set)
+    for f in notes:
+        for m in FOOTNOTE_DECLARES_SECTION.finditer(f.text):
+            declared[f.page].add(m.group(1))
+    cands, cand_issues = section_candidates(body, 0, sched_start, prof.untitled_bold_ok, weak, declared)
     issues += cand_issues
     chosen = best_increasing(cands)
     chosen_ids = {id(c) for c in chosen}

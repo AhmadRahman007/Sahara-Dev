@@ -414,3 +414,23 @@ def test_form_page_checks_are_warn_only_on_reviewed_listed_pages(tmp_path):
     again = [d for d in json.loads((tmp_path / "reports" / "02_parse_TEST.json").read_text(encoding="utf-8"))["issue_detail"]
              if d["code"] in ("superseded_text_in_body", "quoted_text_in_body")]
     assert again and all(d["severity"] == "WARN" and "needs_verification_pages.csv" in d["message"] for d in again)
+
+
+def test_footnote_declared_and_dash_headed_sections():
+    import parse_lib as P
+    L = lambda pg, i, t, y, bold=False: P.Line(page=pg, idx=i, text=t, y0=y, y1=y + 10, x0=72.0, size=10.0, bold=bold)
+    by_page = {
+        33: [L(33, 0, "4. Tax on taxable income.—(1) Subject to this Ordinance, income tax shall be imposed", 100, True),
+             L(33, 1, "(2) The income tax payable shall be computed", 120)],
+        34: [L(34, 0, "{{fn:4}}[(4AB) Subject to this Ordinance, a surcharge shall be payable by every individual", 100),
+             L(34, 1, "and association of persons at the rate of ten percent of the income tax", 112),
+             L(34, 2, "(4AB) Where the income exceeds ten million rupees", 200),        # a quoted old sub-section
+             L(34, 3, "4B. Super tax for rehabilitation of temporarily displaced persons.—(1) A", 300, True)],
+        445: [L(445, 0, "{{fn:1}}[227D.- Automated impersonal tax regime.- (1) The Board may design an", 100)],
+    }
+    notes = [P.Footnote(page=34, marker="4", text="Section (4AB) inserted by the Finance Act, 2024.")]
+    ids = {p.prov_id: p for p in P.parse_structure(by_page, "ITO", notes).provisions}
+    assert {"ITO/s4", "ITO/s4AB", "ITO/s4B", "ITO/s227D"} <= set(ids)
+    assert ids["ITO/s4"].end_page == 33 and ids["ITO/s227D"].heading == "Automated impersonal tax regime"
+    # without the footnote, "(4AB) Subject to ..." stays a sub-section-shaped line, not a section
+    assert "ITO/s4AB" not in {p.prov_id for p in P.parse_structure(by_page, "ITO", []).provisions}
