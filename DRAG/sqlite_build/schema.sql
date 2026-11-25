@@ -234,6 +234,8 @@ CREATE TABLE IF NOT EXISTS wht_rate (
     non_atl_text  TEXT,
     reference     TEXT,                          -- "Division-I, Part-I of First Schedule read with R.10(a) of Tenth Schedule"
     ref_prov_id   TEXT REFERENCES provision(prov_id),     -- the First Schedule division or section the reference names
+    amend_id      TEXT REFERENCES amendment(amend_id),    -- the Finance Act item that inserted a section/division the
+                                                          -- parsed Ordinance (amended to 31 July 2025) does not have yet
     atl_rate_percent  REAL,                      -- parsed only when the cell is a plain rate; NULL otherwise
     atl_fixed_amount  INTEGER,                   -- "Rs. 116,000 + 20% of the amount exceeding Rs. 2,200,000"
     atl_over_amount   INTEGER,

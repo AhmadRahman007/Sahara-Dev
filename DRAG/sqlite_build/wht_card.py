@@ -197,6 +197,9 @@ def reference_prov_id(ref: str) -> str | None:
     m = re.search(r"Division[- ](" + ROMAN + r"),? (?:of )?Part[- ](" + ROMAN + r")\b", ref)
     if m:
         return f"ITO/sch1/p{m.group(2).replace('l', 'I')}/div{m.group(1).replace('l', 'I')}"
+    m = re.match(r"Part[- ](" + ROMAN + r") of (?:the )?First Schedule", ref)       # "Part-II of First Schedule" (s.148)
+    if m:
+        return f"ITO/sch1/p{m.group(1).replace('l', 'I')}"
     m = re.match(r"Section (\d{1,3}[A-Z]{0,3})", ref)
     if m:
         return f"ITO/s{m.group(1)}"
@@ -206,3 +209,21 @@ def reference_prov_id(ref: str) -> str | None:
 def section_prov_id(section: str) -> str:
     """'149(IA)' -> ITO/s149 (the bracket is the card's own sub-heading); '151B' -> ITO/s151B."""
     return "ITO/s" + re.match(r"\d{1,3}[A-Z]{0,2}", section).group(0)
+
+
+def inserted_by(amendments: list[tuple[str, str, str]], prov_id: str) -> str | None:
+    """The Finance Act item that inserts prov_id as new text: ITO/s151B <- '151B. Certain payments ...';
+    ITO/sch1/pIII/divIC <- 'Division IC ...' inserted into Part III. amendments: (amend_id, target_prov_id, new_text)
+    of action 'inserted'."""
+    m = re.fullmatch(r"ITO/s(\w+)", prov_id)
+    if m:
+        pat, part = re.compile(r"^\W*" + re.escape(m.group(1)) + r"\.\s"), None
+    else:
+        m = re.fullmatch(r"ITO/sch1/p(\w+)/div(\w+)", prov_id)
+        if not m:
+            return None
+        pat, part = re.compile(r"^\W*Division\s+" + re.escape(m.group(2)) + r"\b"), f"ITO/sch1/p{m.group(1)}"
+    for amend_id, target, text in amendments:
+        if text and pat.match(text) and (part is None or (target or "").startswith(part)):
+            return amend_id
+    return None

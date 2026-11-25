@@ -10,8 +10,11 @@ Checks
   ERROR wht_salary_slab_mismatch   the s.149 rows differ from the signed slab table of the same tax year
                                    (row count, bracket, fixed amount or rate)
   ERROR wht_salary_ref_missing     a s.149 row cites a First Schedule division that is not in the database
-  WARN  wht_section_unknown        the row's section is not a parsed section of the Ordinance
-  WARN  wht_reference_unknown      the row's reference names no division/section in the database
+  WARN  wht_section_unknown        the row's section is neither a parsed section of the Ordinance nor inserted by a
+                                   loaded Finance Act amendment
+  WARN  wht_reference_unknown      the row's reference names no division/section in the database or in an amendment
+  INFO  wht_inserted_by_amendment  section or division not in the Ordinance PDF (amended to 31 July 2025) but inserted
+                                   by a Finance Act item: the row is linked to that amendment
   WARN  wht_card_mentions_surcharge  a rate cell mentions a surcharge: check it against s.4AB as amended
 Rows confirmed against the law (the s.149 slabs) get needs_verification = 0; every other row keeps 1.
 Usage (from DRAG/sqlite_build/):
@@ -49,6 +52,8 @@ def main() -> int:
     for p in problems:
         issues.append(("ERROR", "wht_parse_problem", p, None, None))
     known = {r[0] for r in conn.execute("SELECT prov_id FROM provision")}
+    inserts = conn.execute("SELECT amend_id, target_prov_id, new_text FROM amendment WHERE action = 'inserted' "
+                           "ORDER BY amend_id").fetchall()
 
     out = []
     for n, r in enumerate(rows, start=1):
@@ -62,11 +67,24 @@ def main() -> int:
         notes = [r.inherited] if r.inherited else []
         if r.endnotes:
             notes.append("endnote " + ", ".join(map(str, r.endnotes)))
+        amend = None
         if pid not in known:
-            issues.append(("WARN", "wht_section_unknown", f"row {n} ({r.section} {r.section_title}): {pid} not in the Ordinance",
-                           r.pdf_page, str(n)))
+            amend = W.inserted_by(inserts, pid)
+            if amend:
+                issues.append(("INFO", "wht_inserted_by_amendment", f"row {n} ({r.section}): {pid} inserted by {amend}",
+                               r.pdf_page, str(n)))
+                notes.append(f"{pid} inserted by {amend} (not in the Ordinance PDF)")
+            else:
+                issues.append(("WARN", "wht_section_unknown", f"row {n} ({r.section} {r.section_title}): {pid} not in the "
+                               "Ordinance or any inserting amendment", r.pdf_page, str(n)))
             pid = None
-        if rid is None or rid not in known:
+        if rid is not None and rid not in known and W.inserted_by(inserts, rid):
+            ins = W.inserted_by(inserts, rid)
+            issues.append(("INFO", "wht_inserted_by_amendment", f"row {n} ({r.section}): {rid} inserted by {ins}", r.pdf_page, str(n)))
+            notes.append(f"{rid} inserted by {ins}")
+            amend = amend or ins
+            rid = None
+        elif rid is None or rid not in known:
             sev, code = ("ERROR", "wht_salary_ref_missing") if r.section == "149" else ("WARN", "wht_reference_unknown")
             issues.append((sev, code, f"row {n} ({r.section}): reference {ref!r} -> {rid} not in the database", r.pdf_page, str(n)))
             rid = None
@@ -78,7 +96,7 @@ def main() -> int:
                            f"({', '.join(amends) or 'no amendment attached'})", r.pdf_page, str(n)))
             notes.append("mentions a surcharge: see s.4AB and its amendments")
         out.append(dict(row_no=n, pdf_page=r.pdf_page, section=r.section, section_title=r.section_title, prov_id=pid,
-                        info_a=info_a, info_b=info_b, atl_text=atl, non_atl_text=non_atl, reference=ref, ref_prov_id=rid,
+                        info_a=info_a, info_b=info_b, atl_text=atl, non_atl_text=non_atl, reference=ref, ref_prov_id=rid, amend_id=amend,
                         atl_rate_percent=pct, atl_fixed_amount=fixed, atl_over_amount=over, lower_excl=lo, upper_incl=hi,
                         needs_verification=1, verification_note="; ".join(notes) or None))
 

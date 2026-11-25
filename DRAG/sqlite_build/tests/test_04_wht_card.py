@@ -68,6 +68,10 @@ def test_reference_and_rate_readers():
     assert W.rate("Rs 6000 + 11.00% of the amount exceeding Rs. 1,200,000") == (11.0, 6000, 1200000)
     assert W.rate("25% and 15%") == (None, None, None)
     assert W.section_prov_id("149(IA)") == "ITO/s149"
+    assert W.reference_prov_id("Part-II of First Schedule read with R.1 of Tenth Schedule") == "ITO/sch1/pII"
+    ins = [("FA2026/s5/24", "ITO/s151A", "151B. Certain payments"), ("FA2026/s5/44/b/i", "ITO/sch1/pIII", "Division IC Certain")]
+    assert W.inserted_by(ins, "ITO/s151B") == "FA2026/s5/24" and W.inserted_by(ins, "ITO/sch1/pIII/divIC") == "FA2026/s5/44/b/i"
+    assert W.inserted_by(ins, "ITO/sch1/pIV/divIC") is None and W.inserted_by(ins, "ITO/s151") is None
 
 
 def make_db(tmp_path, slab_change=None):
@@ -82,12 +86,17 @@ def make_db(tmp_path, slab_change=None):
     conn.executemany("INSERT INTO span VALUES ('WHT2027', ?, ?, 0, 0, ?, ?, ?, ?, ?, ?, ?, ?)",
                      [(s["pdf_page"], s["span_no"], s["x0"], s["y0"], s["x1"], s["y1"], s["size"], s["flags"], s["font"], s["text"])
                       for s in sp])
-    for pid in ("ITO/s148", "ITO/s149", "ITO/s4AB", "ITO/sch1/pI/divI", "ITO/sch1/pI/divI/cl2"):
+    for pid in ("ITO/s148", "ITO/s149", "ITO/s4AB", "ITO/s151A", "ITO/sch1/pI/divI", "ITO/sch1/pI/divI/cl2", "ITO/sch1/pII",
+                "ITO/sch1/pIII"):
         conn.execute("INSERT INTO provision (prov_id, doc_id, kind, number, sort_key, heading, text, text_marked, status, "
                      "start_page, end_page, start_line, end_line, parse_rule, text_sha256) "
                      "VALUES (?, 'ITO2001', 'section', '0', ?, '', 't', 't', 'in_force', 1, 1, 0, 0, 't', 'x')", (pid, pid))
     conn.execute("INSERT INTO amendment (amend_id, doc_id, pdf_page, target_act, target_raw, target_prov_id, action, resolution) "
                  "VALUES ('FA2026/s5/2/b', 'FA2026', 30, 'ITO2001', 'in section 4AB', 'ITO/s4AB', 'substituted', 'resolved')")
+    for aid, target, text in (("FA2026/s5/24", "ITO/s151A", "151B. Certain payments by life insurance companies"),
+                              ("FA2026/s5/44/b/i", "ITO/sch1/pIII", "Division IC Certain payments by life insurance")):
+        conn.execute("INSERT INTO amendment (amend_id, doc_id, pdf_page, target_act, target_raw, target_prov_id, action, "
+                     "new_text, resolution) VALUES (?, 'FA2026', 40, 'ITO2001', 'x', ?, 'inserted', ?, 'resolved')", (aid, target, text))
     for s in csv.DictReader(open(SLABS, encoding="utf-8-sig")):
         if s["tax_year"] != "2027":
             continue
@@ -115,8 +124,25 @@ def test_load_confirms_the_salary_rows(tmp_path):
     assert conn.execute("SELECT count(*) FROM wht_rate WHERE needs_verification = 0").fetchone() == (8,)
     assert conn.execute("SELECT count(*) FROM wht_endnote").fetchone() == (3,)
     assert conn.execute("SELECT prov_id, ref_prov_id FROM wht_rate WHERE row_no = 11").fetchone() == ("ITO/s149", "ITO/sch1/pI/divI")
+    assert conn.execute("SELECT ref_prov_id FROM wht_rate WHERE row_no = 1").fetchone() == ("ITO/sch1/pII",)     # s.148
+    assert conn.execute("SELECT DISTINCT prov_id, amend_id FROM wht_rate WHERE section = '151B'").fetchall() == \
+        [(None, "FA2026/s5/24")]                              # 151B is inserted by FA 2026, not in the Ordinance PDF
+    assert s["issue_counts"]["INFO wht_inserted_by_amendment"] == 8      # 4 rows x (section + Division IC)
 
 
 def test_salary_row_differing_from_the_signed_slabs_blocks(tmp_path):
     rc, s = run(make_db(tmp_path, slab_change=5))
     assert rc == 1 and s["loaded"] == 0 and any("wht_salary_slab_mismatch" in i for i in s["issues"])
+
+
+def test_wht_rate_from_run_82_gets_the_amend_id_column(tmp_path):
+    import sqlite3
+    path = tmp_path / "old.db"
+    old = sqlite3.connect(path)
+    old.execute("CREATE TABLE wht_rate (doc_id TEXT NOT NULL, row_no INTEGER NOT NULL, section TEXT, PRIMARY KEY (doc_id, row_no))")
+    old.execute("INSERT INTO wht_rate VALUES ('WHT2027', 1, '148')")
+    old.commit()
+    old.close()
+    conn = db.connect(path)
+    assert "amend_id" in {r[1] for r in conn.execute("PRAGMA table_info(wht_rate)")}
+    assert conn.execute("SELECT section FROM wht_rate").fetchall() == [("148",)]

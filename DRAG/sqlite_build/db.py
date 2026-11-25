@@ -68,6 +68,10 @@ def migrate(conn: sqlite3.Connection) -> None:
     if acols and "needs_verification" not in acols:
         conn.execute("ALTER TABLE amendment ADD COLUMN needs_verification INTEGER NOT NULL DEFAULT 0")
         conn.execute("ALTER TABLE amendment ADD COLUMN verification_note TEXT")
+    # wht_rate.amend_id (stage 4e, after run 82)
+    wcols = {r[1] for r in conn.execute("PRAGMA table_info(wht_rate)")}
+    if wcols and "amend_id" not in wcols:
+        conn.execute("ALTER TABLE wht_rate ADD COLUMN amend_id TEXT REFERENCES amendment(amend_id)")
     # zone 'front' (cover and table of contents, added for the Rules): rebuild the line table with the new
     # CHECK, copying every row (SQLite cannot change a CHECK constraint in place)
     sql = conn.execute("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'line'").fetchone()
