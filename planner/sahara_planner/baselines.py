@@ -83,9 +83,9 @@ BASELINES = {"do_nothing": do_nothing, "greedy": greedy, "rule_of_thumb": rule_o
 def run_policy(env, policy, seed=0, profile=None):
     """One episode. Returns the summary used everywhere for comparisons (rupees)."""
     env.reset(seed=seed, options={"profile": profile} if profile is not None else None)
-    total, done = 0.0, False
+    done = False
     while not done:
-        _, r, done, _, info = env.step(policy(env))
-        total += r
-    return dict(reward=total * env.scale, tax=info["tax"] + info["sale_tax_end"], penalty=info["penalty"],
+        _, _, done, _, info = env.step(policy(env))
+    return dict(reward=info["reward"],                       # unshaped, rupees
+                tax=info["tax"] + info["sale_tax_end"], penalty=info["penalty"],
                 shortfall_months=info["shortfall_months"], end_cash=info["cash"], wealth=info["wealth"])

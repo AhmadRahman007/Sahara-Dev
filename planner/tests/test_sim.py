@@ -171,19 +171,59 @@ def test_random_episode_invariants(seed):
         assert y["input"].vps <= (cap_before_zakat + 1 if env.p.kind == "salaried" else 1.3 * cap_before_zakat + 1)
 
 
-@pytest.mark.parametrize("seed", range(15))
-def test_paired_paths_and_reward_accounting(seed):
-    """Two policies on the same seed see the same world, and the reward is exactly
-    end wealth - penalty minus a term that does not depend on the policy."""
-    out = []
+def pv_reward(env):
+    """The reward recomputed independently from the ledger and the closed years (today's rupees)."""
+    p, r = env.p, env.p.market_rate
+    d = lambda m: (1 + r) ** -(m - p.start_month)
+    total = 0.0
+    for y in env.years:
+        close = 12 * (y["tax_year"] - 2027) + 11
+        total -= y["result"].total_tax * d(close + 3)
+        if y["input"].plot is not None:
+            sold = y["input"].plot.sold
+            ms = (sold.year - 2026) * 12 + sold.month - 7
+            total -= y["result"].advance_tax_on_plot_sale * (d(ms) - d(close + 3))
+    for row in env.ledger:
+        m = row["m"]
+        total -= row["donation"] * (d(m) - d(p.donation_deadline))
+        if row["zakat"]:
+            total -= row["zakat"] * (d(m) - d(row["zakat_due"]))
+        total -= (row["penalty"] + r * max(-row["cash_after"], 0)) * d(m + 1)
+    return total - env.totals["sale_tax_end"] * d(env.H + 2)
+
+
+@pytest.mark.parametrize("seed", range(30))
+def test_paired_paths_and_reward_recomputed(seed):
+    """Policies on the same seed see the same world, and the reward matches an independent recomputation."""
+    first = None
     for policy in (first_valid, last_valid, random_policy(100 + seed)):
         env = PlannerEnv()
         total, info = run(env, policy, seed=seed)
-        out.append((env.month_income.copy(), env.share_path.copy(), env.outflow.copy(),
-                    info["wealth"] - total - info["penalty"]))
-    for o in out[1:]:
-        assert np.array_equal(o[0], out[0][0]) and np.array_equal(o[1], out[0][1]) and np.array_equal(o[2], out[0][2])
-        assert o[3] == pytest.approx(out[0][3], abs=0.05)   # tax is rounded to paisa
+        assert info["reward"] == pytest.approx(total, abs=0.05)
+        assert info["reward"] == pytest.approx(pv_reward(env), abs=0.05)
+        world = (env.month_income.copy(), env.share_path.copy(), env.plot_path.copy(), env.outflow.copy())
+        if first is None:
+            first = world
+        else:
+            assert all(np.array_equal(a, b) for a, b in zip(world, first))
+
+
+def test_price_luck_does_not_reach_the_reward():
+    """A plot held more than 6 years is taxed at 0%: selling it now or never must give the same reward, on any
+    price path, because only tax, timing and shortfalls count."""
+    p = Profile("salaried", 3e6, cash=2e6, monthly_expense=100_000, plot=Asset(date(2016, 1, 1), 5e6, 9e6))
+    for seed in range(5):
+        out = []
+        for sell_at in (0, None):
+            env = PlannerEnv()
+            env.reset(seed=seed, options={"profile": p})
+            done = False
+            while not done:
+                _, _, done, _, info = env.step([0, 0, 0, 0, 1 if env.m == sell_at else 0])
+            out.append(info["reward"])
+        # only difference: the 2.75% advance tax is out of pocket until filing (time cost)
+        adv_cost = 0.0275 * 9e6 * (1 - (1 + p.market_rate) ** -14)
+        assert out[0] == pytest.approx(out[1] - adv_cost, abs=1)
 
 
 def test_masked_action_is_rejected():
@@ -227,3 +267,25 @@ def test_cash_and_assets_earn_the_same_expected_return():
         env.reset(seed=seed, options={"profile": p})
         vals.append(env.share_path[24])
     assert np.mean(vals) == pytest.approx(1e6 * (1 + p.market_rate) ** 24, rel=0.03)
+
+
+@pytest.mark.parametrize("seed", range(10))
+def test_shaping_changes_only_what_the_agent_sees(seed):
+    """With gamma = 1 the shaped rewards sum to the unshaped total minus phi at the start; info["reward"] and every
+    decision outcome are identical with and without shaping."""
+    plain, shaped = PlannerEnv(), PlannerEnv(shaping=True, gamma=1.0)
+    t_plain, i_plain = run(plain, random_policy(seed), seed=seed)
+    shaped.reset(seed=seed)
+    phi0 = shaped._potential()
+    t_shaped, i_shaped = run(shaped, random_policy(seed), seed=seed)
+    assert i_shaped["reward"] == pytest.approx(i_plain["reward"]) == pytest.approx(t_plain, abs=0.05)
+    assert t_shaped == pytest.approx(t_plain - phi0, abs=0.5)
+    assert plain.ledger == shaped.ledger
+
+
+def test_shaping_credits_vps_in_the_month_it_is_paid():
+    p = Profile("salaried", 3_200_000, cash=1_000_000, monthly_expense=100_000, **QUIET)
+    env = PlannerEnv(shaping=True, gamma=1.0)
+    env.reset(seed=0, options={"profile": p})
+    _, r, *_ = env.step([3, 0, 0, 0, 0])
+    assert r * env.scale == pytest.approx(63_200, abs=1)       # the full-year credit, seen in July

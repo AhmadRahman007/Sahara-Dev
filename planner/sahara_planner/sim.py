@@ -15,18 +15,19 @@ Each month, in this order:
      the true tax is settled at filing in September
   4. a shortfall penalty is charged on any negative cash (emergency borrowing)
 
+Cash and VPS earn market_rate a month, and asset prices have the same expected return (with noise).
+
+Reward, in today's rupees (everything discounted to the start at market_rate), divided by the profile's income
+scale before it reaches the agent:
+    - tax for each year, counted when it is settled at filing (September)
+    - the time cost of paying Zakat, the donation or the plot advance tax earlier than the latest allowed date
+    - the shortfall penalty, plus the market rate on any negative cash
+    - at the end, the tax a sale on the last day would cost for anything still held
+In today's rupees cash, VPS and assets all grow at zero on average, so moving money between them changes nothing
+except through tax, timing and shortfalls. This is the same objective as expected end wealth, without the price
+luck that would otherwise swamp it (one lucky share lot moves end wealth by millions; tax moves it by thousands).
+The realised luck is kept in info["price_luck"]. Tax is always worked out on the real sale price.
 The shortfall penalty is a cost in the reward only; it is not taken from cash.
-
-Cash and VPS earn market_rate a month; asset prices have the same expected return (with noise), so selling
-earlier or later changes nothing on average except tax and cash.
-
-Reward (rupees, divided by the profile's income scale before it reaches the agent):
-    change in market value of assets still held  + interest on cash and VPS  - tax for each closed year
-    - shortfall penalty
-    and at the end, minus the tax a sale on the last day would cost for anything still held.
-Income, living costs, Zakat and the donation total are the same for every policy, so they are left out. VPS
-moves cash into a locked account: wealth is unchanged, but the cash is gone, which is what the penalty prices.
-info keeps tax, penalty, shortfall months, end cash and end wealth separately.
 """
 from __future__ import annotations
 
@@ -179,10 +180,16 @@ class PlannerEnv(gym.Env):
     OBS_DIM = 37
 
     def __init__(self, rules: dict | None = None, penalty_rate: float = 0.05, profile_fn=random_profile,
-                 horizon: int = HORIZON, decide_every: int = 1, coarse: bool = False):
+                 horizon: int = HORIZON, decide_every: int = 1, coarse: bool = False,
+                 shaping: bool = False, gamma: float = 0.999):
         """horizon: months, a multiple of 12 (cut-down versions for the exact solver use 24 or 36).
         decide_every: voluntary actions only every k-th month (forced ones still happen every month).
-        coarse: VPS only 0 or 100% of the room, donation only 0 or all. The action space keeps its shape."""
+        coarse: VPS only 0 or 100% of the room, donation only 0 or all. The action space keeps its shape.
+        shaping: add gamma * phi(next) - phi(now) to the reward the agent sees, with phi = - projected tax for the
+        current year (calculator). This is potential-based shaping: it gives a VPS payment its credit in the month it
+        is made instead of in June, and provably leaves the best policy unchanged. info["reward"] is always the
+        unshaped reward, and every comparison uses that."""
+        self.shaping, self.gamma = shaping, gamma
         assert horizon % 12 == 0 and 12 <= horizon <= HORIZON
         self.H, self.decide_every, self.coarse = horizon, decide_every, coarse
         self.base_rules = rules            # None = enacted files, projected forward
@@ -209,7 +216,10 @@ class PlannerEnv(gym.Env):
         years = self.H // 12
         growth = np.concatenate([[1.0], np.exp(rng.normal(p.raise_mean, p.raise_sd, years - 1))]).cumprod()
         self.year_income = p.income * growth                                 # expected income per tax year
-        noise = np.exp(rng.normal(-p.business_noise ** 2 / 2, p.business_noise, n)) if p.kind == "business" else np.ones(n)
+        if p.kind == "business":   # keep profit inside the planner's scope (surcharge above Rs 10m not modelled)
+            self.year_income = np.minimum(self.year_income, max(p.income, 8e6))
+        noise = (np.clip(np.exp(rng.normal(-p.business_noise ** 2 / 2, p.business_noise, n)), 0.3, 1.6)
+                 if p.kind == "business" else np.ones(n))
         self.month_income = np.repeat(self.year_income / 12, 12) * noise
         shocks = (rng.random(n) < p.shock_prob) * rng.exponential(p.shock_months * p.income / 12, n)
         self.outflow = np.full(n, p.monthly_expense) + shocks
@@ -240,7 +250,7 @@ class PlannerEnv(gym.Env):
         self.share_value, self.plot_value = (p.shares.value if p.shares else 0.0), (p.plot.value if p.plot else 0.0)
         self.pending = []                        # [(month to settle, amount)] filing settlements
         self.totals = dict(tax=0.0, penalty=0.0, shortfall_months=0, vps=float(p.vps_so_far),
-                           sale_tax_end=0.0, unsettled=0.0, interest=0.0)
+                           sale_tax_end=0.0, unsettled=0.0, interest=0.0, price_luck=0.0, reward=0.0)
         self.years, self.ledger = [], []
         self._month_flows()
         return self._obs(), self._info()
@@ -250,6 +260,14 @@ class PlannerEnv(gym.Env):
         if ty not in self._rule_cache:
             self._rule_cache[ty] = rules_for(ty, self.base_rules)
         return self._rule_cache[ty]
+
+    def _d(self, m):
+        """Discount factor from month m back to the start of the plan: rupees at m -> today's rupees."""
+        return (1.0 + self.p.market_rate) ** -(m - self.p.start_month)
+
+    def _growth(self, drift):
+        """Expected monthly growth of a held asset's price."""
+        return self.p.market_rate if drift is None else float(np.exp(drift)) - 1.0
 
     def _withholding(self, yi):
         r = self._rules(FIRST_TY + yi)
@@ -375,6 +393,7 @@ class PlannerEnv(gym.Env):
                 raise ValueError(f"invalid action {a.tolist()} at month {self.m}: dimension {i} choice {choice} is masked")
         m, ty, row = self.m, ty_of_month(self.m), {}
         reward = 0.0
+        phi_before = self._potential() if self.shaping else 0.0
 
         vps_amt = VPS_LEVELS[a[0]] * self._vps_room()
         if vps_amt:
@@ -387,10 +406,14 @@ class PlannerEnv(gym.Env):
             self.cash -= don_amt
             self.donation_left -= don_amt
             self.y["donation"] += don_amt
+        if don_amt:   # time cost of paying before the deadline, in today's rupees
+            reward -= don_amt * (self._d(m) - self._d(self.p.donation_deadline))
         zak_amt = 0.0
         if a[2] == 1:
             d = min(self._zakat_open())
+            reward -= self.p.zakat_amount * (self._d(m) - self._d(d))
             self.zakat_paid.add(d)
+            row["zakat_due"] = d
             zak_amt = self.p.zakat_amount
             self.cash -= zak_amt
             self.y["zakat"] += zak_amt
@@ -403,6 +426,7 @@ class PlannerEnv(gym.Env):
                 if which == "plot":
                     adv = self._rules(ty)["property"]["advance_tax_on_sale"]["rate_of_gross_consideration"]
                     self.cash -= adv * s.consideration
+                    reward -= adv * s.consideration * (self._d(m) - self._d(12 * (m // 12) + 14))  # back at filing
                     self.plot_held = False
                 else:
                     self.share_held = False
@@ -413,33 +437,36 @@ class PlannerEnv(gym.Env):
         # year end: close the tax year with the calculator
         if m % 12 == 11:
             res = self._close_year(ty)
-            reward -= res.total_tax
+            reward -= res.total_tax * self._d(m + 3)     # settled at filing in September
             row["year_tax"] = res.total_tax
 
         # next month: prices move, exogenous flows, penalty
         self.m += 1
         done = self.m >= self.H
         if not done:
-            dv = 0.0
+            dv = expected_dv = 0.0
             if self.share_held:
+                expected_dv += self.share_value * self._growth(self.p.share_drift)
                 dv += self.share_path[self.m] - self.share_value
                 self.share_value = float(self.share_path[self.m])
             if self.plot_held:
+                expected_dv += self.plot_value * self._growth(self.p.plot_drift)
                 dv += self.plot_path[self.m] - self.plot_value
                 self.plot_value = float(self.plot_path[self.m])
+            self.totals["price_luck"] += dv - expected_dv
             p_rate = self.p.market_rate
             interest = p_rate * max(self.cash, 0.0)
             vps_growth = p_rate * self.vps_locked
             self.cash += interest
             self.vps_locked += vps_growth
             self.totals["interest"] += interest + vps_growth
-            reward += dv + interest + vps_growth
             self._month_flows()
         pen = self.penalty_rate * max(-self.cash, 0.0)
         if pen:
             self.totals["penalty"] += pen
             self.totals["shortfall_months"] += 1
-        reward -= pen
+        # debt earns no interest in the ledger while cash does, so in today's rupees it also costs the market rate
+        reward -= (pen + self.p.market_rate * max(-self.cash, 0.0)) * self._d(m + 1)
         row.update(cash_after=self.cash, penalty=pen)
         if done:
             end = 0.0
@@ -449,12 +476,32 @@ class PlannerEnv(gym.Env):
                     end += self._sale_tax_now(which)
                     self.m = self.H
             self.totals["sale_tax_end"] = end
-            reward -= end
+            reward -= end * self._d(self.H + 2)
             self.totals["unsettled"] = sum(v for _, v in self.pending)
             self.cash += self.totals["unsettled"]      # last refund/payment lands after the plan; counted in end cash
             self.pending = []
         self.ledger.append(row)
-        return (self._obs() if not done else np.zeros(self.OBS_DIM, np.float32)), reward / self.scale, done, False, self._info()
+        self.totals["reward"] += reward
+        seen = reward
+        if self.shaping:
+            seen += self.gamma * (0.0 if done else self._potential()) - phi_before
+        return (self._obs() if not done else np.zeros(self.OBS_DIM, np.float32)), seen / self.scale, done, False, self._info()
+
+    def _potential(self) -> float:
+        """- projected tax for the current year: decisions so far plus what is already forced this year, with the
+        rest of the year's income at its expected level. Rupees."""
+        yi, mo = self._yi(), self.m % 12
+        ty_end = 12 * yi + 11
+        due = [d for d in self.zakat_dues if d not in self.zakat_paid and self.m <= d <= ty_end]
+        donation = self.y["donation"] + (self.donation_left if self.donation_left > 0
+                                         and self.p.donation_deadline <= ty_end else 0.0)
+        y = YearInput(ty_of_month(self.m), self.p.kind, round(self.y["income"] + self.year_income[yi] / 12 * (11 - mo), 2),
+                      zakat=self.y["zakat"] + self.p.zakat_amount * len(due), vps=self.y["vps"], donation=donation,
+                      shares=self.y["shares"], plot=self.y["plot"])
+        try:
+            return -compute_year(y, self._rules(y.tax_year)).total_tax * self._d(ty_end + 3)
+        except Unsupported:
+            return 0.0
 
     def _close_year(self, ty):
         yi = ty - FIRST_TY

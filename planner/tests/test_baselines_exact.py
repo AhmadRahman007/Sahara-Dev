@@ -107,3 +107,9 @@ def test_rule_of_thumb_keeps_a_buffer_before_a_known_bill():
     env.reset(seed=0, options={"profile": fee})
     a_fee = BASELINES["rule_of_thumb"](env)
     assert a_base[0] > 0 and a_fee[0] == 0
+
+
+def test_run_policy_summary_fields():
+    r = run_policy(PlannerEnv(), BASELINES["rule_of_thumb"], 0)
+    assert set(r) == {"reward", "tax", "penalty", "shortfall_months", "end_cash", "wealth"}
+    assert r["tax"] > 0 and r["penalty"] >= 0
