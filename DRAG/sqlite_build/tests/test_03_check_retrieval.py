@@ -93,5 +93,5 @@ def test_concept_questions_hit_approved_terms():
         for term, pid in terms:
             if f" {term} " in q and pid not in hits:
                 hits.append(pid)
-        for want in r["expect"].split(";"):
+        for want in [w.strip() for w in r["expect"].split(";")]:
             assert want in hits[:3], (r["question"], want, hits)
