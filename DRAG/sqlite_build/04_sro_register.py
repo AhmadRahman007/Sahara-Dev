@@ -9,6 +9,7 @@ with status 'omitted' (BM25 searches in-force provisions only), so they can be s
 Checks
   ERROR sro_not_checked          a register row has no checked_by (an unchecked row could let a draft be applied)
   ERROR sro_date_bad             date or checked_on is not YYYY-MM-DD
+  ERROR sro_placeholder          a field still holds a template placeholder ("____", "MM", "<city>")
   ERROR sro_doc_missing          the register names a doc_id that was not extracted (stage 1)
   ERROR sro_unregistered         an SRO document was extracted but is not in the register
   ERROR sro_kind_contradicts_text  the register says final but the text says "proposes to make" / "draft", or the
@@ -78,6 +79,9 @@ def main() -> int:
         for col in ("date", "checked_on"):
             if r[col] and not ISO.match(r[col]) or (col == "checked_on" and r["checked_by"] and not r[col]):
                 issues.append(("ERROR", "sro_date_bad", f"{d}: {col} {r[col]!r}, write YYYY-MM-DD", d))
+        for col, val in r.items():
+            if col and re.search(r"__|\bMM\b|\bDD\b|<[a-z ]+>", val or ""):
+                issues.append(("ERROR", "sro_placeholder", f"{d}: {col} still holds a placeholder: {val!r}", d))
         if r["kind"] not in ("final", "draft"):
             issues.append(("ERROR", "sro_kind_contradicts_text", f"{d}: kind {r['kind']!r} is neither final nor draft", d))
         if d not in extracted:

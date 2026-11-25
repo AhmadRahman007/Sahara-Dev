@@ -91,3 +91,9 @@ def test_unchecked_unregistered_and_one_sided_supersession_block(tmp_path):
     rows = register_rows(["SRO163_2026", "SRO644_2026"], SRO644_2026={"supersedes": "", "checked_by": ""})
     rc, s = run(*make_db(tmp_path, rows, docs=["SRO163_2026", "SRO644_2026", "SRO662_2026"]))
     assert rc == 1 and {"sro_not_checked", "sro_unregistered", "sro_supersession_inconsistent"} <= codes(s)
+
+
+def test_template_placeholder_blocks(tmp_path):
+    rows = register_rows(["SRO651_2026"], SRO651_2026={"instrument": "(SRO ____(I)/2024)"})
+    rc, s = run(*make_db(tmp_path, rows))
+    assert rc == 1 and "sro_placeholder" in codes(s)
