@@ -1,0 +1,101 @@
+"""Stage 3e: load the approved concept table (user words -> provisions). Deterministic; no LLM.
+
+Reads   checks/concepts_salaried.csv (hand-drafted; a row counts only with approved_by filled)
+Writes  concept (scope 'salaried'), build_run / build_issue, reports/03_concepts.json
+
+Checks
+  - ERROR concept_not_approved     a row has no approved_by: nothing is loaded until every row is approved
+  - ERROR concept_target_missing   prov_id is not a provision in the database
+  - ERROR concept_term_bad         the term is not lower case words and digits separated by single spaces
+                                   (lookup.concept matches whole words of the normalised question)
+  - ERROR concept_duplicate        the same (term, prov_id) twice
+  - ERROR concept_lookup_failed    after loading, lookup.retrieve(term) does not return the row's provision
+  - WARN  scope_without_concept    a salaried-scope provision no term points at (reachable by exact lookup and BM25 only)
+Usage (from DRAG/sqlite_build/):
+  python 03_load_concepts.py
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import re
+import sys
+from pathlib import Path
+
+import db
+import lookup as L
+
+STAGE = "03_load_concepts"
+SCOPE = "salaried"
+TERM_RE = re.compile(r"^[a-z0-9]+( [a-z0-9]+)*$")
+
+
+def main() -> int:
+    db.utf8_console()
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--db", default=str(db.DEFAULT_DB))
+    ap.add_argument("--checks-dir", default=str(db.HERE / "checks"))
+    args = ap.parse_args()
+    checks = Path(args.checks_dir)
+    conn = db.connect(args.db)
+    run_id = db.start_run(conn, STAGE, vars(args))
+    issues: list[tuple[str, str, str]] = []
+
+    rows = list(csv.DictReader(open(checks / "concepts_salaried.csv", encoding="utf-8-sig")))
+    known = {r[0] for r in conn.execute("SELECT prov_id FROM provision")}
+    seen, good = set(), []
+    unapproved = [r["term"] for r in rows if not (r.get("approved_by") or "").strip()]
+    if unapproved:
+        issues.append(("ERROR", "concept_not_approved", f"{len(unapproved)} of {len(rows)} rows have no approved_by "
+                                                         f"(first: {', '.join(unapproved[:5])})"))
+    for n, r in enumerate(rows, start=2):
+        term, pid = r["term"].strip(), r["prov_id"].strip()
+        if not TERM_RE.match(term):
+            issues.append(("ERROR", "concept_term_bad", f"line {n}: {term!r}"))
+        if pid not in known:
+            issues.append(("ERROR", "concept_target_missing", f"line {n}: {term!r} -> {pid} not in the database"))
+        if (term, pid) in seen:
+            issues.append(("ERROR", "concept_duplicate", f"line {n}: {term!r} -> {pid}"))
+        seen.add((term, pid))
+        good.append((term, pid, (r.get("approved_by") or "").strip()))
+
+    blocking = [i for i in issues if i[0] == "ERROR"]
+    loaded = 0
+    if not blocking:
+        with conn:
+            conn.execute("DELETE FROM concept WHERE scope = ?", (SCOPE,))
+            conn.executemany("INSERT INTO concept (term, prov_id, scope, added_by) VALUES (?, ?, ?, ?)",
+                             [(t, p, SCOPE, f"approved by {a} (checks/concepts_salaried.csv)") for t, p, a in good])
+        loaded = len(good)
+        for term, pid, _ in good:
+            got = [h.prov_id for h in L.retrieve(conn, term)]
+            if pid not in got:
+                issues.append(("ERROR", "concept_lookup_failed", f"{term!r}: expected {pid}, got {got[:5]}"))
+        scope = [r["prov_id"] for r in csv.DictReader(open(checks / "scope_salaried.csv", encoding="utf-8-sig"))]
+        pointed = {p for _, p, _ in good}
+        for pid in scope:
+            if pid not in pointed:
+                issues.append(("WARN", "scope_without_concept", f"{pid}: no term (exact lookup and BM25 only)"))
+
+    errors = [i for i in issues if i[0] == "ERROR"]
+    for sev, code, msg in issues:
+        db.add_issue(conn, run_id, STAGE, sev, code, msg)
+    summary = {"status": "failed" if errors else "passed", "run_id": run_id, "rows_in_csv": len(rows),
+               "loaded": loaded if not errors else 0, "terms": len({t for t, _, _ in good}),
+               "issues": [f"{s} [{c}] {m}" for s, c, m in issues], "blocking_errors": len(errors)}
+    if errors and loaded:
+        with conn:
+            conn.execute("DELETE FROM concept WHERE scope = ?", (SCOPE,))
+    db.finish_run(conn, run_id, summary["status"], summary)
+    (db.HERE / "reports").mkdir(exist_ok=True)
+    (db.HERE / "reports" / "03_concepts.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    print("=== PASTE FROM HERE ===")
+    print(json.dumps(summary, indent=2))
+    print("=== TO HERE ===")
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
