@@ -1,67 +1,119 @@
 {
   "tax_year": 2027,
-  "period": ["2026-07-01", "2027-06-30"],
+  "period": [
+    "2026-07-01",
+    "2027-06-30"
+  ],
   "law": "Income Tax Ordinance 2001 as amended by Finance Act 2026",
-  "status": "checked against two secondary sources (KPMG brief of Finance Act 2026; cssprep summary citing the Gazette). Not yet checked against the Gazette text itself.",
-
+  "status": "Slabs, s.61, s.63, s.37A cohorts, Division VIII open-plot schedule and s.236C checked against secondary sources (KPMG, PwC, NCCPL notice, pkrevenue TY2027 summaries of the Ordinance updated to 30 June 2026). Not checked against the Gazette text itself.",
   "slabs": {
     "salaried": {
       "ref": "First Schedule, Part I, Division I (salaried rate table; clause number to confirm); applies when salary is more than 75% of taxable income",
       "rows": [
-        [0,          0,         0.00],
-        [600000,     0,         0.01],
-        [1200000,    6000,      0.11],
-        [2200000,    116000,    0.20],
-        [3200000,    316000,    0.25],
-        [4100000,    541000,    0.29],
-        [5600000,    976000,    0.32],
-        [7000000,    1424000,   0.35]
+        [
+          0,
+          0,
+          0.0
+        ],
+        [
+          600000,
+          0,
+          0.01
+        ],
+        [
+          1200000,
+          6000,
+          0.11
+        ],
+        [
+          2200000,
+          116000,
+          0.2
+        ],
+        [
+          3200000,
+          316000,
+          0.25
+        ],
+        [
+          4100000,
+          541000,
+          0.29
+        ],
+        [
+          5600000,
+          976000,
+          0.32
+        ],
+        [
+          7000000,
+          1424000,
+          0.35
+        ]
       ]
     },
     "business": {
       "ref": "First Schedule, Part I, Division I (individuals and AOPs; clause number to confirm); not revised by Finance Act 2026",
       "rows": [
-        [0,          0,         0.00],
-        [600000,     0,         0.15],
-        [1200000,    90000,     0.20],
-        [1600000,    170000,    0.30],
-        [3200000,    650000,    0.40],
-        [5600000,    1610000,   0.45]
+        [
+          0,
+          0,
+          0.0
+        ],
+        [
+          600000,
+          0,
+          0.15
+        ],
+        [
+          1200000,
+          90000,
+          0.2
+        ],
+        [
+          1600000,
+          170000,
+          0.3
+        ],
+        [
+          3200000,
+          650000,
+          0.4
+        ],
+        [
+          5600000,
+          1610000,
+          0.45
+        ]
       ]
     },
     "row_format": "[lower bound, tax at lower bound, marginal rate above it]; a bound belongs to the row below it (income of exactly 1,200,000 pays 6,000)"
   },
-
   "surcharge": {
     "ref": "s.4AB",
     "salaried": 0.0,
-    "others_above_10m": 0.10,
+    "others_above_10m": 0.1,
     "planner_scope_limit": 10000000,
     "planner_scope": "taxable income above 10,000,000 for non-salaried people is outside the planner (surcharge not modelled)"
   },
-
   "zakat": {
     "ref": "s.60",
     "rule": "Zakat paid under the Zakat and Ushr Ordinance in the tax year is deducted from taxable income before the slabs."
   },
-
   "vps": {
     "ref": "s.63",
     "rule": "credit = (A / B) x min(contribution, cap x B); A = tax on taxable income before credits, B = taxable income",
-    "cap_of_taxable_income": 0.20
+    "cap_of_taxable_income": 0.2
   },
-
   "donation": {
     "ref": "s.61",
     "rule": "credit = (A / B) x min(donation, cap x B), same A and B as s.63; non-associate approved recipient only",
-    "cap_of_taxable_income": 0.30
+    "cap_of_taxable_income": 0.3
   },
-
   "credits_total": {
     "ref": "s.4(3)",
     "rule": "credits reduce tax to at most zero; no refund, no carry forward"
   },
-
   "shares": {
     "ref": "s.37A; First Schedule, Part I, Division VII",
     "separate_block": true,
@@ -69,7 +121,15 @@
     "declining": {
       "acquired_from": "2022-07-01",
       "acquired_to": "2024-06-30",
-      "rates_by_completed_band": [0.15, 0.125, 0.10, 0.075, 0.05, 0.025, 0.0],
+      "rates_by_completed_band": [
+        0.15,
+        0.125,
+        0.1,
+        0.075,
+        0.05,
+        0.025,
+        0.0
+      ],
       "band_rule": "band n covers a holding of more than n-1 years and up to n years (band 1 = up to 1 year); more than 6 years = 0%"
     },
     "flat": {
@@ -77,7 +137,6 @@
       "rate": 0.15
     }
   },
-
   "property": {
     "ref": "s.37(1A); First Schedule, Part I, Division VIII",
     "separate_block": true,
@@ -85,7 +144,15 @@
     "atl_required": true,
     "declining_open_plot": {
       "acquired_to": "2024-06-30",
-      "rates_by_completed_band": [0.15, 0.125, 0.10, 0.075, 0.05, 0.025, 0.0]
+      "rates_by_completed_band": [
+        0.15,
+        0.125,
+        0.1,
+        0.075,
+        0.05,
+        0.025,
+        0.0
+      ]
     },
     "flat": {
       "acquired_from": "2024-07-01",
@@ -94,7 +161,8 @@
     "advance_tax_on_sale": {
       "ref": "s.236C; Division X (Finance Act 2026: single rate)",
       "rate_of_gross_consideration": 0.0275,
-      "note": "collected at sale; shown in the cash ledger. How it adjusts against the gain tax is not yet verified, so it is not netted off."
+      "note": "s.236C(2): adjustable against the year's total tax liability; any excess is refundable after filing. Minimum tax if the plot is bought and sold in the same tax year (not supported).",
+      "adjustable": true
     }
   }
 }

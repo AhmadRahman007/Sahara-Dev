@@ -91,6 +91,12 @@ def plot(sold):
 def test_21_plot_exactly_six_years():
     r = compute_year(YearInput(2027, "salaried", 0, plot=plot(date(2027, 3, 1))), R)
     assert r.plot_tax == 25_000 and r.advance_tax_on_plot_sale == 137_500
+    assert r.payable_at_filing == -112_500          # s.236C(2): adjustable, the excess is refundable
+
+
+def test_21b_advance_tax_adjusts_against_salary_tax_too():
+    r = compute_year(YearInput(2027, "salaried", 2_200_000, plot=plot(date(2027, 3, 1))), R)
+    assert r.total_tax == 141_000 and r.payable_at_filing == 3_500
 
 
 def test_22_plot_more_than_six_years():
@@ -153,6 +159,8 @@ def test_holding_bands():
                                   shares=AssetSale(date(2023, 1, 1), date(2027, 7, 1), 1000))),
     ("constructed property", dict(tax_year=2027, kind="salaried", income=1_000_000,
                                   plot=AssetSale(date(2020, 1, 1), date(2027, 1, 1), 1000, 5000, kind="house"))),
+    ("plot bought and sold in the same year", dict(tax_year=2027, kind="salaried", income=1_000_000,
+                  plot=AssetSale(date(2026, 8, 1), date(2027, 3, 1), 1000, 5000, kind="open_plot"))),
     ("negative VPS", dict(tax_year=2027, kind="salaried", income=1_000_000, vps=-1)),
 ])
 def test_unsupported(why, kw):

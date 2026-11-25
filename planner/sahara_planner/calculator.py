@@ -104,7 +104,8 @@ class YearResult:
     share_tax: float
     plot_tax: float
     total_tax: float
-    advance_tax_on_plot_sale: float     # cash collected at sale (s.236C); not netted off the liability
+    advance_tax_on_plot_sale: float     # cash collected at sale (s.236C); adjustable against total_tax
+    payable_at_filing: float            # total_tax - advance tax; negative = refund due after filing
     lines: list[Line] = field(default_factory=list)
     rules_version: str = ""
 
@@ -188,15 +189,20 @@ def compute_year(y: YearInput, rules: dict | None = None) -> YearResult:
     if y.plot:
         if y.plot.kind != rules["property"]["supported_kind"]:
             raise Unsupported(f"property kind {y.plot.kind!r} not supported (open plot only)")
+        if tax_year_of(y.plot.acquired) == y.tax_year:
+            raise Unsupported("plot bought and sold in the same tax year (advance tax becomes minimum tax): not supported")
         rate, why = _gain_tax(y.plot, rules["property"], y.tax_year, "plot")
         plot_tax = rate * _f(y.plot.gain)
         adv = rules["property"]["advance_tax_on_sale"]
         advance = _f(adv["rate_of_gross_consideration"]) * _f(y.plot.consideration)
         lines.append(Line(f"Tax on plot gain {y.plot.gain:,.0f} at {float(rate) * 100:g}% ({why})", float(plot_tax), rules["property"]["ref"]))
-        lines.append(Line("Advance tax collected at sale (cash, not netted off)", float(advance), adv["ref"]))
+        lines.append(Line("Advance tax collected at sale (adjustable)", float(advance), adv["ref"]))
 
     total = ordinary + share_tax + plot_tax
     lines.append(Line("Total tax for the year", float(total), ""))
+    if advance:
+        lines.append(Line("Less advance tax already paid at sale", -float(advance), rules["property"]["advance_tax_on_sale"]["ref"] + "(2)"))
+        lines.append(Line("Payable at filing (negative = refund due)", float(total - advance), ""))
     r = lambda x: float(round(x, 2))
     return YearResult(y.tax_year, r(B), r(A), r(vps_credit), r(don_credit), r(ordinary), r(share_tax), r(plot_tax),
-                      r(total), r(advance), lines, f"TY{rules['tax_year']}")
+                      r(total), r(advance), r(total - advance), lines, f"TY{rules['tax_year']}")

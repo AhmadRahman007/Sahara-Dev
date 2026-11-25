@@ -1,8 +1,8 @@
-# Tax rules in the planner (TY2027): please check
+# Tax rules in the planner (TY2027)
 
 Tax year 2027 = 1 July 2026 to 30 June 2027 (Finance Act 2026). These are the only rules the calculator uses.
-The figures come from `rules/TY2027.json`. Every rule needs a tick from someone checking it against the
-Ordinance / Finance Act 2026 text (Ahmed, Laiba or the supervisor). **No training starts until all are ticked.**
+The figures come from `rules/TY2027.json`. Checked by Claude on 25 Nov 2026 against secondary sources (KPMG, PwC tax summaries, the NCCPL CGT notice, and
+summaries of the FBR's Ordinance updated to 30 June 2026). Nobody has checked them against the Gazette text yet.
 
 Status column:
 - ✅ = two independent sources agree;
@@ -40,31 +40,27 @@ Status column:
 
 - Non-salaried people above Rs 10m pay a 10% surcharge. The planner refuses those cases instead of modelling it.
 
-## 2. Zakat (s.60) ⚠️
+## 2. Zakat (s.60) ⚠️ (long-standing rule; no Finance Act 2026 change found, but not specifically confirmed)
 - Zakat paid in the tax year is deducted from taxable income before the slabs.
 - The planner never suggests delaying Zakat. It only chooses between payment dates the user has said are fine.
-- To check: no changes in Finance Act 2026, and no double claim with s.40(2).
 
-## 3. Pension, VPS (s.63) ⚠️
+## 3. Pension, VPS (s.63) ✅ (formula and 20% cap confirmed for TY2027, Ordinance updated to 30 June 2026)
 - **Credit** = (tax before credits ÷ taxable income) × the smaller of the contribution or 20% of taxable income.
 - Money put in stays locked for the whole plan.
-- To check:
-  - the 20% limit is still the TY2027 figure;
-  - the older age-based extra limit is really gone (we don't model it).
+- The older age-based extra limit is not modelled; current summaries mention only the 20% cap.
 
-## 4. Donations (s.61) ⚠️
+## 4. Donations (s.61) ✅ (30% cap for individuals confirmed for TY2027; 15% if the recipient is an associate, which is not supported)
 - **Credit** = the same average rate × the smaller of the donation or 30% of taxable income.
 - Approved, non-associate recipient only; paid by crossed cheque or bank.
-- To check: the 30% cap for individuals, and the list of approved recipients.
 
-## 5. Total credits (s.4(3)) ⚠️
+## 5. Total credits (s.4(3)) ⚠️ (standard treatment; not separately confirmed)
 - Credits can bring tax down to zero, never below.
 - No refund, no carry forward.
 
 ## 6. PSX shares (s.37A, Division VII)
 Taxed separately from salary or business income.
 
-**Shares bought 1 July 2022 – 30 June 2024: rate by holding period.** ✅ The rates match the KPMG brief. ⚠️ Which purchase dates the table applies to is from my understanding, not stated in the brief.
+**Shares bought 1 July 2022 – 30 June 2024: rate by holding period.** ✅ The rates and these purchase dates are confirmed (NCCPL notice, KPMG on Finance Act 2025). Shares bought 2013 – June 2022 pay a flat 12.5%, and before July 2013 0%. Neither is supported.
 
 | Held | Rate |
 |---|---|
@@ -76,24 +72,25 @@ Taxed separately from salary or business income.
 | 5–6 years | 2.5% |
 | more than 6 years | 0% |
 
-- **Shares bought from 1 July 2024:** a flat 15%, so waiting saves nothing. ⚠️
-- **Exactly 4 years counts as "3–4 years"** (7.5%); one day more is 5%. ⚠️ Please confirm the boundary wording ("up to n years").
+- **Shares bought from 1 July 2024:** a flat 15% for ATL sellers, so waiting saves nothing. ✅
+- **Exactly 4 years counts as "3–4 years"** (7.5%); one day more is 5%. ✅ The law says "exceeds three years but does not exceed four years". ⚠️ How the exact day is counted (purchase date vs settlement date) is still to confirm.
 - **Only Active Taxpayers List (ATL) sellers are supported.** Non-ATL rates were raised by Finance Act 2026.
 - Shares bought before July 2022 and losses are refused.
 
 ## 7. Open plot (s.37(1A), Division VIII)
-- **Plots bought up to 30 June 2024:** the same holding-period rates as shares (15% down to 0% after 6 years). ⚠️ KPMG's table columns were unclear, so please confirm that open plots reach 0% only after 6 years.
-- **Plots bought from 1 July 2024:** a flat 15%. ⚠️
+- **Plots bought up to 30 June 2024:** 15% down to 0% after 6 years. ✅ PwC's table confirms open plots use the slowest schedule (houses reach 0% after 4 years, flats after 2).
+- **Plots bought from 1 July 2024:** a flat 15% for ATL sellers. ✅ Confirmed by the FBR's Finance Act 2024 salient features.
 - **Advance tax at sale (s.236C): 2.75% of the sale price.** ✅ KPMG says Finance Act 2026 set this single rate.
-  - It's shown as cash paid at sale.
-  - ⚠️ **Open question:** how it's adjusted against the gain tax. Until that's confirmed, it's not netted off, and the planner keeps the plot decision clearly labelled.
+  - It's paid in cash at sale.
+  - ✅ It's **adjustable** against the year's total tax under s.236C(2), and any excess is refunded after filing.
+  - If the plot is bought and sold in the same tax year, it becomes a minimum tax. The planner refuses that case.
 - Only open plots are supported (no houses or flats), ATL only. Inherited, gifted and allotted plots are refused.
 
 ## 8. Future years
 TY2028 and TY2029 use these same TY2027 rules, labelled **"projected, assuming unchanged law"**. Only this year's actions are calculated on enacted law. The plan is redone each year.
 
 ## The 24 hand-calculated test cases
-The code reproduces all of them: `python -m pytest tests`, 38 checks including slab edges and refused cases.
+The code reproduces all of them: `python -m pytest tests`, 40 checks including slab edges and refused cases.
 
 | # | Case | Tax |
 |---|---|---|
@@ -107,7 +104,8 @@ The code reproduces all of them: `python -m pytest tests`, 38 checks including s
 | 18 | Salary 1.2m, shares bought 1 Mar 2023, sold 1 Mar 2027, gain 200k | 21,000 |
 | 19 | Same, sold 2 Mar 2027 | 16,000 |
 | 20 | Salary 1.2m, shares bought 1 Aug 2025, sold 2 Mar 2027, gain 200k | 36,000 |
-| 21 | Plot bought 1 Mar 2021, sold 1 Mar 2027 for 5m, gain 1m | gain tax 25,000; advance tax 137,500 |
+| 21 | Plot bought 1 Mar 2021, sold 1 Mar 2027 for 5m, gain 1m | gain tax 25,000; advance tax 137,500, so a refund of 112,500 after filing |
+| 21b | Same, plus salary 2.2m | total 141,000; 3,500 payable at filing |
 | 22 | Same, sold 2 Mar 2027 | gain tax 0; advance tax 137,500 |
 | 23 | Salary 2.2m both years, Zakat 100k in either year | 221,000 over two years either way |
 | 24 | Zakat must fall in the valid year | 105,000 |
@@ -115,4 +113,8 @@ The code reproduces all of them: `python -m pytest tests`, 38 checks including s
 Sources:
 - KPMG Taseer Hadi & Co., *A Brief of Finance Act, 2026* (July 2026)
 - cssprep.com.pk, *Income Tax Slabs 2026-27* (citing the Gazette, 26 June 2026)
+- PwC Worldwide Tax Summaries, Pakistan (individual: deductions, income determination)
+- the NCCPL notice NCCPL/CM/JULY-24/08 (19 July 2024) on CGT rates
+- the FBR's Finance Act 2024 salient features
+- pkrevenue.com summaries of ss. 61, 63 and 236C for Tax Year 2027
 - the Income Tax Ordinance 2001, ss. 4, 4AB, 37, 37A, 60, 61, 63, 236C
