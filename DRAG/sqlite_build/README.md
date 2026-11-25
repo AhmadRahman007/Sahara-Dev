@@ -16,13 +16,17 @@ Replaces the old LLM-parsed Chroma library in `DRAG/library/` (left untouched).
 `schema.sql` defines every table now, so the whole design is visible. Each stage records a `build_run`,
 writes anything odd to `build_issue`, and exits with code 1 if an ERROR is left without a waiver.
 
-## Status: stage 3 (amendments, slabs) in progress
+## Status: stage 3 done, four sign-offs waiting for Laiba
 
 - **3a/3b done.** FA 2026 s.5 parsed: 48 items, 127 instructions, all resolved, 0 blocking (run 54). The one
   finding in the salaried scope, (2)(b) old words not found, was reviewed by Laiba (`checks/amendment_verdicts_FA2026.csv`).
-- **3c written:** `python 03_load_slabs.py` loads the signed slabs only if every amount and rate is found in the
-  law's own text (TY2026 the parsed clause, TY2027 the FA 2026 amendment) and the brackets chain. Waiting for the
-  first run on the real database.
+- **3c done (run 55).** `python 03_load_slabs.py` loaded 14 slab rows; every amount and rate is found in the law's
+  own text (TY2026 the parsed clause, TY2027 the FA 2026 amendment) and the brackets chain.
+- **3e done (run 62).** `python 03_load_concepts.py`: 75 approved rows, 68 terms (`checks/concepts_salaried.csv`).
+- **Closing check (run 63).** `python 03_check_retrieval.py`: 30/30 salaried test questions find their provisions in
+  the top 3 (`checks/retrieval_questions_salaried.csv`, expected answers checked by Laiba).
+- Edit the `checks/*.csv` files in a text editor, not Excel: Excel rewrites dates (`25-11-26`) on save, and the
+  loaders reject them.
 - **Ordinance sign-off 3 reopened and re-signed (2026-11-25, Laiba).** The FA 2026 amendments pointed at two
   sections the parser had missed: s.4AB (the surcharge, printed `(4AB) Subject to ...` like a sub-section) and
   s.227D (heading `227D.- ...`). Both are now parsed (a bracketed number is a section only when a footnote on the
@@ -69,7 +73,7 @@ Known limits, recorded in the inventory notes: rules 47-66 are inferred to be th
 pages; the printed table of contents is an OCR layer and is not used as a check; the Rules are amended only up to
 24 Nov 2023 (later changes would come from the SROs).
 
-Stage 3 has not been started; it starts only when Laiba says so.
+Stage 3: see the status at the top.
 
 ## Run stage 1
 

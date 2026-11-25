@@ -1,6 +1,7 @@
 """Hand-entered data and sign-offs in checks/: re-checked on every test run, so a typo cannot slip in later."""
 
 import csv
+import re
 from collections import defaultdict
 from pathlib import Path
 
@@ -31,11 +32,14 @@ def test_salaried_slab_tables_are_consistent():
 def test_signoffs_file_is_well_formed():
     rows = list(csv.DictReader(open(CHECKS / "signoffs.csv", encoding="utf-8-sig")))
     assert {r["check"] for r in rows} == {"salaried_slab_table", "scope_bracket_warns", "section_inventory",
-                                          "rules_scope_bracket_warns", "rules_form_pages", "rules_section_inventory"}
+                                          "rules_scope_bracket_warns", "rules_form_pages", "rules_section_inventory",
+                                          "fa2026_amendments", "salaried_slabs_loaded", "concept_table_salaried",
+                                          "retrieval_check_salaried"}
     for r in rows:
         assert r["status"] in ("open", "signed")
         if r["status"] == "signed":
             assert r["signed_by"] and r["signed_on"] and r["evidence"], r["check"]
+            assert re.match(r"^\d{4}-\d{2}-\d{2}$", r["signed_on"]), (r["check"], r["signed_on"])
 
 
 def test_bracket_verdicts_file():
