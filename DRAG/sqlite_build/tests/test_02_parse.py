@@ -434,3 +434,19 @@ def test_footnote_declared_and_dash_headed_sections():
     assert ids["ITO/s4"].end_page == 33 and ids["ITO/s227D"].heading == "Automated impersonal tax regime"
     # without the footnote, "(4AB) Subject to ..." stays a sub-section-shaped line, not a section
     assert "ITO/s4AB" not in {p.prov_id for p in P.parse_structure(by_page, "ITO", []).provisions}
+
+
+def test_rerun_keeps_amendment_links(tmp_path):
+    proc, s, conn = build(tmp_path)
+    conn.execute("INSERT INTO source_doc (doc_id, title, file_name, sha256, size_bytes, page_count, extractor, "
+                 "extractor_version, extracted_at) VALUES ('FA', 't', 'f.pdf', 'fa', 1, 1, 'e', 'v', 'now')")
+    for aid, target in (("FA/1", "ITO/s7"), ("FA/2", "ITO/s3")):
+        conn.execute("INSERT INTO amendment (amend_id, doc_id, pdf_page, target_act, target_raw, target_prov_id, action, "
+                     "resolution) VALUES (?, 'FA', 1, 'ITO2001', 'x', ?, 'substituted', 'resolved')", (aid, target))
+    conn.commit()
+    conn.close()
+    two = subprocess.run([_sys.executable, str(BUILD / "02_parse_sections.py"), "--doc-id", "TEST", "--db", str(tmp_path / "t.db"),
+                          "--checks-dir", str(tmp_path / "checks")], capture_output=True, text=True, encoding="utf-8", cwd=BUILD)
+    assert "Traceback" not in two.stderr, two.stderr
+    c = sqlite3.connect(tmp_path / "t.db")
+    assert c.execute("SELECT target_prov_id, resolution FROM amendment WHERE amend_id = 'FA/1'").fetchone() == ("ITO/s7", "resolved")

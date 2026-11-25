@@ -266,6 +266,9 @@ def main() -> int:
                                   object_id=sid))
 
     # ---- write
+    # later stages point at provisions (amendment.target_prov_id, concept.prov_id): check those links when the
+    # rewrite is complete, not row by row, so a provision deleted and written again keeps its links
+    conn.execute("PRAGMA defer_foreign_keys = ON")
     with conn:
         conn.execute("DELETE FROM footnote WHERE doc_id = ?", (args.doc_id,))
         conn.execute("DELETE FROM line WHERE doc_id = ?", (args.doc_id,))
@@ -299,6 +302,24 @@ def main() -> int:
         conn.executemany("INSERT INTO page_stats VALUES (?, ?, ?, ?, ?, ?, ?)",
                          [(run_id, args.doc_id, p, len(by_page[p]), sum(1 for l in lines_by_page[p] if l.zone == "footnote"),
                            json.dumps(heads(f.text for f in by_page[p]), ensure_ascii=False), verdicts[p][0]) for p in page_nums])
+        # links to provisions that this run no longer has: amendments become unresolved (re-run 03_amendments.py);
+        # concept rows are hand-entered, so their loss is an ERROR that names them
+        gone = "SELECT prov_id FROM provision"
+        lost = conn.execute(f"SELECT amend_id, target_prov_id FROM amendment WHERE target_prov_id IS NOT NULL "
+                            f"AND target_prov_id NOT IN ({gone})").fetchall()
+        if lost:
+            conn.execute(f"UPDATE amendment SET target_prov_id = NULL, resolution = 'unresolved', needs_verification = 1, "
+                         f"verification_note = 'target removed by stage-2 run {run_id}: re-run 03_amendments.py' "
+                         f"WHERE target_prov_id IS NOT NULL AND target_prov_id NOT IN ({gone})")
+            issues.append(P.Issue("WARN", "amendment_target_removed",
+                                  f"{len(lost)} amendment(s) pointed at provisions this run does not have "
+                                  f"(e.g. {lost[0][0]} -> {lost[0][1]}); re-run 03_amendments.py"))
+        lost_c = conn.execute(f"SELECT term, prov_id FROM concept WHERE prov_id NOT IN ({gone})").fetchall()
+        if lost_c:
+            conn.execute(f"DELETE FROM concept WHERE prov_id NOT IN ({gone})")
+            issues.append(P.Issue("ERROR", "concept_target_removed",
+                                  f"{len(lost_c)} concept row(s) pointed at provisions this run does not have and were removed: "
+                                  + "; ".join(f"{t} -> {pid}" for t, pid in lost_c[:20])))
         for i in issues:
             db.add_issue(conn, run_id, STAGE, i.severity, i.code, i.message, doc_id=args.doc_id, pdf_page=i.page, object_id=i.object_id)
 
