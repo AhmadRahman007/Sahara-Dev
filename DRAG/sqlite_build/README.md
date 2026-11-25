@@ -16,13 +16,19 @@ Replaces the old LLM-parsed Chroma library in `DRAG/library/` (left untouched).
 `schema.sql` defines every table now, so the whole design is visible. Each stage records a `build_run`,
 writes anything odd to `build_issue`, and exits with code 1 if an ERROR is left without a waiver.
 
-## Status: Ordinance sign-off 3 (inventory) REOPENED on 2026-11-25
+## Status: stage 3 (amendments, slabs) in progress
 
-The Finance Act 2026 amendments (stage 3b) point at two sections the parser had missed: s.4AB (the surcharge,
-printed `(4AB) Subject to ...` like a sub-section, so it was read as part of s.4) and s.227D (heading `227D.- ...`).
-Both are now parsed (a bracketed number is a section only when a footnote on the same page says "Section (N)
-inserted"; a dash after the full stop is accepted) and added to `checks/inventory_ITO2001.csv` as hand rows.
-Stage 2 fails with `inventory_extra` until Laiba checks them. The earlier status follows.
+- **3a/3b done.** FA 2026 s.5 parsed: 48 items, 127 instructions, all resolved, 0 blocking (run 54). The one
+  finding in the salaried scope, (2)(b) old words not found, was reviewed by Laiba (`checks/amendment_verdicts_FA2026.csv`).
+- **3c written:** `python 03_load_slabs.py` loads the signed slabs only if every amount and rate is found in the
+  law's own text (TY2026 the parsed clause, TY2027 the FA 2026 amendment) and the brackets chain. Waiting for the
+  first run on the real database.
+- **Ordinance sign-off 3 reopened and re-signed (2026-11-25, Laiba).** The FA 2026 amendments pointed at two
+  sections the parser had missed: s.4AB (the surcharge, printed `(4AB) Subject to ...` like a sub-section) and
+  s.227D (heading `227D.- ...`). Both are now parsed (a bracketed number is a section only when a footnote on the
+  same page says "Section (N) inserted"; a dash after the full stop is accepted), added to
+  `checks/inventory_ITO2001.csv` as hand rows and checked by Laiba (pdf p34, p445). Stage 2 run 53: 370 sections,
+  0 blocking. The earlier status follows.
 
 ## Status (run 18): stage 2 on the Ordinance is closed
 
