@@ -41,12 +41,12 @@ EFFECTIVE_FROM, EFFECTIVE_TAX_YEAR = "2026-07-01", 2027      # s.1(2); a Finance
 
 
 def comparable(s: str) -> str:
-    """For finding old words in a provision: one kind of quote, no brackets or markers, single spaces, lower case."""
-    s = re.sub(r"\{\{fn:\d+\}\}", "", s or "")
-    s = re.sub(r"[\[\]]", "", s)
-    s = re.sub(r"[―‖“”\"‗‘’'`]", "'", s)
-    s = s.replace("–", "-").replace("—", "-")
-    return re.sub(r"\s+", " ", s).strip().lower()
+    """For finding old words in a provision: words and figures only (no markers, brackets, quotes, punctuation or
+    line-break hyphens), single spaces, lower case. ', a non-banking finance company,' -> 'a non banking finance company'."""
+    s = re.sub(r"\{\{fn:\d+\}\}", " ", s or "")
+    s = re.sub(r"(?<=\w)[-‐‑]\s*(?=\w)", "", s)          # "non-banking" = "non- banking" (split over two lines)
+    s = re.sub(r"[^\w%]+", " ", s)
+    return " " + re.sub(r"\s+", " ", s).strip().lower() + " "
 
 
 def slab_numbers(text: str) -> tuple[set[int], list[float]]:
@@ -84,7 +84,7 @@ def main() -> int:
     if not any(COMMENCEMENT.search(t) for _, _, t in pages[:3]):
         issue("ERROR", "commencement_not_found", "s.1(2) 'come into force on the first day of July, 2026' not found on pp.1-3")
     lines = F.section_lines(pages, START, END)
-    if not lines or not any(END.search(t) for _, _, t in pages):
+    if not lines or not any(END.search(l) for _, _, t in pages for l in t.splitlines()):
         issue("ERROR", "section_not_found", "s.5 (Income Tax Ordinance) or the start of s.6 not found")
     tops, ins, problems = F.parse_section(lines, DOC, "s5")
     nums = [int(t.marker) for t in tops if t.marker.isdigit()]
@@ -133,7 +133,8 @@ def main() -> int:
 
     # the new salaried slab table against the signed TY2027 rows (an independent reading of the same table)
     slab_file = checks / "slab_salaried_ITO2001.csv"
-    table = [r for r in rows if r["target_prov_id"] and r["target_prov_id"].startswith("ITO/sch1/pI/divI")
+    table = [r for r in rows if r["target_prov_id"] and (r["target_prov_id"] == "ITO/sch1/pI/divI"
+                                                         or r["target_prov_id"].startswith("ITO/sch1/pI/divI/"))
              and r["action"] == "substituted" and r["new_text"] and "TABLE" in r["new_text"].upper()]
     slab_check = "not run"
     if slab_file.exists():

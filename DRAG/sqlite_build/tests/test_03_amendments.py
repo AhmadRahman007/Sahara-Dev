@@ -112,3 +112,12 @@ def test_a_changed_slab_row_is_caught(tmp_path):
                  encoding="utf-8")
     proc, s = run(path, checks)
     assert proc.returncode == 1 and s["slab_table_check"] == "MISMATCH"
+
+
+def test_division_iib_table_is_not_the_salaried_table_and_old_words_ignore_punctuation():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("s3b", BUILD / "03_amendments.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    assert m.comparable(", a non-banking finance company,") in m.comparable("(b) a bank, a non- banking finance company, or")
+    assert m.comparable("one") not in m.comparable("for every bonus")          # whole words only
