@@ -216,3 +216,38 @@ CREATE TABLE IF NOT EXISTS waiver (
     approved_by TEXT NOT NULL,
     PRIMARY KEY (code, doc_id, object_id)
 );
+
+-- ---------------------------------------------------------------- stage 4: WHT rate card and SROs
+
+-- FBR's Withholding Income Tax Rate Card, one row per table row. The card is NOT law (its own disclaimer): every
+-- row points at the provision it cites, and where card and law disagree the law wins (build_issue, never a fix).
+CREATE TABLE IF NOT EXISTS wht_rate (
+    doc_id        TEXT    NOT NULL REFERENCES source_doc(doc_id),
+    row_no        INTEGER NOT NULL,
+    pdf_page      INTEGER NOT NULL,              -- page where the row starts
+    section       TEXT    NOT NULL,              -- as printed in the Section column: 149, 149(IA), 231B
+    section_title TEXT,                          -- e.g. "Salary", "Motor Vehicles"
+    prov_id       TEXT REFERENCES provision(prov_id),     -- ITO/s<section>, NULL if not in the parsed Ordinance
+    info_a        TEXT,
+    info_b        TEXT,
+    atl_text      TEXT,                          -- the cell exactly as printed (lines joined)
+    non_atl_text  TEXT,
+    reference     TEXT,                          -- "Division-I, Part-I of First Schedule read with R.10(a) of Tenth Schedule"
+    ref_prov_id   TEXT REFERENCES provision(prov_id),     -- the First Schedule division or section the reference names
+    atl_rate_percent  REAL,                      -- parsed only when the cell is a plain rate; NULL otherwise
+    atl_fixed_amount  INTEGER,                   -- "Rs. 116,000 + 20% of the amount exceeding Rs. 2,200,000"
+    atl_over_amount   INTEGER,
+    lower_excl    INTEGER,                       -- income bracket read from info_a ("exceeds Rs. X but does not exceed Rs. Y")
+    upper_incl    INTEGER,
+    needs_verification INTEGER NOT NULL DEFAULT 1,  -- 0 only for rows confirmed against the law (the s.149 slabs)
+    verification_note  TEXT,
+    PRIMARY KEY (doc_id, row_no)
+);
+
+CREATE TABLE IF NOT EXISTS wht_endnote (
+    doc_id   TEXT    NOT NULL REFERENCES source_doc(doc_id),
+    note_no  INTEGER NOT NULL,
+    pdf_page INTEGER NOT NULL,
+    text     TEXT    NOT NULL,
+    PRIMARY KEY (doc_id, note_no)
+);
