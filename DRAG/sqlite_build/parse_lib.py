@@ -533,6 +533,12 @@ def find_footnote_zone(body: list[Line], body_size: float, prev_page_had_footnot
 # ----------------------------------------------------------------------------------------------- 3. footnotes
 
 FOOTNOTE_MARGIN_TOLERANCE = 4.0   # points: a real footnote number sits at the left edge of the footnote block
+# a footnote whose number the strict rule misses: indented ("            4 Sub-paragraph (ii) substituted by the Finance
+# Act, 2025", ITO p525) or with a stray bracket ("2[ Division XIV substituted through finance Act, 2019", ITO p547).
+# Accepted only as the NEXT number of the page, only if the page's body carries that marker, and only if the line
+# itself says what a footnote says: "... substituted / inserted / omitted / added by|through ... Finance ..."
+FOOTNOTE_START_LOOSE = re.compile(r"^\s*(?:\{\{fn:(\d+)\}\}|(\d{1,2}))\s*\[?\s*(?=\S)")
+FOOTNOTE_WORDING = re.compile(r"\b(?:substituted|inserted|omitted|added)\s+(?:by|through|vide)\b.{0,30}?\bfinance\b", re.I)
 
 
 def parse_footnotes(lines_by_page: dict[int, list[Line]]) -> tuple[list[Footnote], list[Issue], dict]:
@@ -554,6 +560,7 @@ def parse_footnotes(lines_by_page: dict[int, list[Line]]) -> tuple[list[Footnote
         zone = [l for l in lines_by_page[page] if l.zone == "footnote" and l.text.strip()]
         if not zone:
             continue
+        body_marks = {int(x) for l in lines_by_page[page] if l.zone == "body" for x in TOKEN.findall(l.text)}
         # the column of the footnote numbers: the left-most line that LOOKS like a footnote start
         # (quoted table rows are indented further right; wrapped text can sit further left, so it is not used)
         starts = [l.x0 for l in zone if FOOTNOTE_START.match(l.text)]
@@ -563,6 +570,15 @@ def parse_footnotes(lines_by_page: dict[int, list[Line]]) -> tuple[list[Footnote
             m = FOOTNOTE_START.match(l.text)
             n = int(m.group(1) or m.group(2)) if m else None
             at_margin = margin is not None and abs(l.x0 - margin) <= FOOTNOTE_MARGIN_TOLERANCE
+            if n is None or not at_margin:
+                lm = FOOTNOTE_START_LOOSE.match(l.text)
+                ln = int(lm.group(1) or lm.group(2)) if lm else None
+                if ln == expected and ln in body_marks and FOOTNOTE_WORDING.search(l.text[lm.end():][:120]):
+                    issues.append(Issue("INFO", "footnote_start_recovered",
+                                        f"footnote {ln} accepted although {'indented' if n is not None else 'printed with a bracket'}: "
+                                        f"{plain(l.text)[:70]!r}", page, object_id=f"p{page}/fn{ln}"))
+                    m, n, at_margin = lm, ln, True
+                    stats["footnote_starts_recovered"] += 1
             if n is not None and at_margin and expected <= n <= expected + 2:
                 if n > expected:
                     issues.append(Issue("WARN", "footnote_number_skipped",
@@ -1185,9 +1201,23 @@ def check_footnotes(body: list[Line], notes: list[Footnote], pages: list[int]) -
         note_markers[f.page].add(f.marker)
     issues = []
     matched = missing_note = missing_marker = 0
+    # a marker whose footnote did not fit on its page: printed at the top of the next page's footnotes with the same
+    # number, where no marker cites it (ITO p321 -> p322: "resident person 1[ ] 2[ ]", footnotes 1 and 2 on p322)
+    carried: dict[int, set] = defaultdict(set)      # page -> numbers whose footnote is on the next page
+    for page in pages:
+        nxt = page + 1
+        for mk in note_markers.get(nxt, set()) - set(body_markers.get(nxt, {})):
+            cited = body_markers[page].get(mk, 0)
+            own = 1 if mk in note_markers.get(page, set()) else 0
+            if cited > own:
+                carried[page].add(mk)
+                issues.append(Issue("INFO", "footnote_on_next_page", f"marker {mk} has its footnote {mk} at the top of the "
+                                    f"next page (p{nxt})", page, object_id=f"p{page}/fn{mk}"))
     for page in pages:
         bm, nm = set(body_markers[page]), note_markers[page]
-        matched += len(bm & nm)
+        bm -= carried.get(page, set()) - nm          # a repeated marker whose first footnote is on this page keeps it
+        nm = nm - carried.get(page - 1, set())
+        matched += len(bm & nm) + len(carried.get(page, set()) - note_markers[page])
         for mk in sorted(bm - nm, key=int):
             missing_note += 1
             issues.append(Issue("ERROR", "marker_without_footnote", f"marker {mk} in the text has no footnote {mk} on the page",
@@ -1284,11 +1314,24 @@ def check_outliers(provs: list[Provision]) -> list[Issue]:
     return issues
 
 
-def check_rejected(rejected: list[Candidate], body: list[Line]) -> list[Issue]:
-    """A heading-shaped line that was not accepted is either a stray line or a missed heading: always shown."""
-    return [Issue("ERROR", "rejected_heading_candidate",
-                  f"'{plain(body[c.line_no].text)[:80]}' looks like s.{c.label} but breaks the section order",
-                  body[c.line_no].page, object_id=f"s{c.label}", scoped=True) for c in rejected]
+def check_rejected(rejected: list[Candidate], body: list[Line], provs: list[Provision] | None = None) -> list[Issue]:
+    """A heading-shaped line that was not accepted is either a stray line or a missed heading: always shown.
+    When the same line starts a parsed sub-section with that label (ITO s.181 '(1A) Every online marketplace ...',
+    footnoted 'Section (1A) inserted'), it is explained: INFO."""
+    starts = {id(p.lines[0]): p for p in provs or [] if p.kind == "subsection" and p.lines}
+    out = []
+    for c in rejected:
+        line = body[c.line_no]
+        sub = starts.get(id(line))
+        if sub is not None and sub.number.strip("()") == c.label:
+            out.append(Issue("INFO", "rejected_candidate_is_subsection",
+                             f"'{plain(line.text)[:60]}' is sub-section {sub.prov_id}, not s.{c.label}", line.page,
+                             object_id=sub.prov_id))
+            continue
+        out.append(Issue("ERROR", "rejected_heading_candidate",
+                         f"'{plain(line.text)[:80]}' looks like s.{c.label} but breaks the section order",
+                         line.page, object_id=f"s{c.label}", scoped=True))
+    return out
 
 
 def normalise_title(t: str) -> str:

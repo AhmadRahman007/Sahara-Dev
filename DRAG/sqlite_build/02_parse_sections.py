@@ -174,7 +174,7 @@ def main() -> int:
 
     fn_issues, fn_stats = P.check_footnotes(res.body, notes, page_nums)
     issues += fn_issues
-    issues += P.check_rejected(res.rejected, res.body)
+    issues += P.check_rejected(res.rejected, res.body, provs)
     gap_issues = P.check_gaps(provs, notes, P.profile_for(args.prefix).unit)
     front = [l for pg in sorted(lines_by_page) for l in lines_by_page[pg] if l.zone == "front" and l.text.strip()]
     issues += P.check_toc(provs, front, gap_issues)
