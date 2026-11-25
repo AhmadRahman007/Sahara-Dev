@@ -16,7 +16,17 @@ Replaces the old LLM-parsed Chroma library in `DRAG/library/` (left untouched).
 `schema.sql` defines every table now, so the whole design is visible. Each stage records a `build_run`,
 writes anything odd to `build_issue`, and exits with code 1 if an ERROR is left without a waiver.
 
-## Status: stage 3 done, four sign-offs waiting for Laiba
+## Status: stage 4 done, four sign-offs waiting for Laiba
+
+- **4e WHT card (run 83):** `python 04_wht_card.py`: TY2027 card, 154 rows; the 8 s.149 rows equal the signed
+  slabs; FA 2026 insertions (151B, 154B, Div IC, Div IIIAB) linked to their amendments. Open WARN: pension surcharge.
+- **4b SRO register (run 87):** `python 04_sro_register.py` loads `checks/sro_register.csv` (17 SROs, checked by
+  Laiba): 13 in force, 2 drafts never applied, 2 superseded by 644(I)/2026.
+- **4c (run 88):** `python 04_sro_amendments.py` attaches the Rules changes of SROs 17 and 879 (3 instructions).
+- **4d (runs 89-90):** SROs searchable (exact by number, BM25 over in-force ones); `03_check_retrieval.py` still 30/30.
+- Known gap: SROs of 2024-2025 and the Rules after 24 Nov 2023 are not collected.
+
+## Status: stage 3 done
 
 - **3a/3b done.** FA 2026 s.5 parsed: 48 items, 127 instructions, all resolved, 0 blocking (run 54). The one
   finding in the salaried scope, (2)(b) old words not found, was reviewed by Laiba (`checks/amendment_verdicts_FA2026.csv`).

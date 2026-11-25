@@ -34,7 +34,8 @@ def test_signoffs_file_is_well_formed():
     assert {r["check"] for r in rows} == {"salaried_slab_table", "scope_bracket_warns", "section_inventory",
                                           "rules_scope_bracket_warns", "rules_form_pages", "rules_section_inventory",
                                           "fa2026_amendments", "salaried_slabs_loaded", "concept_table_salaried",
-                                          "retrieval_check_salaried"}
+                                          "retrieval_check_salaried", "wht_card_ty2027", "sro_register",
+                                          "sro_rules_amendments", "retrieval_after_sros"}
     for r in rows:
         assert r["status"] in ("open", "signed")
         if r["status"] == "signed":
