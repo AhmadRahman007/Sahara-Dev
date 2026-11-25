@@ -25,7 +25,7 @@ def register_rows(docs, **change):
     for r in rows:
         r.update(checked_by="Tester", checked_on="2026-11-26")
         if r["doc_id"] == "SRO651_2026":
-            r["date"] = "2026-04-21"
+            r.update(date="2026-04-21", instrument="", note="test: unreadable")
         r.update(change.get(r["doc_id"], {}))
     return rows
 
