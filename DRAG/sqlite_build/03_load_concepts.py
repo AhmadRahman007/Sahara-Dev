@@ -8,6 +8,7 @@ Checks
   - ERROR concept_target_missing   prov_id is not a provision in the database
   - ERROR concept_term_bad         the term is not lower case words and digits separated by single spaces
                                    (lookup.concept matches whole words of the normalised question)
+  - ERROR concept_date_bad         approved_on is not YYYY-MM-DD (Excel rewrites dates as 25-11-26, which reads either way)
   - ERROR concept_duplicate        the same (term, prov_id) twice
   - ERROR concept_lookup_failed    after loading, lookup.retrieve(term) does not return the row's provision
   - WARN  scope_without_concept    a salaried-scope provision no term points at (reachable by exact lookup and BM25 only)
@@ -56,6 +57,8 @@ def main() -> int:
             issues.append(("ERROR", "concept_term_bad", f"line {n}: {term!r}"))
         if pid not in known:
             issues.append(("ERROR", "concept_target_missing", f"line {n}: {term!r} -> {pid} not in the database"))
+        if (r.get("approved_by") or "").strip() and not re.match(r"^\d{4}-\d{2}-\d{2}$", (r.get("approved_on") or "").strip()):
+            issues.append(("ERROR", "concept_date_bad", f"line {n}: approved_on {r.get('approved_on')!r}, write YYYY-MM-DD"))
         if (term, pid) in seen:
             issues.append(("ERROR", "concept_duplicate", f"line {n}: {term!r} -> {pid}"))
         seen.add((term, pid))

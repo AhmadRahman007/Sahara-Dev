@@ -66,8 +66,9 @@ def test_draft_points_only_at_scope_provisions():
     assert {r["prov_id"] for r in draft_rows()} <= scope
 
 
-def test_unapproved_draft_loads_nothing(tmp_path):
-    rc, s = run(*make_db(tmp_path, draft_rows()))
+def test_unapproved_rows_load_nothing(tmp_path):
+    rows = [dict(r, approved_by="", approved_on="") for r in draft_rows()]
+    rc, s = run(*make_db(tmp_path, rows))
     assert rc == 1 and s["loaded"] == 0 and "concept_not_approved" in codes(s)
 
 
@@ -86,3 +87,9 @@ def test_missing_target_and_bad_term_block(tmp_path):
     assert rc == 1 and s["loaded"] == 0
     assert {"concept_target_missing", "concept_term_bad"} <= codes(s)
     assert db.connect(path).execute("SELECT count(*) FROM concept").fetchone() == (0,)
+
+
+def test_excel_style_date_blocks(tmp_path):
+    rows = [dict(r, approved_on="25-11-26") for r in approved(draft_rows())]
+    rc, s = run(*make_db(tmp_path, rows))
+    assert rc == 1 and "concept_date_bad" in codes(s)

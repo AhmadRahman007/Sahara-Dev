@@ -1,74 +1,74 @@
 term,prov_id,why,approved_by,approved_on
-salary,ITO/s12,s.12 defines salary,Laiba,25-11-26
-salaries,ITO/s12,plural,Laiba,25-11-26
-tankhwah,ITO/s12,Roman Urdu for salary,Laiba,25-11-26
-tankhah,ITO/s12,Roman Urdu spelling,Laiba,25-11-26
-tanakhwah,ITO/s12,Roman Urdu spelling,Laiba,25-11-26
-tankha,ITO/s12,Roman Urdu spelling,Laiba,25-11-26
-wages,ITO/s12,s.12(2)(a): pay and wages,Laiba,25-11-26
-bonus,ITO/s12,s.12(2)(a): bonus is salary,Laiba,25-11-26
-leave encashment,ITO/s12,s.12(2)(a): payment in lieu of leave,Laiba,25-11-26
-gratuity,ITO/s12,s.12(2)(a): gratuity,Laiba,25-11-26
-house rent allowance,ITO/s12,s.12(2)(c): rent allowance is salary,Laiba,25-11-26
-allowance,ITO/s12,s.12(2)(c),Laiba,25-11-26
-allowances,ITO/s12,plural,Laiba,25-11-26
-perquisite,ITO/s13,s.13 value of perquisites,Laiba,25-11-26
-perquisites,ITO/s13,plural,Laiba,25-11-26
-perks,ITO/s13,common word for perquisites,Laiba,25-11-26
-perquisite,ITR/s3,rule 3 valuation of perquisites,Laiba,25-11-26
-perquisites,ITR/s3,rule 3,Laiba,25-11-26
-company car,ITO/s13,s.13(3) motor vehicle provided by employer,Laiba,25-11-26
-company car,ITR/s5,rule 5 valuation of conveyance,Laiba,25-11-26
-car allowance,ITO/s12,s.12(2)(c): a cash allowance is salary,Laiba,25-11-26
-conveyance,ITR/s5,rule 5 valuation of conveyance,Laiba,25-11-26
-conveyance,ITO/s13,s.13(3),Laiba,25-11-26
-accommodation,ITO/s13,s.13(12) accommodation or housing provided by employer,Laiba,25-11-26
-accommodation,ITR/s4,rule 4 valuation of accommodation,Laiba,25-11-26
-company house,ITO/s13,s.13(12),Laiba,25-11-26
-company house,ITR/s4,rule 4,Laiba,25-11-26
-employee share scheme,ITO/s14,s.14,Laiba,25-11-26
-stock option,ITO/s14,s.14 option or right to acquire shares,Laiba,25-11-26
-esop,ITO/s14,s.14,Laiba,25-11-26
-director,ITR/s6,rule 6: employee includes a director,Laiba,25-11-26
-foreign salary,ITO/s101,s.101 geographical source of salary,Laiba,25-11-26
-salary from abroad,ITO/s101,s.101,Laiba,25-11-26
-zakat,ITO/s60,s.60 Zakat deduction,Laiba,25-11-26
-donation,ITO/s61,s.61 charitable donations credit,Laiba,25-11-26
-donations,ITO/s61,plural,Laiba,25-11-26
-charity,ITO/s61,s.61,Laiba,25-11-26
-pension fund,ITO/s63,s.63 approved pension fund credit,Laiba,25-11-26
-voluntary pension,ITO/s63,s.63,Laiba,25-11-26
-tax return,ITO/s114,s.114 return of income,Laiba,25-11-26
-income tax return,ITO/s114,s.114,Laiba,25-11-26
-file return,ITO/s114,s.114,Laiba,25-11-26
-required to file,ITO/s114,s.114(1): persons required to furnish a return,Laiba,25-11-26
-return filing,ITO/s114,s.114,Laiba,25-11-26
-not required to file,ITO/s115,s.115 persons not required to file,Laiba,25-11-26
-wealth statement,ITO/s116,s.116,Laiba,25-11-26
-wealth statment,ITO/s116,common misspelling,Laiba,25-11-26
-assets statement,ITO/s116,s.116,Laiba,25-11-26
-withholding,ITO/s149,s.149 deduction from salary,Laiba,25-11-26
-tax deducted,ITO/s149,s.149,Laiba,25-11-26
-tax deducted,ITO/s168,s.168 credit for tax deducted,Laiba,25-11-26
-deduction from salary,ITO/s149,s.149,Laiba,25-11-26
-final tax,ITO/s169,s.169,Laiba,25-11-26
-tax slab,ITO/sch1/pI/divI,First Schedule Part I Division I clause (2),Laiba,25-11-26
-tax slabs,ITO/sch1/pI/divI,plural,Laiba,25-11-26
-slab,ITO/sch1/pI/divI,,Laiba,25-11-26
-slabs,ITO/sch1/pI/divI,,Laiba,25-11-26
-tax rate,ITO/sch1/pI/divI,,Laiba,25-11-26
-tax rates,ITO/sch1/pI/divI,,Laiba,25-11-26
-surcharge,ITO/s4AB,s.4AB,Laiba,25-11-26
-taxable income,ITO/s9,s.9,Laiba,25-11-26
-total income,ITO/s10,s.10,Laiba,25-11-26
-heads of income,ITO/s11,s.11,Laiba,25-11-26
-iris,ITO/s118,s.118 returns furnished electronically (IRIS portal),Laiba,25-11-26
-e filing,ITO/s118,s.118,Laiba,25-11-26
-return deadline,ITO/s118,s.118 due dates for returns,Laiba,25-11-26
-last date,ITO/s118,s.118 due dates,Laiba,25-11-26
-pension,ITO/s12,s.12(2)(f) pension is salary; s.12(2A) rate,Laiba,25-11-26
-golden handshake,ITO/s12,s.12(2)(e)(iii) on termination of employment,Laiba,25-11-26
-overtime,ITO/s12,s.12(2)(a) overtime payment,Laiba,25-11-26
-arrears,ITO/s12,s.12(7) salary paid in arrears,Laiba,25-11-26
-utilities,ITO/s13,s.13(6) utilities provided by employer,Laiba,25-11-26
-employer loan,ITO/s13,s.13(7) loan from employer below benchmark rate,Laiba,25-11-26
+salary,ITO/s12,s.12 defines salary,Laiba,2026-11-25
+salaries,ITO/s12,plural,Laiba,2026-11-25
+tankhwah,ITO/s12,Roman Urdu for salary,Laiba,2026-11-25
+tankhah,ITO/s12,Roman Urdu spelling,Laiba,2026-11-25
+tanakhwah,ITO/s12,Roman Urdu spelling,Laiba,2026-11-25
+tankha,ITO/s12,Roman Urdu spelling,Laiba,2026-11-25
+wages,ITO/s12,s.12(2)(a): pay and wages,Laiba,2026-11-25
+bonus,ITO/s12,s.12(2)(a): bonus is salary,Laiba,2026-11-25
+leave encashment,ITO/s12,s.12(2)(a): payment in lieu of leave,Laiba,2026-11-25
+gratuity,ITO/s12,s.12(2)(a): gratuity,Laiba,2026-11-25
+house rent allowance,ITO/s12,s.12(2)(c): rent allowance is salary,Laiba,2026-11-25
+allowance,ITO/s12,s.12(2)(c),Laiba,2026-11-25
+allowances,ITO/s12,plural,Laiba,2026-11-25
+perquisite,ITO/s13,s.13 value of perquisites,Laiba,2026-11-25
+perquisites,ITO/s13,plural,Laiba,2026-11-25
+perks,ITO/s13,common word for perquisites,Laiba,2026-11-25
+perquisite,ITR/s3,rule 3 valuation of perquisites,Laiba,2026-11-25
+perquisites,ITR/s3,rule 3,Laiba,2026-11-25
+company car,ITO/s13,s.13(3) motor vehicle provided by employer,Laiba,2026-11-25
+company car,ITR/s5,rule 5 valuation of conveyance,Laiba,2026-11-25
+car allowance,ITO/s12,s.12(2)(c): a cash allowance is salary,Laiba,2026-11-25
+conveyance,ITR/s5,rule 5 valuation of conveyance,Laiba,2026-11-25
+conveyance,ITO/s13,s.13(3),Laiba,2026-11-25
+accommodation,ITO/s13,s.13(12) accommodation or housing provided by employer,Laiba,2026-11-25
+accommodation,ITR/s4,rule 4 valuation of accommodation,Laiba,2026-11-25
+company house,ITO/s13,s.13(12),Laiba,2026-11-25
+company house,ITR/s4,rule 4,Laiba,2026-11-25
+employee share scheme,ITO/s14,s.14,Laiba,2026-11-25
+stock option,ITO/s14,s.14 option or right to acquire shares,Laiba,2026-11-25
+esop,ITO/s14,s.14,Laiba,2026-11-25
+director,ITR/s6,rule 6: employee includes a director,Laiba,2026-11-25
+foreign salary,ITO/s101,s.101 geographical source of salary,Laiba,2026-11-25
+salary from abroad,ITO/s101,s.101,Laiba,2026-11-25
+zakat,ITO/s60,s.60 Zakat deduction,Laiba,2026-11-25
+donation,ITO/s61,s.61 charitable donations credit,Laiba,2026-11-25
+donations,ITO/s61,plural,Laiba,2026-11-25
+charity,ITO/s61,s.61,Laiba,2026-11-25
+pension fund,ITO/s63,s.63 approved pension fund credit,Laiba,2026-11-25
+voluntary pension,ITO/s63,s.63,Laiba,2026-11-25
+tax return,ITO/s114,s.114 return of income,Laiba,2026-11-25
+income tax return,ITO/s114,s.114,Laiba,2026-11-25
+file return,ITO/s114,s.114,Laiba,2026-11-25
+required to file,ITO/s114,s.114(1): persons required to furnish a return,Laiba,2026-11-25
+return filing,ITO/s114,s.114,Laiba,2026-11-25
+not required to file,ITO/s115,s.115 persons not required to file,Laiba,2026-11-25
+wealth statement,ITO/s116,s.116,Laiba,2026-11-25
+wealth statment,ITO/s116,common misspelling,Laiba,2026-11-25
+assets statement,ITO/s116,s.116,Laiba,2026-11-25
+withholding,ITO/s149,s.149 deduction from salary,Laiba,2026-11-25
+tax deducted,ITO/s149,s.149,Laiba,2026-11-25
+tax deducted,ITO/s168,s.168 credit for tax deducted,Laiba,2026-11-25
+deduction from salary,ITO/s149,s.149,Laiba,2026-11-25
+final tax,ITO/s169,s.169,Laiba,2026-11-25
+tax slab,ITO/sch1/pI/divI,First Schedule Part I Division I clause (2),Laiba,2026-11-25
+tax slabs,ITO/sch1/pI/divI,plural,Laiba,2026-11-25
+slab,ITO/sch1/pI/divI,,Laiba,2026-11-25
+slabs,ITO/sch1/pI/divI,,Laiba,2026-11-25
+tax rate,ITO/sch1/pI/divI,,Laiba,2026-11-25
+tax rates,ITO/sch1/pI/divI,,Laiba,2026-11-25
+surcharge,ITO/s4AB,s.4AB,Laiba,2026-11-25
+taxable income,ITO/s9,s.9,Laiba,2026-11-25
+total income,ITO/s10,s.10,Laiba,2026-11-25
+heads of income,ITO/s11,s.11,Laiba,2026-11-25
+iris,ITO/s118,s.118 returns furnished electronically (IRIS portal),Laiba,2026-11-25
+e filing,ITO/s118,s.118,Laiba,2026-11-25
+return deadline,ITO/s118,s.118 due dates for returns,Laiba,2026-11-25
+last date,ITO/s118,s.118 due dates,Laiba,2026-11-25
+pension,ITO/s12,s.12(2)(f) pension is salary; s.12(2A) rate,Laiba,2026-11-25
+golden handshake,ITO/s12,s.12(2)(e)(iii) on termination of employment,Laiba,2026-11-25
+overtime,ITO/s12,s.12(2)(a) overtime payment,Laiba,2026-11-25
+arrears,ITO/s12,s.12(7) salary paid in arrears,Laiba,2026-11-25
+utilities,ITO/s13,s.13(6) utilities provided by employer,Laiba,2026-11-25
+employer loan,ITO/s13,s.13(7) loan from employer below benchmark rate,Laiba,2026-11-25
