@@ -251,3 +251,25 @@ CREATE TABLE IF NOT EXISTS wht_endnote (
     text     TEXT    NOT NULL,
     PRIMARY KEY (doc_id, note_no)
 );
+
+-- One row per S.R.O. (FBR / Federal Government notification), from the hand-checked register checks/sro_register.csv.
+-- Only final, not-superseded SROs are in force; drafts ("proposes to make") are never applied.
+CREATE TABLE IF NOT EXISTS sro (
+    doc_id          TEXT PRIMARY KEY REFERENCES source_doc(doc_id),
+    sro_no          TEXT NOT NULL UNIQUE,        -- 17(I)/2026
+    date            TEXT,                        -- ISO date of the notification
+    issued_by       TEXT NOT NULL,               -- FBR / Federal Government
+    under           TEXT,                        -- the power used: s.237(1), s.68(4) ...
+    kind            TEXT NOT NULL CHECK (kind IN ('final', 'draft')),
+    instrument      TEXT,                        -- what it changes: Income Tax Rules 2002, SRO 1712(I)/2024, standalone
+    changes         TEXT,
+    finalises_draft TEXT,
+    supersedes      TEXT,
+    superseded_by   TEXT,
+    in_force        INTEGER NOT NULL,            -- 1 = final and not superseded
+    salaried_scope  INTEGER NOT NULL,
+    text_quality    REAL NOT NULL,               -- share of readable words in the OCR text (0-1)
+    note            TEXT,
+    checked_by      TEXT NOT NULL,
+    checked_on      TEXT NOT NULL
+);
