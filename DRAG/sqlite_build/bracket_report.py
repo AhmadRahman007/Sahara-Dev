@@ -5,7 +5,7 @@ the printed page, the line it is on, and the footnote whose marker sits on that 
 what was inserted or substituted there). Use it to check each one against the printed page.
 
 Usage (from DRAG/sqlite_build/):
-  python bracket_report.py                       # the 8 salaried-scope sections with brackets_unbalanced
+  python bracket_report.py                       # the scope sections with brackets_unbalanced (salaried and business)
   python bracket_report.py ITO/s114 ITO/s116     # any provisions
 """
 
@@ -20,7 +20,9 @@ from pathlib import Path
 import db
 import parse_lib as P
 
-SCOPE_WARNS = ["ITO/s4", "ITO/s13", "ITO/s60A", "ITO/s61", "ITO/s101", "ITO/s114", "ITO/s116", "ITO/s169"]
+SCOPE_WARNS = ["ITO/s4AB", "ITO/s13", "ITO/s60A", "ITO/s61", "ITO/s101", "ITO/s114", "ITO/s116", "ITO/s169",
+               # business scope (run 94): its own sections and the sections sharing their pages
+               "ITO/s18", "ITO/s21", "ITO/s56A", "ITO/s113", "ITO/s147", "ITO/s181", "ITO/s236K"]
 
 
 def unmatched(lines: list[tuple[int, str]]):
