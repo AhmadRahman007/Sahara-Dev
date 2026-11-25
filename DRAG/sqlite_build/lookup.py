@@ -1,0 +1,128 @@
+"""Retrieval over the knowledge base, in the order Laiba decided: exact lookup -> concept table -> BM25.
+No LLM, no embeddings, no reranker. Every hit carries its provision id, page and needs_verification flag.
+
+  exact(conn, "s.149(1)")              -> [ITO/s149/ss1]          (falls back to ITO/s149 if (1) is not a row)
+  exact(conn, "rule 4")                -> [ITR/s4]
+  exact(conn, "First Schedule, Part I, Division I") -> [ITO/sch1/pI/divI]
+  bm25(conn, "value of conveyance provided by employer", k=5)
+  retrieve(conn, question)             -> exact hits, else concept hits, else BM25 hits
+"""
+
+from __future__ import annotations
+
+import re
+import sqlite3
+from dataclasses import dataclass
+
+ORDINALS = ["FIRST", "SECOND", "THIRD", "FOURTH", "FIFTH", "SIXTH", "SEVENTH", "EIGHTH", "NINTH", "TENTH"]
+NUM = r"(\d{1,3}[A-Z]{0,3})"
+SUBS = r"((?:\s*\(\s*\w{1,4}\s*\))*)"        # "(1)", "(1A)", "(1)(a)"
+
+# "section 149", "sections 12", "sec. 12", "s.149(1)", "s 149" ("s" alone needs a dot or a space then a digit)
+SECTION_REF = re.compile(r"\b(?:sections?|sec\.?|ss?\.|s(?=\s+\d))\s*" + NUM + SUBS + r"(?![\w])", re.I)
+# "rule 4", "rules 4", "r. 4"
+RULE_REF = re.compile(r"\b(?:rules?|r\.)\s*" + NUM + SUBS + r"(?![\w])", re.I)
+SCHEDULE_REF = re.compile(r"\b(" + "|".join(ORDINALS) + r")\s+schedule\b"
+                          r"(?:[^.;]*?\bpart\s*-?\s*([IVXL]+)\b)?"
+                          r"(?:[^.;]*?\bdivision\s*-?\s*([IVXL]+[A-Z]{0,2})\b)?", re.I)
+
+
+@dataclass
+class Hit:
+    prov_id: str
+    heading: str
+    kind: str
+    start_page: int
+    end_page: int
+    needs_verification: int
+    via: str                 # "exact" | "concept" | "bm25"
+    score: float = 0.0
+    snippet: str = ""
+
+
+def _row(conn: sqlite3.Connection, prov_id: str) -> tuple | None:
+    return conn.execute("SELECT prov_id, heading, kind, start_page, end_page, needs_verification FROM provision "
+                        "WHERE prov_id = ?", (prov_id,)).fetchone()
+
+
+def _first_existing(conn, ids: list[str]) -> tuple | None:
+    for pid in ids:
+        r = _row(conn, pid)
+        if r:
+            return r
+    return None
+
+
+def _sub_ids(base: str, subs: str) -> list[str]:
+    """ITO/s149 + "(1)(a)" -> [ITO/s149/ss1, ITO/s149]: the deepest row that exists wins; clauses are not rows."""
+    parts = re.findall(r"\(\s*(\w{1,4})\s*\)", subs or "")
+    ids = []
+    if parts and re.fullmatch(r"\d{1,2}[A-Z]{0,2}", parts[0]):
+        ids.append(f"{base}/ss{parts[0]}")
+    ids.append(base)
+    return ids
+
+
+def exact(conn: sqlite3.Connection, question: str) -> list[Hit]:
+    """Every provision the question names by its legal address (section, rule, schedule part, division)."""
+    hits, seen = [], set()
+
+    def add(r):
+        if r and r[0] not in seen:
+            seen.add(r[0])
+            hits.append(Hit(*r, via="exact"))
+
+    for m in SECTION_REF.finditer(question):
+        add(_first_existing(conn, _sub_ids(f"ITO/s{m.group(1).upper()}", m.group(2))))
+    for m in RULE_REF.finditer(question):
+        add(_first_existing(conn, _sub_ids(f"ITR/s{m.group(1).upper()}", m.group(2))))
+    for m in SCHEDULE_REF.finditer(question):
+        sch = f"ITO/sch{ORDINALS.index(m.group(1).upper()) + 1}"
+        ids = []
+        if m.group(2) and m.group(3):
+            ids.append(f"{sch}/p{m.group(2).upper()}/div{m.group(3).upper()}")
+        if m.group(2):
+            ids.append(f"{sch}/p{m.group(2).upper()}")
+        ids.append(sch)
+        add(_first_existing(conn, ids))
+    return hits
+
+
+def concept(conn: sqlite3.Connection, question: str) -> list[Hit]:
+    """Provisions listed in the hand-entered concept table for a term that occurs in the question."""
+    q = " " + re.sub(r"[^a-z0-9]+", " ", question.lower()) + " "
+    rows = conn.execute(
+        "SELECT c.term, p.prov_id, p.heading, p.kind, p.start_page, p.end_page, p.needs_verification "
+        "FROM concept c JOIN provision p ON p.prov_id = c.prov_id ORDER BY length(c.term) DESC, p.sort_key").fetchall()
+    hits, seen = [], set()
+    for term, *r in rows:
+        if f" {term} " in q and r[0] not in seen:
+            seen.add(r[0])
+            hits.append(Hit(*r, via="concept", snippet=f"concept: {term}"))
+    return hits
+
+
+def fts_query(question: str) -> str:
+    """FTS5 query from free text: each word quoted (no operators can leak in), joined with OR; BM25 ranks."""
+    words = [w for w in re.findall(r"[A-Za-z0-9]+", question) if len(w) > 1]
+    return " OR ".join(f'"{w}"' for w in words)
+
+
+def bm25(conn: sqlite3.Connection, question: str, k: int = 5, doc_ids: tuple[str, ...] = ("ITO2001", "RULES2002")) -> list[Hit]:
+    """BM25 over provisions in force, headings weighted 5x the text; sections and subsections only."""
+    q = fts_query(question)
+    if not q:
+        return []
+    marks = ",".join("?" * len(doc_ids))
+    rows = conn.execute(
+        f"SELECT p.prov_id, p.heading, p.kind, p.start_page, p.end_page, p.needs_verification, "
+        f"       bm25(provision_fts, 5.0, 1.0) AS score, snippet(provision_fts, 1, '[', ']', ' … ', 12) "
+        f"FROM provision_fts JOIN provision p ON p.rowid = provision_fts.rowid "
+        f"WHERE provision_fts MATCH ? AND p.status = 'in_force' AND p.kind IN ('section', 'subsection') "
+        f"  AND p.doc_id IN ({marks}) ORDER BY score LIMIT ?", (q, *doc_ids, k)).fetchall()
+    return [Hit(*r[:6], via="bm25", score=r[6], snippet=r[7]) for r in rows]
+
+
+def retrieve(conn: sqlite3.Connection, question: str, k: int = 5) -> list[Hit]:
+    """Exact lookup first; if the question names no provision, the concept table; if no concept matches, BM25."""
+    return exact(conn, question) or concept(conn, question) or bm25(conn, question, k)
