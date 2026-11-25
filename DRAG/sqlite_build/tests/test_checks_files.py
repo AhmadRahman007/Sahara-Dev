@@ -75,3 +75,16 @@ def test_signed_rules_inventory_has_every_hand_row_signed():
     assert len(hand) >= 40 and all(r["checked_by"] and r["checked_by"] != "auto" for r in hand)
     assert all(r["checked_by"] for r in rows)
     assert {"ITR/s3", "ITR/s4", "ITR/s5", "ITR/s6", "ITR/s7"} <= {r["prov_id"] for r in hand}
+
+
+def test_business_bracket_verdicts_file():
+    rows = list(csv.DictReader(open(CHECKS / "bracket_verdicts_business_ITO2001.csv", encoding="utf-8-sig")))
+    # one row per unmatched bracket found by bracket_report.py on run 94 in the business scope (s.147 has 3)
+    assert len(rows) == 9
+    for r in rows:
+        assert r["verdict"] in ("", "source", "parser"), r
+        if r["verdict"]:
+            assert r["checked_by"], f"{r['prov_id']} p{r['pdf_page']}: a verdict needs checked_by"
+    signed = {s["check"]: s for s in csv.DictReader(open(CHECKS / "signoffs.csv", encoding="utf-8-sig"))}
+    if signed.get("business_bracket_warns", {}).get("status") == "signed":
+        assert all(r["verdict"] for r in rows), "the business bracket sign-off needs a verdict on every row"
