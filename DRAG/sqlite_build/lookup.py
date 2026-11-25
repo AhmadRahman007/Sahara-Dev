@@ -25,6 +25,8 @@ RULE_REF = re.compile(r"\b(?:rules?|r\.)\s*" + NUM + SUBS + r"(?![\w])", re.I)
 SCHEDULE_REF = re.compile(r"\b(" + "|".join(ORDINALS) + r")\s+schedule\b"
                           r"(?:[^.;]*?\bpart\s*-?\s*([IVXL]+)\b)?"
                           r"(?:[^.;]*?\bdivision\s*-?\s*([IVXL]+[A-Z]{0,2})\b)?", re.I)
+# "SRO 17(I)/2026", "S.R.O. 879(I)/2026", "SRO 644/2026", "SRO 1166": the notification's own number
+SRO_REF = re.compile(r"\bS\.?\s*R\.?\s*O\.?\s*(?:No\.?\s*)?(\d{1,4})\s*(?:\(\s*I\s*\))?\s*(?:/\s*(\d{4}))?(?![\w])", re.I)
 
 
 @dataclass
@@ -85,6 +87,14 @@ def exact(conn: sqlite3.Connection, question: str) -> list[Hit]:
             ids.append(f"{sch}/p{m.group(2).upper()}")
         ids.append(sch)
         add(_first_existing(conn, ids))
+    for m in SRO_REF.finditer(question):
+        # drafts and superseded SROs are found too (status 'omitted'): the answer must say they are not in force
+        if m.group(2):
+            add(_row(conn, f"SRO/{m.group(1)}(I)/{m.group(2)}"))
+        else:
+            r = conn.execute("SELECT prov_id, heading, kind, start_page, end_page, needs_verification FROM provision "
+                             "WHERE kind = 'sro' AND prov_id LIKE ? ORDER BY sort_key DESC", (f"SRO/{m.group(1)}(I)/%",)).fetchone()
+            add(r)
     return hits
 
 
@@ -111,9 +121,11 @@ def fts_query(question: str) -> str:
 # schedule parts, divisions and clauses hold the rate tables (First Schedule Part I Division I: the salaried slabs);
 # run 44 showed they could never be found by a word search when only sections were searched
 SEARCHABLE_KINDS = "('section', 'subsection', 'schedule_part', 'division', 'clause')"
+# in-force SROs (stage 4b) are searched too; their text is OCR, so every SRO hit carries needs_verification
 
 
-def bm25(conn: sqlite3.Connection, question: str, k: int = 5, doc_ids: tuple[str, ...] = ("ITO2001", "RULES2002")) -> list[Hit]:
+def bm25(conn: sqlite3.Connection, question: str, k: int = 5, doc_ids: tuple[str, ...] = ("ITO2001", "RULES2002"),
+         include_sro: bool = True) -> list[Hit]:
     """BM25 over provisions in force (sections, subsections, schedule parts, divisions, clauses), headings 5x the text."""
     q = fts_query(question)
     if not q:
@@ -123,8 +135,9 @@ def bm25(conn: sqlite3.Connection, question: str, k: int = 5, doc_ids: tuple[str
         f"SELECT p.prov_id, p.heading, p.kind, p.start_page, p.end_page, p.needs_verification, "
         f"       bm25(provision_fts, 5.0, 1.0) AS score, snippet(provision_fts, 1, '[', ']', ' … ', 12) "
         f"FROM provision_fts JOIN provision p ON p.rowid = provision_fts.rowid "
-        f"WHERE provision_fts MATCH ? AND p.status = 'in_force' AND p.kind IN {SEARCHABLE_KINDS} "
-        f"  AND p.doc_id IN ({marks}) ORDER BY score LIMIT ?", (q, *doc_ids, k)).fetchall()
+        f"WHERE provision_fts MATCH ? AND p.status = 'in_force' "
+        f"  AND ((p.kind IN {SEARCHABLE_KINDS} AND p.doc_id IN ({marks})) OR (p.kind = 'sro' AND ?)) "
+        f"ORDER BY score LIMIT ?", (q, *doc_ids, int(include_sro), k)).fetchall()
     return [Hit(*r[:6], via="bm25", score=r[6], snippet=r[7]) for r in rows]
 
 

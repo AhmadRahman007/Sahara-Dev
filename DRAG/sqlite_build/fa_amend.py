@@ -333,9 +333,9 @@ REF = re.compile(
     r"\b(?P<sch>" + "|".join(ORDINALS) + r")\s+Schedule\b"
     r"|\bPart\s*-?\s*(?P<part>[IVXL]+)\b"
     r"|\bDivision\s+(?P<div>[IVXL]+[A-Z]{0,3})\b"
-    r"|\bsub-?sections?\s+\((?P<sub>\w{1,4})\)"
+    r"|\bsub-?(?:sections?|rules?)\s+\((?P<sub>\w{1,4})\)"
     r"|\bclauses?\s+\((?P<clause>\w{1,5})\)"
-    r"|\bsections?\s+\(?(?P<sec>\d{1,3}[A-Z]{0,3})\)?"
+    r"|\b(?:sections?|rules?)\s+\(?(?P<sec>\d{1,3}[A-Z]{0,3})\)?"     # the Rules: rule 81B, sub-rule (9)
 )
 
 

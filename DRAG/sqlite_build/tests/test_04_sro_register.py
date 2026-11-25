@@ -74,7 +74,7 @@ def test_load_drafts_and_superseded_are_not_in_force(tmp_path):
     rows = register_rows(PAGES)
     rc, s = run(*make_db(tmp_path, rows))
     assert rc == 0, s
-    assert (s["loaded"], s["drafts"], s["superseded"]) == (9, 2, 1)
+    assert (s["loaded"], s["drafts"], s["superseded"]) == (11, 2, 1)
     assert {"sro_kind_unreadable", "sro_low_text_quality", "sro_target_not_loaded"} <= codes(s)
     conn = db.connect(tmp_path / "t.db")
     st = dict(conn.execute("SELECT doc_id, status FROM provision WHERE kind = 'sro'").fetchall())
