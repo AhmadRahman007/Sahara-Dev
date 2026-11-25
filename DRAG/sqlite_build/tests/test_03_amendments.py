@@ -121,3 +121,14 @@ def test_division_iib_table_is_not_the_salaried_table_and_old_words_ignore_punct
     spec.loader.exec_module(m)
     assert m.comparable(", a non-banking finance company,") in m.comparable("(b) a bank, a non- banking finance company, or")
     assert m.comparable("one") not in m.comparable("for every bonus")          # whole words only
+
+
+def test_last_page_items_46_to_48():
+    pages = F.pages_from_dump(FIXTURE.read_text(encoding="utf-8")) + \
+        F.pages_from_dump((BUILD / "tests" / "fixtures" / "fa2026_p63.txt").read_text(encoding="utf-8"))
+    tops, ins, problems = F.parse_section(F.section_lines(pages, START, END))
+    d = by_id(ins)
+    assert [t.marker for t in tops][-3:] == ["46", "47", "48"] and len(tops) == 48
+    assert d["47/a"].action == "omitted" and d["47/b/i"].new_text.startswith("(aa) tax deducted under section 151B")
+    assert not any("47 has sub-items" in p for p in problems)
+    assert (d["45/c/vii"].old_words, d["45/c/vii"].new_text) == ("one", "two")

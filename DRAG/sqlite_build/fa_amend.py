@@ -23,13 +23,13 @@ PAGE_MARK = re.compile(r"^===== pdf page (\d+) \(printed (\S+)\) =====$")
 MARKER = re.compile(r"^\s*\((\d{1,2}|[a-z]{1,2}|[ivxl]{1,5}|[A-Z])\)\s+")
 # what an instruction item starts with; text inside quotes ("(a) on account of death ...") does not
 INSTRUCTION_START = re.compile(r"(?:[Ii]n|for|after|before|against|at|the\s+(?:words?|expression|figure)|clauses?\s|"
-                               r"sections?\s|sub-?sections?\s|sub-?entry|Division\s|entry|paragraph|S\.\s*No|Sr\.)")
+                               r"sections?\s|sub-?sections?\s|sub-?entry|Division\s|entry|paragraph|S\.\s*No|Sr\.|rules?\s)")
 # an instruction beyond doubt: a preposition then a legal address word ("(c) after S. No. 2, ...",
 # "(d) against S. No. 10, in column (3)"); used where an unclosed quote in the source would otherwise swallow the
 # rest of an item (FA 2026 (33)(a)). Quoted law ("(a) on account of death", "(2) For the purposes of") never matches.
 STRONG_INSTRUCTION = re.compile(r"(?:in|In|for|after|before|against)\s+(?:the\s+)?(?:omitted\s+)?(?:S\.\s*No|Sr\.\s*No|"
                                 r"sub-?sections?|clauses?|sections?|Division|Part|paragraph|sub-?paragraph|column|"
-                                r"entry|sub-?entry|words?|expression|figure|proviso|heading|Table|Explanation)\b")
+                                r"entry|sub-?entry|words?|expression|figure|proviso|heading|Table|Explanation|rules?)\b")
 VERB = re.compile(r"shall\s+be\s+(substituted|inserted|omitted|added)\b")
 ORDINALS = ["First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth",
             "Eleventh", "Twelfth", "Thirteenth"]
