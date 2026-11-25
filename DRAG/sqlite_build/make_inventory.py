@@ -125,10 +125,8 @@ def main() -> int:
     if target.exists() and not args.force:
         sys.exit(f"{target} already exists (it may hold your checks). Use --force to overwrite it.")
     rows = list(csv.DictReader(open(draft, encoding="utf-8-sig")))
-    scope_file = db.HERE / "checks" / "scope_salaried.csv"
     prefix = PREFIX_BY_DOC.get(args.doc_id, "ITO")
-    scope = {r["prov_id"].strip() for r in csv.DictReader(open(scope_file, encoding="utf-8-sig"))
-             if r["prov_id"].strip().startswith(prefix + "/")} if scope_file.exists() else set()
+    scope = set(db.scope_ids(db.HERE / "checks", prefix))
     out = build(rows, scope, TRICKY_BY_DOC.get(args.doc_id, {}))
     with open(target, "w", encoding="utf-8", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=["prov_id", "kind", "heading", "pdf_page", "printed_page", "check", "why", "checked_by", "note"],

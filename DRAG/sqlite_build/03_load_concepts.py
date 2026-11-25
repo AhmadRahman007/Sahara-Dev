@@ -1,6 +1,6 @@
 """Stage 3e: load the approved concept table (user words -> provisions). Deterministic; no LLM.
 
-Reads   checks/concepts_salaried.csv (hand-drafted; a row counts only with approved_by filled)
+Reads   checks/concepts_<scope>.csv (salaried, business: hand-drafted; a row counts only with approved_by filled)
 Writes  concept (scope 'salaried'), build_run / build_issue, reports/03_concepts.json
 
 Checks
@@ -29,7 +29,6 @@ import db
 import lookup as L
 
 STAGE = "03_load_concepts"
-SCOPE = "salaried"
 TERM_RE = re.compile(r"^[a-z0-9]+( [a-z0-9]+)*$")
 
 
@@ -44,40 +43,53 @@ def main() -> int:
     run_id = db.start_run(conn, STAGE, vars(args))
     issues: list[tuple[str, str, str]] = []
 
-    rows = list(csv.DictReader(open(checks / "concepts_salaried.csv", encoding="utf-8-sig")))
+    # every concepts_<scope>.csv (salaried, business, ...): the same term may point at the same provision in two
+    # scopes (zakat -> s.60); it is stored once, under the first scope that lists it
+    files = sorted(checks.glob("concepts_*.csv"))
+    rows = []
+    for f in files:
+        scope = f.stem.split("_", 1)[1]
+        rows += [dict(r, _scope=scope, _file=f.name) for r in csv.DictReader(open(f, encoding="utf-8-sig"))]
     known = {r[0] for r in conn.execute("SELECT prov_id FROM provision")}
-    seen, good = set(), []
-    unapproved = [r["term"] for r in rows if not (r.get("approved_by") or "").strip()]
+    seen, good = {}, []
+    unapproved = [f"{r['_file']}: {r['term']}" for r in rows if not (r.get("approved_by") or "").strip()]
     if unapproved:
         issues.append(("ERROR", "concept_not_approved", f"{len(unapproved)} of {len(rows)} rows have no approved_by "
                                                          f"(first: {', '.join(unapproved[:5])})"))
-    for n, r in enumerate(rows, start=2):
+    line = {}
+    for r in rows:
+        line[r["_file"]] = line.get(r["_file"], 1) + 1
+        n = f"{r['_file']} line {line[r['_file']]}"
         term, pid = r["term"].strip(), r["prov_id"].strip()
         if not TERM_RE.match(term):
-            issues.append(("ERROR", "concept_term_bad", f"line {n}: {term!r}"))
+            issues.append(("ERROR", "concept_term_bad", f"{n}: {term!r}"))
         if pid not in known:
-            issues.append(("ERROR", "concept_target_missing", f"line {n}: {term!r} -> {pid} not in the database"))
+            issues.append(("ERROR", "concept_target_missing", f"{n}: {term!r} -> {pid} not in the database"))
         if (r.get("approved_by") or "").strip() and not re.match(r"^\d{4}-\d{2}-\d{2}$", (r.get("approved_on") or "").strip()):
-            issues.append(("ERROR", "concept_date_bad", f"line {n}: approved_on {r.get('approved_on')!r}, write YYYY-MM-DD"))
+            issues.append(("ERROR", "concept_date_bad", f"{n}: approved_on {r.get('approved_on')!r}, write YYYY-MM-DD"))
         if (term, pid) in seen:
-            issues.append(("ERROR", "concept_duplicate", f"line {n}: {term!r} -> {pid}"))
-        seen.add((term, pid))
-        good.append((term, pid, (r.get("approved_by") or "").strip()))
+            if seen[(term, pid)] == r["_scope"]:
+                issues.append(("ERROR", "concept_duplicate", f"{n}: {term!r} -> {pid}"))
+            else:
+                issues.append(("INFO", "concept_in_two_scopes", f"{n}: {term!r} -> {pid} already in {seen[(term, pid)]}"))
+            continue
+        seen[(term, pid)] = r["_scope"]
+        good.append((term, pid, (r.get("approved_by") or "").strip(), r["_scope"], r["_file"]))
 
     blocking = [i for i in issues if i[0] == "ERROR"]
     loaded = 0
     if not blocking:
         with conn:
-            conn.execute("DELETE FROM concept WHERE scope = ?", (SCOPE,))
+            conn.execute("DELETE FROM concept")
             conn.executemany("INSERT INTO concept (term, prov_id, scope, added_by) VALUES (?, ?, ?, ?)",
-                             [(t, p, SCOPE, f"approved by {a} (checks/concepts_salaried.csv)") for t, p, a in good])
+                             [(t, p, s, f"approved by {a} (checks/{f})") for t, p, a, s, f in good])
         loaded = len(good)
-        for term, pid, _ in good:
+        for term, pid, *_ in good:
             got = [h.prov_id for h in L.retrieve(conn, term)]
             if pid not in got:
                 issues.append(("ERROR", "concept_lookup_failed", f"{term!r}: expected {pid}, got {got[:5]}"))
-        scope = [r["prov_id"] for r in csv.DictReader(open(checks / "scope_salaried.csv", encoding="utf-8-sig"))]
-        pointed = {p for _, p, _ in good}
+        scope = db.scope_ids(checks)
+        pointed = {g[1] for g in good}
         for pid in scope:
             if pid not in pointed:
                 issues.append(("WARN", "scope_without_concept", f"{pid}: no term (exact lookup and BM25 only)"))
@@ -86,11 +98,11 @@ def main() -> int:
     for sev, code, msg in issues:
         db.add_issue(conn, run_id, STAGE, sev, code, msg)
     summary = {"status": "failed" if errors else "passed", "run_id": run_id, "rows_in_csv": len(rows),
-               "loaded": loaded if not errors else 0, "terms": len({t for t, _, _ in good}),
+               "loaded": loaded if not errors else 0, "terms": len({g[0] for g in good}), "by_scope": {s: sum(1 for g in good if g[3] == s) for s in sorted({g[3] for g in good})},
                "issues": [f"{s} [{c}] {m}" for s, c, m in issues], "blocking_errors": len(errors)}
     if errors and loaded:
         with conn:
-            conn.execute("DELETE FROM concept WHERE scope = ?", (SCOPE,))
+            conn.execute("DELETE FROM concept")
     db.finish_run(conn, run_id, summary["status"], summary)
     (db.HERE / "reports").mkdir(exist_ok=True)
     (db.HERE / "reports" / "03_concepts.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")

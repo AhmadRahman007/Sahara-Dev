@@ -18,7 +18,6 @@ Usage (from DRAG/sqlite_build/):  python separator_report.py --doc-id ITO2001
 from __future__ import annotations
 
 import argparse
-import csv
 import json
 import sqlite3
 import sys
@@ -91,10 +90,7 @@ def main() -> int:
         lines_by_page.setdefault(page, []).append(P.Line(page=page, idx=idx, text=text, y0=y0 or 0, x0=x0 or 0, size=size,
                                                          bold=bool(bold), zone=zone, owner=owner))
     body_size = P.body_font_size([l for ls in lines_by_page.values() for l in ls if l.zone == "body"])
-    scope_ids = set()
-    scope_file = args.checks_dir / "scope_salaried.csv"
-    if scope_file.exists():
-        scope_ids = {r["prov_id"].strip() for r in csv.DictReader(open(scope_file, encoding="utf-8-sig")) if r.get("prov_id")}
+    scope_ids = set(db.scope_ids(args.checks_dir))
     scope_pages = {l.page for ls in lines_by_page.values() for l in ls
                    if l.owner and any(l.owner == s or l.owner.startswith(s + "/") for s in scope_ids)}
 

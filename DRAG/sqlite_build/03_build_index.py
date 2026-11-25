@@ -15,10 +15,8 @@ Usage (from DRAG/sqlite_build/):
 from __future__ import annotations
 
 import argparse
-import csv
 import json
 import sys
-from pathlib import Path
 
 import db
 import lookup as L
@@ -83,8 +81,7 @@ def main() -> int:
             issue("ERROR", "exact_lookup_failed", f"'{q}' returned {got or 'nothing'}, expected {pid}", doc, page, pid)
 
     # the salaried scope: its address, and its heading through BM25
-    scope_file = Path(args.checks_dir) / "scope_salaried.csv"
-    scope = [r["prov_id"].strip() for r in csv.DictReader(open(scope_file, encoding="utf-8-sig"))] if scope_file.exists() else []
+    scope = db.scope_ids(args.checks_dir)
     scope_results = {}
     for pid in dict.fromkeys(scope):
         row = conn.execute("SELECT heading, doc_id, start_page FROM provision WHERE prov_id = ?", (pid,)).fetchone()

@@ -1,0 +1,44 @@
+prov_id,why
+ITO/s4,tax on taxable income
+ITO/s4AB,"surcharge: 10% of income tax for individuals and AOPs above Rs 10 million (the FA 2026 'no surcharge' proviso is for salaried individuals only)"
+ITO/s9,taxable income
+ITO/s10,total income
+ITO/s11,heads of income
+ITO/s18,income from business
+ITO/s20,deductions in computing business income
+ITO/s21,deductions not allowed (FA 2026 s5/7 adds a clause)
+ITO/s22,depreciation
+ITO/s23,initial allowance
+ITO/s32,method of accounting
+ITO/s33,cash-basis accounting
+ITO/s34,accrual-basis accounting
+ITO/s35,stock-in-trade
+ITO/s57,carry forward of business losses
+ITO/s60,Zakat
+ITO/s61,charitable donations credit
+ITO/s63,approved pension fund credit
+ITO/s99B,special procedure for small traders and shopkeepers (SRO 1166(I)/2026 under it; FA 2026 s5/14 amends it)
+ITO/s113,minimum tax on turnover
+ITO/s114,return of income
+ITO/s114A,business bank account
+ITO/s116,wealth statement
+ITO/s118,method of furnishing returns
+ITO/s147,advance tax paid by the taxpayer (quarterly instalments)
+ITO/s153,"tax withheld on payments for goods, services and contracts (received by the business)"
+ITO/s168,credit for tax collected or deducted
+ITO/s169,tax collected or deducted as a final tax
+ITO/s174,records
+ITO/s177,audit
+ITO/s181,taxpayer's registration (NTN)
+ITO/s181A,active taxpayers' list: withholding rates depend on it
+ITO/s235,advance tax on commercial electricity bills
+ITO/s236G,advance tax on sales to distributors and wholesalers
+ITO/s236H,advance tax on sales to retailers
+ITO/sch1/pI/divI,"First Schedule Part I Division I: clause (1) rates for individuals and AOPs (the business slab table)"
+ITO/sch1/pI/divIX,minimum tax rates under s.113 (FA 2026 s5/44/a/vi omits S.No.3 entry (a))
+ITO/sch1/pIII/divIII,withholding rates under s.153
+ITO/sch1/pIV/divIV,advance tax rates on electricity (s.235)
+ITO/sch1/pIV/divXIV,advance tax rates on sales to distributors (s.236G)
+ITO/sch1/pIV/divXV,advance tax rates on sales to retailers (s.236H)
+ITO/sch3/pI,Third Schedule Part I: depreciation rates
+ITO/sch3/pII,Third Schedule Part II: initial allowance

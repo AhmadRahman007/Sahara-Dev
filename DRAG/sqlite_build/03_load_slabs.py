@@ -1,7 +1,9 @@
-"""Stage 3c: load the signed salaried slab tables into the slab table. Deterministic; no LLM.
+"""Stage 3c: load the signed slab tables (salaried, business) into the slab table. Deterministic; no LLM.
 
-Reads   checks/slab_salaried_ITO2001.csv (hand-entered, verified_by filled: sign-off 2), the parsed Ordinance
-        (ITO/sch1/pI/divI/cl2, TY2026) and the FA 2026 amendment (44)(a)(i) (TY2027)
+Reads   checks/slab_salaried_ITO2001.csv: First Schedule Part I Division I clause (2), salaried individuals
+          (TY2026 the parsed Ordinance; TY2027 the FA 2026 amendment (44)(a)(i));
+        checks/slab_business_ITO2001.csv (if present): clause (1), other individuals and AOPs
+          (TY2026 and TY2027 both the parsed Ordinance: FA 2026 does not amend clause (1), and the loader checks that)
 Writes  slab (one row per bracket and tax year), build_run / build_issue, reports/03_slabs.json
 
 Checks (all ERROR: the calculator must never read a number that is not confirmed by the law's own text)
@@ -11,6 +13,8 @@ Checks (all ERROR: the calculator must never read a number that is not confirmed
   - slab_not_in_source     an amount or rate of the year is not in the source text: TY2026 the parsed Division I
                            clause (2) of the Ordinance; TY2027 the new Table of FA 2026 s.5 (44)(a)(i)
   - slab_source_missing    the source provision or amendment is not in the database
+  - slab_amended_not_sourced  a year read from the Ordinance has a Finance Act amendment to the same clause in force
+                           for that year (the table would be out of date)
 Usage (from DRAG/sqlite_build/):
   python 03_load_slabs.py
 """
@@ -27,8 +31,12 @@ from pathlib import Path
 import db
 
 STAGE = "03_load_slabs"
-PATH = "ITO/sch1/pI/divI/cl2"
-SOURCES = {2026: ("provision", PATH, "ITO2001"), 2027: ("amendment", "FA2026/s5/44/a/i", "FA2026")}
+SAL, BUS = "ITO/sch1/pI/divI/cl2", "ITO/sch1/pI/divI/cl1"
+TABLES = [  # (file, schedule_path, {tax year: (source kind, source id, doc)})
+    ("slab_salaried_ITO2001.csv", SAL, {2026: ("provision", SAL, "ITO2001"), 2027: ("amendment", "FA2026/s5/44/a/i", "FA2026")}),
+    ("slab_business_ITO2001.csv", BUS, {2026: ("provision", BUS, "ITO2001"), 2027: ("provision", BUS, "ITO2001")}),
+]
+PATH, SOURCES = SAL, TABLES[0][2]          # kept for older imports
 
 
 def numbers_in(text: str) -> tuple[set[int], set[float]]:
@@ -59,57 +67,69 @@ def main() -> int:
     conn = db.connect(args.db)
     run_id = db.start_run(conn, STAGE, vars(args))
     issues: list[tuple[str, str, str]] = []
-    raw = list(csv.DictReader(open(Path(args.checks_dir) / "slab_salaried_ITO2001.csv", encoding="utf-8-sig")))
-    years: dict[int, list[dict]] = {}
-    for r in raw:
-        row = dict(tax_year=int(r["tax_year"]), row_no=int(r["row_no"]), lower_excl=int(r["lower_excl"]),
-                   upper_incl=int(r["upper_incl"]) if r["upper_incl"] else None, fixed_amount=int(r["fixed_amount"]),
-                   rate_percent=float(r["rate_percent"]), source=r["source"], verified_by=(r.get("verified_by") or "").strip(),
-                   checked_against=r.get("checked_against", ""))
-        if not row["verified_by"]:
-            issues.append(("ERROR", "slab_not_verified", f"TY{row['tax_year']} row {row['row_no']} has no verified_by"))
-        years.setdefault(row["tax_year"], []).append(row)
-
-    report = {}
-    for ty, rows in sorted(years.items()):
-        rows.sort(key=lambda r: r["row_no"])
-        for p in chain_problems(rows):
-            issues.append(("ERROR", "slab_chain_broken", f"TY{ty}: {p}"))
-        kind, ref, doc = SOURCES.get(ty, (None, None, None))
-        src = None
-        if kind == "provision":
-            src = conn.execute("SELECT text, start_page FROM provision WHERE prov_id = ?", (ref,)).fetchone()
-        elif kind == "amendment":
-            src = conn.execute("SELECT new_text, pdf_page FROM amendment WHERE amend_id = ?", (ref,)).fetchone()
-        if not src or not src[0]:
-            issues.append(("ERROR", "slab_source_missing", f"TY{ty}: {kind} {ref} not in the database"))
-            report[ty] = {"rows": len(rows), "source": f"{kind} {ref}: MISSING"}
+    report, loaded = {}, []
+    for fname, path, sources in TABLES:
+        f = Path(args.checks_dir) / fname
+        if not f.exists():
             continue
-        amounts, rates = numbers_in(src[0])
-        want_a = {r[k] for r in rows for k in ("lower_excl", "upper_incl", "fixed_amount") if r[k] and r[k] >= 1000}
-        want_r = {r["rate_percent"] for r in rows}
-        miss_a, miss_r = sorted(want_a - amounts), sorted(want_r - rates)
-        if miss_a or miss_r:
-            issues.append(("ERROR", "slab_not_in_source", f"TY{ty}: not in {ref}: amounts {miss_a}, rates {miss_r}"))
-        report[ty] = {"rows": len(rows), "source": f"{kind} {ref} (pdf p{src[1]})",
-                      "amounts_confirmed": len(want_a - set(miss_a)), "rates_confirmed": sorted(want_r - set(miss_r))}
-        for r in rows:
-            r.update(doc_id=doc, pdf_page=src[1], amend_id=ref if kind == "amendment" else None)
+        years: dict[int, list[dict]] = {}
+        for r in csv.DictReader(open(f, encoding="utf-8-sig")):
+            row = dict(tax_year=int(r["tax_year"]), row_no=int(r["row_no"]), lower_excl=int(r["lower_excl"]),
+                       upper_incl=int(r["upper_incl"]) if r["upper_incl"] else None, fixed_amount=int(r["fixed_amount"]),
+                       rate_percent=float(r["rate_percent"]), source=r["source"],
+                       verified_by=(r.get("verified_by") or "").strip(), checked_against=r.get("checked_against", ""),
+                       file=fname, path=path)
+            if not row["verified_by"]:
+                issues.append(("ERROR", "slab_not_verified", f"{fname} TY{row['tax_year']} row {row['row_no']} has no verified_by"))
+            years.setdefault(row["tax_year"], []).append(row)
+        for ty, rows in sorted(years.items()):
+            key = f"{path} TY{ty}"
+            rows.sort(key=lambda r: r["row_no"])
+            for p in chain_problems(rows):
+                issues.append(("ERROR", "slab_chain_broken", f"{key}: {p}"))
+            kind, ref, doc = sources.get(ty, (None, None, None))
+            src = None
+            if kind == "provision":
+                src = conn.execute("SELECT text, start_page FROM provision WHERE prov_id = ?", (ref,)).fetchone()
+                later = conn.execute("SELECT amend_id FROM amendment WHERE (target_prov_id = ? OR target_prov_id LIKE ?) "
+                                     "AND effective_tax_year IS NOT NULL AND effective_tax_year <= ? ORDER BY amend_id",
+                                     (path, path + "/%", ty)).fetchall()
+                for (a,) in later:
+                    issues.append(("ERROR", "slab_amended_not_sourced", f"{key}: read from the Ordinance, but {a} amends it "
+                                                                        f"for TY{ty}"))
+            elif kind == "amendment":
+                src = conn.execute("SELECT new_text, pdf_page FROM amendment WHERE amend_id = ?", (ref,)).fetchone()
+            if not src or not src[0]:
+                issues.append(("ERROR", "slab_source_missing", f"{key}: {kind} {ref} not in the database"))
+                report[key] = {"rows": len(rows), "source": f"{kind} {ref}: MISSING"}
+                continue
+            amounts, rates = numbers_in(src[0])
+            want_a = {r[k] for r in rows for k in ("lower_excl", "upper_incl", "fixed_amount") if r[k] and r[k] >= 1000}
+            want_r = {r["rate_percent"] for r in rows}
+            miss_a, miss_r = sorted(want_a - amounts), sorted(want_r - rates)
+            if miss_a or miss_r:
+                issues.append(("ERROR", "slab_not_in_source", f"{key}: not in {ref}: amounts {miss_a}, rates {miss_r}"))
+            report[key] = {"rows": len(rows), "source": f"{kind} {ref} (pdf p{src[1]})",
+                           "amounts_confirmed": len(want_a - set(miss_a)), "rates_confirmed": sorted(want_r - set(miss_r))}
+            for r in rows:
+                r.update(doc_id=doc, pdf_page=src[1], amend_id=ref if kind == "amendment" else None)
+                loaded.append(r)
 
     errors = [i for i in issues if i[0] == "ERROR"]
     if not errors:
         with conn:
-            conn.execute("DELETE FROM slab WHERE schedule_path = ?", (PATH,))
+            for path in sorted({r["path"] for r in loaded}):
+                conn.execute("DELETE FROM slab WHERE schedule_path = ?", (path,))
             conn.executemany(
                 "INSERT INTO slab (tax_year, schedule_path, row_no, lower_excl, upper_incl, fixed_amount, rate_percent, amend_id, "
                 "doc_id, pdf_page, entered_by, verified_by, verified_against_book) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                [(r["tax_year"], PATH, r["row_no"], r["lower_excl"], r["upper_incl"], r["fixed_amount"], r["rate_percent"],
-                  r["amend_id"], r["doc_id"], r["pdf_page"], "hand-entered (checks/slab_salaried_ITO2001.csv)", r["verified_by"],
-                  r["checked_against"]) for rows in years.values() for r in rows])
+                [(r["tax_year"], r["path"], r["row_no"], r["lower_excl"], r["upper_incl"], r["fixed_amount"], r["rate_percent"],
+                  r["amend_id"], r["doc_id"], r["pdf_page"], f"hand-entered (checks/{r['file']})", r["verified_by"],
+                  r["checked_against"]) for r in loaded])
     for sev, code, msg in issues:
         db.add_issue(conn, run_id, STAGE, sev, code, msg)
     summary = {"status": "failed" if errors else "passed", "run_id": run_id,
-               "loaded": 0 if errors else sum(len(v) for v in years.values()), "tax_years": report,
+               "loaded": 0 if errors else len(loaded), "tables": report,
                "issues": [f"{s} [{c}] {m}" for s, c, m in issues], "blocking_errors": len(errors)}
     db.finish_run(conn, run_id, summary["status"], summary)
     (db.HERE / "reports").mkdir(exist_ok=True)

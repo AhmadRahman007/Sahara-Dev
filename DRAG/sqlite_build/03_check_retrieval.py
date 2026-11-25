@@ -1,6 +1,6 @@
 """Stage 3 closing check: salaried test questions must find their provisions. Deterministic; no LLM.
 
-Reads   checks/retrieval_questions_salaried.csv (question, expected prov_ids separated by ';', the route it should take,
+Reads   checks/retrieval_questions_<scope>.csv (salaried, business) (question, expected prov_ids separated by ';', the route it should take,
         checked_by: the person who confirmed the expected provisions against the law)
 Writes  build_run / build_issue, reports/03_retrieval.json and reports/03_retrieval.txt (top 3 per question)
 
@@ -43,9 +43,13 @@ def main() -> int:
     run_id = db.start_run(conn, STAGE, vars(args))
     issues: list[tuple[str, str, str]] = []
     known = {r[0] for r in conn.execute("SELECT prov_id FROM provision")}
-    rows = list(csv.DictReader(open(Path(args.checks_dir) / "retrieval_questions_salaried.csv", encoding="utf-8-sig")))
+    # every retrieval_questions_<scope>.csv (salaried, business, ...)
+    rows = []
+    for f in sorted(Path(args.checks_dir).glob("retrieval_questions_*.csv")):
+        for i, r in enumerate(csv.DictReader(open(f, encoding="utf-8-sig")), start=2):
+            rows.append((f"{f.stem.split('_', 2)[2]} {i}", r))
     lines, passed = [], 0
-    for n, r in enumerate(rows, start=2):
+    for n, r in rows:
         q, route = r["question"].strip(), r["route"].strip()
         want = [w.strip() for w in r["expect"].split(";") if w.strip()]
         if not (r.get("checked_by") or "").strip():

@@ -81,17 +81,22 @@ def test_route_differs_is_a_warning(tmp_path):
 
 
 def test_concept_questions_hit_approved_terms():
-    """Without the real database: every concept-route question contains an approved term for each expected provision,
-    and each expected provision is among the first three concept hits (lookup.concept orders by term length)."""
-    terms = [(r["term"], r["prov_id"]) for r in csv.DictReader(open(CONCEPTS, encoding="utf-8-sig"))]
+    """Without the real database: every concept-route question (all scopes) contains an approved term for each
+    expected provision, and each expected provision is among the first three concept hits (lookup.concept orders by
+    term length). Terms of every concepts_*.csv count, as in the loaded table."""
+    terms = []
+    for f in sorted((BUILD / "checks").glob("concepts_*.csv")):
+        terms += [(r["term"], r["prov_id"]) for r in csv.DictReader(open(f, encoding="utf-8-sig"))]
+    terms = list(dict.fromkeys(terms))
     terms.sort(key=lambda t: -len(t[0]))
-    for r in csv.DictReader(open(QUESTIONS, encoding="utf-8-sig")):
-        if r["route"] != "concept":
-            continue
-        q = " " + re.sub(r"[^a-z0-9]+", " ", r["question"].lower()) + " "
-        hits = []
-        for term, pid in terms:
-            if f" {term} " in q and pid not in hits:
-                hits.append(pid)
-        for want in [w.strip() for w in r["expect"].split(";")]:
-            assert want in hits[:3], (r["question"], want, hits)
+    for qf in sorted((BUILD / "checks").glob("retrieval_questions_*.csv")):
+        for r in csv.DictReader(open(qf, encoding="utf-8-sig")):
+            if r["route"] != "concept":
+                continue
+            q = " " + re.sub(r"[^a-z0-9]+", " ", r["question"].lower()) + " "
+            hits = []
+            for term, pid in terms:
+                if f" {term} " in q and pid not in hits:
+                    hits.append(pid)
+            for want in [w.strip() for w in r["expect"].split(";")]:
+                assert want in hits[:3], (qf.name, r["question"], want, hits)

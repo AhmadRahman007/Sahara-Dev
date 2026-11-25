@@ -70,8 +70,7 @@ def main() -> int:
     checks = Path(args.checks_dir)
     issues: list[tuple] = []
 
-    scope = [r["prov_id"].strip() for r in csv.DictReader(open(checks / "scope_salaried.csv", encoding="utf-8-sig"))
-             if r["prov_id"].startswith(PREFIX + "/")] if (checks / "scope_salaried.csv").exists() else []
+    scope = db.scope_ids(checks, PREFIX)
     # in scope = the provision the Act points at is a scope provision or inside one (not merely a parent of one:
     # "in Division IIB" falling back to Part I is not about Division I)
     in_scope = lambda pid: bool(pid) and any(pid == s or pid.startswith(s + "/") for s in scope)

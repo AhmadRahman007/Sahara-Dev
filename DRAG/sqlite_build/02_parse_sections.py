@@ -229,11 +229,10 @@ def main() -> int:
     # severity: scoped issues are ERRORs on salaried-scope pages, WARNs elsewhere
     # one scope file for all documents: each run uses only the ids of its own document (prefix), so the
     # Ordinance's scope never shows up as "not found" in the Rules
-    scope_ids = {r["prov_id"] for r in read_csv(args.checks_dir / "scope_salaried.csv")
-                 if r["prov_id"].startswith(args.prefix + "/")}
+    scope_ids = set(db.scope_ids(args.checks_dir, args.prefix))
     missing_scope = sorted(scope_ids - {p.prov_id for p in provs})
     for sid in missing_scope:
-        issues.append(P.Issue("ERROR", "scope_id_not_found", f"{sid} is listed in scope_salaried.csv but was not parsed", object_id=sid))
+        issues.append(P.Issue("ERROR", "scope_id_not_found", f"{sid} is listed in a checks/scope_*.csv file but was not parsed", object_id=sid))
     in_scope = scope_pages(provs, scope_ids)
     for i in issues:
         if i.scoped and i.page is not None:

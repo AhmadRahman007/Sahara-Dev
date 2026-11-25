@@ -26,6 +26,18 @@ def utf8_console() -> None:
             pass
 
 
+def scope_ids(checks_dir: Path | str, prefix: str | None = None) -> list[str]:
+    """Every prov_id of every scope file (checks/scope_salaried.csv, checks/scope_business.csv, ...), in file order,
+    without repeats; only those starting with prefix + '/' when a prefix is given. The zero-errors bar applies to all."""
+    out: dict[str, None] = {}
+    for f in sorted(Path(checks_dir).glob("scope_*.csv")):
+        for r in csv.DictReader(open(f, encoding="utf-8-sig")):
+            pid = (r.get("prov_id") or "").strip()
+            if pid and (prefix is None or pid.startswith(prefix + "/")):
+                out[pid] = None
+    return list(out)
+
+
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 

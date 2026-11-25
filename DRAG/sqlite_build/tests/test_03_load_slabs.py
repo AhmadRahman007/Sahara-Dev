@@ -117,3 +117,47 @@ def test_unverified_row_blocks_the_load(tmp_path):
     path, checks = make_db(tmp_path, csv_text="\n".join(lines) + "\n")
     rc, s = run(path, checks)
     assert rc == 1 and "slab_not_verified" in codes(s)
+
+
+BUS_CSV = BUILD / "checks" / "slab_business_ITO2001.csv"
+
+
+def bus_text():
+    rows = [r for r in csv.DictReader(open(BUS_CSV, encoding="utf-8-sig")) if r["tax_year"] == "2026"]
+    return "; ".join(f"exceeds Rs. {int(r['lower_excl']):,} up to Rs. {int(r['upper_incl']):,}: Rs. {int(r['fixed_amount']):,} + "
+                     f"{float(r['rate_percent']):g}%" if r["upper_incl"] else
+                     f"exceeds Rs. {int(r['lower_excl']):,}: Rs. {int(r['fixed_amount']):,} + {float(r['rate_percent']):g}%"
+                     for r in rows)
+
+
+def make_bus_db(tmp_path, amend_cl1=False):
+    rows = [dict(r, verified_by="Tester", verified_on="2026-11-26") for r in csv.DictReader(open(BUS_CSV, encoding="utf-8-sig"))]
+    path, checks = make_db(tmp_path)
+    with open(checks / "slab_business_ITO2001.csv", "w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+        w.writeheader()
+        w.writerows(rows)
+    conn = db.connect(path)
+    conn.execute("INSERT INTO provision (prov_id, doc_id, kind, number, sort_key, heading, text, text_marked, status, "
+                 "start_page, end_page, start_line, end_line, parse_rule, text_sha256) "
+                 "VALUES ('ITO/sch1/pI/divI/cl1', 'ITO2001', 'clause', '1', 'y', '', ?, ?, 'in_force', 492, 492, 0, 0, 't', 'x')",
+                 (bus_text(),) * 2)
+    if amend_cl1:
+        conn.execute("INSERT INTO amendment (amend_id, doc_id, pdf_page, target_act, target_raw, target_prov_id, action, new_text, "
+                     "effective_from, effective_tax_year, resolution) VALUES ('FA2026/s5/99', 'FA2026', 60, 'ITO2001', 'in clause (1)', "
+                     "'ITO/sch1/pI/divI/cl1', 'substituted', 'x', '2026-07-01', 2027, 'resolved')")
+    conn.commit()
+    return path, checks
+
+
+def test_business_table_loads_for_both_years(tmp_path):
+    rc, s = run(*make_bus_db(tmp_path))
+    assert rc == 0 and s["loaded"] == 26, s                      # 14 salaried + 12 business
+    got = db.connect(tmp_path / "t.db").execute("SELECT tax_year, count(*) FROM slab WHERE schedule_path = "
+                                                "'ITO/sch1/pI/divI/cl1' GROUP BY tax_year").fetchall()
+    assert got == [(2026, 6), (2027, 6)]
+
+
+def test_business_ty2027_blocked_if_a_finance_act_amends_clause_1(tmp_path):
+    rc, s = run(*make_bus_db(tmp_path, amend_cl1=True))
+    assert rc == 1 and "slab_amended_not_sourced" in codes(s)
