@@ -14,7 +14,7 @@ import time
 import numpy as np
 import torch as th
 from sb3_contrib import MaskablePPO
-from stable_baselines3.common.vec_env import DummyVecEnv
+from stable_baselines3.common.vec_env import DummyVecEnv, SubprocVecEnv
 
 from .baselines import BASELINES, run_policy
 from .sim import PlannerEnv
@@ -28,8 +28,15 @@ def make_env(**kw):
     return lambda: PlannerEnv(**kw)
 
 
-def new_model(n_envs=4, seed=0, env_kw=None, lr=1e-4, n_steps=1024, batch=256, ent=0.003, net=(256, 256)):
-    venv = DummyVecEnv([make_env(**(TRAIN_ENV if env_kw is None else env_kw)) for _ in range(n_envs)])
+def lr_schedule(start=1e-4, end=1e-5):
+    """Linear decay; SB3 passes progress_remaining from 1 to 0."""
+    return lambda remaining: end + (start - end) * remaining
+
+
+def new_model(n_envs=4, seed=0, env_kw=None, lr=1e-4, n_steps=1024, batch=256, ent=0.003, net=(256, 256),
+              parallel=False):
+    fns = [make_env(**(TRAIN_ENV if env_kw is None else env_kw)) for _ in range(n_envs)]
+    venv = SubprocVecEnv(fns) if parallel else DummyVecEnv(fns)
     venv.seed(seed)
     return MaskablePPO("MlpPolicy", venv, learning_rate=lr, n_steps=n_steps, batch_size=batch, n_epochs=5,
                        gamma=GAMMA, gae_lambda=0.95, clip_range=0.1, ent_coef=ent, vf_coef=0.5, max_grad_norm=0.5,

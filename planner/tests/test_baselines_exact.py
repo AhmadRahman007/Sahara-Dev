@@ -42,12 +42,12 @@ def test_hand_three_year_case():
 
 def test_hand_infeasible_case():
     """Salary 1.2m: tax 6,000, net (1,200,000 - 6,000) / 12 = 99,500 a month, all spent; no cash; a 500,000 bill
-    lands in month 2. Nothing can avoid the shortfall: it is charged at 5% x 500,000 = 25,000 on each of the
-    35 month-ends from August to the end of the plan = 875,000, plus tax 3 x 6,000. Best = -893,000, which is
-    exactly doing nothing."""
+    lands in month 2. Nothing can avoid the shortfall: on each of the 35 month-ends from August to the end of the
+    plan it costs 5% x 500,000 = 25,000 plus the fixed 10% x 100,000 = 10,000, so 35 x 35,000 = 1,225,000,
+    plus tax 3 x 6,000. Best = -1,243,000, which is exactly doing nothing."""
     p = Profile("salaried", 1_200_000, cash=0, monthly_expense=99_500, expenses=[(2, 500_000)], **QUIET)
     best, acts, e = solve(small_env(36), p)
-    assert best == pytest.approx(-893_000, abs=1)
+    assert best == pytest.approx(-1_243_000, abs=1)
     assert e.totals["shortfall_months"] == 35
     assert all(a == (0, 0, 0, 0, 0) for a in acts)
 

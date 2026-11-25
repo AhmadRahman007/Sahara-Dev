@@ -13,7 +13,8 @@ Each month, in this order:
      a sale on its sell-by month
   3. in June the year is closed with the calculator; the difference between withholding + plot advance tax and
      the true tax is settled at filing in September
-  4. a shortfall penalty is charged on any negative cash (emergency borrowing)
+  4. a shortfall penalty on any negative cash: 5% a month of the amount short (emergency borrowing) plus a fixed
+     10% of a month's income for each month short
 
 Cash and VPS earn market_rate a month, and asset prices have the same expected return (with noise).
 
@@ -179,7 +180,8 @@ class PlannerEnv(gym.Env):
     metadata = {"render_modes": []}
     OBS_DIM = 37
 
-    def __init__(self, rules: dict | None = None, penalty_rate: float = 0.05, profile_fn=random_profile,
+    def __init__(self, rules: dict | None = None, penalty_rate: float = 0.05, shortfall_charge: float = 0.10,
+                 profile_fn=random_profile,
                  horizon: int = HORIZON, decide_every: int = 1, coarse: bool = False,
                  shaping: bool = False, gamma: float = 0.999):
         """horizon: months, a multiple of 12 (cut-down versions for the exact solver use 24 or 36).
@@ -193,7 +195,9 @@ class PlannerEnv(gym.Env):
         assert horizon % 12 == 0 and 12 <= horizon <= HORIZON
         self.H, self.decide_every, self.coarse = horizon, decide_every, coarse
         self.base_rules = rules            # None = enacted files, projected forward
-        self.penalty_rate = penalty_rate   # per month, on negative cash
+        self.penalty_rate = penalty_rate   # per month, on negative cash (cost of emergency borrowing)
+        self.shortfall_charge = shortfall_charge   # plus this share of a month's income for every month short:
+        #   people mind running out of cash beyond the interest (set 26 Nov 2026, before the test set was scored)
         self.profile_fn = profile_fn
         self._rule_cache = {}
         self.action_space = spaces.MultiDiscrete(NVEC)
@@ -461,7 +465,7 @@ class PlannerEnv(gym.Env):
             self.vps_locked += vps_growth
             self.totals["interest"] += interest + vps_growth
             self._month_flows()
-        pen = self.penalty_rate * max(-self.cash, 0.0)
+        pen = self.penalty_rate * max(-self.cash, 0.0) + (self.shortfall_charge * self.p.income / 12 if self.cash < 0 else 0.0)
         if pen:
             self.totals["penalty"] += pen
             self.totals["shortfall_months"] += 1
