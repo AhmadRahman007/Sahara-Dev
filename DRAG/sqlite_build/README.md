@@ -16,7 +16,7 @@ Replaces the old LLM-parsed Chroma library in `DRAG/library/` (left untouched).
 `schema.sql` defines every table now, so the whole design is visible. Each stage records a `build_run`,
 writes anything odd to `build_issue`, and exits with code 1 if an ERROR is left without a waiver.
 
-## Status: stage 4 done, four sign-offs waiting for Laiba
+## Status: stages 1-4 closed (15 sign-offs, Laiba, commit c0e5b9c)
 
 - **4e WHT card (run 83):** `python 04_wht_card.py`: TY2027 card, 154 rows; the 8 s.149 rows equal the signed
   slabs; FA 2026 insertions (151B, 154B, Div IC, Div IIIAB) linked to their amendments. Open WARN: pension surcharge.
