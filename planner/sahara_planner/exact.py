@@ -72,3 +72,15 @@ def solve(env: PlannerEnv, profile, seed=0, max_states=200_000):
         frontier = [n for g in groups.values() for n in _pareto(g)]
         if len(frontier) > max_states:
             raise RuntimeError(f"search too large ({len(frontier)} states at month {frontier[0].env.m}); cut the case down")
+
+
+QUIET = dict(raise_sd=0.0, business_noise=0.0, shock_prob=0.0, share_vol=0.0, plot_vol=0.0)
+SMALL_ENV = dict(horizon=36, decide_every=3, coarse=True)
+
+
+def quiet_profile(rng, horizon=36):
+    """A random profile with nothing random left in its future: the setting where the exact optimum is known."""
+    from dataclasses import replace
+
+    from .sim import random_profile
+    return replace(random_profile(rng, horizon), **QUIET)
