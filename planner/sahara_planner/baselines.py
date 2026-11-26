@@ -68,8 +68,9 @@ def rule_of_thumb(env):
     zak = _pick(z, (0, 1))
 
     # cash in 3 months without any sale: net income minus planned outflows (withholding approximated)
-    net_in = float(env.month_income[m + 1: m + 4].sum()) - 3 * env._withholding(m // 12)
-    short_soon = env.cash + net_in - float(env.outflow[m + 1: m + 4].sum()) < 0
+    # expected only: a person cannot see next month's surprise bill or exact business profit
+    net_in = sum(env.expected_income(k) - env._withholding(min(k, env.H - 1) // 12) for k in range(m + 1, m + 4))
+    short_soon = env.cash + net_in - sum(env.expected_outflow(k) for k in range(m + 1, m + 4)) < 0
     out = []
     for which, ok in (("shares", s), ("plot", p)):
         want = ok[1] and (_lowest_rate_reached(env, which) or short_soon)

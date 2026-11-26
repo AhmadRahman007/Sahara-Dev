@@ -1,8 +1,9 @@
 """
 Train one PPO planner (one seed). Run on the laptop, one seed at a time:
 
-    python planner/scripts/train.py --seed 0
-    python planner/scripts/train.py --seed 1      ... up to 4
+    python planner/scripts/train.py --seed 0 --tag v2
+    python planner/scripts/train.py --seed 1 --tag v2      ... up to 4
+(or all five overnight: python planner/scripts/run_seeds.py --tag v2)
 
 Steps: copy the rule of thumb (behaviour cloning), then MaskablePPO with 6 simulators in parallel and a learning rate
 that falls from 1e-4 to 1e-5. Every 250k steps it scores 500 validation seeds (900,000+) against the rule and keeps
@@ -28,6 +29,7 @@ def main():
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--tag", default="v2", help="run name; v1 = the 26 Nov runs that could see shocks coming")
     ap.add_argument("--steps", type=int, default=3_000_000)
     ap.add_argument("--envs", type=int, default=6)
     ap.add_argument("--demos", type=int, default=3000)
@@ -36,7 +38,7 @@ def main():
     a = ap.parse_args()
     th.set_num_threads(1)
 
-    out = ROOT / "results" / f"run_s{a.seed}"
+    out = ROOT / "results" / f"run_{a.tag}_s{a.seed}"
     out.mkdir(parents=True, exist_ok=True)
     log_f = open(out / "log.txt", "a")
     t = timer()

@@ -1,62 +1,54 @@
 """
-Overnight queue: wait for seed 0 to finish, then train seeds 1-4 one after another, but only if seed 0 passed the
-go/no-go rule fixed on 26 Nov 2026 before its result was known:
+Overnight queue: train several seeds one after another.
 
-    continue only if seed 0's best validation gain over the rule of thumb is above Rs 0
+    python planner/scripts/run_seeds.py --tag v2              (seeds 0-4)
 
-Start it in a second PowerShell window while seed 0 is still training:
-
-    python planner/scripts/run_seeds.py
-
-The decision and each run's outcome are written to planner/results/queue_log.txt.
+Seeds that already finished (last.zip exists) are skipped, so after a crash or shutdown just run it again;
+a seed that was cut off halfway is restarted from scratch in a fresh folder. Progress: planner/results/queue_log_<tag>.txt.
 """
+import argparse
 import json
+import shutil
 import subprocess
 import sys
-import time
 from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results"
-LOG = RESULTS / "queue_log.txt"
 
 
-def log(msg):
-    line = f"{datetime.now():%Y-%m-%d %H:%M} {msg}"
-    print(line, flush=True)
-    with open(LOG, "a") as f:
-        f.write(line + "\n")
-
-
-def best_gain(seed):
-    curve = json.loads((RESULTS / f"run_s{seed}" / "curve.json").read_text())
-    return max(c["diff"] for c in curve)
-
-
-def main(first=1, last=4):
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--tag", default="v2")
+    ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2, 3, 4])
+    a = ap.parse_args()
     RESULTS.mkdir(exist_ok=True)
-    done0 = RESULTS / "run_s0" / "last.zip"
-    log("waiting for seed 0 to finish ...")
-    while not done0.exists():
-        time.sleep(60)
-    time.sleep(30)                         # let seed 0 finish writing its files
-    g = best_gain(0)
-    if g <= 0:
-        log(f"STOP: seed 0 best validation gain is Rs {g:,.0f} (not above 0). Seeds 1-4 not started.")
-        return
-    log(f"GO: seed 0 best validation gain is Rs {g:,.0f}. Training seeds {first}-{last}.")
-    for s in range(first, last + 1):
-        if (RESULTS / f"run_s{s}" / "last.zip").exists():
+    log_path = RESULTS / f"queue_log_{a.tag}.txt"
+
+    def log(msg):
+        line = f"{datetime.now():%Y-%m-%d %H:%M} {msg}"
+        print(line, flush=True)
+        with open(log_path, "a") as f:
+            f.write(line + "\n")
+
+    for s in a.seeds:
+        run = RESULTS / f"run_{a.tag}_s{s}"
+        if (run / "last.zip").exists():
             log(f"seed {s} already finished, skipping")
             continue
+        if run.exists():                                   # cut off halfway: keep it for the record, start fresh
+            dest = run.with_name(run.name + f"_interrupted_{datetime.now():%Y%m%d%H%M}")
+            shutil.move(str(run), str(dest))
+            log(f"seed {s}: unfinished run moved to {dest.name}")
         log(f"seed {s}: started")
-        code = subprocess.call([sys.executable, str(ROOT / "scripts" / "train.py"), "--seed", str(s)])
+        code = subprocess.call([sys.executable, str(ROOT / "scripts" / "train.py"), "--seed", str(s), "--tag", a.tag])
         if code != 0:
-            log(f"seed {s}: FAILED with exit code {code}; stopping the queue")
+            log(f"seed {s}: FAILED with exit code {code}; stopping")
             return
-        log(f"seed {s}: finished, best validation gain Rs {best_gain(s):,.0f}")
-    log("all seeds done. Next: python planner/scripts/score_test.py 0 1 2 3 4 (only once, together with Claude)")
+        best = max(c["diff"] for c in json.loads((run / "curve.json").read_text()))
+        log(f"seed {s}: finished, best validation gain Rs {best:,.0f}")
+    log(f"all seeds done. Next, once, with Claude: python planner/scripts/score_test.py --tag {a.tag}")
 
 
 if __name__ == "__main__":
