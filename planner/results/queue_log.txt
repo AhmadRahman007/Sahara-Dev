@@ -1,0 +1,11 @@
+2026-11-26 03:04 waiting for seed 0 to finish ...
+2026-11-26 04:06 GO: seed 0 best validation gain is Rs 14,406. Training seeds 1-4.
+2026-11-26 04:06 seed 1: started
+2026-11-26 05:09 seed 1: finished, best validation gain Rs 10,095
+2026-11-26 05:09 seed 2: started
+2026-11-26 06:10 seed 2: finished, best validation gain Rs 11,248
+2026-11-26 06:10 seed 3: started
+2026-11-26 07:12 seed 3: finished, best validation gain Rs 18,591
+2026-11-26 07:12 seed 4: started
+2026-11-26 08:14 seed 4: finished, best validation gain Rs 12,076
+2026-11-26 08:14 all seeds done. Next: python planner/scripts/score_test.py 0 1 2 3 4 (only once, together with Claude)
