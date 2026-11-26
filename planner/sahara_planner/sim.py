@@ -269,6 +269,15 @@ class PlannerEnv(gym.Env):
         """Discount factor from month m back to the start of the plan: rupees at m -> today's rupees."""
         return (1.0 + self.p.market_rate) ** -(m - self.p.start_month)
 
+    # ------------------------------------------------ what a real user can know about the future (no peeking)
+    def expected_outflow(self, m):
+        """Living costs plus known bills in month m. Random shocks are NOT included: nobody sees them coming."""
+        return self.p.monthly_expense + float(self.known[m]) if m < self.H else 0.0
+
+    def expected_income(self, m):
+        """Expected income in month m (business profit noise is not known in advance)."""
+        return float(self.year_income[m // 12] / 12) if m < self.H else 0.0
+
     def _growth(self, drift):
         """Expected monthly growth of a held asset's price."""
         return self.p.market_rate if drift is None else float(np.exp(drift)) - 1.0
@@ -539,7 +548,7 @@ class PlannerEnv(gym.Env):
         B = self._expected_B()
         A = float(slab_tax(_f(round(B, 2)), rows))
         marg = (float(slab_tax(_f(round(B + 1000, 2)), rows)) - A) / 1000   # marginal rate
-        upcoming = [float(self.outflow[m + k]) if m + k < self.H else 0.0 for k in range(1, 13)]
+        upcoming = [self.expected_outflow(m + k) for k in range(1, 13)]   # never the random shocks
         known_next = [self.known[m + 1: m + 1 + k].sum() if m + 1 < self.H else 0.0 for k in (3, 6, 12)]
         opens = self._zakat_open()
         z_next = min([d for d in self.zakat_dues if d not in self.zakat_paid] or [self.H])

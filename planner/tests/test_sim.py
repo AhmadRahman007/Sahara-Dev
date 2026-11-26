@@ -289,3 +289,20 @@ def test_shaping_credits_vps_in_the_month_it_is_paid():
     env.reset(seed=0, options={"profile": p})
     _, r, *_ = env.step([3, 0, 0, 0, 0])
     assert r * env.scale == pytest.approx(63_200, abs=1)       # the full-year credit, seen in July
+
+
+@pytest.mark.parametrize("seed", range(10))
+def test_no_peeking_at_future_shocks_or_profit(seed):
+    """What the agent and the rule see now must not change if a FUTURE shock or profit changes."""
+    from sahara_planner.baselines import rule_of_thumb
+    a, b = PlannerEnv(), PlannerEnv()
+    a.reset(seed=seed)
+    b.reset(seed=seed)
+    for _ in range(5):
+        a.step(first_valid(a)); b.step(first_valid(b))
+    m = b.m
+    b.outflow[m + 1: m + 4] += 5_000_000                       # a huge surprise bill next month
+    b.month_income[m + 1: m + 4] *= 0.1                        # and a terrible business quarter
+    assert np.array_equal(a._obs(), b._obs())
+    assert rule_of_thumb(a) == rule_of_thumb(b)
+    assert np.array_equal(a.action_masks(), b.action_masks())
