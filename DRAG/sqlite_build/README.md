@@ -16,6 +16,24 @@ Replaces the old LLM-parsed Chroma library in `DRAG/library/` (left untouched).
 `schema.sql` defines every table now, so the whole design is visible. Each stage records a `build_run`,
 writes anything odd to `build_issue`, and exits with code 1 if an ERROR is left without a waiver.
 
+## Status: business scope closed (18 sign-offs, Laiba, commit 8be4d0f)
+
+The salaried work repeated for small business owners (`checks/scope_business.csv`, 43 provisions: s.18-35, 57,
+99B, 113, 114A, 147, 153, 174, 177, 181, 181A, 235, 236G/H, Division I clause (1), Division IX, the WHT rate
+Divisions and the Third Schedule). Four sign-offs, all signed 2026-11-28:
+
+- **business_bracket_warns:** 9 unmatched brackets (s.18, 21, 56A, 113, 147 ×3, 181, 236K) all printed that way in
+  the FBR PDF (`checks/bracket_verdicts_business_ITO2001.csv`). Stage-2 fixes for this scope (run 92) were general
+  parser rules: footnotes with indented or bracketed numbers, footnotes carried to the next page.
+- **business_slab_table (run 97):** clause (1) Table, pdf p.491 (printed 490), 6 brackets 0/15/20/30/40/45%,
+  `checks/slab_business_ITO2001.csv` for TY2026 and TY2027 (FA 2026 does not amend clause (1)). The superseded
+  FA 2024 table in footnote 1 does not leak into the parsed clause (`python show_provision.py --absent ...`).
+  The proviso (professional-firm AOP: 40% instead of 45% in row 6) is not in the slab rows: the calculator must apply it.
+- **concept_table_business (run 98):** 54 rows in `checks/concepts_business.csv`.
+- **retrieval_check_business (runs 99-100):** 51/51 questions (21 business, 30 salaried) find their provisions in the top 3.
+
+The two inventory sign-offs were re-signed after the business rows were added (ITO 500 rows, Rules 428 rows).
+
 ## Status: stages 1-4 closed (14 sign-offs, Laiba, commit c0e5b9c)
 
 - **4e WHT card (run 83):** `python 04_wht_card.py`: TY2027 card, 154 rows; the 8 s.149 rows equal the signed
