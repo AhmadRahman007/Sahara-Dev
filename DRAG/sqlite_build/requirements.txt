@@ -1,3 +1,7 @@
 # Pinned: a different PyMuPDF version can return page text in a different order.
 pymupdf==2.1
 pytest
+# kb_api.py (read-only API for the backend)
+fastapi
+uvicorn
+httpx
