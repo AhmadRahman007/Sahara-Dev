@@ -1,55 +1,55 @@
 term,prov_id,why,approved_by,approved_on
-business income,ITO/s18,s.18 income from business,,
-karobar,ITO/s18,Roman Urdu: business,,
-kaarobar,ITO/s18,Roman Urdu spelling,,
-dukaan,ITO/s18,Roman Urdu: shop (its income is business income),,
-dukan,ITO/s18,Roman Urdu spelling,,
-dukaan,ITO/s99B,s.99B special procedure for shopkeepers,,
-shopkeeper,ITO/s99B,s.99B,,
-shopkeepers,ITO/s99B,plural,,
-small trader,ITO/s99B,s.99B small traders,,
-business expenses,ITO/s20,s.20 deductions in computing business income,,
-deductible expenses,ITO/s20,s.20,,
-not deductible,ITO/s21,s.21 deductions not allowed,,
-inadmissible expenses,ITO/s21,s.21,,
-depreciation,ITO/s22,s.22,,
-depreciation,ITO/sch3/pI,Third Schedule Part I rates,,
-initial allowance,ITO/s23,s.23,,
-initial allowance,ITO/sch3/pII,Third Schedule Part II,,
-cash basis,ITO/s33,s.33,,
-accrual basis,ITO/s34,s.34,,
-stock in trade,ITO/s35,s.35,,
-closing stock,ITO/s35,s.35,,
-business loss,ITO/s57,s.57 carry forward of business losses,,
-carry forward,ITO/s57,s.57,,
-nuqsan,ITO/s57,Roman Urdu: loss,,
-minimum tax,ITO/s113,s.113,,
-minimum tax,ITO/sch1/pI/divIX,Division IX rates,,
-turnover,ITO/s113,s.113 minimum tax on turnover,,
-advance tax,ITO/s147,s.147,,
-quarterly tax,ITO/s147,s.147 instalments,,
-tax deducted on payments,ITO/s153,s.153,,
-supplies,ITO/s153,s.153(1)(a),,
-contract payments,ITO/s153,s.153(1)(c),,
-business bank account,ITO/s114A,s.114A,,
-books of account,ITO/s174,s.174 records,,
-tax audit,ITO/s177,s.177,,
-ntn,ITO/s181,s.181 registration,,
-registration,ITO/s181,s.181,,
-active taxpayer,ITO/s181A,s.181A,,
-active taxpayers list,ITO/s181A,s.181A,,
-atl,ITO/s181A,s.181A,,
-filer,ITO/s181A,"s.181A: 'filer' means on the ATL (in scope for business: withholding rates depend on it)",,
-non filer,ITO/s181A,s.181A,,
-commercial electricity,ITO/s235,s.235,,
-electricity bill,ITO/s235,s.235,,
-retailer,ITO/s236H,s.236H,,
-retailers,ITO/s236H,plural,,
-distributor,ITO/s236G,s.236G,,
-wholesaler,ITO/s236G,s.236G,,
-business tax rates,ITO/sch1/pI/divI,clause (1),,
-business slabs,ITO/sch1/pI/divI,clause (1),,
-professional firm,ITO/sch1/pI/divI/cl1,"clause (1) proviso (pdf p.491-492): AOP that is a professional firm barred from incorporating pays 40% instead of 45% in row 6",,
-professional firms,ITO/sch1/pI/divI/cl1,plural,,
-aop tax rates,ITO/sch1/pI/divI/cl1,clause (1) applies to individuals and AOPs except salaried individuals,,
-association of persons tax rates,ITO/sch1/pI/divI/cl1,clause (1),,
+business income,ITO/s18,s.18 income from business,Laiba,2026-11-28
+karobar,ITO/s18,Roman Urdu: business,Laiba,2026-11-28
+kaarobar,ITO/s18,Roman Urdu spelling,Laiba,2026-11-28
+dukaan,ITO/s18,Roman Urdu: shop (its income is business income),Laiba,2026-11-28
+dukan,ITO/s18,Roman Urdu spelling,Laiba,2026-11-28
+dukaan,ITO/s99B,s.99B special procedure for shopkeepers,Laiba,2026-11-28
+shopkeeper,ITO/s99B,s.99B,Laiba,2026-11-28
+shopkeepers,ITO/s99B,plural,Laiba,2026-11-28
+small trader,ITO/s99B,s.99B small traders,Laiba,2026-11-28
+business expenses,ITO/s20,s.20 deductions in computing business income,Laiba,2026-11-28
+deductible expenses,ITO/s20,s.20,Laiba,2026-11-28
+not deductible,ITO/s21,s.21 deductions not allowed,Laiba,2026-11-28
+inadmissible expenses,ITO/s21,s.21,Laiba,2026-11-28
+depreciation,ITO/s22,s.22,Laiba,2026-11-28
+depreciation,ITO/sch3/pI,Third Schedule Part I rates,Laiba,2026-11-28
+initial allowance,ITO/s23,s.23,Laiba,2026-11-28
+initial allowance,ITO/sch3/pII,Third Schedule Part II,Laiba,2026-11-28
+cash basis,ITO/s33,s.33,Laiba,2026-11-28
+accrual basis,ITO/s34,s.34,Laiba,2026-11-28
+stock in trade,ITO/s35,s.35,Laiba,2026-11-28
+closing stock,ITO/s35,s.35,Laiba,2026-11-28
+business loss,ITO/s57,s.57 carry forward of business losses,Laiba,2026-11-28
+carry forward,ITO/s57,s.57,Laiba,2026-11-28
+nuqsan,ITO/s57,Roman Urdu: loss,Laiba,2026-11-28
+minimum tax,ITO/s113,s.113,Laiba,2026-11-28
+minimum tax,ITO/sch1/pI/divIX,Division IX rates,Laiba,2026-11-28
+turnover,ITO/s113,s.113 minimum tax on turnover,Laiba,2026-11-28
+advance tax,ITO/s147,s.147,Laiba,2026-11-28
+quarterly tax,ITO/s147,s.147 instalments,Laiba,2026-11-28
+tax deducted on payments,ITO/s153,s.153,Laiba,2026-11-28
+supplies,ITO/s153,s.153(1)(a),Laiba,2026-11-28
+contract payments,ITO/s153,s.153(1)(c),Laiba,2026-11-28
+business bank account,ITO/s114A,s.114A,Laiba,2026-11-28
+books of account,ITO/s174,s.174 records,Laiba,2026-11-28
+tax audit,ITO/s177,s.177,Laiba,2026-11-28
+ntn,ITO/s181,s.181 registration,Laiba,2026-11-28
+registration,ITO/s181,s.181,Laiba,2026-11-28
+active taxpayer,ITO/s181A,s.181A,Laiba,2026-11-28
+active taxpayers list,ITO/s181A,s.181A,Laiba,2026-11-28
+atl,ITO/s181A,s.181A,Laiba,2026-11-28
+filer,ITO/s181A,"s.181A: 'filer' means on the ATL (in scope for business: withholding rates depend on it)",Laiba,2026-11-28
+non filer,ITO/s181A,s.181A,Laiba,2026-11-28
+commercial electricity,ITO/s235,s.235,Laiba,2026-11-28
+electricity bill,ITO/s235,s.235,Laiba,2026-11-28
+retailer,ITO/s236H,s.236H,Laiba,2026-11-28
+retailers,ITO/s236H,plural,Laiba,2026-11-28
+distributor,ITO/s236G,s.236G,Laiba,2026-11-28
+wholesaler,ITO/s236G,s.236G,Laiba,2026-11-28
+business tax rates,ITO/sch1/pI/divI,clause (1),Laiba,2026-11-28
+business slabs,ITO/sch1/pI/divI,clause (1),Laiba,2026-11-28
+professional firm,ITO/sch1/pI/divI/cl1,"clause (1) proviso (pdf p.491-492): AOP that is a professional firm barred from incorporating pays 40% instead of 45% in row 6",Laiba,2026-11-28
+professional firms,ITO/sch1/pI/divI/cl1,plural,Laiba,2026-11-28
+aop tax rates,ITO/sch1/pI/divI/cl1,clause (1) applies to individuals and AOPs except salaried individuals,Laiba,2026-11-28
+association of persons tax rates,ITO/sch1/pI/divI/cl1,clause (1),Laiba,2026-11-28

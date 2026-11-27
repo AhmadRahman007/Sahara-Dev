@@ -1,22 +1,22 @@
 question,expect,route,why,checked_by,checked_on
-meri dukaan ki income par kitna tax hai,ITO/s18,concept,s.18 business income,,
-what are the business slabs for individuals,ITO/sch1/pI/divI,concept,clause (1),,
-which business expenses are deductible,ITO/s20,concept,s.20,,
-which expenses are not deductible,ITO/s21,concept,s.21,,
-depreciation rate on shop equipment,ITO/s22;ITO/sch3/pI,concept,s.22 and Third Schedule Part I,,
-can i carry forward a business loss,ITO/s57,concept,s.57,,
-karobar mein nuqsan agle saal,ITO/s57,concept,Roman Urdu: business loss next year,,
-minimum tax on turnover,ITO/s113,concept,s.113 (rates Division IX),,
-how to pay quarterly advance tax,ITO/s147,concept,s.147,,
-tax deducted on payment for supplies,ITO/s153,concept,s.153(1)(a),,
-do i need a separate business bank account,ITO/s114A,concept,s.114A,,
-which books of account must a shop keep,ITO/s174,concept,s.174,,
-how to get ntn registration,ITO/s181,concept,s.181,,
-am i on the active taxpayers list,ITO/s181A,concept,s.181A,,
-special procedure for small shopkeepers,ITO/s99B,concept,s.99B,,
-surcharge on business income above 10 million,ITO/s4AB,concept,s.4AB main rule (10%),,
-tax on commercial electricity bill,ITO/s235,concept,s.235,,
-advance tax on sales to retailers,ITO/s236H,concept,s.236H,,
-section 113,ITO/s113,exact,section number,,
-third schedule depreciation,ITO/sch3,exact,schedule address,,
-tax rate for a professional firm aop,ITO/sch1/pI/divI/cl1,concept,"clause (1) proviso: 40% instead of 45% in row 6",,
+meri dukaan ki income par kitna tax hai,ITO/s18,concept,s.18 business income,Laiba,2026-11-28
+what are the business slabs for individuals,ITO/sch1/pI/divI,concept,clause (1),Laiba,2026-11-28
+which business expenses are deductible,ITO/s20,concept,s.20,Laiba,2026-11-28
+which expenses are not deductible,ITO/s21,concept,s.21,Laiba,2026-11-28
+depreciation rate on shop equipment,ITO/s22;ITO/sch3/pI,concept,s.22 and Third Schedule Part I,Laiba,2026-11-28
+can i carry forward a business loss,ITO/s57,concept,s.57,Laiba,2026-11-28
+karobar mein nuqsan agle saal,ITO/s57,concept,Roman Urdu: business loss next year,Laiba,2026-11-28
+minimum tax on turnover,ITO/s113,concept,s.113 (rates Division IX),Laiba,2026-11-28
+how to pay quarterly advance tax,ITO/s147,concept,s.147,Laiba,2026-11-28
+tax deducted on payment for supplies,ITO/s153,concept,s.153(1)(a),Laiba,2026-11-28
+do i need a separate business bank account,ITO/s114A,concept,s.114A,Laiba,2026-11-28
+which books of account must a shop keep,ITO/s174,concept,s.174,Laiba,2026-11-28
+how to get ntn registration,ITO/s181,concept,s.181,Laiba,2026-11-28
+am i on the active taxpayers list,ITO/s181A,concept,s.181A,Laiba,2026-11-28
+special procedure for small shopkeepers,ITO/s99B,concept,s.99B,Laiba,2026-11-28
+surcharge on business income above 10 million,ITO/s4AB,concept,s.4AB main rule (10%),Laiba,2026-11-28
+tax on commercial electricity bill,ITO/s235,concept,s.235,Laiba,2026-11-28
+advance tax on sales to retailers,ITO/s236H,concept,s.236H,Laiba,2026-11-28
+section 113,ITO/s113,exact,section number,Laiba,2026-11-28
+third schedule depreciation,ITO/sch3,exact,schedule address,Laiba,2026-11-28
+tax rate for a professional firm aop,ITO/sch1/pI/divI/cl1,concept,"clause (1) proviso: 40% instead of 45% in row 6",Laiba,2026-11-28
