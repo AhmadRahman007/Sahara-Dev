@@ -10,7 +10,8 @@ It prints a URL like https://<you>--sahara-reader-reader-web.modal.run. POST to 
 `Authorization: Bearer <READER_TOKEN>` and JSON:
     {"images": ["<base64 png/jpg>", ...],   # 1-3 pages
      "text": "<text layer of a digital PDF, optional>"}
-Returns {"doc_type", "doc_type_confidence", "fields": {LABEL: {"value": str}}, "model", "seconds"}.
+Returns {"doc_type", "doc_type_confidence", "fields": {LABEL: {"value", "printed_label"}}, "dropped": {LABEL: reason},
+"model", "seconds"}.
 """
 import base64
 import io
@@ -71,13 +72,42 @@ PROMPT = """You read Pakistani financial documents for a tax assistant. Look at 
 
 Rules:
 - Copy each value exactly as printed (same digits, commas, dates and spelling). Do not calculate, convert or reformat.
-- If a field is not printed on the document, or is unreadable, blacked out or masked, use null. Never guess.
-- For amounts, give only the number (no "Rs", "PKR" or "/-"). For a bill, AMOUNT is the amount payable within the
-  due date, not the amount after the due date.
+- If a field is not printed on the document, or is blank, "-", unreadable, blacked out or masked, use null. Never guess.
+- Never return a printed label or heading (like "Account Number" or "NTN/STN") as a value.
+- For amounts, give only the number (no "Rs", "PKR" or "/-"). If an amount is crossed out and another is printed
+  next to it, use the one that is not crossed out.
+- For a bill, AMOUNT is the amount payable within the due date, not the amount after the due date.
+- TAX means INCOME tax only: income tax, advance (income) tax, withholding tax or tax deducted under a section of the
+  Income Tax Ordinance. It is NEVER sales tax, GST, FED, excise duty, motor vehicle tax, TV fee, a late-payment
+  surcharge, Zakat, or "total deductions". If the document has no income tax figure, TAX is null.
+- SECTION is only the section number, like "149", "151" or "236A".
 - Do not take a phone number, helpline or a different code as a reference number.
+- For every value, also give the label printed next to it on the document, word for word.
 
 Reply exactly in this form:
-{{"doc_type": "<type>", "confidence": <0 to 1>, "fields": {{"<LABEL>": "<value or null>", ...}}}}"""
+{{"doc_type": "<type>", "confidence": <0 to 1>,
+  "fields": {{"<LABEL>": {{"value": "<value or null>", "printed_label": "<label next to it>"}}, ...}}}}"""
+
+AMOUNTS = {"GROSS", "BASIC", "MEDICAL", "TAX", "PROFIT", "ZAKAT", "OPENING", "CLOSING", "AMOUNT", "VALUE_EXCL",
+           "SALES_TAX", "TOTAL", "NET_ASSETS"}
+NEEDS_DIGITS = AMOUNTS | {"ISSUER_NTN", "BUYER_NTN", "STRN", "ACCOUNT", "REF", "SECTION", "DATE", "TAX_YEAR"}
+INCOME_TAX = re.compile(r"income|advance|i\.?\s*tax|wht|withholding|w\.h\.t|u/s|under section|sec\.|tax deducted|deduction of tax", re.I)
+NOT_INCOME_TAX = re.compile(r"sales|gst|g\.s\.t|fed|excise|vehicle|surcharge|total deduction|zakat|duty|tv fee|stax", re.I)
+
+
+def check(label: str, value: str, printed: str) -> tuple[str | None, str | None]:
+    """Code-level guard on top of the prompt. Returns (value, reason it was dropped)."""
+    if label in NEEDS_DIGITS and not re.search(r"\d", value):
+        return None, "no digits"
+    if label == "TAX":
+        if not printed or NOT_INCOME_TAX.search(printed) or not INCOME_TAX.search(printed):
+            return None, f"label {printed!r} is not an income-tax label"
+    if label == "SECTION":
+        m = re.search(r"\b(\d{2,3}[A-Z]{0,2})\b", value)
+        if not m:
+            return None, "no section number"
+        value = m.group(1)
+    return value, None
 
 
 def _field_list() -> str:
@@ -152,9 +182,21 @@ class Reader:
             parsed = {}
         doc_type = parsed.get("doc_type") if parsed.get("doc_type") in FIELDS else "other"
         allowed = FIELDS.get(doc_type, {})
-        fields = {}
+        fields, dropped = {}, {}
         for k, v in (parsed.get("fields") or {}).items():
-            if k in allowed and v not in (None, "", "null"):
-                fields[k] = {"value": str(v).strip()}
+            if k not in allowed:
+                continue
+            if isinstance(v, dict):
+                value, printed = v.get("value"), str(v.get("printed_label") or "").strip()
+            else:
+                value, printed = v, ""
+            if value in (None, "", "null"):
+                continue
+            value, why = check(k, str(value).strip(), printed)
+            if value is None:
+                dropped[k] = why
+                continue
+            fields[k] = {"value": value, "printed_label": printed}
         return {"doc_type": doc_type, "doc_type_confidence": parsed.get("confidence"), "fields": fields,
-                "model": MODEL, "seconds": round(time.time() - t0, 2), "raw": out if not parsed else None}
+                "dropped": dropped, "model": MODEL, "seconds": round(time.time() - t0, 2),
+                "raw": out if not parsed else None}

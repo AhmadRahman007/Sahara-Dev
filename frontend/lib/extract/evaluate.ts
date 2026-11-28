@@ -11,10 +11,25 @@ const NUMBERS = new Set(['ISSUER_NTN', 'BUYER_NTN', 'STRN', 'ACCOUNT']);
 export const digits = (s: string) => String(s).trim().replace(/\.0+$/, '').replace(/[^0-9]/g, '');
 const loose = (s: string) => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
 
+const amount = (s: string): number | null => {
+  const t = String(s).replace(/[^0-9.]/g, '');
+  if (!t || t === '.') return null;
+  const n = Number(t);
+  return Number.isFinite(n) ? n : null;
+};
+
 export function same(label: string, got: string | undefined, gold: string, strict = false): boolean {
   if (!got) return false;
-  if (AMOUNT_LABELS.has(label as Label) || NUMBERS.has(label)) return digits(got) === digits(gold);
+  if (AMOUNT_LABELS.has(label as Label)) {  // same number counts ("0" = "00", "1,000" = "1000.00")
+    const a = amount(got), b = amount(gold);
+    return a !== null && b !== null && Math.abs(a - b) < 0.005;
+  }
+  if (NUMBERS.has(label)) return digits(got) === digits(gold);
   if (label === 'REF') return loose(got) === loose(gold);
+  if (label === 'PERIOD') {  // "01 FEB 2024 to 03 MAY 2024" = "01 FEB 2024 - 03 MAY 2024"
+    got = got.toLowerCase().replace(/\b(to|till|until)\b/g, ' ');
+    gold = gold.toLowerCase().replace(/\b(to|till|until)\b/g, ' ');
+  }
   const a = loose(got), b = loose(gold);
   if (strict) return a === b;
   return a === b || (a.length > 2 && (a.includes(b) || b.includes(a)));

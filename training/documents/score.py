@@ -41,13 +41,27 @@ def loose(s: str) -> str:
     return re.sub(r"[^a-z0-9]", "", str(s).lower())
 
 
+def amount(s: str) -> float | None:
+    """The number an amount string stands for: "1,000.00" -> 1000.0, "00" -> 0.0."""
+    t = re.sub(r"[^0-9.]", "", str(s))
+    try:
+        return float(t) if t and t != "." else None
+    except ValueError:
+        return None
+
+
 def same(label: str, got: str, gold: str, strict: bool = False) -> bool:
     if not got:
         return False
-    if label in AMOUNTS or label in NUMBERS - {"REF"}:
+    if label in AMOUNTS:  # same number counts ("0" = "00", "1,000" = "1000.00")
+        a, b = amount(got), amount(gold)
+        return a is not None and b is not None and abs(a - b) < 0.005
+    if label in NUMBERS - {"REF"}:
         return digits(got) == digits(gold)
     if label == "REF":
         return loose(got) == loose(gold)
+    if label == "PERIOD":  # "01 FEB 2024 to 03 MAY 2024" = "01 FEB 2024 - 03 MAY 2024"
+        got, gold = (re.sub(r"\b(to|till|until)\b", " ", str(x).lower()) for x in (got, gold))
     a, b = loose(got), loose(gold)
     if strict:
         return a == b
