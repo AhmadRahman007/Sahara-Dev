@@ -22,7 +22,7 @@ import time
 import modal
 
 MODEL = "Qwen/Qwen3-VL-8B-Instruct"
-GPU = ["L4", "A10G", "L40S"]  # first free one wins; all have 24 GB or more, enough for the 8B model in bf16
+GPU = ["L40S", "A100-40GB"]  # 48 / 40 GB. 24 GB cards (L4, A10G) ran out of memory at start-up: 8B weights (~17 GB) + vision encoder + KV cache
 
 image = (
     modal.Image.debian_slim(python_version="3.12")
