@@ -6,3 +6,7 @@
 reports/
 __pycache__/
 .pytest_cache/
+
+# trained reranker data and weights: rebuilt locally
+reranker/data/
+reranker/models/

@@ -48,8 +48,12 @@ wealth statement,ITO/s116,s.116,Laiba,2026-11-25
 wealth statment,ITO/s116,common misspelling,Laiba,2026-11-25
 assets statement,ITO/s116,s.116,Laiba,2026-11-25
 withholding,ITO/s149,s.149 deduction from salary,Laiba,2026-11-25
-tax deducted,ITO/s149,s.149,Laiba,2026-11-25
-tax deducted,ITO/s168,s.168 credit for tax deducted,Laiba,2026-11-25
+tax deducted by employer,ITO/s149,"s.149; was 'tax deducted', made salaried-only on 2026-11-28 because it also matched business questions (tax deducted on payment for supplies ranked s.149 above s.153)",Laiba,2026-11-28
+tax deducted by employer,ITO/s168,s.168 credit for tax deducted; salaried-only (see row above),Laiba,2026-11-28
+tax deducted from salary,ITO/s149,s.149; salaried-only (see above),Laiba,2026-11-28
+tax deducted from salary,ITO/s168,s.168 credit for tax deducted; salaried-only (see above),Laiba,2026-11-28
+deducted from my salary,ITO/s149,s.149; salaried-only (see above),Laiba,2026-11-28
+deducted from my salary,ITO/s168,s.168 credit for tax deducted; salaried-only (see above),Laiba,2026-11-28
 deduction from salary,ITO/s149,s.149,Laiba,2026-11-25
 final tax,ITO/s169,s.169,Laiba,2026-11-25
 tax slab,ITO/sch1/pI/divI,First Schedule Part I Division I clause (2),Laiba,2026-11-25

@@ -89,20 +89,33 @@ def latest_tax_year(conn) -> int:
     return years[-1]
 
 
+def amendment_status(effective_tax_year: int | None, effective_from: str | None, tax_year: int) -> str:
+    """in_force or future for the tax year asked (tax year N runs 1 July N-1 to 30 June N).
+    Finance Act items carry an effective tax year. SRO amendments carry only a date: they are in force for every
+    tax year that has not ended before that date (an SRO of 8 Jan 2026 applies in TY2026, from that date, and after).
+    With neither, the status is unknown: never silently 'future', which would push an in-force change down."""
+    if effective_tax_year is not None:
+        return "in_force" if effective_tax_year <= tax_year else "future"
+    if effective_from:
+        return "in_force" if effective_from[:10] <= f"{tax_year}-06-30" else "future"
+    return "unknown"
+
+
 def amendments_for(conn, prov_id: str, tax_year: int) -> list[dict]:
-    """FA amendments attached to this provision or its sub-provisions. They are attached, not merged:
-    in_force means the amendment applies in the tax year asked, future means it applies later."""
+    """FA and SRO amendments attached to this provision or its sub-provisions. They are attached, not merged:
+    in_force means the amendment applies in the tax year asked, future means it applies later. Order: in force first
+    (it changes the text the reader is about to see), then unknown, then future."""
     rows = conn.execute(
-        "SELECT amend_id, target_prov_id, action, old_words, new_text, effective_tax_year, needs_verification "
-        "FROM amendment WHERE resolution = 'resolved' AND (target_prov_id = ? OR target_prov_id LIKE ?) "
-        "ORDER BY effective_tax_year, amend_id", (prov_id, prov_id + "/%")).fetchall()
+        "SELECT amend_id, target_prov_id, action, old_words, new_text, effective_tax_year, effective_from, "
+        "needs_verification FROM amendment WHERE resolution = 'resolved' AND (target_prov_id = ? OR target_prov_id LIKE ?) "
+        "ORDER BY COALESCE(effective_tax_year, 0), effective_from, amend_id", (prov_id, prov_id + "/%")).fetchall()
     out = []
     for a in rows:
-        status = "in_force" if a[5] is not None and a[5] <= tax_year else "future"
         out.append({"amend_id": a[0], "target": a[1], "action": a[2], "old_words": a[3], "new_text": a[4],
-                    "effective_tax_year": a[5], "status_for_tax_year": status, "needs_verification": bool(a[6])})
-    # in-force amendments first: they change the text the reader is about to see
-    return sorted(out, key=lambda x: x["status_for_tax_year"] != "in_force")
+                    "effective_tax_year": a[5], "effective_from": a[6],
+                    "status_for_tax_year": amendment_status(a[5], a[6], tax_year), "needs_verification": bool(a[7])})
+    order = {"in_force": 0, "unknown": 1, "future": 2}
+    return sorted(out, key=lambda x: order[x["status_for_tax_year"]])
 
 
 # ------------------------------------------------------------------ endpoints

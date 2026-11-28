@@ -109,3 +109,46 @@ def test_version_and_errors(client):
     assert client.get("/slabs", params={"tax_year": 2031, "taxpayer": "other"}).status_code == 404
     r = client.post("/calculate", json={"tax_year": 2027, "taxable_income": 2_000_000, "taxpayer": "other"})
     assert r.json()["total"] == 290_000
+
+
+# ------------------------------------------------------------------ recency: newer sources must not be pushed down
+def test_amendment_status_rules():
+    st = kb_api.amendment_status
+    assert st(2027, None, 2026) == "future" and st(2027, None, 2027) == "in_force"
+    assert st(None, "2026-01-08", 2026) == "in_force"      # SRO inside TY2026 (Jul 2025 - Jun 2026)
+    assert st(None, "2026-01-08", 2027) == "in_force"
+    assert st(None, "2026-07-01", 2026) == "future"        # dated after TY2026 ended
+    assert st(None, None, 2027) == "unknown"               # never silently 'future'
+
+
+@needs_db
+def test_in_force_amendments_come_first(client):
+    # SRO 17 of 2026 (dated 8 Jan 2026) changes rule 81B: in force for TY2027, not 'future'
+    a = client.get("/provision/ITR/s81B", params={"tax_year": 2027}).json()["amendments"]
+    assert [x["status_for_tax_year"] for x in a if x["amend_id"].startswith("SRO17_2026")] == ["in_force"]
+    # FA 2026 salaried slabs (clause (2)): future for TY2026, in force for TY2027
+    for ty, want in ((2026, "future"), (2027, "in_force")):
+        a = client.get("/provision/ITO/sch1/pI/divI/cl2", params={"tax_year": ty}).json()["amendments"]
+        assert {x["status_for_tax_year"] for x in a if x["amend_id"] == "FA2026/s5/44/a/i"} == {want}
+    # on every retrieval hit and every provision with amendments, in-force ones are listed before future ones
+    import sqlite3
+    conn = sqlite3.connect(f"file:{REAL_DB.as_posix()}?mode=ro", uri=True)
+    targets = {r[0].split("/ss")[0] for r in conn.execute("SELECT target_prov_id FROM amendment WHERE resolution = 'resolved'")}
+    rank = {"in_force": 0, "unknown": 1, "future": 2}
+    for ty in (2026, 2027):
+        for t in sorted(targets):
+            got = [rank[x["status_for_tax_year"]] for x in kb_api.amendments_for(conn, t, ty)]
+            assert got == sorted(got), (t, ty)
+
+
+@needs_db
+def test_candidate_pool_holds_only_law_in_force():
+    """The pool a reranker may reorder: only in-force provisions. Omitted SROs (163, 332, 545, 546) and Finance Act
+    text are never candidates; FA and SRO changes travel attached to their provision instead."""
+    import sqlite3
+    import lookup as L
+    conn = sqlite3.connect(f"file:{REAL_DB.as_posix()}?mode=ro", uri=True)
+    status = dict(conn.execute("SELECT prov_id, status FROM provision"))
+    for q in ("tax deducted on payment for supplies", "salary tax slabs 2027", "sro 163", "withholding tax on rent",
+              "is my bonus taxable", "surcharge for salaried individuals"):
+        assert all(status[h.prov_id] == "in_force" for h in L.candidates(conn, q, 30)), q

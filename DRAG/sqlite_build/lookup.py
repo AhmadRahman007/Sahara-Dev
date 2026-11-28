@@ -144,3 +144,14 @@ def bm25(conn: sqlite3.Connection, question: str, k: int = 5, doc_ids: tuple[str
 def retrieve(conn: sqlite3.Connection, question: str, k: int = 5) -> list[Hit]:
     """Exact lookup first; if the question names no provision, the concept table; if no concept matches, BM25."""
     return exact(conn, question) or concept(conn, question) or bm25(conn, question, k)
+
+
+def candidates(conn: sqlite3.Connection, question: str, k: int = 30) -> list[Hit]:
+    """The pool a reranker reorders: concept hits in today's order, then BM25's top k, without duplicates.
+    retrieve() is unchanged; this is only used when reranking is switched on."""
+    out, seen = [], set()
+    for h in concept(conn, question) + bm25(conn, question, k):
+        if h.prov_id not in seen:
+            seen.add(h.prov_id)
+            out.append(h)
+    return out
