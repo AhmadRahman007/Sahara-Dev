@@ -30,7 +30,7 @@ from sahara_planner.sim import PlannerEnv  # noqa: E402
 TRAIN_KW = dict(SMALL_ENV, shaping=True, gamma=0.999, profile_fn=partial(quiet_profile, horizon=36))
 EVAL_KW = dict(SMALL_ENV)
 VAL = range(900_000, 900_200)
-TEST = range(3_000_000, 3_000_100)
+TEST = range(3_000_000, 3_000_100)      # spent on small_v1 (27 Nov); v3exact uses --test-seed0 3100000
 
 
 def prof(seed):
@@ -41,7 +41,7 @@ def evaluate(policies, seeds):
     return {k: [run_policy(PlannerEnv(**EVAL_KW), f, s, prof(s)) for s in seeds] for k, f in policies.items()}
 
 
-def train(seed, steps, every, ent=0.003, tag=""):
+def train(seed, steps, every, ent=0.003, tag="", teacher="rule", n_demo=2000):
     import torch as th
 
     from sahara_planner.baselines import rule_of_thumb
@@ -56,14 +56,20 @@ def train(seed, steps, every, ent=0.003, tag=""):
         print(*x, flush=True)
         print(*x, file=logf, flush=True)
 
-    # demos: the rule of thumb on quiet small cases, rewards as PPO sees them (shaped)
+    # demos on quiet small cases, rewards as PPO sees them (shaped). teacher "rule": the rule of thumb;
+    # teacher "exact" (#2, 28 Nov): the exact optimum's action sequence for that case, replayed.
     env = PlannerEnv(**TRAIN_KW)
     O, M, A, G = [], [], [], []
-    for ep in range(2000):
-        obs, _ = env.reset(seed=seed * 100_000 + ep)
-        rs, done = [], False
+    for ep in range(n_demo):
+        dseed = seed * 100_000 + ep
+        plan = None
+        if teacher == "exact":
+            _, plan, _ = solve(PlannerEnv(**EVAL_KW), prof(dseed), seed=dseed)
+        obs, _ = env.reset(seed=dseed, options={"profile": prof(dseed)} if teacher == "exact" else None)
+        rs, done, k = [], False, 0
         while not done:
-            a = rule_of_thumb(env)
+            a = list(plan[k]) if plan is not None else rule_of_thumb(env)
+            k += 1
             O.append(obs); M.append(env.action_masks()); A.append(a)
             obs, r, done, _, _ = env.step(a)
             rs.append(r)
@@ -75,7 +81,7 @@ def train(seed, steps, every, ent=0.003, tag=""):
     demos = (np.array(O, np.float32), np.array(M, bool), np.array(A, np.int64), np.array(G, np.float32))
     model = new_model(n_envs=4, seed=seed, env_kw=TRAIN_KW, lr=lr_schedule(), n_steps=576, ent=ent)
     behaviour_clone(model, demos, epochs=20, log=log)
-    log(f"seed {seed}: bc done ({t()})")
+    log(f"seed {seed}: bc done, teacher {teacher}, {n_demo} demos ({t()})")
     best, curve, done_steps = -np.inf, [], 0
 
     def check(tag):
@@ -99,13 +105,13 @@ def train(seed, steps, every, ent=0.003, tag=""):
     model.save(out / "last.zip")
 
 
-def score(seeds, tag=""):
-    from sb3_contrib import MaskablePPO
-
-    from sahara_planner.train import as_policy
+def score(seeds, tag="", test_seed0=3_000_000):
+    global TEST
+    TEST = range(test_seed0, test_seed0 + 100)
+    from sahara_planner.train import as_policy, load_model
     pols = dict(BASELINES)
     for s in seeds:
-        pols[f"ppo_s{s}"] = as_policy(MaskablePPO.load(ROOT / "results" / f"small{tag}_s{s}" / "best.zip", device="cpu"))
+        pols[f"ppo_s{s}"] = as_policy(load_model(ROOT / "results" / f"small{tag}_s{s}" / "best.zip"))
     rows = []
     for s in TEST:
         p = prof(s)
@@ -120,7 +126,7 @@ def score(seeds, tag=""):
     ex = np.array([r["exact"] for r in rows])
     gap = ex - np.array([r["do_nothing"] for r in rows])
     use = gap >= 1000
-    L = [f"{len(rows)} fresh small cases (seeds 3,000,000+); {use.sum()} where the optimum beats doing nothing by Rs 1,000+",
+    L = [f"{len(rows)} fresh small cases (seeds {TEST.start:,}+); {use.sum()} where the optimum beats doing nothing by Rs 1,000+",
          f"{'policy':14s} {'mean regret':>12s} {'median':>8s} {'p90':>8s} {'within 5%':>10s} {'Rs below optimum':>17s} {'short mo':>9s}"]
     regs = {}
     for k in ["exact", *pols]:
@@ -147,5 +153,8 @@ if __name__ == "__main__":
     ap.add_argument("--every", type=int, default=100_000)
     ap.add_argument("--ent", type=float, default=0.003)
     ap.add_argument("--tag", default="")
+    ap.add_argument("--teacher", choices=["rule", "exact"], default="rule")
+    ap.add_argument("--demos", type=int, default=2000)
+    ap.add_argument("--test-seed0", type=int, default=3_000_000)
     a = ap.parse_args()
-    train(a.seed, a.steps, a.every, a.ent, a.tag) if a.cmd == "train" else score(a.seeds, a.tag)
+    train(a.seed, a.steps, a.every, a.ent, a.tag, a.teacher, a.demos) if a.cmd == "train" else score(a.seeds, a.tag, a.test_seed0)

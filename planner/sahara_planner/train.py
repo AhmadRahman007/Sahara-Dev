@@ -96,8 +96,10 @@ def behaviour_clone(model, demos, epochs=30, batch=512, lr=1e-3, log=print):
 
 
 def as_policy(model, deterministic=True):
+    n = model.observation_space.shape[0]        # v1/v2 models were trained on the first 37 inputs only
+
     def f(env):
-        a, _ = model.predict(env._obs(), action_masks=env.action_masks(), deterministic=deterministic)
+        a, _ = model.predict(env._obs()[:n], action_masks=env.action_masks(), deterministic=deterministic)
         return [int(x) for x in a]
     return f
 
@@ -132,3 +134,11 @@ def summary(res, ref="rule_of_thumb"):
 def timer():
     t0 = time.time()
     return lambda: f"{time.time() - t0:,.0f}s"
+
+
+def load_model(path):
+    """Load a saved PPO model for scoring only. Skips the pickled learning-rate schedule, which cannot be read
+    across Python versions (a model trained on the laptop, Python 3.11, crashed on load under 3.13)."""
+    from sb3_contrib import MaskablePPO
+    co = {"learning_rate": 0.0, "lr_schedule": lambda _: 0.0, "clip_range": lambda _: 0.1}
+    return MaskablePPO.load(path, device="cpu", custom_objects=co)

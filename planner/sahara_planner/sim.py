@@ -178,7 +178,7 @@ class PlannerEnv(gym.Env):
     two policies run on the same seed see exactly the same incomes, prices and shocks (paired comparison)."""
 
     metadata = {"render_modes": []}
-    OBS_DIM = 37
+    OBS_DIM = 44     # 37 inputs (v1/v2 models use only these) + 7 added on 28 Nov (v3)
 
     def __init__(self, rules: dict | None = None, penalty_rate: float = 0.05, shortfall_charge: float = 0.10,
                  profile_fn=random_profile,
@@ -341,6 +341,23 @@ class PlannerEnv(gym.Env):
         except Unsupported:
             return 0.0
         return r.share_tax if which == "shares" else r.plot_tax
+
+    def _tax_if_sold_now(self, which):
+        return self._sale_tax_now(which) if self._can_sell(which) else 0.0
+
+    def _tax_at_lowest_rate(self, which):
+        """Tax on today's gain at the lowest holding rate reachable before the plan ends (or the sell-by month)."""
+        a = self.p.shares if which == "shares" else self.p.plot
+        if not (self.share_held if which == "shares" else self.plot_held):
+            return 0.0
+        value = self.share_value if which == "shares" else self.plot_value
+        gain = max(value - a.cost, 0.0)
+        block = self._rules(ty_of_month(self.m))["shares" if which == "shares" else "property"]
+        if a.acquired >= date.fromisoformat(block["flat"]["acquired_from"]):
+            return gain * block["flat"]["rate"]
+        rates = (block.get("declining") or block.get("declining_open_plot"))["rates_by_completed_band"]
+        last = self.H - 1 if a.sell_by is None else min(a.sell_by, self.H - 1)
+        return gain * rates[holding_band(a.acquired, month_date(last)) - 1]
 
     def _rate_info(self, which):
         """(current rate, next rate, months until it drops) for the holding band; zeros if not held."""
@@ -567,6 +584,13 @@ class PlannerEnv(gym.Env):
             A / max(B, 1.0), marg, r["vps"]["cap_of_taxable_income"], r["donation"]["cap_of_taxable_income"],
         ]
         obs.append(pend / s)
+        # added 28 Nov (v3): the facts behind PPO's two measured mistakes (wrong asset sold for cash, VPS skipped)
+        free = (m - p.start_month) % self.decide_every == 0
+        left = sum(1 for k in range(m, 12 * (m // 12) + 12) if (k - p.start_month) % self.decide_every == 0)
+        obs += [self._tax_if_sold_now("shares") / s, self._tax_at_lowest_rate("shares") / s,
+                self._tax_if_sold_now("plot") / s, self._tax_at_lowest_rate("plot") / s,
+                A / max(B, 1.0) * self._vps_room() / s,      # what filling the VPS room is worth this year
+                float(free), left / 12]
         arr = np.array(obs, dtype=np.float32)
         assert arr.shape == (self.OBS_DIM,), arr.shape
         return arr

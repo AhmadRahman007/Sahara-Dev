@@ -306,3 +306,22 @@ def test_no_peeking_at_future_shocks_or_profit(seed):
     assert np.array_equal(a._obs(), b._obs())
     assert rule_of_thumb(a) == rule_of_thumb(b)
     assert np.array_equal(a.action_masks(), b.action_masks())
+
+
+def test_v3_inputs_sale_tax_and_vps_value():
+    """Plot bought 1 Mar 2021, gain 3m. In July 2026 it is held 5y4m: 2.5% now -> 75,000; by the end of the
+    plan it is held over 6 years -> 0. Salary 3.2m: filling the 640,000 VPS room is worth 316,000/3.2m x 640,000."""
+    p = Profile("salaried", 3_200_000, cash=0, monthly_expense=0,
+                plot=Asset(date(2021, 3, 1), 5_000_000, 8_000_000), **QUIET)
+    env = PlannerEnv()
+    obs, _ = env.reset(seed=0, options={"profile": p})
+    extra = obs[37:] * env.scale
+    assert extra[2] == pytest.approx(75_000) and extra[3] == pytest.approx(0)
+    assert extra[4] == pytest.approx(63_200, abs=1)
+    assert obs[42] == 1.0 and obs[43] == pytest.approx(1.0)
+
+
+def test_old_models_still_get_their_37_inputs():
+    a = PlannerEnv()
+    obs, _ = a.reset(seed=1)
+    assert obs.shape == (44,)
