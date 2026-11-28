@@ -26,7 +26,7 @@ GPU = "L4"  # 24 GB: fits the 8B model in bf16
 
 image = (
     modal.Image.debian_slim(python_version="3.12")
-    .pip_install("vllm==0.11.0", "pillow", "fastapi[standard]")
+    .pip_install("vllm==0.11.0", "transformers==4.57.1", "pillow", "fastapi[standard]")
     .env({"HF_HUB_ENABLE_HF_TRANSFER": "0"})
 )
 weights = modal.Volume.from_name("sahara-hf-cache", create_if_missing=True)
