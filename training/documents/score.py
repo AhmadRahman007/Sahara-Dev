@@ -57,7 +57,8 @@ def same(label: str, got: str, gold: str, strict: bool = False) -> bool:
 def gold_fields(row: dict) -> dict:
     """{FIELD: [accepted values]} for fields on the document, {FIELD: None} for fields known to be absent."""
     if "gold" in row:
-        return {k: ([v] if v not in (None, "") else None) for k, v in row["gold"].items()}
+        # a value may be a list of accepted answers (e.g. a brand and its legal name)
+        return {k: (list(v) if isinstance(v, list) else [v]) if v not in (None, "", []) else None for k, v in row["gold"].items()}
     out: dict = {}
     for s in row["spans"]:
         out.setdefault(s["label"], []).append(row["text"][s["start"]:s["end"]])
