@@ -1,0 +1,75 @@
+"""
+SAHARA Nisaab service: wealth reconciliation from bank statements (the nisaab/ package behind an HTTP API).
+
+    pip install -r requirements.txt
+    set NISAAB_AI_URL=https://<you>--sahara-reader-reader-web.us-east.modal.run     (optional: AI suggestions)
+    set NISAAB_AI_TOKEN=<READER_TOKEN>
+    uvicorn app:app --port 8003
+
+GET  /health
+POST /import-csv  {"csv": "<file text>", "mapping": {...}, "account_id": "HBL", "opening": "10000", "closing": "58000"}
+                  -> one statement in Nisaab's format (see nisaab/api_contract.md)
+POST /analyse     {"statements": [...], "opening_wealth": {...}, "documents": [...]}
+                  -> ledger, review_queue, reconciliation, withholding, risk, gap_explanations, bank_coverage, period
+
+Privacy: statements are used for one request and dropped; nothing is stored or logged. Without NISAAB_AI_URL nothing
+leaves this machine; with it, postings the keyword rules cannot settle are sent (narration, direction, amount only)
+to SAHARA's own reader server.
+"""
+from __future__ import annotations
+
+import io
+import logging
+import os
+import sys
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "nisaab"))
+from nisaab import analyse  # noqa: E402
+from nisaab.ai_suggest import remote_suggester  # noqa: E402
+from nisaab.import_csv import import_statement  # noqa: E402
+
+ORIGINS = os.environ.get("ALLOWED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000").split(",")
+logging.getLogger("uvicorn.access").disabled = True  # no request log: nothing about statements is written anywhere
+
+app = FastAPI(title="SAHARA Nisaab", docs_url=None, redoc_url=None)
+app.add_middleware(CORSMiddleware, allow_origins=ORIGINS, allow_methods=["POST", "GET"], allow_headers=["Content-Type"])
+
+
+@app.get("/health")
+def health() -> dict:
+    return {"ok": True, "ai_suggestions": remote_suggester() is not None}
+
+
+class CsvRequest(BaseModel):
+    csv: str = Field(..., min_length=1, max_length=5_000_000)
+    mapping: dict
+    account_id: str = Field(..., min_length=1, max_length=40)
+    opening: str
+    closing: str
+
+
+@app.post("/import-csv")
+def import_csv(req: CsvRequest) -> dict:
+    try:
+        return import_statement(io.StringIO(req.csv), req.mapping, req.account_id, req.opening, req.closing)
+    except (ValueError, KeyError, TypeError) as e:
+        raise HTTPException(422, f"Could not read this CSV: {e}") from None
+
+
+class AnalyseRequest(BaseModel):
+    statements: list[dict]
+    opening_wealth: dict
+    documents: list[dict] = []
+
+
+@app.post("/analyse")
+def run(req: AnalyseRequest) -> dict:
+    try:
+        return analyse(req.statements, req.opening_wealth, req.documents)
+    except (ValueError, KeyError, TypeError) as e:  # Nisaab's validation messages are about the input, not secrets
+        raise HTTPException(422, str(e)) from None
