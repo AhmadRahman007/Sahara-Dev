@@ -1,0 +1,120 @@
+// Tests for Sahara's voice answers (lib/voice/*): the pure helpers, the scoring used by /dashboard/voice-test, and the
+// worker client against a FAKE worker (no microphone, no model, no network).
+//     node --test tests/
+// The TypeScript files are compiled on the fly, like tests/docOwner.test.mjs.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import { createRequire } from 'node:module';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ts = createRequire(path.join(ROOT, 'package.json'))('typescript');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'voice-'));
+
+function compile(rel, out, replace = []) {
+  let src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+  for (const [a, b] of replace) src = src.replace(a, b);
+  const js = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
+  fs.writeFileSync(path.join(tmp, out), js);
+}
+compile('lib/voice/audio.ts', 'audio.mjs');
+compile('lib/voice/score.ts', 'score.mjs');
+compile('lib/voice/whisperClient.ts', 'whisperClient.mjs', [["new URL('./whisper.worker.ts', import.meta.url)", "'fake-worker'"]]);
+// pathToFileURL: on Windows a plain C:\\ path is not a valid import specifier (ERR_UNSUPPORTED_ESM_URL_SCHEME)
+const load = (f) => import(pathToFileURL(path.join(tmp, f)).href);
+const A = await load('audio.mjs');
+const S = await load('score.mjs');
+
+test('English is transcribed; Urdu is translated to English', () => {
+  assert.deepEqual(A.whisperTask('en'), { language: 'english', task: 'transcribe' });
+  assert.deepEqual(A.whisperTask('ur'), { language: 'urdu', task: 'translate' });
+  assert.equal(A.modelId('base'), 'onnx-community/whisper-base');
+});
+
+test('text goes into the box after what is typed, never replacing it', () => {
+  assert.equal(A.mergeIntoInput('', ' Yes, I filed. '), 'Yes, I filed.');
+  assert.equal(A.mergeIntoInput('My bonus was', '50,000'), 'My bonus was 50,000');
+  assert.equal(A.mergeIntoInput('Yes. ', 'In March'), 'Yes. In March');
+  assert.equal(A.mergeIntoInput('kept', '   '), 'kept');
+});
+
+test('noise-only Whisper output is dropped; real text is kept', () => {
+  assert.equal(A.cleanTranscript(' [BLANK_AUDIO] '), '');
+  assert.equal(A.cleanTranscript('(music)'), '');
+  assert.equal(A.cleanTranscript('  No,   I am   not retired. '), 'No, I am not retired.');
+  assert.equal(A.cleanTranscript('I paid zakat (25,000)'), 'I paid zakat (25,000)');
+});
+
+test('silence check, mono mix, recording format, timer', () => {
+  assert.ok(A.rms(new Float32Array(16000)) < A.SILENCE_RMS);
+  assert.ok(A.rms(Float32Array.from({ length: 1600 }, (_, i) => Math.sin(i / 5) * 0.2)) > A.SILENCE_RMS);
+  assert.deepEqual(Array.from(A.toMono([Float32Array.from([1, 0]), Float32Array.from([0, 1])])), [0.5, 0.5]);
+  assert.equal(A.pickMimeType((t) => t === 'audio/mp4'), 'audio/mp4');
+  assert.equal(A.pickMimeType(() => { throw new Error('old browser'); }), undefined);
+  assert.equal(A.formatSeconds(65.9), '1:05');
+});
+
+test('microphone errors map to plain messages', () => {
+  assert.equal(A.micErrorKind({ name: 'NotAllowedError' }), 'denied');
+  assert.equal(A.micErrorKind({ name: 'NotFoundError' }), 'no-mic');
+  assert.equal(A.micErrorKind(new Error('x')), 'failed');
+  for (const k of ['unsupported', 'denied', 'no-mic', 'model-missing', 'silence', 'failed']) assert.ok(A.ERROR_TEXT[k]);
+});
+
+test('word error rate', () => {
+  assert.equal(S.wer('Is my bonus taxable?', 'is my bonus taxable'), 0);
+  assert.equal(S.wer('I got a bonus of fifty thousand rupees', 'I got a bonus of fifteen thousand rupees'), 1 / 8);
+  assert.equal(S.wer('No.', ''), 1);
+});
+
+test('30 test answers: 10 per set, unique ids, every one tied to a Sahara question', () => {
+  assert.equal(S.PHRASES.length, 30);
+  for (const set of ['english', 'urdu', 'mixed']) assert.equal(S.PHRASES.filter((p) => p.set === set).length, 10);
+  assert.equal(new Set(S.PHRASES.map((p) => p.id)).size, 30);
+  assert.ok(S.PHRASES.every((p) => p.asks.endsWith('?') && p.say && p.reference));
+  assert.equal(S.LANG_FOR_SET.mixed, 'ur');
+  assert.equal(S.csvRow(['a,b', 'say "hi"']), '"a,b","say ""hi"""');
+});
+
+// ---------------------------------------------------------------- worker client against a fake worker
+class FakeWorker {
+  static last = null;
+  constructor() { FakeWorker.last = this; this.sent = []; }
+  postMessage(msg, transfer) {
+    this.sent.push({ msg, transfer });
+    queueMicrotask(() => {
+      if (msg.type === 'load') {
+        this.onmessage({ data: { type: 'progress', size: msg.size, loaded: 50, total: 100 } });
+        this.onmessage({ data: msg.size === 'small' ? { type: 'error', kind: 'model-missing', message: 'not found locally' }
+                                                    : { type: 'ready', size: msg.size, device: 'wasm' } });
+      } else if (msg.type === 'run') {
+        this.onmessage({ data: { type: 'result', id: msg.id, text: ` ${msg.lang}:${msg.audio.length} `, seconds: 0.5, device: 'wasm' } });
+      }
+    });
+  }
+}
+globalThis.Worker = FakeWorker;
+const C = await load('whisperClient.mjs');
+
+test('client: loads once, reports progress, and keeps the caller\'s audio intact', async () => {
+  const seen = [];
+  const off = C.onProgress((p) => seen.push(p.loaded / p.total));
+  await C.loadModel('base');
+  off();
+  assert.deepEqual(seen, [0.5]);
+  const audio = new Float32Array(1600);
+  const r = await C.transcribe(audio, 'ur', 'base');
+  assert.equal(r.text.trim(), 'ur:1600');
+  assert.equal(audio.length, 1600, 'the original audio must not be detached (the test page reuses it)');
+  const run = FakeWorker.last.sent.find((s) => s.msg.type === 'run');
+  assert.equal(run.msg.size, 'base');
+  assert.notEqual(run.transfer[0], audio.buffer);
+});
+
+test('client: a missing model is reported as model-missing', async () => {
+  await assert.rejects(C.loadModel('small'), (e) => e.kind === 'model-missing');
+});

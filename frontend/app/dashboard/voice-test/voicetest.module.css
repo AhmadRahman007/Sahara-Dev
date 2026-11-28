@@ -1,0 +1,26 @@
+/* FILE: frontend/app/dashboard/voice-test/voicetest.module.css | VOICE MODEL TEST PAGE (same look as the reader test page) */
+.main { max-width: 1100px; margin: 0 auto; padding: 48px 24px 80px; }
+.title { font-family: var(--font-display); font-size: 32px; font-weight: 500; margin-bottom: 6px; }
+.sub { color: var(--ink-faint); margin-bottom: 20px; line-height: 1.6; max-width: 760px; }
+.status { margin-top: 12px; color: var(--ink-faint); font-size: 14px; }
+.error { margin-top: 12px; color: var(--stamp); font-size: 14px; }
+.card { margin-top: 24px; border: 1px solid var(--rule); background: var(--paper-2); padding: 20px; }
+.setTitle { font-family: var(--font-display); font-size: 22px; margin-bottom: 4px; }
+.table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+.table th { text-align: left; font-weight: 600; font-size: 12px; color: var(--ink-faint); padding: 6px; border-bottom: 1px solid var(--rule); }
+.table td { padding: 8px 6px; border-top: 1px solid var(--rule); vertical-align: top; }
+.say { font-size: 15px; }
+.say[lang="ur"] { font-size: 18px; line-height: 1.7; }
+.ref { color: var(--ink-faint); font-size: 12px; margin-top: 2px; }
+.out { font-size: 13px; }
+.meta { color: var(--ink-faint); font-size: 11px; font-family: var(--font-mono, monospace); margin-top: 2px; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 16px; }
+.btn, .btnOn {
+  font: inherit; font-size: 13px; padding: 7px 12px; cursor: pointer;
+  border: 1px solid var(--ink); background: var(--paper-3); color: var(--ink);
+}
+.btnOn { background: var(--stamp); border-color: var(--stamp); color: var(--paper-3); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn:focus-visible, .btnOn:focus-visible, .rate:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.rate { font-size: 12px; margin-top: 4px; }
+.summary td:first-child { color: var(--ink-faint); }
