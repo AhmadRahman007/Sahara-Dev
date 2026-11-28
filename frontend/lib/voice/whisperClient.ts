@@ -66,7 +66,7 @@ export function loadModel(size: WhisperSize): Promise<void> {
   });
 }
 
-/** 16 kHz mono audio -> text. English is transcribed; Urdu is translated to English. */
+/** 16 kHz mono audio -> text, written down in the language spoken (English or Urdu), never translated. */
 export function transcribe(audio: Float32Array, lang: VoiceLang, size: WhisperSize): Promise<Transcript> {
   const w = getWorker();
   const id = nextId++;

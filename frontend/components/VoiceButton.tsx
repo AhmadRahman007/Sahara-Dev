@@ -1,16 +1,17 @@
-// FILE: frontend/components/VoiceButton.tsx | SAHARA ONLY: SPEAK AN ANSWER TO SAHARA'S QUESTION (speech -> text in the box, never sent)
+// FILE: frontend/components/VoiceButton.tsx | SAHARA ONLY: ANSWER SAHARA'S QUESTION BY VOICE, THEN CONFIRM
 //
-// Used only in Sahara's answer box (app/dashboard/chat), on the right of the input bar:
-//   <VoiceButton onText={(t) => setInput((cur) => mergeIntoInput(cur, t))} disabled={sending} />
-// Tap to speak, tap again to stop. The words are put in the box for the user to check and send.
-// Not used by Vakil, Nisaab or any other page; there is no spoken output.
-// English is transcribed; Urdu (or mixed) speech is translated to English. The audio never leaves the device.
+// Used only for Sahara's intake questions (app/dashboard/chat). Not used by Vakil or Nisaab; there is no spoken output.
+//   <VoiceButton kind="yes_no" onConfirm={(a) => setInput(a.fillText)} onTypeInstead={() => inputRef.current?.focus()} />
+// Tap to speak, tap again to stop. The answer is read out of what was said (lib/voice/extract.ts) and shown for
+// confirmation. Only "Use this answer" fills it in; nothing is ever sent by this button. "Type instead" is always offered.
+// English is written down as English, Urdu as Urdu (never translated). The audio never leaves the device.
 
 'use client';
 
-import { useSyncExternalStore } from 'react';
-import { ERROR_TEXT, formatSeconds, MAX_SECONDS, type VoiceLang } from '@/lib/voice/audio';
-import { useVoiceInput } from '@/lib/voice/useVoiceInput';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { ERROR_TEXT, ERROR_TEXT_UR, formatSeconds, MAX_SECONDS, type VoiceLang } from '@/lib/voice/audio';
+import type { AnswerKind } from '@/lib/voice/extract';
+import { useVoiceInput, type ConfirmedAnswer } from '@/lib/voice/useVoiceInput';
 import styles from './VoiceButton.module.css';
 
 const LANG_KEY = 'sahara.voiceLang';
@@ -28,7 +29,31 @@ function readLang(): VoiceLang {
   } catch { return memLang; }
 }
 
-export default function VoiceButton({ onText, disabled = false }: { onText: (text: string) => void; disabled?: boolean }) {
+// Every label in both languages. Plain words only: no tick or cross symbols, no dashes.
+const T = {
+  en: {
+    speak: 'Speak your answer', stop: 'Stop recording', working: 'Working on your recording',
+    opening: 'Opening the microphone...', listening: (s: string) => `Listening ${s}. Tap to stop.`,
+    understanding: 'Understanding your answer...', preparing: (p: number) => `Preparing the speech model (first time only), ${p}%`,
+    yourAnswer: 'Your answer:', heard: 'We heard:', unclear: 'Sorry, the answer was not clear.', noAnswer: 'No answer heard.',
+    use: 'Use this answer', again: 'Say it again', type: 'Type instead', note: '',
+  },
+  ur: {
+    speak: 'اپنا جواب بولیں', stop: 'ریکارڈنگ روکیں', working: 'آپ کی ریکارڈنگ پر کام ہو رہا ہے',
+    opening: 'مائیکروفون کھل رہا ہے...', listening: (s: string) => `سن رہے ہیں ${s}۔ روکنے کے لیے دبائیں۔`,
+    understanding: 'آپ کا جواب سمجھا جا رہا ہے...', preparing: (p: number) => `آواز کا ماڈل تیار ہو رہا ہے (صرف پہلی بار)، ${p}%`,
+    yourAnswer: 'آپ کا جواب:', heard: 'ہم نے سنا:', unclear: 'معاف کیجیے، جواب واضح نہیں تھا۔', noAnswer: 'کوئی جواب سنائی نہیں دیا۔',
+    use: 'یہ جواب درست ہے', again: 'دوبارہ بولیں', type: 'خود لکھیں',
+    note: 'اپنا جواب اردو میں بولیں۔ جواب درج کرنے سے پہلے آپ سے تصدیق کی جائے گی۔',
+  },
+};
+
+export default function VoiceButton({ kind, onConfirm, onTypeInstead, disabled = false }: {
+  kind: AnswerKind;
+  onConfirm: (answer: ConfirmedAnswer) => void;
+  onTypeInstead?: () => void;
+  disabled?: boolean;
+}) {
   // the chosen language is remembered in this browser; the server render (and no storage) means English
   const lang = useSyncExternalStore(subscribeLang, readLang, () => 'en' as VoiceLang);
   const choose = (l: VoiceLang) => {
@@ -36,32 +61,65 @@ export default function VoiceButton({ onText, disabled = false }: { onText: (tex
     try { window.localStorage.setItem(LANG_KEY, l); } catch { /* storage unavailable: memLang keeps it */ }
     langListeners.forEach((fn) => fn());
   };
+  const t = T[lang];
 
-  const { phase, seconds, error, modelProgress, toggle, cancel } = useVoiceInput({ lang, onText });
+  const { phase, seconds, error, result, modelProgress, toggle, accept, retry, typeInstead, cancel } =
+    useVoiceInput({ lang, kind, onConfirm, onTypeInstead });
   const recording = phase === 'recording';
   const busy = phase === 'starting' || phase === 'transcribing';
+  const confirming = phase === 'confirm' && result != null;
+
+  // move keyboard focus to the first choice when the confirmation opens
+  const firstChoice = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (confirming) firstChoice.current?.focus(); }, [confirming]);
 
   let status = '';
-  if (phase === 'starting') status = 'Opening the microphone…';
-  else if (recording) status = `Listening ${formatSeconds(seconds)} / ${formatSeconds(MAX_SECONDS)} · tap to stop`;
-  else if (phase === 'transcribing') {
-    status = modelProgress != null
-      ? `Preparing the speech model (first time only) · ${Math.round(modelProgress * 100)}%`
-      : lang === 'ur' ? 'Translating to English…' : 'Turning speech into text…';
-  } else if (phase === 'error' && error) status = ERROR_TEXT[error];
+  if (phase === 'starting') status = t.opening;
+  else if (recording) status = t.listening(`${formatSeconds(seconds)} / ${formatSeconds(MAX_SECONDS)}`);
+  else if (phase === 'transcribing') status = modelProgress != null ? t.preparing(Math.round(modelProgress * 100)) : t.understanding;
+  else if (phase === 'error' && error) status = (lang === 'ur' ? ERROR_TEXT_UR : ERROR_TEXT)[error];
 
   return (
-    <div className={styles.wrap}>
-      <div className={styles.status} role="status" aria-live="polite">
-        {status && <span className={phase === 'error' ? styles.error : undefined}>{status}</span>}
-        {!status && lang === 'ur' && <span className={styles.note}>Urdu speech is translated to English. Check the text, especially amounts and dates, before sending.</span>}
-      </div>
+    <div className={styles.wrap} dir="ltr">
+      {confirming ? (
+        <div className={styles.card} role="group" aria-label={t.yourAnswer} aria-live="polite" dir={lang === 'ur' ? 'rtl' : 'ltr'}
+             lang={lang === 'ur' ? 'ur' : 'en'}>
+          {result.status === 'ok' ? (
+            <>
+              <div className={styles.cardLabel}>{t.yourAnswer}</div>
+              <div className={styles.answer}>
+                <div lang="en" dir="ltr">{result.english}</div>
+                <div lang="ur" dir="rtl" className={styles.answerUr}>{result.urdu}</div>
+              </div>
+            </>
+          ) : (
+            <div className={styles.cardLabel}>{result.status === 'no_answer' ? t.noAnswer : t.unclear}</div>
+          )}
+          {result.heard && (
+            <div className={styles.heard}>
+              {t.heard} <span dir="auto">&ldquo;{result.heard}&rdquo;</span>
+            </div>
+          )}
+          <div className={styles.choices}>
+            {result.status === 'ok' && (
+              <button type="button" ref={firstChoice} className={styles.primary} onClick={accept}>{t.use}</button>
+            )}
+            <button type="button" ref={result.status === 'ok' ? undefined : firstChoice} className={styles.secondary} onClick={retry}>{t.again}</button>
+            <button type="button" className={styles.secondary} onClick={typeInstead}>{t.type}</button>
+          </div>
+        </div>
+      ) : (
+        <div className={styles.status} role="status" aria-live="polite" dir={lang === 'ur' ? 'rtl' : 'ltr'}>
+          {status && <span className={phase === 'error' ? styles.error : undefined}>{status}</span>}
+          {!status && t.note && <span className={styles.note}>{t.note}</span>}
+        </div>
+      )}
 
       <div className={styles.lang} role="group" aria-label="Speaking language">
         <button type="button" className={lang === 'en' ? styles.langOn : styles.langBtn} aria-pressed={lang === 'en'}
-                onClick={() => choose('en')} disabled={recording || busy}>EN</button>
+                onClick={() => choose('en')} disabled={recording || busy || confirming}>EN</button>
         <button type="button" className={lang === 'ur' ? styles.langOn : styles.langBtn} aria-pressed={lang === 'ur'}
-                onClick={() => choose('ur')} disabled={recording || busy} lang="ur" title="Urdu (translated to English)">اردو</button>
+                onClick={() => choose('ur')} disabled={recording || busy || confirming} lang="ur" title="Urdu">اردو</button>
       </div>
 
       <button
@@ -69,10 +127,10 @@ export default function VoiceButton({ onText, disabled = false }: { onText: (tex
         className={recording ? styles.micOn : styles.mic}
         onClick={toggle}
         onKeyDown={(e) => { if (e.key === 'Escape' && recording) cancel(); }}
-        disabled={disabled || busy}
+        disabled={disabled || busy || confirming}
         aria-pressed={recording}
-        aria-label={recording ? 'Stop recording' : busy ? 'Working on your recording' : 'Speak your answer'}
-        title={recording ? 'Stop (Esc to discard)' : 'Speak your answer'}
+        aria-label={recording ? t.stop : busy ? t.working : t.speak}
+        title={recording ? t.stop : t.speak}
       >
         {busy ? <span className={styles.spinner} aria-hidden="true" /> : recording ? <StopIcon /> : <MicIcon />}
       </button>

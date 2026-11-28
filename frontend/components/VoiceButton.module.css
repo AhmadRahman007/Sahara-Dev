@@ -51,3 +51,24 @@
 @media (prefers-reduced-motion: reduce) {
   .micOn::after, .spinner { animation: none; }
 }
+
+/* confirmation card: shown above the input bar before anything is filled in */
+.card {
+  position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 20;
+  width: min(380px, 90vw); padding: 14px 16px;
+  border: 1px solid var(--rule); background: var(--paper-3); color: var(--ink);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+  font-size: 14px; line-height: 1.5;
+}
+.cardLabel { font-size: 12px; color: var(--ink-faint); margin-bottom: 4px; }
+.answer { font-family: var(--font-display); font-size: 20px; line-height: 1.35; margin-bottom: 6px; }
+.answerUr { font-family: inherit; font-size: 19px; line-height: 1.7; }
+.heard { font-size: 12px; color: var(--ink-faint); margin-bottom: 10px; word-break: break-word; }
+.choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.primary, .secondary {
+  font: inherit; font-size: 13px; padding: 7px 12px; cursor: pointer; border: 1px solid var(--ink);
+}
+.primary { background: var(--ink); color: var(--paper-3); }
+.secondary { background: transparent; color: var(--ink); }
+.secondary:hover { background: var(--paper-2); }
+.primary:focus-visible, .secondary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }

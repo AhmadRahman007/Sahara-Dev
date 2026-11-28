@@ -1,7 +1,7 @@
 // FILE: frontend/lib/voice/whisper.worker.ts | VOICE INPUT: WHISPER IN A BACKGROUND WORKER (audio never leaves the browser)
 //
 // Messages in:  { type: 'load', size }                         -> load the model (progress messages while files arrive)
-//               { type: 'run', id, size, lang, audio }           -> 16 kHz mono Float32Array -> text
+//               { type: 'run', id, size, lang, audio }           -> 16 kHz mono Float32Array -> text (transcribed, never translated)
 // Messages out: { type: 'progress', size, loaded, total }       (bytes, summed over the model files)
 //               { type: 'ready', size, device }
 //               { type: 'result', id, text, seconds, device }
@@ -12,7 +12,7 @@
 // huggingface.co and cdn.jsdelivr.net.
 
 import { env, pipeline, type AutomaticSpeechRecognitionPipeline } from '@huggingface/transformers';
-import { modelId, whisperTask, type VoiceLang, type WhisperSize } from './audio';
+import { MAX_NEW_TOKENS, modelId, whisperTask, type VoiceLang, type WhisperSize } from './audio';
 
 env.allowRemoteModels = false;
 env.allowLocalModels = true;
@@ -73,7 +73,7 @@ self.onmessage = async (e: MessageEvent<InMsg>) => {
     try {
       const asr = await load(msg.size);
       const t0 = performance.now();
-      const out = await asr(msg.audio, { ...whisperTask(msg.lang), return_timestamps: false });
+      const out = await asr(msg.audio, { ...whisperTask(msg.lang), return_timestamps: false, max_new_tokens: MAX_NEW_TOKENS });
       const text = Array.isArray(out) ? out.map((o) => o.text).join(' ') : out.text;
       self.postMessage({ type: 'result', id: msg.id, text, seconds: (performance.now() - t0) / 1000, device: DEVICE });
     } catch (err) {

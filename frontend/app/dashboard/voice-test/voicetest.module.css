@@ -24,3 +24,6 @@
 .btn:focus-visible, .btnOn:focus-visible, .rate:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .rate { font-size: 12px; margin-top: 4px; }
 .summary td:first-child { color: var(--ink-faint); }
+.correct { color: var(--ledger, var(--ink)); font-weight: 600; font-size: 12px; }
+.wrong_shown { color: var(--stamp); font-weight: 700; font-size: 12px; }
+.not_sure, .no_answer { color: var(--ink-faint); font-weight: 600; font-size: 12px; }

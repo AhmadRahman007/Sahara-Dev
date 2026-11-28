@@ -1,72 +1,93 @@
 # Sahara voice answers
 
-A mic button for **Sahara's answer box only** (`app/dashboard/chat`). The user taps it, speaks an answer to
-Sahara's question, taps again; the words appear in the box to check, edit and send. It never sends by itself,
-there is no spoken output, and no other assistant (Vakil, Nisaab) uses it.
+Voice answers for **Sahara's intake questions only** (`app/dashboard/chat`). Not used by Vakil or Nisaab, and there
+is no spoken output. The user taps the mic, answers Sahara's question in English or Urdu, taps again, and sees what
+was understood. Nothing is filled in until they press **Use this answer**, and nothing is ever sent by the button.
+**Type instead** is offered on every question, and the text box always stays usable.
 
-- **English** speech is transcribed.
-- **Urdu or mixed Urdu-English** speech is translated to English by Whisper (`task: "translate"`), because the
-  knowledge base and Sahara work in English and Roman Urdu, not Urdu script. A note under the button says so and
-  asks the user to check amounts and dates.
+## How it works
+
+1. **Speech to text, on the device.** Whisper runs in a Web Worker in the browser. English is written down as
+   English and Urdu as Urdu. Nothing is translated: in the November 2026 translation test most Urdu answers lost
+   their meaning, and an Urdu speaker cannot check an English translation.
+2. **Answer from text, by plain code** (`extract.ts`, `numbers.ts`; no model). Word lists in English, Urdu script
+   and Roman Urdu, Urdu digits included:
+   - `yes_no`: haan, ji, جی ہاں, yes / nahi, ji nahi, جی نہیں, no ...
+   - `taxpayer_type`: salary, naukri, ملازمت / business, dukaan, کاروبار / both, دونوں (negations such as
+     "mera koi business nahi" are respected)
+   - `amount`: "do lakh pachaas hazar", "دو لاکھ پچاس ہزار", "1,50,000", "۱۵۰۰۰۰", "derh lakh", "sawa lakh", "50k"
+   - `month`: March, مارچ ...; `count`: "teen bachay", "two children" (up to 30)
+   - Unclear, contradictory or two different values: **not sure**, never a guess.
+   - A silent or very short clip with no match: **no answer heard** (silence is never sent to Whisper).
+3. **Confirmation.** Text buttons only: *Use this answer*, *Say it again*, *Type instead* (Urdu labels when Urdu is
+   chosen). The value is shown in English and Urdu, and amounts as digits and words:
+   `Rs 250,000 (two lakh fifty thousand rupees)` / `دو لاکھ پچاس ہزار روپے`. What Whisper heard is shown too.
 
 ## Privacy
 
-The audio never leaves the browser. Whisper runs in a Web Worker on the user's device (Transformers.js, ONNX
-runtime, CPU/WASM, 8-bit weights). The worker only fetches from this app's own origin:
-
-- model files from `/models/onnx-community/whisper-<size>/` (`env.allowRemoteModels = false`), and
-- the ONNX runtime's WASM from `/ort/` (otherwise the library would use cdn.jsdelivr.net).
-
-The transcribed **text** is sent only when the user presses send, like typed text (see "How the AI Tax
-Consultant Works" in `lib/privacyPolicy.ts`).
+The audio never leaves the browser. The worker only fetches from this app's own origin: model files from
+`/models/onnx-community/whisper-<size>/` (`env.allowRemoteModels = false`) and the ONNX runtime's WASM from `/ort/`
+(otherwise the library would use cdn.jsdelivr.net). The confirmed answer is sent only when the user presses send,
+like typed text (see "How the AI Tax Consultant Works" in `lib/privacyPolicy.ts`).
 
 ## Setup (once per machine or server)
 
 ```
 npm install                                  # also copies the WASM runtime into public/ort (postinstall)
-npm run voice:models                         # whisper-base into public/models/onnx-community/ (~80 MB)
+npm run voice:models                         # whisper-base into public/models/onnx-community/ (~73 MB)
 npm run voice:models -- tiny base small      # all three, for the size test
 ```
 
 Model files and `public/ort` are in `.gitignore`; a deployment must run both steps.
 
-## Mounting it (for the chat input, a few lines)
+## Mounting it (one per Sahara question)
 
 ```tsx
 import VoiceButton from '@/components/VoiceButton';
-import { mergeIntoInput } from '@/lib/voice/audio';
 
-// inside Sahara's input bar, to the right of the text box:
-<VoiceButton onText={(t) => setInput((cur) => mergeIntoInput(cur, t))} disabled={sending} />
+// inside Sahara's answer bar, to the right of the text box; kind matches the question being asked
+<VoiceButton
+  kind="yes_no"                                   // or 'taxpayer_type' | 'amount' | 'month' | 'count'
+  onConfirm={(a) => setInput(a.fillText)}          // "Yes" / "No" / "Rs 250,000" / "March" / "3"; a.value is typed
+  onTypeInstead={() => inputRef.current?.focus()}
+  disabled={sending}
+/>
 ```
 
-`onText` only fills the box; sending stays with the existing send button. Leave about one line of space above
-the input bar: the button's status text ("Listening 0:04", errors, the Urdu note) is drawn just above it.
+For a question with no matching kind (free text), do not mount it: typing only. Leave room above the input bar,
+because the confirmation card and status line are drawn just above the button.
 
 ## Files
 
 | File | What |
 |---|---|
-| `lib/voice/audio.ts` | pure helpers: task per language, silence check, text clean-up, merge into the box, error texts |
-| `lib/voice/recorder.ts` | microphone -> 16 kHz mono (MediaRecorder + AudioContext); stops itself at 30 s |
-| `lib/voice/whisper.worker.ts` | Whisper in a worker, local files only |
+| `lib/voice/extract.ts` | the answer from the text: yes/no, taxpayer type, amount, month, count; not sure / no answer |
+| `lib/voice/numbers.ts` | number words 1 to 99 (Urdu script and Roman Urdu), lakh, crore, fractions; values back to words |
+| `lib/voice/audio.ts` | language setting, silence check, runaway-output guard, error texts (English and Urdu) |
+| `lib/voice/recorder.ts` | microphone to 16 kHz mono (MediaRecorder + AudioContext); stops itself at 30 s |
+| `lib/voice/whisper.worker.ts` | Whisper in a worker, local files only, output capped at 64 tokens |
 | `lib/voice/whisperClient.ts` | one shared worker; `loadModel`, `transcribe`, progress |
-| `lib/voice/useVoiceInput.ts` | idle -> recording -> transcribing -> idle / error |
-| `components/VoiceButton.tsx` (+ `.module.css`) | the button, EN / اردو switch, status line; app theme tokens only |
-| `app/dashboard/voice-test/` | the model-size test: 30 spoken answers x tiny / base / small, CSV export |
-| `lib/voice/score.ts` | the 30 answers and word error rate |
+| `lib/voice/useVoiceInput.ts` | idle, recording, transcribing, confirm (or error) |
+| `components/VoiceButton.tsx` (+ `.module.css`) | mic, EN / اردو switch, confirmation card; app theme tokens only |
+| `app/dashboard/voice-test/` + `lib/voice/score.ts` | the test on Sahara's question set, per model size, CSV export |
 | `scripts/copy-voice-runtime.mjs`, `scripts/fetch-whisper-models.mjs` | setup |
-| `tests/voice.test.mjs` | unit tests (helpers, scoring, worker client with a fake worker) |
+| `tests/voice.test.mjs`, `tests/voiceExtract.test.mjs` | unit tests (no microphone, no model) |
 
-## Model size
+## Decisions and open points
 
-`VOICE_MODEL_SIZE` in `audio.ts` is **base, provisionally**. It is decided by the 30-answer test on
-`/dashboard/voice-test`, run on a real microphone. If tiny and base are poor for Urdu, the choice between `small`
-(~250 MB download, slower) and English-only is made before anything ships.
+- 2026-11-28: after the translation test (tiny/base/small), English was fine with base, but Urdu translation was
+  not usable at any size. Changed to: Urdu transcribed, answer extracted by code, always confirmed.
+- `VOICE_MODEL_SIZE` (`audio.ts`) is **base, provisionally**, until the question-set test on `/dashboard/voice-test`.
+- The taxpayer-type question ("Are you salaried, do you run a business, or both?") is not in form.py yet; its
+  wording is still to be agreed.
+- A native speaker should check the Urdu number words in `numbers.ts`, line by line.
 
 ## Known limits
 
-- Runs on the CPU (WASM), single-threaded unless the page is cross-origin isolated (that would need COOP/COEP
-  headers in `next.config.ts`, which affects the whole app, so it is not done). WebGPU could be added if speed needs it.
-- Translation can change wording; amounts and dates must be checked by the user (the note says so).
-- Up to 30 seconds per recording: one Sahara answer, not a long dictation.
+- Runs on the CPU (WASM), single-threaded unless the page is cross-origin isolated (COOP/COEP headers in
+  `next.config.ts`, which would affect the whole app, so not done). Whisper-small took about 11 s per answer on a
+  Quadro T1000 laptop in the translation test.
+- Free-text answers (for example describing assets) are not covered, so those questions stay typing only.
+- Word lists cover common spellings. An unusual spelling from Whisper gives "not sure", which asks the user to
+  say it again or type.
+- Up to 30 seconds per recording: one answer, not a long dictation.

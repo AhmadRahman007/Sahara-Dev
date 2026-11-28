@@ -29,9 +29,9 @@ const load = (f) => import(pathToFileURL(path.join(tmp, f)).href);
 const A = await load('audio.mjs');
 const S = await load('score.mjs');
 
-test('English is transcribed; Urdu is translated to English', () => {
+test('English and Urdu are both transcribed, never translated', () => {
   assert.deepEqual(A.whisperTask('en'), { language: 'english', task: 'transcribe' });
-  assert.deepEqual(A.whisperTask('ur'), { language: 'urdu', task: 'translate' });
+  assert.deepEqual(A.whisperTask('ur'), { language: 'urdu', task: 'transcribe' });
   assert.equal(A.modelId('base'), 'onnx-community/whisper-base');
 });
 
@@ -47,6 +47,16 @@ test('noise-only Whisper output is dropped; real text is kept', () => {
   assert.equal(A.cleanTranscript('(music)'), '');
   assert.equal(A.cleanTranscript('  No,   I am   not retired. '), 'No, I am not retired.');
   assert.equal(A.cleanTranscript('I paid zakat (25,000)'), 'I paid zakat (25,000)');
+});
+
+test('runaway Whisper loops are dropped, normal answers are kept', () => {
+  assert.equal(A.cleanTranscript('1.5.5.5.5.5.5.5.5.5.5.5.5.5.5.5.5.5.5.5.5.5'), '');
+  assert.equal(A.cleanTranscript('good health and good health and good health and good health and good health'), '');
+  assert.equal(A.cleanTranscript('no no no no no no'), '');
+  assert.equal(A.cleanTranscript('Bonus was around 1 lakh'), 'Bonus was around 1 lakh');
+  assert.equal(A.cleanTranscript('دو لاکھ پچاس ہزار'), 'دو لاکھ پچاس ہزار');
+  assert.equal(A.cleanTranscript('Rs 1,00,000'), 'Rs 1,00,000');
+  assert.ok(A.ERROR_TEXT_UR.silence && A.MAX_NEW_TOKENS <= 96);
 });
 
 test('silence check, mono mix, recording format, timer', () => {
@@ -65,18 +75,18 @@ test('microphone errors map to plain messages', () => {
   for (const k of ['unsupported', 'denied', 'no-mic', 'model-missing', 'silence', 'failed']) assert.ok(A.ERROR_TEXT[k]);
 });
 
-test('word error rate', () => {
-  assert.equal(S.wer('Is my bonus taxable?', 'is my bonus taxable'), 0);
-  assert.equal(S.wer('I got a bonus of fifty thousand rupees', 'I got a bonus of fifteen thousand rupees'), 1 / 8);
-  assert.equal(S.wer('No.', ''), 1);
-});
-
-test('30 test answers: 10 per set, unique ids, every one tied to a Sahara question', () => {
-  assert.equal(S.PHRASES.length, 30);
-  for (const set of ['english', 'urdu', 'mixed']) assert.equal(S.PHRASES.filter((p) => p.set === set).length, 10);
-  assert.equal(new Set(S.PHRASES.map((p) => p.id)).size, 30);
-  assert.ok(S.PHRASES.every((p) => p.asks.endsWith('?') && p.say && p.reference));
-  assert.equal(S.LANG_FOR_SET.mixed, 'ur');
+test("test rows: Sahara's questions, unique ids, an expected answer each, and the scoring rules", () => {
+  const ids = S.TEST_ROWS.map((r) => r.id);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.equal(S.TEST_ROWS.filter((r) => r.kind === 'yes_no' && r.source.startsWith('form.py')).length, 16);   // 4 gates + 11 + follow-up
+  for (const k of ['taxpayer_type', 'amount', 'month', 'count']) assert.ok(S.TEST_ROWS.some((r) => r.kind === k), k);
+  assert.ok(S.TEST_ROWS.every((r) => r.asks.endsWith('?') && r.say && r.expect !== undefined));
+  const row = S.TEST_ROWS.find((r) => r.id === 'a6');
+  assert.equal(S.score(row, { status: 'ok', value: 250000 }), 'correct');
+  assert.equal(S.score(row, { status: 'ok', value: 205000 }), 'wrong_shown');
+  assert.equal(S.score(row, { status: 'not_sure' }), 'not_sure');
+  assert.equal(S.score(row, { status: 'no_answer' }), 'no_answer');
+  assert.equal(S.score(S.TEST_ROWS.find((r) => r.id === 's1'), { status: 'no_answer' }), 'correct');
   assert.equal(S.csvRow(['a,b', 'say "hi"']), '"a,b","say ""hi"""');
 });
 
