@@ -71,7 +71,7 @@ TYPES = {
     "bank_tax_certificate": "certificate from a bank about profit paid on deposits and the tax / zakat deducted from it",
     "bank_statement": "account statement from a bank listing transactions and balances",
     "wht_certificate": "certificate of collection or deduction of tax issued BY a company, bank or telecom TO the taxpayer "
-                       "(e.g. Part VII / rule 42 certificate, phone tax certificate under section 236, cash withdrawal tax)",
+                       "(the Part VII / rule 42 certificate format), for tax collected on something other than bank profit",
     "dividend_certificate": "dividend or mutual-fund profit certificate",
     "tax_payment_receipt": "CPR / PSID / challan showing tax the taxpayer PAID to FBR through a bank",
     "invoice": "sales invoice or POS receipt from a seller",
