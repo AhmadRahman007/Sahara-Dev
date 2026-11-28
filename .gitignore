@@ -173,3 +173,8 @@ e2e/case_e.json
 # Real documents: evaluation only, never committed
 training/documents/data/test_real*.jsonl
 training/documents/results/real/
+
+# Nisaab: transcribed real bank statements are for evaluation only, never committed
+nisaab/data/real/
+nisaab/data/real_external/
+nisaab/data/prospective/

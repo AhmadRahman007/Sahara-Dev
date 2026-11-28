@@ -1,0 +1,10 @@
+# Direct numerical and verification dependencies for the CPU validation job.
+numpy==2.3.5
+scipy==1.17.0
+scikit-learn==1.8.0
+joblib==1.5.3
+threadpoolctl==3.6.0
+torch==2.10.0+cpu
+onnx==1.20.0
+onnxruntime==1.23.2
+pytest==8.4.2

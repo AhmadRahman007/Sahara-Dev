@@ -130,6 +130,31 @@ def check(label: str, value: str, printed: str) -> tuple[str | None, str | None]
     return value, None
 
 
+CLASSIFY_PROMPT = """You sort Pakistani bank-statement postings into categories for a wealth reconciliation.
+Each posting has an id, the bank's narration, a direction ("in" = money into the account, "out" = money out) and an
+amount in PKR. Common abbreviations: IBFT / IBG / FT / RAAST = interbank or account transfer, 1LINK = ATM network,
+POS = card purchase, CHQ / CLG = cheque / clearing, WHT = withholding tax, PLS = profit and loss sharing account.
+
+Categories for money IN:
+{cats_in}
+Categories for money OUT:
+{cats_out}
+
+Rules:
+- Use only a category listed for the posting's direction.
+- Judge only from the narration and amount. If the purpose is not clear from them, use other_in / other_out with a
+  low confidence rather than guessing.
+- confidence is your probability (0 to 1) that the category is right. Be honest; most transfers to a named person
+  are uncertain.
+- alternative is your second most likely category.
+
+Postings:
+{items}
+
+Reply with JSON only, one result per posting, in the same order:
+{{"results": [{{"id": "<id>", "category": "<category>", "alternative": "<category>", "confidence": <0 to 1>}}, ...]}}"""
+
+
 def _field_list() -> str:
     out = []
     for t, fs in FIELDS.items():
@@ -184,6 +209,11 @@ class Reader:
             check(authorization)
             return self._fields(body)
 
+        @api.post("/classify")
+        def classify(body: dict, authorization: str | None = Header(default=None)):
+            check(authorization)
+            return self._classify(body)
+
         return api
 
     def _fields(self, body: dict) -> dict:
@@ -229,3 +259,29 @@ class Reader:
         return {"doc_type": doc_type, "doc_type_confidence": parsed.get("confidence"), "fields": fields,
                 "dropped": dropped, "model": MODEL, "seconds": round(time.time() - t0, 2),
                 "raw": out if not parsed.get("fields") else None}
+
+    def _classify(self, body: dict) -> dict:
+        """Categories for bank-statement postings (used by Nisaab). Text only; at most 60 postings per call."""
+        from vllm import SamplingParams
+        t0 = time.time()
+        items, cats = body.get("items") or [], body.get("categories") or {}
+        if not 1 <= len(items) <= 60 or not cats.get("in") or not cats.get("out"):
+            return {"error": "send 1 to 60 items and categories for 'in' and 'out'"}
+        fmt = lambda d: "\n".join(f"  - {k}: {v}" for k, v in d.items())
+        lines = "\n".join(json.dumps({"id": str(i.get("id")), "narration": str(i.get("narration", ""))[:300],
+                                      "direction": i.get("direction"), "amount": i.get("amount")}) for i in items)
+        prompt = CLASSIFY_PROMPT.format(cats_in=fmt(cats["in"]), cats_out=fmt(cats["out"]), items=lines)
+        params = SamplingParams(temperature=0.0, max_tokens=60 * len(items) + 200)
+        out = self.llm.chat([{"role": "user", "content": [{"type": "text", "text": prompt}]}], params)[0].outputs[0].text
+        parsed = _json_from(out)
+        results = []
+        wanted = {str(i.get("id")): i.get("direction") for i in items}
+        for r in parsed.get("results") or []:
+            rid = str(r.get("id"))
+            allowed = cats.get(wanted.get(rid)) or {}
+            if rid in wanted and r.get("category") in allowed:
+                results.append({"id": rid, "category": r["category"],
+                                "alternative": r.get("alternative") if r.get("alternative") in allowed else None,
+                                "confidence": r.get("confidence")})
+        return {"results": results, "model": MODEL, "seconds": round(time.time() - t0, 2),
+                "raw": out if not results else None}

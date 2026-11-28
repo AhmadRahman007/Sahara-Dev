@@ -1,0 +1,93 @@
+{
+  "backend": "NumPy",
+  "cnn": {
+    "synthetic": {
+      "accuracy": {
+        "mean": 0.9379208754208754,
+        "sd": 0.010264097978330973
+      },
+      "macro_f1": {
+        "mean": 0.9121700236027005,
+        "sd": 0.0069044425521527135
+      }
+    },
+    "public": {
+      "accuracy": {
+        "mean": 0.8362573099415206,
+        "sd": 0.06641998065263476
+      },
+      "macro_f1": {
+        "mean": 0.19909599509098885,
+        "sd": 0.009938044375328425
+      }
+    },
+    "external": {
+      "accuracy": {
+        "mean": 0.671361502347418,
+        "sd": 0.16711241061556512
+      },
+      "macro_f1": {
+        "mean": 0.16200087071954525,
+        "sd": 0.018027819812277596
+      }
+    }
+  },
+  "public_rows": 57,
+  "transfer": {
+    "correct": 192,
+    "proposed": 192,
+    "known_pairs": 192,
+    "precision": 1.0,
+    "recall": 1.0
+  },
+  "parity": {
+    "runtime": "1.21.0",
+    "backend": "NumPy vs ONNX Runtime",
+    "examples": 100,
+    "max_abs_logit_difference": 3.814697265625e-06,
+    "batch_errors": {
+      "1": 2.384185791015625e-06,
+      "7": 2.86102294921875e-06,
+      "100": 3.814697265625e-06
+    },
+    "onnx_bytes": 24075
+  },
+  "test_runner": "unittest",
+  "test_groups": [
+    "accounting_edges",
+    "api_period",
+    "core",
+    "corpus",
+    "gap",
+    "import_csv",
+    "integration",
+    "model",
+    "risk",
+    "withholding"
+  ],
+  "corpus": {
+    "training": 58,
+    "public_regression": 57,
+    "external": 213
+  },
+  "operational": {
+    "synthetic": {
+      "rows": 1584,
+      "accepted": 824,
+      "accepted_correct": 824,
+      "review_count": 760
+    },
+    "public_regression": {
+      "rows": 57,
+      "accepted": 42,
+      "accepted_correct": 42,
+      "review_count": 15
+    },
+    "external": {
+      "rows": 213,
+      "accepted": 10,
+      "accepted_correct": 10,
+      "review_count": 203
+    }
+  }
+}
