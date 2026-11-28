@@ -22,7 +22,7 @@ import time
 import modal
 
 MODEL = "Qwen/Qwen3-VL-8B-Instruct"
-GPU = "L4"  # 24 GB: fits the 8B model in bf16
+GPU = ["L4", "A10G", "L40S"]  # first free one wins; all have 24 GB or more, enough for the 8B model in bf16
 
 image = (
     modal.Image.debian_slim(python_version="3.12")
@@ -93,7 +93,7 @@ def _json_from(text: str) -> dict:
     return json.loads(m.group(0)) if m else {}
 
 
-@app.cls(gpu=GPU, volumes={"/root/.cache/huggingface": weights}, scaledown_window=300, timeout=900,
+@app.cls(gpu=GPU, volumes={"/root/.cache/huggingface": weights}, scaledown_window=300, timeout=900, max_containers=1,
          secrets=[modal.Secret.from_name("sahara-reader")])
 class Reader:
     @modal.enter()
