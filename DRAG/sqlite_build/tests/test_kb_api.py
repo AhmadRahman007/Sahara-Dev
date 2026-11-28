@@ -91,9 +91,9 @@ def test_api_matches_signed_slabs_and_retrieval(client):
                 assert cur["lower_excl"] == prev["upper_incl"]
                 assert cur["fixed_amount"] == pytest.approx(
                     prev["fixed_amount"] + (prev["upper_incl"] - prev["lower_excl"]) * prev["rate_percent"] / 100)
-    # the 51 signed retrieval questions: the API returns the expected provisions in the top 3
-    for scope in ("salaried", "business"):
-        with (BUILD / "checks" / f"retrieval_questions_{scope}.csv").open(newline="", encoding="utf-8") as f:
+    # every signed retrieval question (the 51, plus the shared-phrase checks): expected provisions in the top 3
+    for qfile in sorted((BUILD / "checks").glob("retrieval_questions_*.csv")):   # salaried, business, shared, ...
+        with qfile.open(newline="", encoding="utf-8") as f:
             for q in csv.DictReader(f):
                 ids = [h["prov_id"] for h in client.get("/retrieve", params={"q": q["question"], "k": 5}).json()["hits"]]
                 for want in [w.strip() for w in q["expect"].split(";") if w.strip()]:

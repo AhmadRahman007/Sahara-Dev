@@ -37,7 +37,8 @@ def test_signoffs_file_is_well_formed():
                                           "retrieval_check_salaried", "wht_card_ty2027", "sro_register",
                                           "sro_rules_amendments", "retrieval_after_sros",
                                           "business_bracket_warns", "business_slab_table",
-                                          "concept_table_business", "retrieval_check_business"}
+                                          "concept_table_business", "retrieval_check_business",
+                                          "concept_salaried_tax_deducted", "concept_shared_phrases"}
     for r in rows:
         assert r["status"] in ("open", "signed")
         if r["status"] == "signed":

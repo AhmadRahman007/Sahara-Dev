@@ -1,0 +1,15 @@
+question,expect,route,why,checked_by,checked_on
+withholding tax on payments to a supplier,ITO/s153,concept,"business side of 'withholding': s.153 payments for goods, services and contracts", Laiba, 2026-11-28
+tax withheld when we pay a supplier,ITO/s153,concept,business: s.153 (word 'supplier' did not match the term 'supplies'), Laiba, 2026-11-28
+do i have to deduct tax from my employees salaries,ITO/s149,concept,business as employer: s.149 deduction from salary (not s.12), Laiba, 2026-11-28
+are utilities of my shop a deductible expense,ITO/s20,concept,business side of 'utilities': s.20 deductions (not s.13 perquisites), Laiba, 2026-11-28
+conveyance expenses of my business,ITO/s20,concept,business side of 'conveyance': s.20 (not s.13 or rule 5), Laiba, 2026-11-28
+accommodation expense on business travel,ITO/s20,concept,business side of 'accommodation': s.20 (not s.13 or rule 4), Laiba, 2026-11-28
+depreciation allowance on shop machinery,ITO/s22,concept,business: s.22 depreciation (not s.12 allowances), Laiba, 2026-11-28
+advance tax on my business income,ITO/s147,concept,business: s.147 advance tax, Laiba, 2026-11-28
+tax paid on shop electricity bill,ITO/s235,concept,business: s.235 electricity consumption, Laiba, 2026-11-28
+tax deducted from my salary,ITO/s149,concept,salaried side of 'tax deducted': s.149, Laiba, 2026-11-28
+withholding tax on my salary,ITO/s149,concept,salaried side of 'withholding': s.149, Laiba, 2026-11-28
+utilities paid by my employer,ITO/s13,concept,salaried side of 'utilities': s.13 perquisites, Laiba, 2026-11-28
+do salaried people pay advance tax,ITO/s147,concept,salaried: s.147 advance tax, Laiba, 2026-11-28
+tax on my home electricity bill,ITO/s235,concept,salaried: s.235 electricity consumption (this Ordinance has no s.235A), Laiba, 2026-11-28

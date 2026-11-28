@@ -53,3 +53,16 @@ professional firm,ITO/sch1/pI/divI/cl1,"clause (1) proviso (pdf p.491-492): AOP 
 professional firms,ITO/sch1/pI/divI/cl1,plural,Laiba,2026-11-28
 aop tax rates,ITO/sch1/pI/divI/cl1,clause (1) applies to individuals and AOPs except salaried individuals,Laiba,2026-11-28
 association of persons tax rates,ITO/sch1/pI/divI/cl1,clause (1),Laiba,2026-11-28
+supplier,ITO/s153,"s.153; 'supplies' did not match 'supplier' (concept matching is literal)",Laiba,2026-11-28
+suppliers,ITO/s153,s.153 (see above),Laiba,2026-11-28
+withholding on payments,ITO/s153,s.153 business side of 'withholding',Laiba,2026-11-28
+withholding tax on payments,ITO/s153,s.153 business side of 'withholding',Laiba,2026-11-28
+employees salaries,ITO/s149,"s.149: the employer deducts tax from salaries it pays; longer than 'salaries' (s.12), so it ranks first",Laiba,2026-11-28
+employee salaries,ITO/s149,s.149 (see above),Laiba,2026-11-28
+staff salaries,ITO/s149,s.149 (see above),Laiba,2026-11-28
+deductible expense,ITO/s20,"s.20; singular of 'deductible expenses'; ranks above 'utilities' (s.13) in business questions",Laiba,2026-11-28
+conveyance expense,ITO/s20,s.20 business side of 'conveyance' (s.13 / rule 5 for salaried),Laiba,2026-11-28
+conveyance expenses,ITO/s20,s.20 (see above),Laiba,2026-11-28
+accommodation expense,ITO/s20,s.20 business side of 'accommodation' (s.13 / rule 4 for salaried),Laiba,2026-11-28
+accommodation expenses,ITO/s20,s.20 (see above),Laiba,2026-11-28
+business travel,ITO/s20,s.20,Laiba,2026-11-28

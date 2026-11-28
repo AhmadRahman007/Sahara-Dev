@@ -47,7 +47,6 @@ not required to file,ITO/s115,s.115 persons not required to file,Laiba,2026-11-2
 wealth statement,ITO/s116,s.116,Laiba,2026-11-25
 wealth statment,ITO/s116,common misspelling,Laiba,2026-11-25
 assets statement,ITO/s116,s.116,Laiba,2026-11-25
-withholding,ITO/s149,s.149 deduction from salary,Laiba,2026-11-25
 tax deducted by employer,ITO/s149,"s.149; was 'tax deducted', made salaried-only on 2026-11-28 because it also matched business questions (tax deducted on payment for supplies ranked s.149 above s.153)",Laiba,2026-11-28
 tax deducted by employer,ITO/s168,s.168 credit for tax deducted; salaried-only (see row above),Laiba,2026-11-28
 tax deducted from salary,ITO/s149,s.149; salaried-only (see above),Laiba,2026-11-28
@@ -78,3 +77,7 @@ utilities,ITO/s13,s.13(6) utilities provided by employer,Laiba,2026-11-25
 employer loan,ITO/s13,s.13(7) loan from employer below benchmark rate,Laiba,2026-11-25
 interest free loan,ITO/s13,"s.13(7): the law says ""profit on loan""; people say interest",Laiba,2026-11-25
 loan from employer,ITO/s13,s.13(7),Laiba,2026-11-25
+withholding on salary,ITO/s149,"s.149; replaces bare 'withholding', which also matched business questions (2026-11-28, shared-phrase check)",Laiba,2026-11-28
+withholding tax on salary,ITO/s149,s.149; salaried-only (see above),Laiba,2026-11-28
+withholding tax on my salary,ITO/s149,s.149; salaried-only (see above),Laiba,2026-11-28
+salary withholding,ITO/s149,s.149; salaried-only (see above),Laiba,2026-11-28
