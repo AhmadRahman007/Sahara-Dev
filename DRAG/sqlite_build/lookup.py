@@ -5,7 +5,7 @@ No LLM, no embeddings, no reranker. Every hit carries its provision id, page and
   exact(conn, "rule 4")                -> [ITR/s4]
   exact(conn, "First Schedule, Part I, Division I") -> [ITO/sch1/pI/divI]
   bm25(conn, "value of conveyance provided by employer", k=5)
-  retrieve(conn, question)             -> exact hits, else concept hits, else BM25 hits
+  retrieve(conn, question)             -> exact hits, else concept hits followed by BM25 hits (up to k)
 """
 
 from __future__ import annotations
@@ -141,9 +141,26 @@ def bm25(conn: sqlite3.Connection, question: str, k: int = 5, doc_ids: tuple[str
     return [Hit(*r[:6], via="bm25", score=r[6], snippet=r[7]) for r in rows]
 
 
-def retrieve(conn: sqlite3.Connection, question: str, k: int = 5) -> list[Hit]:
-    """Exact lookup first; if the question names no provision, the concept table; if no concept matches, BM25."""
-    return exact(conn, question) or concept(conn, question) or bm25(conn, question, k)
+def retrieve(conn: sqlite3.Connection, question: str, k: int = 5, fill: bool = True) -> list[Hit]:
+    """Exact lookup first; if the question names no provision, the concept table, then BM25.
+    Concept hits always come first, in their own order. With fill=True (default since 2026-11-28) BM25 hits are
+    appended after them until there are k results: a wrong or partial concept match no longer hides what BM25 finds.
+    BM25 hits that repeat a concept hit, or are a sub-provision of one (ITO/s153/ss3 under ITO/s153), are skipped.
+    fill=False is the old behaviour (concept hits only), kept for comparison and rollback."""
+    found = exact(conn, question)
+    if found:
+        return found
+    hits = concept(conn, question)
+    if hits and not fill:
+        return hits
+    seen = [h.prov_id for h in hits]
+    for h in bm25(conn, question, k + len(hits)):
+        if len(hits) >= k:
+            break
+        if not any(h.prov_id == s or h.prov_id.startswith(s + "/") for s in seen):
+            hits.append(h)
+            seen.append(h.prov_id)
+    return hits
 
 
 def candidates(conn: sqlite3.Connection, question: str, k: int = 30) -> list[Hit]:
