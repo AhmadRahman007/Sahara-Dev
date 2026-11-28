@@ -78,3 +78,25 @@ class Wiring(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class AutoLink(unittest.TestCase):
+    def _run(self, debit_amount, asset_value, category='investment'):
+        from nisaab.decisions import posting_fingerprint
+        from nisaab.ledger import Transaction
+        txs = [dict(id='sal', date='2026-07-01', narration='SALARY CR', debit=0, credit=100000),
+               dict(id='vps', date='2026-07-05', narration='MCB VPS PENSION FUND', debit=debit_amount, credit=0)]
+        st = [dict(account_id='A', opening_balance=0, closing_balance=100000 - debit_amount, transactions=txs)]
+        row = Transaction('vps', 'A', '2026-07-05', 'MCB VPS PENSION FUND', debit_amount, 0)
+        ctx = {'category_decisions': {'vps': dict(category=category, evidence_id='e1', expected_posting=posting_fingerprint(row))}}
+        w = dict(opening=dict(cash=0, assets={}, liabilities={}),
+                 closing=dict(cash=0, assets={'VPS': asset_value}, liabilities={}), context=ctx)
+        return analyse(st, w, [], suggester=lambda rows: {})
+
+    def test_exact_single_payment_is_linked(self):
+        r = self._run(50000, 50000)
+        self.assertNotIn('asset_funding', [f['check'] for f in r['risk']['findings']])
+
+    def test_different_amount_is_not_linked(self):
+        r = self._run(40000, 50000)
+        self.assertIn('asset_funding', [f['check'] for f in r['risk']['findings']])

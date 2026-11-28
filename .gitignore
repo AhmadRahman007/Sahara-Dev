@@ -178,3 +178,6 @@ training/documents/results/real/
 nisaab/data/real/
 nisaab/data/real_external/
 nisaab/data/prospective/
+
+# Nisaab service: the reader password
+services/nisaab/reader.env

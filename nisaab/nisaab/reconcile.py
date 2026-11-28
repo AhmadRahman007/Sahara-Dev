@@ -132,7 +132,9 @@ def reconcile(rows: list[CategorisedTransaction], opening: dict, closing: dict,
     business_rows = [r.transaction.id for r in rows if r.category == "business_receipt" and r.transaction.id not in allocations]
     if business_rows:
         issue("business_turnover", "Gross bank collections require reconciliation to business accounts, inventory, expenses and reported profit.", business_rows)
-    unidentified = [r.transaction.id for r in rows if r.category in ("other_in", "other_out") and r.transaction.id not in allocations]
+    from .classifier import evidence as rule_evidence  # explicit bank charges are identified even though their category is other_out
+    unidentified = [r.transaction.id for r in rows if r.category in ("other_in", "other_out") and r.transaction.id not in allocations
+                    and not (r.category == "other_out" and rule_evidence(r.transaction)[0] == "other_out")]
     if unidentified:
         issue("unknown_purpose", "The wealth effect of unidentified receipts or payments is provisional. Supply their purpose and supporting evidence.", unidentified)
 

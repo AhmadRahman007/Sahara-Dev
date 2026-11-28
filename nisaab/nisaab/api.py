@@ -159,10 +159,17 @@ def analyse(statements: list[dict], opening_wealth: dict, documents: list[dict],
     declared = {identifier(a['asset_id'], 'acquisition asset ID'): paisa(a['amount']) for a in acquisitions}
     if len(declared) != len(acquisitions):
         raise ValueError('Combine purchase evidence into one acquisition total per asset ID')
+    # An undeclared asset increase is linked to its payment only when that is unambiguous: exactly one unlinked
+    # investment / asset-purchase payment of exactly the increase. Anything else is left for the user to link.
+    linked = {i for a in acquisitions for i in a.get('funding_ids', [])}
     for name,value in closing['assets'].items():
         increase = paisa(value)-paisa(opening['assets'].get(name,0))
         if increase>0 and name not in declared:
-            acquisitions.append(dict(asset_id=name,amount=increase/100,funding_ids=[]))
+            same = [r.transaction.id for r in ledger if r.category in ('asset_purchase','investment')
+                    and r.transaction.debit and paisa(r.transaction.debit) == increase and r.transaction.id not in linked]
+            funding = same if len(same) == 1 else []
+            linked.update(funding)
+            acquisitions.append(dict(asset_id=name,amount=increase/100,funding_ids=funding,auto_linked=bool(funding)))
         elif name in declared and increase > declared[name]:
             review.append(f"{name}: acquisition evidence covers PKR {declared[name]/100:,.2f} of "
                           f"the PKR {increase/100:,.2f} carrying-value increase. Check all additions and valuations.")
