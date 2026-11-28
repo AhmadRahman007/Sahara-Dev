@@ -11,7 +11,7 @@ export const MAX_SECONDS = 30;
 export type VoiceLang = 'en' | 'ur';
 export type WhisperSize = 'tiny' | 'base' | 'small';
 /** The size the chat uses. Provisional: decided by the 30-phrase test on /dashboard/voice-test. */
-export const VOICE_MODEL_SIZE: WhisperSize = 'base';
+export const VOICE_MODEL_SIZE: WhisperSize = 'small';   // 2026-11-28 question-set test: base left 3 of 8 Urdu yes/no answers unclear
 
 /** Model folder under public/models/ (served by the app itself; see scripts/fetch-whisper-models.mjs). */
 export function modelId(size: WhisperSize): string {

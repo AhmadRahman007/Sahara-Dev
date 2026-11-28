@@ -1,7 +1,8 @@
 # Sahara voice answers
 
-Voice answers for **Sahara's intake questions only** (`app/dashboard/chat`). Not used by Vakil or Nisaab, and there
-is no spoken output. The user taps the mic, answers Sahara's question in English or Urdu, taps again, and sees what
+Voice answers for **Sahara's intake questions only** (`app/dashboard/chat`), and within those only for **yes / no and
+taxpayer-type questions**. Amounts, months and counts are typed (months may use a dropdown or buttons). Not used by
+Vakil or Nisaab, and there is no spoken output. The user taps the mic, answers Sahara's question in English or Urdu, taps again, and sees what
 was understood. Nothing is filled in until they press **Use this answer**, and nothing is ever sent by the button.
 **Type instead** is offered on every question, and the text box always stays usable.
 
@@ -11,7 +12,7 @@ was understood. Nothing is filled in until they press **Use this answer**, and n
    English and Urdu as Urdu. Nothing is translated: in the November 2026 translation test most Urdu answers lost
    their meaning, and an Urdu speaker cannot check an English translation.
 2. **Answer from text, by plain code** (`extract.ts`, `numbers.ts`; no model). Word lists in English, Urdu script
-   and Roman Urdu, Urdu digits included:
+   and Roman Urdu, Urdu digits included. The chat uses the first two; the others stay for the test page:
    - `yes_no`: haan, ji, جی ہاں, yes / nahi, ji nahi, جی نہیں, no ...
    - `taxpayer_type`: salary, naukri, ملازمت / business, dukaan, کاروبار / both, دونوں (negations such as
      "mera koi business nahi" are respected)
@@ -34,7 +35,7 @@ like typed text (see "How the AI Tax Consultant Works" in `lib/privacyPolicy.ts`
 
 ```
 npm install                                  # also copies the WASM runtime into public/ort (postinstall)
-npm run voice:models                         # whisper-base into public/models/onnx-community/ (~73 MB)
+npm run voice:models                         # whisper-small into public/models/onnx-community/ (~237 MB)
 npm run voice:models -- tiny base small      # all three, for the size test
 ```
 
@@ -47,14 +48,15 @@ import VoiceButton from '@/components/VoiceButton';
 
 // inside Sahara's answer bar, to the right of the text box; kind matches the question being asked
 <VoiceButton
-  kind="yes_no"                                   // or 'taxpayer_type' | 'amount' | 'month' | 'count'
-  onConfirm={(a) => setInput(a.fillText)}          // "Yes" / "No" / "Rs 250,000" / "March" / "3"; a.value is typed
+  kind="yes_no"                                   // or 'taxpayer_type'; nothing else is offered by voice
+  onConfirm={(a) => setInput(a.fillText)}          // "Yes" / "No" / "Salaried" / "Business" / "Both salary and business"
   onTypeInstead={() => inputRef.current?.focus()}
   disabled={sending}
 />
 ```
 
-For a question with no matching kind (free text), do not mount it: typing only. Leave room above the input bar,
+For every other question (amounts, months, counts, free text), do not mount it: typing only. If it is mounted
+with another kind, it shows nothing. Leave room above the input bar,
 because the confirmation card and status line are drawn just above the button.
 
 ## Files
@@ -77,16 +79,22 @@ because the confirmation card and status line are drawn just above the button.
 
 - 2026-11-28: after the translation test (tiny/base/small), English was fine with base, but Urdu translation was
   not usable at any size. Changed to: Urdu transcribed, answer extracted by code, always confirmed.
-- `VOICE_MODEL_SIZE` (`audio.ts`) is **base, provisionally**, until the question-set test on `/dashboard/voice-test`.
+- 2026-11-28: question-set test (34 answers, Laiba's laptop, CPU): on yes / no and taxpayer type, base gave no wrong
+  answers but left 4 of 19 unclear (3 of the 8 spoken in Urdu script); small got 19 of 19. Amounts were unreliable at
+  every size (small 6 of 9 after the extraction fixes). Decision: voice for yes / no and taxpayer type only, with
+  `VOICE_MODEL_SIZE = 'small'` and a "Working on your answer" message. Results: `sahara_voice_test.csv`.
 - The taxpayer-type question ("Are you salaried, do you run a business, or both?") is not in form.py yet; its
   wording is still to be agreed.
 - A native speaker should check the Urdu number words in `numbers.ts`, line by line.
 
-## Known limits
+## Known limits and future work
 
 - Runs on the CPU (WASM), single-threaded unless the page is cross-origin isolated (COOP/COEP headers in
-  `next.config.ts`, which would affect the whole app, so not done). Whisper-small took about 11 s per answer on a
-  Quadro T1000 laptop in the translation test.
+  `next.config.ts`, which would affect the whole app, so not done). Whisper-small took a median of 11 s per answer
+  (slowest 15 s) on Laiba's laptop in the question-set test; slower devices will take longer.
+- Future work: run Whisper on the graphics card through WebGPU (Transformers.js `device: 'webgpu'`, with WASM as the
+  fallback) to cut the wait. Not done yet; it needs its own speed and accuracy check on real devices.
+- The first use downloads about 237 MB of model files from this app's own server.
 - Free-text answers (for example describing assets) are not covered, so those questions stay typing only.
 - Word lists cover common spellings. An unusual spelling from Whisper gives "not sure", which asks the user to
   say it again or type.

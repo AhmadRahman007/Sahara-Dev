@@ -1,6 +1,7 @@
 // FILE: frontend/components/VoiceButton.tsx | SAHARA ONLY: ANSWER SAHARA'S QUESTION BY VOICE, THEN CONFIRM
 //
 // Used only for Sahara's intake questions (app/dashboard/chat). Not used by Vakil or Nisaab; there is no spoken output.
+// Voice is offered only for yes / no and taxpayer-type questions; amounts, months and counts are typed.
 //   <VoiceButton kind="yes_no" onConfirm={(a) => setInput(a.fillText)} onTypeInstead={() => inputRef.current?.focus()} />
 // Tap to speak, tap again to stop. The answer is read out of what was said (lib/voice/extract.ts) and shown for
 // confirmation. Only "Use this answer" fills it in; nothing is ever sent by this button. "Type instead" is always offered.
@@ -10,7 +11,7 @@
 
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { ERROR_TEXT, ERROR_TEXT_UR, formatSeconds, MAX_SECONDS, type VoiceLang } from '@/lib/voice/audio';
-import type { AnswerKind } from '@/lib/voice/extract';
+import { VOICE_KINDS, type VoiceKind } from '@/lib/voice/extract';
 import { useVoiceInput, type ConfirmedAnswer } from '@/lib/voice/useVoiceInput';
 import styles from './VoiceButton.module.css';
 
@@ -32,16 +33,16 @@ function readLang(): VoiceLang {
 // Every label in both languages. Plain words only: no tick or cross symbols, no dashes.
 const T = {
   en: {
-    speak: 'Speak your answer', stop: 'Stop recording', working: 'Working on your recording',
+    speak: 'Speak your answer', stop: 'Stop recording', working: 'Working on your answer',
     opening: 'Opening the microphone...', listening: (s: string) => `Listening ${s}. Tap to stop.`,
-    understanding: 'Understanding your answer...', preparing: (p: number) => `Preparing the speech model (first time only), ${p}%`,
+    understanding: 'Working on your answer. This can take 10 to 15 seconds.', preparing: (p: number) => `Preparing the speech model (first time only), ${p}%`,
     yourAnswer: 'Your answer:', heard: 'We heard:', unclear: 'Sorry, the answer was not clear.', noAnswer: 'No answer heard.',
     use: 'Use this answer', again: 'Say it again', type: 'Type instead', note: '',
   },
   ur: {
-    speak: 'اپنا جواب بولیں', stop: 'ریکارڈنگ روکیں', working: 'آپ کی ریکارڈنگ پر کام ہو رہا ہے',
+    speak: 'اپنا جواب بولیں', stop: 'ریکارڈنگ روکیں', working: 'آپ کے جواب پر کام ہو رہا ہے',
     opening: 'مائیکروفون کھل رہا ہے...', listening: (s: string) => `سن رہے ہیں ${s}۔ روکنے کے لیے دبائیں۔`,
-    understanding: 'آپ کا جواب سمجھا جا رہا ہے...', preparing: (p: number) => `آواز کا ماڈل تیار ہو رہا ہے (صرف پہلی بار)، ${p}%`,
+    understanding: 'آپ کے جواب پر کام ہو رہا ہے۔ اس میں 10 سے 15 سیکنڈ لگ سکتے ہیں۔', preparing: (p: number) => `آواز کا ماڈل تیار ہو رہا ہے (صرف پہلی بار)، ${p}%`,
     yourAnswer: 'آپ کا جواب:', heard: 'ہم نے سنا:', unclear: 'معاف کیجیے، جواب واضح نہیں تھا۔', noAnswer: 'کوئی جواب سنائی نہیں دیا۔',
     use: 'یہ جواب درست ہے', again: 'دوبارہ بولیں', type: 'خود لکھیں',
     note: 'اپنا جواب اردو میں بولیں۔ جواب درج کرنے سے پہلے آپ سے تصدیق کی جائے گی۔',
@@ -49,7 +50,7 @@ const T = {
 };
 
 export default function VoiceButton({ kind, onConfirm, onTypeInstead, disabled = false }: {
-  kind: AnswerKind;
+  kind: VoiceKind;
   onConfirm: (answer: ConfirmedAnswer) => void;
   onTypeInstead?: () => void;
   disabled?: boolean;
@@ -62,6 +63,7 @@ export default function VoiceButton({ kind, onConfirm, onTypeInstead, disabled =
     langListeners.forEach((fn) => fn());
   };
   const t = T[lang];
+  const offered = (VOICE_KINDS as readonly string[]).includes(kind);   // a plain-JS caller could pass 'amount'
 
   const { phase, seconds, error, result, modelProgress, toggle, accept, retry, typeInstead, cancel } =
     useVoiceInput({ lang, kind, onConfirm, onTypeInstead });
@@ -72,6 +74,8 @@ export default function VoiceButton({ kind, onConfirm, onTypeInstead, disabled =
   // move keyboard focus to the first choice when the confirmation opens
   const firstChoice = useRef<HTMLButtonElement>(null);
   useEffect(() => { if (confirming) firstChoice.current?.focus(); }, [confirming]);
+
+  if (!offered) return null;
 
   let status = '';
   if (phase === 'starting') status = t.opening;

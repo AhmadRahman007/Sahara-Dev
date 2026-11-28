@@ -19,6 +19,11 @@ export type Extracted =
 /** Clips shorter than this with no match are treated as "no answer heard". */
 export const SHORT_CLIP_SECONDS = 1.0;
 
+/** The questions voice is offered for in the chat (decision 2026-11-28, from the question-set test): yes / no and
+ *  taxpayer type. Amounts, months and counts are typed; their readers below stay for the test page only. */
+export const VOICE_KINDS = ['yes_no', 'taxpayer_type'] as const;
+export type VoiceKind = (typeof VOICE_KINDS)[number];
+
 // ------------------------------------------------------------------ normalising text from Whisper
 const URDU_DIGITS = /[۰-۹٠-٩]/g;   // Urdu (Extended Arabic-Indic) and Arabic-Indic digits
 function asciiDigit(ch: string): string {

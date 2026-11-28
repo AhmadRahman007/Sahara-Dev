@@ -3,7 +3,7 @@
 // come IN once; speech is turned into text inside the browser.
 //
 // Usage (from frontend/):
-//   node scripts/fetch-whisper-models.mjs                 # base (the size the chat uses)
+//   node scripts/fetch-whisper-models.mjs                 # small (the size the chat uses)
 //   node scripts/fetch-whisper-models.mjs tiny base small # all three, for the /dashboard/voice-test comparison
 //
 // Only the 8-bit ("quantized") weights are fetched: that is what the worker loads (device wasm, dtype q8).
@@ -21,7 +21,7 @@ const HOST = "https://huggingface.co";
 const SIZES = new Set(["tiny", "base", "small"]);
 const WEIGHTS = ["onnx/encoder_model_quantized.onnx", "onnx/decoder_model_merged_quantized.onnx"];
 
-const sizes = process.argv.slice(2).length ? process.argv.slice(2) : ["base"];
+const sizes = process.argv.slice(2).length ? process.argv.slice(2) : ["small"];
 for (const s of sizes) {
   if (!SIZES.has(s)) {
     console.error(`fetch-whisper-models: unknown size "${s}" (use tiny, base or small)`);
