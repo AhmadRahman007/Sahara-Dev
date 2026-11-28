@@ -9,7 +9,8 @@ Deploy (from this folder, after `pip install modal` and `python -m modal setup`)
 It prints a URL like https://<you>--sahara-reader-reader-web.modal.run. POST to <URL>/fields with the header
 `Authorization: Bearer <READER_TOKEN>` and JSON:
     {"images": ["<base64 png/jpg>", ...],   # 1-3 pages
-     "text": "<text layer of a digital PDF, optional>"}
+     "text": "<text layer of a digital PDF, optional>",
+     "doc_type": "<optional: the type the user chose; only that type's fields are read>"}
 Returns {"doc_type", "doc_type_confidence", "fields": {LABEL: {"value", "printed_label"}}, "dropped": {LABEL: reason},
 "model", "seconds"}.
 """
@@ -64,9 +65,29 @@ FIELDS = {
     "wealth_statement": {"TAX_YEAR": "tax year", "NET_ASSETS": "net assets"},
 }
 
+# What each type is, so similar-looking tax documents are told apart.
+TYPES = {
+    "salary_certificate": "salary certificate or pay slip from an employer",
+    "bank_tax_certificate": "certificate from a bank about profit paid on deposits and the tax / zakat deducted from it",
+    "bank_statement": "account statement from a bank listing transactions and balances",
+    "wht_certificate": "certificate of collection or deduction of tax issued BY a company, bank or telecom TO the taxpayer "
+                       "(e.g. Part VII / rule 42 certificate, phone tax certificate under section 236, cash withdrawal tax)",
+    "dividend_certificate": "dividend or mutual-fund profit certificate",
+    "tax_payment_receipt": "CPR / PSID / challan showing tax the taxpayer PAID to FBR through a bank",
+    "invoice": "sales invoice or POS receipt from a seller",
+    "electricity_bill": "electricity bill",
+    "phone_bill": "mobile, landline or internet bill",
+    "token_tax_receipt": "motor vehicle token tax receipt",
+    "donation_receipt": "receipt for a donation to a charity or trust",
+    "insurance_certificate": "insurance premium receipt or pension (VPS) contribution certificate",
+    "wealth_statement": "wealth statement",
+}
+
 PROMPT = """You read Pakistani financial documents for a tax assistant. Look at the document and reply with JSON only.
 
-1. Decide which type it is, from this list: {types}, or "other" if none fits.
+1. Decide which type it is:
+{types}
+   or "other" if none fits.
 2. For that type only, extract these fields:
 {fields}
 
@@ -139,7 +160,7 @@ class Reader:
         self.llm = LLM(model=MODEL, max_model_len=12288, gpu_memory_utilization=0.92,
                        limit_mm_per_prompt={"image": 3}, mm_processor_kwargs={"max_pixels": 1600 * 1600})
         self.params = SamplingParams(temperature=0.0, max_tokens=700)
-        self.prompt = PROMPT.format(types=", ".join(FIELDS), fields=_field_list())
+        self.prompt = PROMPT.format(types="\n".join(f"   - {k}: {v}" for k, v in TYPES.items()), fields=_field_list())
         weights.commit()
 
     @modal.asgi_app()
@@ -179,12 +200,16 @@ class Reader:
             content.append({"type": "image_url",
                             "image_url": {"url": "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()}})
         prompt = self.prompt
+        forced = body.get("doc_type")
+        if forced in FIELDS:  # the user corrected the type in the app: read only that type's fields
+            prompt += (f"\n\nThe user says this document is a {forced} ({TYPES[forced]}). Use doc_type \"{forced}\" "
+                       f"and extract only its fields.")
         if body.get("text"):
             prompt += "\n\nThe document's own text layer (exact characters, use it to read values precisely):\n" + body["text"][:20000]
         content.append({"type": "text", "text": prompt})
         out = self.llm.chat([{"role": "user", "content": content}], self.params)[0].outputs[0].text
         parsed = _json_from(out)
-        doc_type = parsed.get("doc_type") if parsed.get("doc_type") in FIELDS else "other"
+        doc_type = forced if forced in FIELDS else (parsed.get("doc_type") if parsed.get("doc_type") in FIELDS else "other")
         allowed = FIELDS.get(doc_type, {})
         fields, dropped = {}, {}
         for k, v in (parsed.get("fields") or {}).items():
