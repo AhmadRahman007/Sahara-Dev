@@ -152,3 +152,13 @@ def test_candidate_pool_holds_only_law_in_force():
     for q in ("tax deducted on payment for supplies", "salary tax slabs 2027", "sro 163", "withholding tax on rent",
               "is my bonus taxable", "surcharge for salaried individuals"):
         assert all(status[h.prov_id] == "in_force" for h in L.candidates(conn, q, 30)), q
+
+@needs_db
+def test_slab_rows_cite_the_page_that_holds_the_table(client):
+    """slab.pdf_page is the page with the table, not the page where the clause starts (fixed 2026-11-28)."""
+    want = {(2026, "other"): 491, (2027, "other"): 491, (2026, "salaried"): 493, (2027, "salaried"): 54}
+    for (ty, taxpayer), page in want.items():
+        rows = client.get("/slabs", params={"tax_year": ty, "taxpayer": taxpayer}).json()["rows"]
+        assert {r["pdf_page"] for r in rows} == {page}, (ty, taxpayer)
+    r = client.post("/calculate", json={"tax_year": 2027, "taxable_income": 2_000_000, "taxpayer": "other"}).json()
+    assert r["sources"]["slab"] == "ITO2001 pdf p.491"

@@ -15,6 +15,11 @@ Checks (all ERROR: the calculator must never read a number that is not confirmed
   - slab_source_missing    the source provision or amendment is not in the database
   - slab_amended_not_sourced  a year read from the Ordinance has a Finance Act amendment to the same clause in force
                            for that year (the table would be out of date)
+  - WARN slab_table_split  no single PDF page holds every amount of the table (it runs over a page break); the page
+                           with the most is cited
+Page cited (slab.pdf_page): the PDF page that holds the table itself, found from the page text: of the pages the
+source provision (or amendment) spans, the one containing the most of the table's amounts; ties go to the earlier
+page. Before 2026-11-28 the page where the clause starts was cited (clause (1): p.490, table on p.491).
 Usage (from DRAG/sqlite_build/):
   python 03_load_slabs.py
 """
@@ -56,6 +61,18 @@ def chain_problems(rows: list[dict]) -> list[str]:
     if rows and rows[-1]["upper_incl"] is not None:
         out.append(f"the last row ({rows[-1]['row_no']}) has an upper limit")
     return out
+
+
+def table_page(conn, doc: str, pages: range, want: set[int]) -> tuple[int | None, int]:
+    """(the PDF page holding the most of the table's amounts, how many of them it holds)."""
+    best, found = None, -1
+    for p in pages:
+        row = conn.execute("SELECT raw_text FROM page WHERE doc_id = ? AND pdf_page = ?", (doc, p)).fetchone()
+        if row:
+            n = len(want & numbers_in(row[0])[0])
+            if n > found:
+                best, found = p, n
+    return best, max(found, 0)
 
 
 def main() -> int:
@@ -109,10 +126,21 @@ def main() -> int:
             miss_a, miss_r = sorted(want_a - amounts), sorted(want_r - rates)
             if miss_a or miss_r:
                 issues.append(("ERROR", "slab_not_in_source", f"{key}: not in {ref}: amounts {miss_a}, rates {miss_r}"))
-            report[key] = {"rows": len(rows), "source": f"{kind} {ref} (pdf p{src[1]})",
+            if kind == "provision":
+                first, last = conn.execute("SELECT start_page, end_page FROM provision WHERE prov_id = ?", (ref,)).fetchone()
+            else:
+                first, last = src[1], src[1] + 2      # an amendment's new Table may run onto the next pages
+            page, on_page = table_page(conn, doc, range(first, last + 1), want_a)
+            if page is None:
+                page = src[1]
+            if on_page < len(want_a):
+                issues.append(("WARN", "slab_table_split", f"{key}: no single page holds every amount; "
+                                                           f"pdf p.{page} holds {on_page} of {len(want_a)}"))
+            report[key] = {"rows": len(rows), "source": f"{kind} {ref} (starts pdf p{src[1]})", "table_pdf_page": page,
+                           "amounts_on_table_page": f"{on_page}/{len(want_a)}",
                            "amounts_confirmed": len(want_a - set(miss_a)), "rates_confirmed": sorted(want_r - set(miss_r))}
             for r in rows:
-                r.update(doc_id=doc, pdf_page=src[1], amend_id=ref if kind == "amendment" else None)
+                r.update(doc_id=doc, pdf_page=page, amend_id=ref if kind == "amendment" else None)
                 loaded.append(r)
 
     errors = [i for i in issues if i[0] == "ERROR"]
