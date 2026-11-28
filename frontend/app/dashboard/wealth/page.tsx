@@ -84,9 +84,18 @@ export default function WealthPage() {
       setError('Choose the Date, Description, Debit and Credit columns.'); return;
     }
     if (statements.some((s) => s.account_id === alias.trim())) { setError('Give each account a different name.'); return; }
+    if (!columns.balance && (!openBal.trim() || !closeBal.trim())) {
+      setError('This CSV has no Balance column, so enter the balance on 1 July 2026 and at the closing date.'); return;
+    }
     setBusy('Reading the statement…');
     try {
       const st = await importCsv(csv.text, { ...mapping, columns }, alias.trim(), openBal || '0', closeBal || '0');
+      // With a Balance column, blank balances come from the statement itself: the balance before the first
+      // posting, and the balance after the last one.
+      const tx = st.transactions;
+      const first = tx[0], last = tx[tx.length - 1];
+      if (!openBal.trim() && first && first.balance != null) st.opening_balance = Math.round((first.balance - first.credit + first.debit) * 100) / 100;
+      if (!closeBal.trim() && last && last.balance != null) st.closing_balance = last.balance;
       setStatements([...statements, st]);
       setCsv(null); setAlias(''); setOpenBal(''); setCloseBal(''); setResult(null);
     } catch (e) {
@@ -169,10 +178,12 @@ export default function WealthPage() {
               <input value={alias} onChange={(e) => setAlias(e.target.value)} placeholder="e.g. HBL salary account" />
             </label>
             <label className={styles.field}>Balance on 1 July 2026
-              <input inputMode="decimal" value={openBal} onChange={(e) => setOpenBal(e.target.value)} placeholder="Rs" />
+              <input inputMode="decimal" value={openBal} onChange={(e) => setOpenBal(e.target.value)}
+                placeholder={mapping.columns.balance ? 'Blank = taken from the statement' : 'Rs'} />
             </label>
             <label className={styles.field}>Balance at the closing date
-              <input inputMode="decimal" value={closeBal} onChange={(e) => setCloseBal(e.target.value)} placeholder="Rs" />
+              <input inputMode="decimal" value={closeBal} onChange={(e) => setCloseBal(e.target.value)}
+                placeholder={mapping.columns.balance ? 'Blank = taken from the statement' : 'Rs'} />
             </label>
             <div className={styles.actions}>
               <button className={styles.primary} onClick={addStatement} disabled={!!busy}>Add statement</button>
