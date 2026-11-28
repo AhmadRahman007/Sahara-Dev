@@ -7,7 +7,7 @@
 import { useRef, useState } from 'react';
 import {
   analyseWealth, CATEGORY_NAMES, csvHeaders, guessColumns, importCsv, INFLOWS, money, OUTFLOWS,
-  type Analysis, type CsvMapping, type Decision, type Snapshot, type Statement,
+  type Analysis, type CsvMapping, type Decision, type OffStatement, type Snapshot, type Statement,
 } from '@/lib/nisaab';
 import styles from './wealth.module.css';
 
@@ -60,6 +60,8 @@ export default function WealthPage() {
   const [closeDebts, setCloseDebts] = useState<Rows>([]);
   // results
   const [decisions, setDecisions] = useState<Record<string, Decision>>({});
+  const [cashSpent, setCashSpent] = useState<OffStatement[]>([]);
+  const [spendInput, setSpendInput] = useState<Record<string, string>>({});
   const [result, setResult] = useState<Analysis | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -103,12 +105,12 @@ export default function WealthPage() {
     } finally { setBusy(null); }
   }
 
-  async function run(next: Record<string, Decision> = decisions) {
+  async function run(next: Record<string, Decision> = decisions, spent: OffStatement[] = cashSpent) {
     setError(null);
     setBusy('Balancing your wealth statement…');
     try {
       setResult(await analyseWealth(statements, snapshot(openCash, openAssets, openDebts),
-        snapshot(closeCash, closeAssets, closeDebts), closingDate, taxpayer, next));
+        snapshot(closeCash, closeAssets, closeDebts), closingDate, taxpayer, next, spent));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Nisaab could not balance this.');
     } finally { setBusy(null); }
@@ -118,6 +120,17 @@ export default function WealthPage() {
     const next = { ...decisions, [id]: { category, evidence_id: 'confirmed-in-nisaab', expected_posting: fingerprint } };
     setDecisions(next);
     run(next);
+  }
+
+  function recordCashSpent(txId: string) {
+    const amount = Number(spendInput[txId]);
+    const tx = result?.ledger.find((r) => r.transaction.id === txId)?.transaction;
+    if (!tx || !(amount > 0)) return;
+    if (amount > tx.debit) { setError("You can't have spent more than was withdrawn."); return; }
+    const entry: OffStatement = { id: `cash-spent-${txId}`, date: tx.date, evidence_id: `cashbook-${txId}`, amount, kind: 'cash_expense' };
+    const next = [...cashSpent.filter((e) => e.id !== entry.id), entry];
+    setCashSpent(next);
+    run(decisions, next);
   }
 
   const rec = result?.reconciliation;
@@ -282,6 +295,42 @@ export default function WealthPage() {
                   <ul className={styles.list}>{a.items.map((it, j) => <li key={j}>{it.evidence} <span className={styles.muted}>({money(it.effect)})</span></li>)}</ul>
                 </div>
               ))}
+            </section>
+          )}
+
+          {!balanced && result.gap_explanations.alternatives.length === 0 && result.gap_explanations.documentation.length > 0 && (
+            <section className={styles.card}>
+              <h2 className={styles.h2}>Where the difference may come from</h2>
+              <p className={styles.note}>Check these. Add only what you can back up with receipts or your own records.</p>
+              {result.gap_explanations.documentation.map((d, i) => {
+                const tx = result.ledger.find((r) => r.transaction.id === d.transaction_id)?.transaction;
+                return (
+                  <div key={i} className={styles.posting}>
+                    {tx && <div><b>{tx.narration}</b> <span className={styles.muted}>{tx.date} · {money(tx.debit || tx.credit)}</span></div>}
+                    <div>{d.evidence}</div>
+                    {d.kind === 'cash_spent' && tx && (
+                      <div className={styles.choices}>
+                        <input className={styles.amount} inputMode="decimal" placeholder="Rs spent in cash"
+                          value={spendInput[tx.id] ?? ''} onChange={(e) => setSpendInput({ ...spendInput, [tx.id]: e.target.value })} />
+                        <button className={styles.choice} onClick={() => recordCashSpent(tx.id)}>I spent this much of it</button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </section>
+          )}
+
+          {cashSpent.length > 0 && (
+            <section className={styles.card}>
+              <h2 className={styles.h2}>Cash spending you recorded</h2>
+              <table className={styles.table}><tbody>
+                {cashSpent.map((e) => (
+                  <tr key={e.id}><td>{e.date} · from {result.ledger.find((r) => `cash-spent-${r.transaction.id}` === e.id)?.transaction.narration ?? 'a withdrawal'}</td>
+                    <td>{money(e.amount)} <button className={styles.link} onClick={() => { const next = cashSpent.filter((x) => x !== e); setCashSpent(next); run(decisions, next); }}>Remove</button></td></tr>
+                ))}
+              </tbody></table>
+              <p className={styles.note}>Keep the receipts or a cashbook for these amounts: FBR can ask for them.</p>
             </section>
           )}
 

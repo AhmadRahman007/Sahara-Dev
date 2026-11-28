@@ -11,6 +11,10 @@ export const CATEGORY_NAMES: Record<string, string> = {
   zakat: 'Zakat', donation: 'Donation', asset_purchase: 'Bought an asset', gift_given: 'Gift given',
   loan_given_or_repaid: 'Loan given / repaid', investment: 'Investment', cash_withdrawal: 'Cash withdrawal',
   other_out: 'Bank charges / other money out', own_transfer: 'Between my own accounts',
+  // money outside the banks (off-statement entries)
+  cash_expense: 'Cash spending (from withdrawals)', cash_income: 'Cash income', noncash_gift_received: 'Gift received (not money)',
+  noncash_gift_given: 'Gift given (not money)', inheritance: 'Inheritance', business_profit: 'Business profit',
+  business_loss: 'Business loss',
 };
 export const INFLOWS = ['salary', 'business_receipt', 'bank_profit', 'dividend', 'asset_sale_proceeds', 'gift_received',
   'loan_received', 'foreign_remittance', 'refund', 'other_in'];
@@ -21,6 +25,8 @@ export interface Transaction { id: string; date: string; narration: string; debi
 export interface Statement { account_id: string; opening_balance: number; closing_balance: number; transactions: Transaction[] }
 export interface Snapshot { cash: number; assets: Record<string, number>; liabilities: Record<string, number> }
 export interface Decision { category: string; evidence_id: string; expected_posting: string }
+/** Money that moved outside the banks, e.g. cash from a withdrawal that was then spent. */
+export interface OffStatement { id: string; date: string; evidence_id: string; amount: number; kind: 'cash_expense' | 'cash_income' }
 
 export interface CsvMapping {
   date_format: string;
@@ -44,7 +50,8 @@ export interface Analysis {
   withholding: { claimable: number; deductions: { section: string; kind: string; amount: number; treatment: string; note: string }[] };
   risk: { level: string; findings: { check: string; severity: string; reason: string }[] };
   gap_explanations: { observed_gap: number; alternatives: { remaining_gap: number; items: { kind: string; transaction_id?: string;
-    effect: number; evidence: string }[] }[] };
+    effect: number; evidence: string }[] }[];
+    documentation: { kind: string; transaction_id?: string; evidence: string; effect: number | null }[] };
   period: { tax_year: number; start: string; end: string; interim: boolean };
 }
 
@@ -65,11 +72,11 @@ export function importCsv(csv: string, mapping: CsvMapping, accountId: string, o
 }
 
 export function analyseWealth(statements: Statement[], opening: Snapshot, closing: Snapshot, closingDate: string,
-  taxpayerType: 'salaried' | 'sole_proprietor', decisions: Record<string, Decision>) {
+  taxpayerType: 'salaried' | 'sole_proprietor', decisions: Record<string, Decision>, offStatement: OffStatement[] = []) {
   return post<Analysis>('/analyse', {
     statements,
     opening_wealth: { opening, closing, closing_date: closingDate, taxpayer_type: taxpayerType, tax_year: 2027,
-      context: { category_decisions: decisions } },
+      context: { category_decisions: decisions, off_statement_entries: offStatement } },
     documents: [],
   });
 }

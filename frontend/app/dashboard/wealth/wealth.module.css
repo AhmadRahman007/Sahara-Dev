@@ -37,3 +37,4 @@
 .error { margin-top: 14px; color: #b42318; }
 .warn { color: #b54708; }
 @media (max-width: 640px) { .mapping, .columns { grid-template-columns: 1fr; } }
+.amount { font-size: 15px; padding: 6px 8px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); width: 160px; }
