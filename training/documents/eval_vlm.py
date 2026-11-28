@@ -4,8 +4,11 @@ key and scoring as eval_real.py, so the two readers can be compared directly.
 
     python eval_vlm.py <folder with docs.jsonl and images/> --url https://...modal.run --token <READER_TOKEN>
 
-The folder is the unzipped sahara_ocr_test.zip: docs.jsonl has one line per document
-({id, doc_type, kind, images, gold}) and images/ holds the page images. Real documents are for testing only.
+The folder holds docs.jsonl, one line per document: {id, doc_type, kind, gold} and either
+  "images": [page image files in images/]     (the unzipped sahara_ocr_test.zip), or
+  "file": "<a .pdf, .jpg or .png in the folder>"  (for new documents; a PDF is sent as page images plus its own
+                                                    text layer, exactly as the app will send it)
+Real documents are for testing only.
 """
 from __future__ import annotations
 
@@ -21,8 +24,24 @@ from score import same, score
 HERE = Path(__file__).resolve().parent
 
 
-def call(url: str, token: str, pages: list[Path]) -> dict:
-    body = {"images": [base64.b64encode(p.read_bytes()).decode() for p in pages[:3]]}
+def load(folder: Path, d: dict) -> dict:
+    """The request body for one document: page images (base64) and, for a digital PDF, its text layer."""
+    if "images" in d:
+        return {"images": [base64.b64encode((folder / "images" / p).read_bytes()).decode() for p in d["images"][:3]]}
+    f = folder / d["file"]
+    if f.suffix.lower() != ".pdf":
+        return {"images": [base64.b64encode(f.read_bytes()).decode()]}
+    import fitz  # PyMuPDF
+    doc = fitz.open(f)
+    pages = [doc[i] for i in range(min(3, len(doc)))]
+    body = {"images": [base64.b64encode(p.get_pixmap(dpi=180).tobytes("png")).decode() for p in pages]}
+    text = "\n".join(p.get_text() for p in pages).strip()
+    if len(text) > 50:  # a digital PDF; a scanned one has no usable text layer
+        body["text"] = text
+    return body
+
+
+def call(url: str, token: str, body: dict) -> dict:
     req = urllib.request.Request(url.rstrip("/") + "/fields", data=json.dumps(body).encode(),
                                  headers={"Content-Type": "application/json", "Authorization": f"Bearer {token}"})
     with urllib.request.urlopen(req, timeout=600) as r:
@@ -53,13 +72,19 @@ def main() -> None:
     preds, types, seconds = {}, [], []
     for i, d in enumerate(docs, 1):
         t0 = time.time()
-        r = call(args.url, args.token, [folder / "images" / p for p in d["images"]])
+        body = load(folder, d)
+        r = call(args.url, args.token, body)
         seconds.append(time.time() - t0)
         if "error" in r:
             raise SystemExit(f"{d['id']}: {r['error']}")
         preds[d["id"]] = {k: v["value"] for k, v in r["fields"].items()}
         types.append((d["id"], d["doc_type"], r["doc_type"], r.get("doc_type_confidence")))
-        print(f"  [{i}/{len(docs)}] {d['id']:<40} read as {r['doc_type']:<22} {seconds[-1]:5.1f}s")
+        layer = " +text" if "text" in body else ""
+        print(f"  [{i}/{len(docs)}] {d['id']:<40} read as {r['doc_type']:<22} {seconds[-1]:5.1f}s{layer}")
+        for k, why in (r.get("dropped") or {}).items():
+            print(f"        dropped {k}: {why}")
+        if r.get("raw"):
+            print(f"        no fields parsed; raw reply: {r['raw'][:300]!r}")
 
     right = sum(t == g for _, t, g, _ in types)
     print(f"\nDocument type: {right}/{len(types)} right ({right / len(types) * 100:.0f}%)")

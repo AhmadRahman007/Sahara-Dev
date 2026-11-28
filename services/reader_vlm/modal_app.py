@@ -99,9 +99,8 @@ def check(label: str, value: str, printed: str) -> tuple[str | None, str | None]
     """Code-level guard on top of the prompt. Returns (value, reason it was dropped)."""
     if label in NEEDS_DIGITS and not re.search(r"\d", value):
         return None, "no digits"
-    if label == "TAX":
-        if not printed or NOT_INCOME_TAX.search(printed) or not INCOME_TAX.search(printed):
-            return None, f"label {printed!r} is not an income-tax label"
+    if label == "TAX" and printed and NOT_INCOME_TAX.search(printed) and not INCOME_TAX.search(printed):
+        return None, f"label {printed!r} is a different tax or charge, not income tax"
     if label == "SECTION":
         m = re.search(r"\b(\d{2,3}[A-Z]{0,2})\b", value)
         if not m:
@@ -120,7 +119,15 @@ def _field_list() -> str:
 def _json_from(text: str) -> dict:
     text = re.sub(r"^```(?:json)?|```$", "", text.strip(), flags=re.M).strip()
     m = re.search(r"\{.*\}", text, flags=re.S)
-    return json.loads(m.group(0)) if m else {}
+    if not m:
+        return {}
+    block = m.group(0)
+    for attempt in (block, re.sub(r",\s*([}\]])", r"\1", block)):
+        try:
+            return json.loads(attempt)
+        except json.JSONDecodeError:
+            continue
+    return {}
 
 
 @app.cls(gpu=GPU, volumes={"/root/.cache/huggingface": weights}, scaledown_window=300, timeout=900, max_containers=1,
@@ -176,10 +183,7 @@ class Reader:
             prompt += "\n\nThe document's own text layer (exact characters, use it to read values precisely):\n" + body["text"][:20000]
         content.append({"type": "text", "text": prompt})
         out = self.llm.chat([{"role": "user", "content": content}], self.params)[0].outputs[0].text
-        try:
-            parsed = _json_from(out)
-        except json.JSONDecodeError:
-            parsed = {}
+        parsed = _json_from(out)
         doc_type = parsed.get("doc_type") if parsed.get("doc_type") in FIELDS else "other"
         allowed = FIELDS.get(doc_type, {})
         fields, dropped = {}, {}
@@ -199,4 +203,4 @@ class Reader:
             fields[k] = {"value": value, "printed_label": printed}
         return {"doc_type": doc_type, "doc_type_confidence": parsed.get("confidence"), "fields": fields,
                 "dropped": dropped, "model": MODEL, "seconds": round(time.time() - t0, 2),
-                "raw": out if not parsed else None}
+                "raw": out if not parsed.get("fields") else None}
