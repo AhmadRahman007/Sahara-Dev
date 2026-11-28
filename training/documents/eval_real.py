@@ -51,11 +51,11 @@ def readable(row: dict) -> dict:
     for k, v in row["gold"].items():
         if v in (None, ""):
             keep[k] = v
-        elif k in TEXT_LABELS:
-            if loose(v) in loose(t):
-                keep[k] = v
-        elif digits(v) in re.sub(r"[^0-9]", "", t):
-            keep[k] = v
+            continue
+        vals = v if isinstance(v, list) else [v]
+        ok = [x for x in vals if (loose(x) in loose(t) if k in TEXT_LABELS else digits(x) in re.sub(r"[^0-9]", "", t))]
+        if ok:
+            keep[k] = ok
     return {**row, "gold": keep}
 
 
@@ -140,7 +140,7 @@ def main() -> None:
             if v in (None, ""):
                 if g:
                     print(f"  {r['id']:<40} {k:<11} invented {g!r}")
-            elif not same(k, g, v):
+            elif not any(same(k, g, x) for x in (v if isinstance(v, list) else [v])):
                 note = "" if k in readable(r)["gold"] else "   (not readable in the OCR text)"
                 print(f"  {r['id']:<40} {k:<11} want {v!r:<28} got {g!r}{note}")
 
