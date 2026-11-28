@@ -37,7 +37,14 @@ export function normalizeAnswer(text: string): string[] {
   t = t.replace(/(\d+)\s*k\b/g, '$1 k');                              // 50k -> 50 k
   t = t.replace(/-/g, ' ');
   t = t.replace(/[^\p{L}\p{N}§\s']/gu, ' ').replace(/§/g, '.');
-  return t.split(/\s+/).filter(Boolean);
+  return t.split(/\s+/).filter(Boolean).flatMap(splitMergedHazar);
+}
+
+/** Whisper often writes "pachaas hazar" as one word: "پچاسزار" / "پچاسہزار". Split only when the front part is a number word. */
+function splitMergedHazar(t: string): string[] {
+  const m = /^(.+?)ہ?زار$/.exec(t);
+  if (!m || t === 'ہزار' || !NUMBER_WORDS.has(m[1])) return [t];
+  return [m[1], 'ہزار'];
 }
 
 function hasPhrase(tokens: string[], phrase: string): boolean {
@@ -53,9 +60,10 @@ const UNSURE = ["don't know", 'dont know', 'not sure', 'no idea', 'maybe', 'perh
 const NO_PHRASES = ['جی نہیں', 'بالکل نہیں', 'ji nahi', 'jee nahi', 'ji nahin', 'jee nahin', 'bilkul nahi', 'no no', 'not at all'];
 const YES_PHRASES = ['جی ہاں', 'ہاں جی', 'ji haan', 'jee haan', 'ji han', 'haan ji', 'han ji', 'of course'];
 const NO_WORDS = ['no', 'nope', 'nah', 'never', 'not', "didn't", 'didnt', "don't", 'dont', "haven't", 'havent', "wasn't",
-  "isn't", "doesn't", 'نہیں', 'نہ', 'نا', 'nahi', 'nahin', 'nai', 'nahee', 'na'];
+  "isn't", "doesn't", 'نہیں', 'نہ', 'نا', 'nahi', 'nahin', 'nai', 'nahee', 'na', 'جینہیں'];
 const YES_WORDS = ['yes', 'yeah', 'yep', 'yup', 'yea', 'sure', 'correct', 'right', 'ہاں', 'جی', 'بالکل', 'درست', 'ٹھیک',
-  'haan', 'han', 'haa', 'ji', 'jee', 'bilkul', 'theek', 'durust'];
+  'haan', 'han', 'haa', 'ji', 'jee', 'bilkul', 'theek', 'durust',
+  'جیہاں', 'ہانجی', 'حانجی', 'ہاںجی'];                                   // "ji haan" / "haan ji" written as one word
 
 export function readYesNo(tokens: string[]): boolean | null {
   if (anyPhrase(tokens, UNSURE)) return null;
@@ -122,7 +130,7 @@ const CURRENCY = ['rupees', 'rupee', 'rupay', 'rupaye', 'rupe', 'rs', 'pkr', 'ر
 const FILLER = ['about', 'around', 'approximately', 'approx', 'roughly', 'takreeban', 'taqreeban', 'taqriban', 'تقریبا', 'تقریباً',
   'only', 'sirf', 'صرف', 'just', 'total', 'kul', 'کل', 'the', 'was', 'is', 'hai', 'tha', 'thi', 'ہے', 'تھا', 'تھی', 'of', 'and', 'aur', 'اور'];
 const COUNT_NOUNS = ['children', 'child', 'kids', 'kid', 'sons', 'son', 'daughters', 'daughter', 'bachay', 'bachey', 'bache',
-  'bachche', 'bacha', 'beta', 'betay', 'bete', 'beti', 'betiyan', 'بچے', 'بچہ', 'بیٹا', 'بیٹے', 'بیٹی', 'بیٹیاں', 'اولاد'];
+  'bachche', 'bacha', 'beta', 'betay', 'bete', 'beti', 'betiyan', 'بچے', 'بچہ', 'بچیاں', 'بچیں', 'بیٹا', 'بیٹے', 'بیٹی', 'بیٹیاں', 'اولاد'];
 const CONNECTORS = ['and', 'aur', 'اور', 'o'];
 
 type NumTok = { kind: 'num'; value: number; fromDigits: boolean } | { kind: 'mult'; value: number }
@@ -194,20 +202,40 @@ function runValue(toks: string[]): number | null {
   return total + current;
 }
 
+const URDU_AMBIGUOUS = ['دو', 'ایک', 'نو', 'سو'];   // give, a / an, nine or new, hundred or sleep
+
 /** A word-number counts only next to another number word, a multiplier, a currency or count word, or alone. */
 function anchored(tokens: string[], run: { start: number; end: number }): boolean {
   const toks = tokens.slice(run.start, run.end + 1);
   if (toks.some((t) => /^\d/.test(t)) || toks.length > 1) return true;
   const near = [tokens[run.start - 1], tokens[run.end + 1]].filter(Boolean) as string[];
   if (near.some((t) => CURRENCY.includes(t) || COUNT_NOUNS.includes(t))) return true;
+  // Urdu-script number words have no everyday second meaning, except the few in URDU_AMBIGUOUS
+  if (/^[\u0600-\u06FF]+$/.test(toks[0]) && !URDU_AMBIGUOUS.includes(toks[0])) return true;
   const rest = tokens.filter((t, i) => (i < run.start || i > run.end) && !CURRENCY.includes(t) && !FILLER.includes(t));
   return rest.length === 0;
 }
 
-export function readNumber(tokens: string[]): number | null {
+const KNOWN_NEAR = (t: string) => CURRENCY.includes(t) || FILLER.includes(t) || CONNECTORS.includes(t) || classify(t) !== null;
+
+/** For money: "12 لاف رپی" (lakh misheard) must not become Rs 12, and "پن 3000" (paintees misheard) must not
+ *  become Rs 3,000. So: an unknown word straight after a number under 1,000 with no multiplier, or a one- or
+ *  two-letter fragment straight before or after a number, means the number may be incomplete. */
+function mayBeIncomplete(tokens: string[], run: { start: number; end: number }): boolean {
+  const toks = tokens.slice(run.start, run.end + 1);
+  const after = tokens[run.end + 1], before = tokens[run.start - 1];
+  const small = !toks.some((t) => classify(t)?.kind === 'mult') && (runValue(toks) ?? 0) < 1000;
+  if (small && after && !KNOWN_NEAR(after)) return true;
+  const fragment = (t?: string) => !!t && !KNOWN_NEAR(t) && [...t].length <= 2;
+  if (fragment(before) || fragment(after)) return true;
+  return false;
+}
+
+export function readNumber(tokens: string[], money = false): number | null {
   if (anyPhrase(tokens, UNSURE)) return null;
   const runs = numberRuns(tokens).filter((r) => anchored(tokens, r));
   if (runs.length !== 1) return null;                         // none, or two different numbers: ask again
+  if (money && mayBeIncomplete(tokens, runs[0])) return null;
   const v = runValue(tokens.slice(runs[0].start, runs[0].end + 1));
   return v == null || !Number.isFinite(v) || v < 0 ? null : Math.round(v);
 }
@@ -216,7 +244,7 @@ export function readNumber(tokens: string[]): number | null {
 const MONTHS: [string, string, string[]][] = [
   ['January', 'جنوری', ['january', 'jan', 'janwari', 'jannuary']],
   ['February', 'فروری', ['february', 'feb', 'farwari', 'farvari', 'februari']],
-  ['March', 'مارچ', ['march', 'mar', 'maarch']],
+  ['March', 'مارچ', ['march', 'mar', 'maarch', 'مارج']],
   ['April', 'اپریل', ['april', 'apr', 'aprail', 'aprel']],
   ['May', 'مئی', ['may', 'mayi', 'mai']],
   ['June', 'جون', ['june', 'jun', 'joon']],
@@ -270,7 +298,7 @@ export function extractAnswer(kind: AnswerKind, heard: string, clip: { seconds: 
     if (m == null) return notSure('no single month');
     return { status: 'ok', kind, value: MONTHS[m][0], english: MONTHS[m][0], urdu: MONTHS[m][1], fillText: MONTHS[m][0], heard };
   }
-  const n = readNumber(tokens);
+  const n = readNumber(tokens, kind === 'amount');
   if (n == null) return notSure(kind === 'count' ? 'no single number' : 'no single amount');
   if (kind === 'count') {
     if (n > 30) return notSure('count out of range');

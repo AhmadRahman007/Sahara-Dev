@@ -119,3 +119,35 @@ test('every Urdu number word reads back as its own value', () => {
     assert.equal(val('amount', N.toUrduWords(n)), n, `round trip ${n}`);
   }
 });
+
+// Cases taken from the first real run of the question-set test (2026-11-28, Laiba's microphone).
+test('real Whisper output: merged words and misspellings that are still clear', () => {
+  assert.equal(val('yes_no', 'حانجی تائم پفائل گئی تھی'), true);
+  assert.equal(val('yes_no', 'جیہاں شاتی شاتا ہوں'), true);
+  assert.equal(val('amount', 'تقریباً پچاسزار'), 50000);
+  assert.equal(val('amount', 'تکریبن پچاسزار'), 50000);
+  assert.equal(val('month', 'مارج'), 'March');
+  assert.equal(val('count', 'میرے تین مچیاں'), 3);
+  assert.equal(val('count', 'دو بچیں'), 2);
+});
+
+test('real Whisper output: a number that may be missing its lakh or a digit is "not sure", never shown', () => {
+  assert.equal(val('amount', '12 لاف رپی'), 'not_sure');     // said: بارہ لاکھ روپے
+  assert.equal(val('amount', 'پن 3000'), 'not_sure');        // said: paintees lakh
+  assert.equal(val('amount', 'سو با لگ'), 'not_sure');       // said: sawa lakh
+  assert.equal(val('amount', 'میں نے تین سال کرایہ دیا'), 'not_sure');
+  assert.equal(val('yes_no', 'جہاں بونس ملا تھا'), 'not_sure');   // "jahan" is not "ji haan"
+  assert.equal(val('yes_no', 'جینا'), 'not_sure');
+});
+
+test('the new money rules still accept ordinary answers', () => {
+  assert.equal(val('amount', 'My salary was 12 lakh'), 1200000);
+  assert.equal(val('amount', '50000 tax was deducted'), 50000);
+  assert.equal(val('amount', '10,000 ربے'), 10000);
+  assert.equal(val('amount', '1.5 لاکھ'), 150000);
+  assert.equal(val('amount', 'Rs 3,500,000'), 3500000);
+  assert.equal(val('amount', 'پچاس ہزار'), 50000);
+  assert.equal(val('amount', 'paanch sau rupay'), 500);
+  assert.equal(val('count', 'teen bachay'), 3);
+  assert.equal(val('count', 'do'), 2);
+});
