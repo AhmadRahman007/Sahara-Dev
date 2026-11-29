@@ -98,3 +98,15 @@ test('neither a name nor a CNIC: the user must confirm', () => {
   assert.equal(r.status, 'confirm');
   assert.ok(r.question);
 });
+
+// ── The same rules from the Modal reader's fields (HOLDER, HOLDER_CNIC) ──
+test('reader fields: my CNIC accepted, another refused and masked, one digit off asks, name only asks or refuses', () => {
+  assert.equal(D.checkOwnerFields('Muhammad Ahmed Rehman', '61101-1234567-1', ME).status, 'yours');
+  const other = D.checkOwnerFields('Ayesha Khan', '42101-7654321-8', ME);
+  assert.equal(other.status, 'not-yours');
+  assert.doesNotMatch(other.reason, /7654321/);
+  assert.equal(D.checkOwnerFields(undefined, '61101-1234567-7', ME).status, 'confirm');
+  assert.equal(D.checkOwnerFields('Ahmed Rehman', undefined, ME).status, 'confirm');
+  assert.equal(D.checkOwnerFields('Ayesha Khan', undefined, ME).status, 'not-yours');
+  assert.equal(D.checkOwnerFields(undefined, undefined, ME).status, 'confirm'); // bills often name nobody
+});

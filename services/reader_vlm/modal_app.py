@@ -239,7 +239,9 @@ class Reader:
         forced = body.get("doc_type")
         if forced in FIELDS:  # the user corrected the type in the app: read only that type's fields
             prompt += (f"\n\nThe user says this document is a {forced} ({TYPES[forced]}). Use doc_type \"{forced}\" "
-                       f"and extract only its fields.")
+                       f"and extract only its fields. Also add \"matches_expected\": true if the document really is "
+                       f"this kind of document, false if it is clearly something else, and \"looks_like\": the type "
+                       f"from the list it actually is.")
         if body.get("text"):
             prompt += "\n\nThe document's own text layer (exact characters, use it to read values precisely):\n" + body["text"][:20000]
         content.append({"type": "text", "text": prompt})
@@ -262,7 +264,12 @@ class Reader:
                 dropped[k] = why
                 continue
             fields[k] = {"value": value, "printed_label": printed}
+        looks_like = parsed.get("looks_like") if parsed.get("looks_like") in FIELDS else None
+        matches = parsed.get("matches_expected") if forced in FIELDS else None
+        if forced in FIELDS and looks_like and looks_like != forced and matches is None:
+            matches = False
         return {"doc_type": doc_type, "doc_type_confidence": parsed.get("confidence"), "fields": fields,
+                "matches_expected": matches if isinstance(matches, bool) else None, "looks_like": looks_like,
                 "dropped": dropped, "model": MODEL, "seconds": round(time.time() - t0, 2),
                 "raw": out if not parsed.get("fields") else None}
 
