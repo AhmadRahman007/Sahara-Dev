@@ -65,6 +65,11 @@ FIELDS = {
     "wealth_statement": {"TAX_YEAR": "tax year", "NET_ASSETS": "net assets"},
 }
 
+# On every type: who the document is for, so the app can refuse someone else's documents.
+HOLDER_FIELDS = {"HOLDER": "name of the person the document is issued to or for (employee, account holder, consumer, "
+                           "taxpayer, donor), not the company issuing it",
+                 "HOLDER_CNIC": "that person's CNIC number, if printed"}
+
 # What each type is, so similar-looking tax documents are told apart.
 TYPES = {
     "salary_certificate": "salary certificate or pay slip from an employer",
@@ -111,7 +116,7 @@ Reply exactly in this form:
 
 AMOUNTS = {"GROSS", "BASIC", "MEDICAL", "TAX", "PROFIT", "ZAKAT", "OPENING", "CLOSING", "AMOUNT", "VALUE_EXCL",
            "SALES_TAX", "TOTAL", "NET_ASSETS"}
-NEEDS_DIGITS = AMOUNTS | {"ISSUER_NTN", "BUYER_NTN", "STRN", "ACCOUNT", "REF", "SECTION", "DATE", "TAX_YEAR"}
+NEEDS_DIGITS = AMOUNTS | {"ISSUER_NTN", "BUYER_NTN", "STRN", "ACCOUNT", "REF", "SECTION", "DATE", "TAX_YEAR", "HOLDER_CNIC"}
 INCOME_TAX = re.compile(r"income|advance|i\.?\s*tax|wht|withholding|w\.h\.t|u/s|under section|sec\.|tax deducted|deduction of tax", re.I)
 NOT_INCOME_TAX = re.compile(r"sales|gst|g\.s\.t|fed|excise|vehicle|surcharge|total deduction|zakat|duty|tv fee|stax", re.I)
 
@@ -159,6 +164,7 @@ def _field_list() -> str:
     out = []
     for t, fs in FIELDS.items():
         out.append(f"  {t}: " + "; ".join(f"{k} = {v}" for k, v in fs.items()))
+    out.append("  and for every type: " + "; ".join(f"{k} = {v}" for k, v in HOLDER_FIELDS.items()))
     return "\n".join(out)
 
 
@@ -240,7 +246,7 @@ class Reader:
         out = self.llm.chat([{"role": "user", "content": content}], self.params)[0].outputs[0].text
         parsed = _json_from(out)
         doc_type = forced if forced in FIELDS else (parsed.get("doc_type") if parsed.get("doc_type") in FIELDS else "other")
-        allowed = FIELDS.get(doc_type, {})
+        allowed = {**FIELDS.get(doc_type, {}), **HOLDER_FIELDS}
         fields, dropped = {}, {}
         for k, v in (parsed.get("fields") or {}).items():
             if k not in allowed:

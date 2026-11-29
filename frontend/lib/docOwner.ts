@@ -180,3 +180,28 @@ export async function assertOwnDocument(text: string, method: string | undefined
   }
   return undefined;
 }
+
+// ───────────────────────── The same check from the reader's fields ─────────────────────────
+
+/**
+ * Same rules as checkDocumentOwner, for the Modal reader, which returns who the document is for as fields
+ * (HOLDER, HOLDER_CNIC) instead of the document's text. Bills often name nobody, so that case asks the user.
+ */
+export function checkOwnerFields(holder: string | undefined, holderCnic: string | undefined, owner: Owner): OwnerCheck {
+  const digits = (holderCnic ?? '').replace(/\D/g, '');
+  if (digits.length === 13 && owner.cnic) {
+    if (digits === owner.cnic) return { status: 'yours' };
+    if (hamming(digits, owner.cnic) === 1) {
+      return { status: 'confirm', question: `The CNIC on this document reads ${formatCnic(digits)}, one digit different from yours. That is probably a misread. Is this your own document?` };
+    }
+    return { status: 'not-yours', reason: `This document belongs to CNIC ${maskCnic(digits)}, not the CNIC on your account. Only your own documents can be added to your account.` };
+  }
+  const name = holder?.trim();
+  if (name && owner.names.length) {
+    if (sameName(name, owner.names)) {
+      return { status: 'confirm', question: `This document is in the name of "${name}" but shows no CNIC. Is it your own document?` };
+    }
+    return { status: 'not-yours', reason: `This document is in the name of "${name}", not the name on your account. Only your own documents can be added to your account.` };
+  }
+  return { status: 'confirm', question: "This document shows no name or CNIC we can check (bills often don't). Is it in your own name?" };
+}
