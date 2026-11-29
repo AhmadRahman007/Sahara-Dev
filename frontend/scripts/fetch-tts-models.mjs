@@ -1,10 +1,11 @@
 // Downloads the on-device Urdu voice used by Sahara's read-aloud (Nawa-TTS, MIT licence) into
 // public/models/mahwizzzz/Nawa-TTS/, so the browser loads it from this app and never from Hugging Face.
-//   node scripts/fetch-tts-models.mjs            # the 8.6 MB INT8 model (what the chat uses)
-//   node scripts/fetch-tts-models.mjs fp16       # also the 12.4 MB half-precision one, for comparison
-//   node scripts/fetch-tts-models.mjs supertonic # Supertonic 3 (English candidate; code MIT, weights OpenRAIL-M),
-//                                                # pinned archived snapshot, into public/models/supertone-oss-archive/
-// English otherwise uses the browser's own on-device voices and needs no download. Files already present are skipped.
+//   node scripts/fetch-tts-models.mjs            # what the chat uses: Nawa INT8 (8.6 MB, Urdu) and Supertonic 3
+//                                                # (about 400 MB, English on WebGPU devices; code MIT, weights
+//                                                # OpenRAIL-M; pinned archived snapshot)
+//   node scripts/fetch-tts-models.mjs fp16       # also Nawa's 12.4 MB half-precision model, for comparison
+//   node scripts/fetch-tts-models.mjs no-supertonic   # Nawa only
+// Devices without WebGPU read English with the browser's own on-device voice. Files already present are skipped.
 
 import { createWriteStream, existsSync, mkdirSync, statSync, renameSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -18,8 +19,8 @@ const REPO = "mahwizzzz/Nawa-TTS";
 const VARIANTS = { int8: "nawa_int8.onnx", fp16: "nawa_fp16.onnx", fp32: "nawa_fp32.onnx" };
 
 const args = process.argv.slice(2);
-const withSupertonic = args.includes("supertonic");
-const wanted = ["int8", ...args.filter((a) => a !== "supertonic")];
+const withSupertonic = !args.includes("no-supertonic");
+const wanted = ["int8", ...args.filter((a) => a !== "supertonic" && a !== "no-supertonic")];
 const ST_REPO = "supertone-oss-archive/supertonic-3";
 const ST_REV = "aafc6e32416a594460b32413efc49d7fe4ce6d46";   // the snapshot the upstream README pins
 for (const v of wanted) {

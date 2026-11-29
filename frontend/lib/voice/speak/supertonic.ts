@@ -19,6 +19,38 @@ export type SupertonicDevice = 'webgpu' | 'wasm';
 type Cfgs = { ae: { sample_rate: number; base_chunk_size: number }; ttl: { chunk_compress_factor: number; latent_dim: number } };
 type Style = { ttl: ort.Tensor; dp: ort.Tensor };
 
+export const SUPERTONIC_APPROX_BYTES = 398e6;   // the four model files (about 400 MB)
+const CACHE = 'sahara-voices';
+
+/** A model file from Cache Storage, or fetched from this app (with progress) and then cached. */
+async function cachedBytes(url: string, onBytes: (loaded: number, total: number) => void): Promise<Uint8Array> {
+  const cache = typeof caches === 'undefined' ? null : await caches.open(CACHE).catch(() => null);
+  const hit = await cache?.match(url);
+  if (hit) {
+    const b = new Uint8Array(await hit.arrayBuffer());
+    onBytes(b.length, b.length);
+    return b;
+  }
+  const r = await fetch(url);
+  if (!r.ok || !r.body) throw new Error(`missing ${url.split('/').slice(-2).join('/')} (HTTP ${r.status})`);
+  const total = Number(r.headers.get('content-length')) || 0;
+  const reader = r.body.getReader();
+  const parts: Uint8Array[] = [];
+  let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value);
+    got += value.length;
+    onBytes(got, Math.max(total, got));
+  }
+  const bytes = new Uint8Array(got);
+  let at = 0;
+  for (const p of parts) { bytes.set(p, at); at += p.length; }
+  await cache?.put(url, new Response(bytes, { headers: { 'content-type': 'application/octet-stream' } })).catch(() => {});
+  return bytes;
+}
+
 function gaussian(): number {
   const u1 = Math.max(0.0001, Math.random());
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * Math.random());
@@ -33,21 +65,28 @@ export class Supertonic {
 
   get sampleRate() { return this.cfgs.ae.sample_rate; }
 
-  static async load(device: SupertonicDevice = 'wasm', dir = SUPERTONIC_DIR): Promise<Supertonic> {
+  /** onProgress(loaded, total) in bytes while the model files are fetched (only the first time: after that they
+   *  come from the browser's Cache Storage, "sahara-voices"). */
+  static async load(device: SupertonicDevice = 'wasm', onProgress?: (loaded: number, total: number) => void, dir = SUPERTONIC_DIR): Promise<Supertonic> {
     const json = async <T,>(f: string): Promise<T> => {
       const r = await fetch(`${dir}${f}`);
       if (!r.ok) throw new Error(`missing ${f} (HTTP ${r.status})`);
       return r.json() as Promise<T>;
     };
-    const session = async (f: string) => {
-      const r = await fetch(`${dir}onnx/${f}`);
-      if (!r.ok) throw new Error(`missing onnx/${f} (HTTP ${r.status})`);
-      return ort.InferenceSession.create(new Uint8Array(await r.arrayBuffer()), { executionProviders: [device] });
+    const files = ['duration_predictor.onnx', 'text_encoder.onnx', 'vector_estimator.onnx', 'vocoder.onnx'];
+    const loaded = new Map<string, number>(), totals = new Map<string, number>();
+    const report = () => {
+      const sum = (m: Map<string, number>) => [...m.values()].reduce((a, b) => a + b, 0);
+      onProgress?.(sum(loaded), Math.max(sum(totals), SUPERTONIC_APPROX_BYTES));
     };
     const cfgs = await json<Cfgs>('onnx/tts.json');
     const indexer = await json<number[]>('onnx/unicode_indexer.json');
-    const [dp, enc, est, voc] = [await session('duration_predictor.onnx'), await session('text_encoder.onnx'),
-      await session('vector_estimator.onnx'), await session('vocoder.onnx')];
+    const sessions: ort.InferenceSession[] = [];
+    for (const f of files) {
+      const bytes = await cachedBytes(`${dir}onnx/${f}`, (l, t) => { loaded.set(f, l); totals.set(f, t); report(); });
+      sessions.push(await ort.InferenceSession.create(bytes, { executionProviders: [device] }));
+    }
+    const [dp, enc, est, voc] = sessions;
     return new Supertonic(cfgs, indexer, dp, enc, est, voc);
   }
 

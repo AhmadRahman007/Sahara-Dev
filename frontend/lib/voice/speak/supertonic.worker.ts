@@ -1,7 +1,8 @@
 // FILE: frontend/lib/voice/speak/supertonic.worker.ts | SAHARA READ-ALOUD: SUPERTONIC IN A WORKER
 //
 // In:  { type: 'speak', id, sentences: string[], voice, steps?, speed? }   sentences: already prepared English
-// Out: { type: 'chunk', id, index, audio: Float32Array, sampleRate, seconds } per sentence, in order
+// Out: { type: 'progress', loaded, total }  bytes, while the model is fetched the first time
+//      { type: 'chunk', id, index, audio: Float32Array, sampleRate, seconds } per sentence, in order
 //      { type: 'done', id } | { type: 'error', id, kind: 'model-missing' | 'failed', message }
 // Files come from this app only (/models/supertone-oss-archive/supertonic-3/, /ort/). No text leaves the device.
 
@@ -19,7 +20,7 @@ self.onmessage = async (e: MessageEvent<{ type: 'speak'; id: number; sentences: 
   if (msg.type !== 'speak') return;
   try {
     if (!models.has(msg.device)) {
-      const m = Supertonic.load(msg.device);
+      const m = Supertonic.load(msg.device, (loaded, total) => self.postMessage({ type: 'progress', loaded, total }));
       models.set(msg.device, m);
       m.catch(() => models.delete(msg.device));
     }

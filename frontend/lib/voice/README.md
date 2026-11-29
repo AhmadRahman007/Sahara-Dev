@@ -181,7 +181,9 @@ import SpeakButton from '@/components/SpeakButton';
 <SpeakButton text={message.content} />   // Markdown is fine: it reads the words, not the marks
 ```
 
-It plays only when tapped and stops when tapped again. Starting one reply stops any other, and leaving the screen
+English replies are read by **Supertonic 3 (voice M1) on devices with a WebGPU graphics card**, and by the
+browser's default on-device voice everywhere else. Urdu replies are read by Nawa female. It plays only when tapped and
+stops when tapped again. Starting one reply stops any other, and leaving the screen
 stops it.
 
 **Roman Urdu (decided 2026-11-30): Sahara answers a Roman Urdu message in Urdu script**, so its reply can be read by
@@ -197,7 +199,7 @@ button. `lib/voice/speak/readAloud.ts` holds the choices: the default on-device 
   - Nawa male: 2 clear, 4 mostly clear.
   Decision: default on-device English voice, Nawa female for Urdu.
 
-**English voice candidate: Supertonic 3** (test page only until it is judged). The default English voice (Microsoft
+**English voice: Supertonic 3** (chosen 2026-11-30, see below). The default English voice (Microsoft
 David) was only "mostly clear", and the voice itself was the reason. Bundled English voices considered:
 
 | Voice | Licence | Notes |
@@ -208,7 +210,7 @@ David) was only "mostly clear", and the voice itself was the reason. Bundled Eng
 
 - `speak/supertonic.ts` and `speak/supertonicText.ts` are a TypeScript port of the upstream web helper (MIT), run
   in `speak/supertonic.worker.ts` on the CPU (WASM), with 8 steps at speed 1.05 (upstream defaults).
-- Setup: `node scripts/fetch-tts-models.mjs supertonic` downloads it into
+- Setup: `node scripts/fetch-tts-models.mjs` (Nawa and Supertonic) downloads it into
   `public/models/supertone-oss-archive/supertonic-3/` (git-ignored) and prints each file's size, so the real total
   shows there. The OpenRAIL-M licence file comes with it.
 - 2026-11-30, second read-aloud test (sahara_read_aloud_1.csv): Supertonic M1 was clear on all 6 English samples,
@@ -217,8 +219,16 @@ David) was only "mostly clear", and the voice itself was the reason. Bundled Eng
   To cut the wait:
   - Supertonic can run on the graphics card (WebGPU) or the CPU, and with 8, 5 or 3 steps; the test page offers each.
   - The first spoken piece is cut at a comma (`shortFirst`), so playback starts sooner.
-- If it is clearly better than the on-device voice, and the download and first-sound times are acceptable, the
-  button switches English to it. Otherwise English stays on the on-device voice.
+- 2026-11-30, third read-aloud test (sahara_read_aloud_2.csv), Supertonic M1 on the graphics card, 8 steps:
+  - clear on all 6 English samples again; first sound after 2.3 to 2.9 s (6 to 13 s on the CPU);
+  - Microsoft David mostly clear on all 6, first sound 0.04 s;
+  - download: 398 MB of model files (vector estimator 256.5, vocoder 101.4, text encoder 36.4, duration predictor 3.7).
+- Decision: English is read by Supertonic on WebGPU devices, at 8 steps (5 and 3 were not listened to). The wait is
+  a little over the 1 to 2 s aimed for, but the voice was clearer every time; the button shows a spinner until it
+  speaks. The 400 MB comes once per browser, the first time someone taps the button on an English reply, with
+  progress shown. The files are kept in Cache Storage ("sahara-voices"). Without WebGPU, or if Supertonic fails,
+  replies are read by the on-device voice. To go back to the on-device voice everywhere, set
+  `ENGLISH_BUNDLED_VOICE = false` in `speak/readAloud.ts`.
 
 ### How it was chosen
 
@@ -248,7 +258,7 @@ in the language it is written in (`speak/prepare.ts`, `replyLang`):
   until its author adds one. Writing our own would not match what the model was trained on. Options: ask the author
   (github.com/Zafar205/tiny-urdu) to add a licence, or have Sahara reply in Urdu script when the user writes Roman
   Urdu.
-- Setup: `node scripts/fetch-tts-models.mjs` downloads Nawa into `public/models/mahwizzzz/Nawa-TTS/` (git-ignored).
+- Setup: `node scripts/fetch-tts-models.mjs` downloads Nawa into `public/models/mahwizzzz/Nawa-TTS/` and Supertonic (see above); both git-ignored.
 - Test: `/dashboard/voice-test/read-aloud`. Play each sample reply with each voice and mark it clear, mostly clear or
   unclear. The page records how long each voice takes before the first sound, and exports `sahara_read_aloud.csv`.
 

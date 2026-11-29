@@ -13,18 +13,21 @@ import styles from './SpeakButton.module.css';
 const T = {
   en: {
     listen: 'Read this reply aloud', stop: 'Stop reading', preparing: 'Preparing the voice',
+    downloading: (p: number) => `Preparing the voice (first time only, about 400 MB), ${p}%`,
     error: { 'no-voice': 'This device has no voice for reading aloud.', 'model-missing': 'The voice is not installed on this server yet.', failed: 'Could not read this reply aloud.' },
   },
   ur: {
     listen: 'یہ جواب سنیں', stop: 'سنانا بند کریں', preparing: 'آواز تیار ہو رہی ہے',
+    downloading: (p: number) => `آواز تیار ہو رہی ہے (صرف پہلی بار، تقریباً 400 MB)، ${p}%`,
     error: { 'no-voice': 'اس ڈیوائس پر پڑھ کر سنانے کی آواز موجود نہیں۔', 'model-missing': 'آواز ابھی سرور پر موجود نہیں۔', failed: 'یہ جواب پڑھ کر نہیں سنایا جا سکا۔' },
   },
-} satisfies Record<'en' | 'ur', { listen: string; stop: string; preparing: string; error: Record<ReadError, string> }>;
+} satisfies Record<'en' | 'ur', { listen: string; stop: string; preparing: string; downloading: (p: number) => string; error: Record<ReadError, string> }>;
 
 export default function SpeakButton({ text }: { text: string }) {
   const lang = readableLang(text);
   const [state, setState] = useState<ReadState>('idle');
   const [error, setError] = useState<ReadError | null>(null);
+  const [progress, setProgress] = useState<number | null>(null);
   const handle = useRef<{ stop: () => void } | null>(null);
 
   useEffect(() => () => handle.current?.stop(), []);     // stop if the reply leaves the screen
@@ -34,7 +37,7 @@ export default function SpeakButton({ text }: { text: string }) {
   function toggle() {
     if (state !== 'idle') { handle.current?.stop(); return; }
     setError(null);
-    handle.current = readAloud(text, { onState: setState, onError: setError });
+    handle.current = readAloud(text, { onState: (st) => { setState(st); if (st === 'idle') setProgress(null); }, onError: setError, onProgress: setProgress });
   }
 
   const label = state === 'idle' ? t.listen : state === 'preparing' ? t.preparing : t.stop;
@@ -44,6 +47,9 @@ export default function SpeakButton({ text }: { text: string }) {
               aria-label={label} title={label} aria-pressed={state !== 'idle'}>
         {state === 'idle' ? <SpeakerIcon /> : state === 'preparing' ? <span className={styles.spinner} aria-hidden="true" /> : <StopIcon />}
       </button>
+      {state === 'preparing' && progress != null && (
+        <span className={styles.progress} role="status">{t.downloading(Math.round(progress * 100))}</span>
+      )}
       {error && <span className={styles.error} role="status">{t.error[error]}</span>}
     </span>
   );

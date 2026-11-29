@@ -14,8 +14,10 @@ export class SupertonicError extends Error {
 }
 
 /** English text -> audio, one sentence at a time, handed to onChunk as each is ready. */
-export function speakEnglishSupertonic(text: string, { voice = 'M1', device = 'wasm', steps = SUPERTONIC_STEPS, onChunk }: {
+export function speakEnglishSupertonic(text: string, { voice = 'M1', device = 'wasm', steps = SUPERTONIC_STEPS, onChunk, onProgress }: {
   voice?: SupertonicVoice; device?: SupertonicDevice; steps?: number; onChunk: (c: SupertonicChunk) => void;
+  /** share of the model downloaded (0..1), first time only */
+  onProgress?: (share: number) => void;
 }): Promise<void> {
   // a short first piece, so the sound starts while the rest is made
   const sentences = shortFirst(englishSentences(prepareEnglish(text), 280), 60);
@@ -26,6 +28,7 @@ export function speakEnglishSupertonic(text: string, { voice = 'M1', device = 'w
   return new Promise((resolve, reject) => {
     const onMsg = (e: MessageEvent) => {
       const m = e.data;
+      if (m.type === 'progress') { if (m.total > 0) onProgress?.(Math.min(1, m.loaded / m.total)); return; }
       if (m.id !== id) return;
       if (m.type === 'chunk') onChunk({ index: m.index, audio: m.audio, sampleRate: m.sampleRate, seconds: m.seconds });
       else {
