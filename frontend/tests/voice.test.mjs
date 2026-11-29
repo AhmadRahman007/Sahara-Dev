@@ -187,3 +187,31 @@ test('tax-word hint: the prefix puts the hint before the transcript, and only wh
   assert.match(A.HINT_TEXT.ur, /زکوٰۃ/);
   assert.equal(A.VOICE_USE_HINT, false);                                       // off in the chat until tested
 });
+
+// Outputs taken from the 2026-11-29 answer test (sahara_voice_test_1.csv).
+test('turbo writing Urdu answers in the wrong alphabet is caught (and redone with small); real Urdu is not', () => {
+  for (const t of ['Nei.', 'Vínahý', 'Marge', 'Jíha, mونus, میلہا تھا', 'Optóbel قبل ہے.', 'Pentýslag', 'Nei, siruf salerí her.']) {
+    assert.equal(A.wrongScript(t, 'ur'), true, t);
+  }
+  for (const t of ['جی نہیں', 'نہیں, siruf salری ہے.', 'نہیں میرا کوئی business نہیں ہے', 'دو لاکھ پچاس ہزار', '']) {
+    assert.equal(A.wrongScript(t, 'ur'), false, t);
+  }
+  assert.equal(A.wrongScript('No.', 'en'), false);                      // English chosen: English letters are right
+});
+
+test('Whisper inventions on near-silence are dropped: "music" in Urdu, and the hint looping', () => {
+  assert.equal(A.cleanTranscript('موسیقی'), '');
+  assert.equal(A.cleanTranscript('(موسیقی)'), '');
+  const loop = 'بی آر، این، سوالات، پرائز بی آر، این، سوالات، پرائز بی آر، این، سوالات، پرائز بی آر، این';
+  assert.equal(A.cleanTranscript(loop), '');
+  assert.equal(A.cleanTranscript('میرے پاس صرف بینک اکاؤنٹ ہے کیا وہ بھی ویلتھ اسٹیٹمنٹ میں جائے گا'), 'میرے پاس صرف بینک اکاؤنٹ ہے کیا وہ بھی ویلتھ اسٹیٹمنٹ میں جائے گا');
+  assert.equal(A.cleanTranscript('Yes, yes, I did. Yes.'), 'Yes, yes, I did. Yes.');
+});
+
+test('the hint is for turbo only, never names "questions", and stays off until decided', () => {
+  assert.equal(A.hintOn('small'), false);
+  assert.equal(A.VOICE_USE_HINT, false);
+  assert.ok(A.HINT_MODELS.includes('large-v3-turbo') && !A.HINT_MODELS.includes('small'));
+  assert.doesNotMatch(A.HINT_TEXT.en, /question/i);
+  assert.doesNotMatch(A.HINT_TEXT.ur, /سوال/);
+});

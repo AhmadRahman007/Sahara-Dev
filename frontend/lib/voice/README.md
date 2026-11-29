@@ -97,11 +97,13 @@ are drawn just above the button.
 The chat picks the model once per page (`chooseModel` in `audio.ts`). It uses large-v3-turbo when the browser
 offers WebGPU and the graphics card has `shader-f16`, and small otherwise. If turbo fails anyway (not installed on
 the server, out of graphics memory), that recording is redone with small, and small is used from then on.
+With Urdu chosen, turbo sometimes writes a short answer in the wrong alphabet ("Nei" for نہیں); `wrongScript`
+catches that (accented Latin letters, or no Urdu letter at all) and the recording is redone with small.
 Downloaded model files stay in the browser's Cache Storage (`transformers-cache`), so the 1.4 GB comes only once per
 browser.
 
-**Tax-word hint** (`VOICE_USE_HINT`, off): Whisper is given a short "previous text" naming the tax words it misheard
-in the test (Zakat, gold, prize bond, wealth statement ...). The pipeline would print that text as part of the
+**Tax-word hint** (`VOICE_USE_HINT`, off; turbo only): Whisper is given a short "previous text" listing the tax words
+it misheard in the test (Zakat, gold, prize bond, wealth statement ...). The pipeline would print that text as part of the
 transcript, so the worker calls the model directly and keeps only what follows the hint. The test pages run each
 model with and without it. It goes on only if it fixes words without making any up (on short answers especially). Urdu fine-tuned models are
 not included yet:
@@ -141,6 +143,13 @@ not included yet:
   took 26 s. Both English losses were shared by every model ("wife's gold" heard as "school", "Zakat" as "car").
   Decision: turbo where the device can run it, small elsewhere; no server fallback for now; test the tax-word hint.
   Results: `sahara_voice_questions.csv`.
+- 2026-11-29: answer and question tests with the hint (sahara_voice_test_1.csv, summary screenshot of the question
+  test). Answers: turbo wrote 3 short Urdu answers in the wrong alphabet ("Nei", "Vínahý"), with or without the
+  hint; small got 18 of 19 yes/no and taxpayer answers. Replayed with the wrong-alphabet redo: 19 of 19. Questions:
+  turbo with the hint kept the meaning of all 6 English questions (gold and Zakat right), 14 of 18 overall. The hint
+  leaked into small's text ("سوالات" in an amount, the hint looping on a silent clip), so it is limited to turbo and
+  "questions" / "سوالات" was taken out of it. On the silent clip every model invented text ("موسیقی", "music");
+  that and longer loops are now dropped. Hint decision pending the question-test CSV.
 - Commercial use is undecided, so only models whose licences allow it go into the chat (non-commercial ones may be
   measured on the test page).
 - The taxpayer-type question ("Are you salaried, do you run a business, or both?") is not in form.py yet; its

@@ -89,18 +89,22 @@ export function rms(samples: Float32Array): number {
 
 // Whole-output annotations Whisper produces on noise or silence. Only an output that is entirely one of these is dropped.
 const NOISE_ONLY = /^\s*[[(]\s*(blank_audio|music|silence|noise|inaudible|applause|laughter)\s*[\])]\s*$/i;
+// Whisper's usual invention on near-silence in Urdu ("music"), seen in the 2026-11-29 test
+const NOISE_ONLY_UR = /^\s*[[(]?\s*(موسیقی|میوزک)\s*[\])]?\s*[.۔]?\s*$/;
 
 /** Whisper sometimes loops ("1.5.5.5.5..." or the same word again and again). Such output is dropped. */
 export function isDegenerate(text: string): boolean {
   if (/(.{1,4})\1{7,}/.test(text.replace(/\s+/g, ''))) return true;          // a short pattern repeated 8+ times
   const words = text.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean);
-  // the same 1 to 4 word phrase 4 or more times in a row ("good health and good health and ...")
-  for (let n = 1; n <= 4; n++) {
-    for (let i = 0; i + 4 * n <= words.length; i++) {
+  // the same 1 to 4 word phrase 4 or more times in a row ("good health and good health and ..."),
+  // or a 5 to 8 word phrase 3 or more times ("بی آر این سوالات پرائز بی آر این سوالات پرائز ...")
+  for (let n = 1; n <= 8; n++) {
+    const need = n <= 4 ? 4 : 3;
+    for (let i = 0; i + need * n <= words.length; i++) {
       const phrase = words.slice(i, i + n).join(' ');
       let k = 1;
       while (i + (k + 1) * n <= words.length && words.slice(i + k * n, i + (k + 1) * n).join(' ') === phrase) k++;
-      if (k >= 4) return true;
+      if (k >= need) return true;
     }
   }
   return false;
@@ -109,7 +113,7 @@ export function isDegenerate(text: string): boolean {
 /** Tidy Whisper's text: trim, collapse spaces, drop a noise-only annotation or a runaway loop. '' = nothing usable. */
 export function cleanTranscript(text: string): string {
   const t = text.replace(/\s+/g, ' ').trim();
-  return NOISE_ONLY.test(t) || isDegenerate(t) ? '' : t;
+  return NOISE_ONLY.test(t) || NOISE_ONLY_UR.test(t) || isDegenerate(t) ? '' : t;
 }
 
 /** Put the new text into the message box: appended after what is already typed, never replacing it. */
@@ -176,14 +180,27 @@ export async function chooseModel(gpu: GpuProbe | undefined = typeof navigator =
   }
 }
 
+/** With Urdu chosen, large-v3-turbo sometimes writes a short answer in the wrong alphabet ("Nei", "Vínahý",
+ *  "Marge" for نہیں / جی نہیں / مارچ in the 2026-11-29 test; small never did). Such text is redone with small:
+ *  accented Latin letters, or no Urdu letter at all. (An answer said in English with Urdu chosen is redone too,
+ *  which only costs time.) */
+export function wrongScript(text: string, lang: VoiceLang): boolean {
+  const t = text.trim();
+  if (lang !== 'ur' || !t) return false;
+  return /[\u00C0-\u024F]/.test(t) || !/[\u0600-\u06FF]/.test(t);
+}
+
 // ------------------------------------------------------------------ tax-word hint
 /** Whisper can be given "previous text" to steer it towards words it would otherwise mishear (the test heard
- *  "wife's gold" as "wife's school" and "Zakat" as "car"). Off in the chat until the tests show it helps without
- *  making words up; the test pages run each model with and without it. */
+ *  "wife's gold" as "wife's school" and "Zakat" as "car"). 2026-11-29 test: with turbo it fixed both; with small it
+ *  leaked hint words into the text ("سوالات" in an amount, the whole hint looping on silence). So: turbo only, and
+ *  only the tax words (the word "questions" / "سوالات" leaked, so it is gone). Off until the decision is final. */
 export const VOICE_USE_HINT = false;
+export const HINT_MODELS: WhisperSize[] = ['large-v3-turbo', 'large-v3-turbo-q4'];
+export const hintOn = (size: WhisperSize) => VOICE_USE_HINT && HINT_MODELS.includes(size);
 export const HINT_TEXT: Record<VoiceLang, string> = {
-  en: 'Questions about Zakat, gold, prize bonds, the wealth statement, FBR, NTN, salary, bonus, pension, rent and the tax return.',
-  ur: 'زکوٰۃ، سونا، پرائز بانڈ، ویلتھ اسٹیٹمنٹ، ایف بی آر، این ٹی این، تنخواہ، بونس، پنشن، کرایہ اور ٹیکس ریٹرن کے بارے میں سوالات۔',
+  en: 'Zakat, gold, prize bonds, wealth statement, FBR, NTN, salary, bonus, pension, rent, tax return.',
+  ur: 'زکوٰۃ، سونا، پرائز بانڈ، ویلتھ اسٹیٹمنٹ، ایف بی آر، این ٹی این، تنخواہ، بونس، پنشن، کرایہ، ٹیکس ریٹرن۔',
 };
 
 /** The decoder's first tokens: <|startofprev|> hint <|startoftranscript|> <|lang|> <|transcribe|> <|notimestamps|>.

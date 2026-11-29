@@ -12,7 +12,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { chooseModel, cleanTranscript, rms, SAMPLE_RATE, SILENCE_RMS, VOICE_MODEL_SIZE, VOICE_USE_HINT, type VoiceErrorKind, type VoiceLang, type WhisperSize } from './audio';
+import { chooseModel, cleanTranscript, rms, SAMPLE_RATE, SILENCE_RMS, hintOn, VOICE_MODEL_SIZE, wrongScript, type VoiceErrorKind, type VoiceLang, type WhisperSize } from './audio';
 import { extractAnswer, looksLikeQuestion, type Extracted, type VoiceKind } from './extract';
 import { RecorderError, startRecording, voiceSupported, type Recording } from './recorder';
 import { loadModel, onProgress, transcribe, WhisperError } from './whisperClient';
@@ -97,13 +97,17 @@ export function useVoiceInput({ lang, kind, onConfirm, onAsk, onTypeInstead, siz
       let words = '';
       if (!c.silent) {
         const m = await pickModel();
+        const small = async () => cleanTranscript((await transcribe(audio, lang, VOICE_MODEL_SIZE)).text);
         try {
-          words = cleanTranscript((await transcribe(audio, lang, m, { hint: VOICE_USE_HINT })).text);
+          words = cleanTranscript((await transcribe(audio, lang, m, { hint: hintOn(m) })).text);
+          // turbo wrote an Urdu answer in the wrong alphabet: redo this recording with small
+          if (!size && m !== VOICE_MODEL_SIZE && wrongScript(words, lang)) words = await small();
         } catch (err) {
           // turbo could not run on this device after all: use small from now on, for this recording too
           if (size || m === VOICE_MODEL_SIZE || !(err instanceof WhisperError)) throw err;
           turboFailed = true;
-          words = cleanTranscript((await transcribe(audio, lang, await pickModel(), { hint: VOICE_USE_HINT })).text);
+          await pickModel();
+          words = await small();
         }
       }
       setClip(c);
