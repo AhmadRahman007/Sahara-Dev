@@ -2,22 +2,24 @@
 //
 // 1. Record one spoken answer per row (Sahara's questions from form.py, plus a taxpayer-type question and a silence
 //    check). Recordings stay in this tab's memory only: never uploaded, saved or exported.
-// 2. "Run tiny, base and small" runs every recording through each model in this browser, then reads the answer out of
-//    the text with lib/voice/extract.ts, exactly as the chat does (silence is not sent to Whisper).
+// 2. "Run" sends every recording through each chosen model in this browser (tiny, base, small on the CPU;
+//    large-v3-turbo on the graphics card), then reads the answer out of the text with lib/voice/extract.ts, exactly
+//    as the chat does (silence is not sent to Whisper). Spoken questions are tested on ./questions.
 // 3. Each result is scored automatically: correct, wrong but shown (the risky case), not sure, or no answer heard.
 // 4. "Download results (CSV)" saves only text, results and timings.
-// Needs the model files first:  npm run voice:models -- tiny base small
+// Needs the model files first, e.g.:  npm run voice:models -- small large-v3-turbo large-v3-turbo-q4
 'use client';
 
+import Link from 'next/link';
 import { useMemo, useRef, useState } from 'react';
 import { cleanTranscript, formatSeconds, rms, SAMPLE_RATE, SILENCE_RMS, type WhisperSize } from '@/lib/voice/audio';
 import { extractAnswer, type AnswerKind, type Extracted } from '@/lib/voice/extract';
 import { RecorderError, startRecording, type Recording } from '@/lib/voice/recorder';
 import { csvRow, score, TEST_ROWS, type Outcome } from '@/lib/voice/score';
 import { loadModel, onProgress, transcribe, WhisperError } from '@/lib/voice/whisperClient';
+import ModelPicker, { DEFAULT_SIZES } from './ModelPicker';
 import styles from './voicetest.module.css';
 
-const SIZES: WhisperSize[] = ['tiny', 'base', 'small'];
 const GROUPS: { kind: AnswerKind | 'silence'; title: string }[] = [
   { kind: 'yes_no', title: 'Yes or no (every gate and question in form.py)' },
   { kind: 'taxpayer_type', title: 'Taxpayer type (new question: wording to confirm)' },
@@ -43,6 +45,10 @@ export default function VoiceTestPage() {
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
+  const [sizes, setSizes] = useState<WhisperSize[]>(DEFAULT_SIZES);
+  const [failed, setFailed] = useState<Partial<Record<WhisperSize, string>>>({});
+  // columns: the chosen models, plus any that already have results
+  const SIZES = useMemo(() => [...new Set([...sizes, ...(Object.values(outs).flatMap((o) => Object.keys(o ?? {})) as WhisperSize[])])], [sizes, outs]);
 
   const recorded = Object.keys(clipLen).length;
 
@@ -80,10 +86,17 @@ export default function VoiceTestPage() {
     const stop = onProgress((p) => {
       if (p.total > 0) setStatus(`Loading whisper-${p.size}: ${Math.round((100 * p.loaded) / p.total)}%`);
     });
+    setFailed({});
     try {
-      for (const size of SIZES) {
+      for (const size of sizes) {
         setStatus(`Loading whisper-${size}...`);
-        await loadModel(size);
+        try {
+          await loadModel(size);
+        } catch (e) {
+          // one model failing to load (not downloaded, no WebGPU) does not stop the others
+          setFailed((f) => ({ ...f, [size]: e instanceof WhisperError ? `${e.kind}: ${e.message}` : String(e) }));
+          continue;
+        }
         for (const row of TEST_ROWS) {
           const clip = clips.current.get(row.id);
           if (!clip) continue;
@@ -103,7 +116,7 @@ export default function VoiceTestPage() {
     } catch (e) {
       const kind = e instanceof WhisperError ? e.kind : 'failed';
       setError(kind === 'model-missing'
-        ? 'A model is not installed. In frontend/, run:  npm run voice:models -- tiny base small'
+        ? `A model is not installed. In frontend/, run:  npm run voice:models -- ${sizes.join(' ')}`
         : `Run failed: ${(e as Error).message}`);
       setStatus(null);
     } finally {
@@ -122,7 +135,7 @@ export default function VoiceTestPage() {
     }
     const secs = TEST_ROWS.map((r) => outs[r.id]?.[size]?.seconds).filter((s): s is number => s != null && s > 0).sort((a, b) => a - b);
     return { size, ...c, median: secs.length ? secs[Math.floor(secs.length / 2)] : null };
-  }), [outs]);
+  }), [outs, SIZES]);
 
   function downloadCsv() {
     const lines = [csvRow(['id', 'kind', 'source', 'asks', 'setting', 'said', 'expected', 'audio_seconds', 'model', 'heard',
@@ -151,7 +164,9 @@ export default function VoiceTestPage() {
         Each row is one of Sahara&rsquo;s questions and already uses the right language setting. Record one answer per row
         in your normal voice, then run all three model sizes on the same recordings. Everything runs in this browser;
         recordings are kept in memory only and are never uploaded or downloaded.
+        Spoken questions have their own test: <Link href="/dashboard/voice-test/questions">questions instead of answers</Link>.
       </p>
+      <ModelPicker value={sizes} onChange={setSizes} disabled={running} />
 
       {GROUPS.map((g) => (
         <section key={g.kind} className={styles.card}>
@@ -198,8 +213,8 @@ export default function VoiceTestPage() {
       <section className={styles.card}>
         <h2 className={styles.setTitle}>Results</h2>
         <div className={styles.actions}>
-          <button type="button" className={styles.btn} onClick={() => void runAll()} disabled={running || !!recordingId || recorded === 0}>
-            Run tiny, base and small on {recorded} recording{recorded === 1 ? '' : 's'}
+          <button type="button" className={styles.btn} onClick={() => void runAll()} disabled={running || !!recordingId || recorded === 0 || sizes.length === 0}>
+            Run {sizes.length} model{sizes.length === 1 ? '' : 's'} on {recorded} recording{recorded === 1 ? '' : 's'}
           </button>
           <button type="button" className={styles.btn} onClick={downloadCsv} disabled={running || Object.keys(outs).length === 0}>
             Download results (CSV)
@@ -207,6 +222,9 @@ export default function VoiceTestPage() {
         </div>
         {status && <p className={styles.status} role="status">{status}</p>}
         {error && <p className={styles.error} role="alert">{error}</p>}
+        {Object.entries(failed).map(([size, why]) => (
+          <p key={size} className={styles.error} role="alert">whisper-{size} did not run: {why}</p>
+        ))}
         <table className={`${styles.table} ${styles.summary}`}>
           <thead><tr><th>Model</th><th>Correct</th><th>Wrong but shown</th><th>Not sure</th><th>No answer heard</th><th>Median time</th></tr></thead>
           <tbody>

@@ -22,7 +22,9 @@ function compile(rel, out, replace = []) {
   fs.writeFileSync(path.join(tmp, out), js);
 }
 compile('lib/voice/audio.ts', 'audio.mjs');
-compile('lib/voice/score.ts', 'score.mjs');
+compile('lib/voice/numbers.ts', 'numbers.mjs');
+compile('lib/voice/extract.ts', 'extract.mjs', [["from './numbers'", "from './numbers.mjs'"]]);
+compile('lib/voice/score.ts', 'score.mjs', [["from './extract'", "from './extract.mjs'"]]);
 compile('lib/voice/whisperClient.ts', 'whisperClient.mjs', [["new URL('./whisper.worker.ts', import.meta.url)", "'fake-worker'"]]);
 // pathToFileURL: on Windows a plain C:\\ path is not a valid import specifier (ERR_UNSUPPORTED_ESM_URL_SCHEME)
 const load = (f) => import(pathToFileURL(path.join(tmp, f)).href);
@@ -33,6 +35,20 @@ test('English and Urdu are both transcribed, never translated', () => {
   assert.deepEqual(A.whisperTask('en'), { language: 'english', task: 'transcribe' });
   assert.deepEqual(A.whisperTask('ur'), { language: 'urdu', task: 'transcribe' });
   assert.equal(A.modelId('base'), 'onnx-community/whisper-base');
+});
+
+test('model sizes: turbo runs on WebGPU, both turbo variants share one folder, the download script fetches the same files', () => {
+  assert.equal(A.modelId('large-v3-turbo-q4'), 'onnx-community/whisper-large-v3-turbo');
+  assert.equal(A.MODEL_SPEC['large-v3-turbo'].device, 'webgpu');
+  assert.equal(A.MODEL_SPEC.small.device, 'wasm');
+  const script = fs.readFileSync(path.join(ROOT, 'scripts/fetch-whisper-models.mjs'), 'utf8');
+  for (const [size, spec] of Object.entries(A.MODEL_SPEC)) {
+    assert.match(script, new RegExp(`"?${size}"?:`), `${size} missing from the download script`);
+    for (const f of spec.files) assert.ok(script.includes(`"${f}"`), `${f} missing from the download script`);
+  }
+  assert.equal(A.webgpuOffered({ gpu: {} }), true);
+  assert.equal(A.webgpuOffered({}), false);
+  assert.equal(A.webgpuOffered(undefined), false);
 });
 
 test('text goes into the box after what is typed, never replacing it', () => {
@@ -56,7 +72,7 @@ test('runaway Whisper loops are dropped, normal answers are kept', () => {
   assert.equal(A.cleanTranscript('Bonus was around 1 lakh'), 'Bonus was around 1 lakh');
   assert.equal(A.cleanTranscript('دو لاکھ پچاس ہزار'), 'دو لاکھ پچاس ہزار');
   assert.equal(A.cleanTranscript('Rs 1,00,000'), 'Rs 1,00,000');
-  assert.ok(A.ERROR_TEXT_UR.silence && A.MAX_NEW_TOKENS <= 96);
+  assert.ok(A.ERROR_TEXT_UR.silence && A.MAX_NEW_TOKENS <= 200);
 });
 
 test('silence check, mono mix, recording format, timer', () => {
@@ -127,4 +143,22 @@ test('client: loads once, reports progress, and keeps the caller\'s audio intact
 
 test('client: a missing model is reported as model-missing', async () => {
   await assert.rejects(C.loadModel('small'), (e) => e.kind === 'model-missing');
+});
+
+test('spoken-question rows: unique ids, each asked at a real question, scored by word and character error rate', () => {
+  const ids = new Set(S.QUESTION_ROWS.map((r) => r.id));
+  assert.equal(ids.size, S.QUESTION_ROWS.length);
+  const at = new Set(S.TEST_ROWS.map((r) => r.id));
+  for (const r of S.QUESTION_ROWS) {
+    assert.ok(at.has(r.at), `${r.id} asked at unknown question ${r.at}`);
+    assert.ok(r.ref.length > 0 && /[?؟]\s*$/.test(r.say), r.id);
+  }
+  for (const style of ['English', 'Urdu', 'Mixed']) assert.ok(S.QUESTION_ROWS.filter((r) => r.style === style).length >= 5, style);
+  const qm4 = S.QUESTION_ROWS.find((r) => r.id === 'qm4');
+  assert.deepEqual(S.errorRates(qm4, 'بونس کا ٹیکس الگ سے لگتا ہے؟'), { wer: 0, cer: 0 });
+  assert.equal(S.errorRates(qm4, 'bonus کا tax الگ سے لگتا ہے').wer, 0);          // English words in English letters
+  assert.equal(S.errorRates(qm4, 'Bonus ka tax alag se lagta hai').wer, 0);      // written in Roman Urdu
+  const one = S.errorRates(qm4, 'بونس کا ٹیکس الگ سے لگتا');                       // one word of seven missing
+  assert.ok(Math.abs(one.wer - 1 / 7) < 1e-9 && one.cer > 0 && one.cer < 0.2);
+  assert.equal(S.errorRates(qm4, '').wer, 1);
 });

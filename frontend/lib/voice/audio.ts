@@ -9,13 +9,42 @@ export const SAMPLE_RATE = 16000;
 export const MAX_SECONDS = 30;
 
 export type VoiceLang = 'en' | 'ur';
-export type WhisperSize = 'tiny' | 'base' | 'small';
-/** The size the chat uses. Provisional: decided by the 30-phrase test on /dashboard/voice-test. */
+export type WhisperSize = 'tiny' | 'base' | 'small' | 'large-v3-turbo' | 'large-v3-turbo-q4';
+/** The size the chat uses (decided by the tests on /dashboard/voice-test). */
 export const VOICE_MODEL_SIZE: WhisperSize = 'small';   // 2026-11-28 question-set test: base left 3 of 8 Urdu yes/no answers unclear
 
 /** Model folder under public/models/ (served by the app itself; see scripts/fetch-whisper-models.mjs). */
 export function modelId(size: WhisperSize): string {
-  return `onnx-community/whisper-${size}`;
+  return `onnx-community/whisper-${size.replace(/-q4$/, '')}`;     // both turbo variants share one folder
+}
+
+/** How each size runs. tiny/base/small: CPU (WASM), 8-bit, any browser. large-v3-turbo (809M parameters) is far
+ *  too slow on the CPU, so it runs only on the graphics card through WebGPU, with a 4-bit decoder and either a
+ *  half-precision encoder (about 1.3 GB, best accuracy) or a 4-bit encoder ("-q4", a much smaller download).
+ *  `files` are the weight files scripts/fetch-whisper-models.mjs downloads (name prefixes, so ".onnx_data"
+ *  external-data files come too). */
+export const MODEL_SPEC: Record<WhisperSize, {
+  device: 'wasm' | 'webgpu';
+  dtype: 'q8' | { encoder_model: 'fp16' | 'q4'; decoder_model_merged: 'q4' };
+  files: string[];
+  approxMB: number;
+}> = {
+  tiny: { device: 'wasm', dtype: 'q8', files: ['onnx/encoder_model_quantized', 'onnx/decoder_model_merged_quantized'], approxMB: 39 },
+  base: { device: 'wasm', dtype: 'q8', files: ['onnx/encoder_model_quantized', 'onnx/decoder_model_merged_quantized'], approxMB: 73 },
+  small: { device: 'wasm', dtype: 'q8', files: ['onnx/encoder_model_quantized', 'onnx/decoder_model_merged_quantized'], approxMB: 237 },
+  'large-v3-turbo': {
+    device: 'webgpu', dtype: { encoder_model: 'fp16', decoder_model_merged: 'q4' },
+    files: ['onnx/encoder_model_fp16', 'onnx/decoder_model_merged_q4'], approxMB: 1450,
+  },
+  'large-v3-turbo-q4': {
+    device: 'webgpu', dtype: { encoder_model: 'q4', decoder_model_merged: 'q4' },
+    files: ['onnx/encoder_model_q4', 'onnx/decoder_model_merged_q4'], approxMB: 550,
+  },
+};
+
+/** True when this browser offers WebGPU (needed for large-v3-turbo). The adapter check happens in the worker. */
+export function webgpuOffered(nav: object | undefined = typeof navigator === 'undefined' ? undefined : navigator): boolean {
+  return !!nav && 'gpu' in nav && !!(nav as { gpu?: unknown }).gpu;
 }
 
 /** Both languages are transcribed, never translated (decided 2026-11-28 after the translation test: Urdu answers
@@ -24,8 +53,9 @@ export function whisperTask(lang: VoiceLang): { language: string; task: 'transcr
   return lang === 'ur' ? { language: 'urdu', task: 'transcribe' } : { language: 'english', task: 'transcribe' };
 }
 
-/** A spoken answer to one of Sahara's questions is short: anything longer is a runaway output. */
-export const MAX_NEW_TOKENS = 64;
+/** Enough for a spoken question of up to 30 seconds (Urdu takes several tokens a word). Runaway loops are caught
+ *  by isDegenerate(), so the cap only limits how long a loop can run. */
+export const MAX_NEW_TOKENS = 160;
 
 /** First recording format the browser supports (Chrome/Edge/Firefox: webm/opus; Safari: mp4). */
 export function pickMimeType(isSupported: (type: string) => boolean): string | undefined {
@@ -96,7 +126,7 @@ export function formatSeconds(total: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
-export type VoiceErrorKind = 'unsupported' | 'denied' | 'no-mic' | 'model-missing' | 'silence' | 'failed';
+export type VoiceErrorKind = 'unsupported' | 'denied' | 'no-mic' | 'model-missing' | 'no-webgpu' | 'silence' | 'failed';
 
 /** Short, plain messages shown under the button. */
 export const ERROR_TEXT: Record<VoiceErrorKind, string> = {
@@ -104,6 +134,7 @@ export const ERROR_TEXT: Record<VoiceErrorKind, string> = {
   denied: 'Microphone access was blocked. Allow it in the browser’s site settings, then try again.',
   'no-mic': 'No microphone was found.',
   'model-missing': 'The speech model is not installed on this server yet.',
+  'no-webgpu': 'This speech model needs a graphics card the browser can use (WebGPU). Please type instead.',
   silence: 'No answer heard. Try again a little closer to the microphone, or type your answer.',
   failed: 'Could not turn the recording into text. Please type your answer instead.',
 };
@@ -114,6 +145,7 @@ export const ERROR_TEXT_UR: Record<VoiceErrorKind, string> = {
   denied: 'مائیکروفون کی اجازت نہیں ملی۔ براؤزر کی سیٹنگ میں اجازت دیں، پھر دوبارہ کوشش کریں۔',
   'no-mic': 'کوئی مائیکروفون نہیں ملا۔',
   'model-missing': 'آواز کا ماڈل ابھی سرور پر موجود نہیں۔ براہ کرم جواب لکھیں۔',
+  'no-webgpu': 'یہ آواز کا ماڈل اس براؤزر میں نہیں چل سکتا (WebGPU درکار ہے)۔ براہ کرم لکھیں۔',
   silence: 'کوئی جواب سنائی نہیں دیا۔ مائیکروفون کے قریب ہو کر دوبارہ بولیں، یا جواب لکھیں۔',
   failed: 'ریکارڈنگ کو متن میں نہیں بدلا جا سکا۔ براہ کرم جواب لکھیں۔',
 };

@@ -1,11 +1,14 @@
-// FILE: frontend/components/VoiceButton.tsx | SAHARA ONLY: ANSWER SAHARA'S QUESTION BY VOICE, THEN CONFIRM
+// FILE: frontend/components/VoiceButton.tsx | SAHARA ONLY: ANSWER OR ASK BY VOICE, THEN CONFIRM
 //
-// Used only for Sahara's intake questions (app/dashboard/chat). Not used by Vakil or Nisaab; there is no spoken output.
-// Voice is offered only for yes / no and taxpayer-type questions; amounts, months and counts are typed.
-//   <VoiceButton kind="yes_no" onConfirm={(a) => setInput(a.fillText)} onTypeInstead={() => inputRef.current?.focus()} />
-// Tap to speak, tap again to stop. The answer is read out of what was said (lib/voice/extract.ts) and shown for
-// confirmation. Only "Use this answer" fills it in; nothing is ever sent by this button. "Type instead" is always offered.
-// English is written down as English, Urdu as Urdu (never translated). The audio never leaves the device.
+// Used only in Sahara's chat (app/dashboard/chat), on every intake question. Not used by Vakil or Nisaab.
+//   yes / no and taxpayer-type questions (answer or ask):
+//     <VoiceButton kind="yes_no" onConfirm={(a) => setInput(a.fillText)} onAsk={askSahara} onTypeInstead={focusBox} />
+//   every other question (ask only; amounts, months and counts are typed):
+//     <VoiceButton onAsk={askSahara} onTypeInstead={focusBox} />
+// Tap to speak, tap again to stop. The words heard are shown in an editable box. "Use this answer" appears only when
+// the words hold a clear answer (lib/voice/extract.ts); "Ask Sahara this" hands the words to the chat as a question.
+// Nothing happens until the user presses one of them. English is written down as English, Urdu as Urdu (never
+// translated). The audio never leaves the device.
 
 'use client';
 
@@ -33,25 +36,34 @@ function readLang(): VoiceLang {
 // Every label in both languages. Plain words only: no tick or cross symbols, no dashes.
 const T = {
   en: {
-    speak: 'Speak your answer', stop: 'Stop recording', working: 'Working on your answer',
+    speak: 'Speak your answer or ask a question', speakAsk: 'Ask Sahara a question by voice', stop: 'Stop recording',
+    working: 'Working on your answer',
     opening: 'Opening the microphone...', listening: (s: string) => `Listening ${s}. Tap to stop.`,
     understanding: 'Working on your answer. This can take 10 to 15 seconds.', preparing: (p: number) => `Preparing the speech model (first time only), ${p}%`,
     yourAnswer: 'Your answer:', heard: 'We heard:', unclear: 'Sorry, the answer was not clear.', noAnswer: 'No answer heard.',
-    use: 'Use this answer', again: 'Say it again', type: 'Type instead', note: '',
+    yourQuestion: 'Your question:', soundsLikeQuestion: 'This sounds like a question.',
+    edit: 'You can correct the words before using them.',
+    use: 'Use this answer', ask: 'Ask Sahara this', again: 'Say it again', type: 'Type instead', note: '',
   },
   ur: {
-    speak: 'اپنا جواب بولیں', stop: 'ریکارڈنگ روکیں', working: 'آپ کے جواب پر کام ہو رہا ہے',
+    speak: 'اپنا جواب بولیں یا سوال پوچھیں', speakAsk: 'سہارا سے بول کر سوال پوچھیں', stop: 'ریکارڈنگ روکیں',
+    working: 'آپ کے جواب پر کام ہو رہا ہے',
     opening: 'مائیکروفون کھل رہا ہے...', listening: (s: string) => `سن رہے ہیں ${s}۔ روکنے کے لیے دبائیں۔`,
     understanding: 'آپ کے جواب پر کام ہو رہا ہے۔ اس میں 10 سے 15 سیکنڈ لگ سکتے ہیں۔', preparing: (p: number) => `آواز کا ماڈل تیار ہو رہا ہے (صرف پہلی بار)، ${p}%`,
     yourAnswer: 'آپ کا جواب:', heard: 'ہم نے سنا:', unclear: 'معاف کیجیے، جواب واضح نہیں تھا۔', noAnswer: 'کوئی جواب سنائی نہیں دیا۔',
-    use: 'یہ جواب درست ہے', again: 'دوبارہ بولیں', type: 'خود لکھیں',
-    note: 'اپنا جواب اردو میں بولیں۔ جواب درج کرنے سے پہلے آپ سے تصدیق کی جائے گی۔',
+    yourQuestion: 'آپ کا سوال:', soundsLikeQuestion: 'یہ ایک سوال لگتا ہے۔',
+    edit: 'استعمال سے پہلے آپ الفاظ درست کر سکتے ہیں۔',
+    use: 'یہ جواب درست ہے', ask: 'سہارا سے یہ پوچھیں', again: 'دوبارہ بولیں', type: 'خود لکھیں',
+    note: 'اردو میں بولیں۔ کچھ بھی درج یا بھیجنے سے پہلے آپ سے تصدیق کی جائے گی۔',
   },
 };
 
-export default function VoiceButton({ kind, onConfirm, onTypeInstead, disabled = false }: {
-  kind: VoiceKind;
-  onConfirm: (answer: ConfirmedAnswer) => void;
+export default function VoiceButton({ kind, onConfirm, onAsk, onTypeInstead, disabled = false }: {
+  /** yes / no or taxpayer type: the answer can be given by voice. Left out: the mic is for asking only. */
+  kind?: VoiceKind;
+  onConfirm?: (answer: ConfirmedAnswer) => void;
+  /** "Ask Sahara this": the (corrected) words, and the language they were spoken in */
+  onAsk: (question: string, lang: VoiceLang) => void;
   onTypeInstead?: () => void;
   disabled?: boolean;
 }) {
@@ -63,19 +75,21 @@ export default function VoiceButton({ kind, onConfirm, onTypeInstead, disabled =
     langListeners.forEach((fn) => fn());
   };
   const t = T[lang];
-  const offered = (VOICE_KINDS as readonly string[]).includes(kind);   // a plain-JS caller could pass 'amount'
+  // only yes / no and taxpayer type are answered by voice; any other kind (a plain-JS caller) means ask only
+  const answerKind = kind && (VOICE_KINDS as readonly string[]).includes(kind) ? kind : undefined;
 
-  const { phase, seconds, error, result, modelProgress, toggle, accept, retry, typeInstead, cancel } =
-    useVoiceInput({ lang, kind, onConfirm, onTypeInstead });
+  const { phase, seconds, error, text, setText, result, question, modelProgress, toggle, accept, ask, retry, typeInstead, cancel } =
+    useVoiceInput({ lang, kind: answerKind, onConfirm, onAsk, onTypeInstead });
   const recording = phase === 'recording';
   const busy = phase === 'starting' || phase === 'transcribing';
-  const confirming = phase === 'confirm' && result != null;
+  const confirming = phase === 'confirm';
+  const answer = result?.status === 'ok' ? result : null;
+  const answerFirst = answer != null && !question;   // a clear answer that does not sound like a question
+  const nothingHeard = result?.status === 'no_answer';
 
   // move keyboard focus to the first choice when the confirmation opens
   const firstChoice = useRef<HTMLButtonElement>(null);
   useEffect(() => { if (confirming) firstChoice.current?.focus(); }, [confirming]);
-
-  if (!offered) return null;
 
   let status = '';
   if (phase === 'starting') status = t.opening;
@@ -86,29 +100,43 @@ export default function VoiceButton({ kind, onConfirm, onTypeInstead, disabled =
   return (
     <div className={styles.wrap} dir="ltr">
       {confirming ? (
-        <div className={styles.card} role="group" aria-label={t.yourAnswer} aria-live="polite" dir={lang === 'ur' ? 'rtl' : 'ltr'}
-             lang={lang === 'ur' ? 'ur' : 'en'}>
-          {result.status === 'ok' ? (
+        <div className={styles.card} role="group" aria-label={answer ? t.yourAnswer : t.yourQuestion} aria-live="polite"
+             dir={lang === 'ur' ? 'rtl' : 'ltr'} lang={lang === 'ur' ? 'ur' : 'en'}
+             onKeyDown={(e) => { if (e.key === 'Escape') typeInstead(); }}>
+          {answer ? (
             <>
               <div className={styles.cardLabel}>{t.yourAnswer}</div>
               <div className={styles.answer}>
-                <div lang="en" dir="ltr">{result.english}</div>
-                <div lang="ur" dir="rtl" className={styles.answerUr}>{result.urdu}</div>
+                <div lang="en" dir="ltr">{answer.english}</div>
+                <div lang="ur" dir="rtl" className={styles.answerUr}>{answer.urdu}</div>
               </div>
             </>
+          ) : nothingHeard ? (
+            <div className={styles.cardLabel}>{t.noAnswer}</div>
           ) : (
-            <div className={styles.cardLabel}>{result.status === 'no_answer' ? t.noAnswer : t.unclear}</div>
-          )}
-          {result.heard && (
-            <div className={styles.heard}>
-              {t.heard} <span dir="auto">&ldquo;{result.heard}&rdquo;</span>
+            <div className={styles.cardLabel}>
+              {!answerKind ? t.yourQuestion : question ? t.soundsLikeQuestion : `${t.unclear} ${t.yourQuestion}`}
             </div>
           )}
+          {!nothingHeard && (
+            <label className={styles.heard}>
+              <span>{answer ? t.heard : t.edit}</span>
+              <textarea className={styles.words} value={text} dir="auto" rows={Math.min(4, Math.max(2, Math.ceil(text.length / 40)))}
+                        onChange={(e) => setText(e.target.value)} aria-label={t.edit} />
+            </label>
+          )}
           <div className={styles.choices}>
-            {result.status === 'ok' && (
+            {answerFirst && (
               <button type="button" ref={firstChoice} className={styles.primary} onClick={accept}>{t.use}</button>
             )}
-            <button type="button" ref={result.status === 'ok' ? undefined : firstChoice} className={styles.secondary} onClick={retry}>{t.again}</button>
+            {!nothingHeard && (
+              <button type="button" ref={answerFirst ? undefined : firstChoice}
+                      className={answerFirst ? styles.secondary : styles.primary} onClick={ask} disabled={!text.trim()}>{t.ask}</button>
+            )}
+            {answer && !answerFirst && (
+              <button type="button" className={styles.secondary} onClick={accept}>{t.use}</button>
+            )}
+            <button type="button" ref={nothingHeard ? firstChoice : undefined} className={styles.secondary} onClick={retry}>{t.again}</button>
             <button type="button" className={styles.secondary} onClick={typeInstead}>{t.type}</button>
           </div>
         </div>
@@ -133,8 +161,8 @@ export default function VoiceButton({ kind, onConfirm, onTypeInstead, disabled =
         onKeyDown={(e) => { if (e.key === 'Escape' && recording) cancel(); }}
         disabled={disabled || busy || confirming}
         aria-pressed={recording}
-        aria-label={recording ? t.stop : busy ? t.working : t.speak}
-        title={recording ? t.stop : t.speak}
+        aria-label={recording ? t.stop : busy ? t.working : answerKind ? t.speak : t.speakAsk}
+        title={recording ? t.stop : answerKind ? t.speak : t.speakAsk}
       >
         {busy ? <span className={styles.spinner} aria-hidden="true" /> : recording ? <StopIcon /> : <MicIcon />}
       </button>

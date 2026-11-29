@@ -59,6 +59,31 @@ function hasPhrase(tokens: string[], phrase: string): boolean {
 }
 const anyPhrase = (tokens: string[], phrases: string[]) => phrases.some((p) => hasPhrase(tokens, p));
 
+// ------------------------------------------------------------------ question or answer?
+// The user always chooses ("Use this answer" or "Ask Sahara this"); this check only decides which choice comes first.
+const QUESTION_WORDS = ['why', 'how', 'what', 'which', 'when', 'where', 'who', 'whom', 'whose',
+  'kyun', 'kyon', 'kyoon', 'kaise', 'kaisay', 'kesay', 'kab', 'kahan', 'kitna', 'kitni', 'kitne', 'kaun', 'kon', 'konsa',
+  'کیوں', 'کیسے', 'کب', 'کہاں', 'کتنا', 'کتنی', 'کتنے', 'کون', 'کونسا', 'کونسی', 'مطلب', 'matlab'];
+// words that make a question only at the very start ("kya mujhe...", "Do I...", "Is my..."); "do" alone is also "two"
+const QUESTION_STARTS = ['kya', 'kia', 'کیا', 'agar', 'اگر', 'can', 'should', 'could', 'would', 'will', 'does', 'did', 'shall'];
+const AUX_PRONOUN: Record<string, string[]> = {
+  do: ['i', 'you', 'we', 'they', 'my', 'people'], is: ['it', 'this', 'that', 'there', 'my', 'a', 'the'],
+  are: ['you', 'there', 'my', 'these', 'those', 'we', 'they'], am: ['i'],
+};
+
+// in English mode these open a question; in Urdu mode "is" (this) and "do" (two) are everyday Roman Urdu words
+const ENGLISH_AUX = ['is', 'are', 'am', 'do', 'was', 'were', 'has', 'have', 'may', 'must'];
+
+export function looksLikeQuestion(text: string, lang?: 'en' | 'ur'): boolean {
+  if (/[?؟]\s*$/.test(text.trim())) return true;
+  const tokens = normalizeAnswer(text);
+  if (tokens.length === 0) return false;
+  if (QUESTION_STARTS.includes(tokens[0])) return true;
+  if (lang === 'en' && ENGLISH_AUX.includes(tokens[0]) && tokens.length > 2) return true;
+  if (AUX_PRONOUN[tokens[0]]?.includes(tokens[1] ?? '')) return true;
+  return tokens.some((t) => QUESTION_WORDS.includes(t));
+}
+
 // ------------------------------------------------------------------ yes / no
 const UNSURE = ["don't know", 'dont know', 'not sure', 'no idea', 'maybe', 'perhaps', 'i think', 'i forgot', "don't remember",
   'پتا نہیں', 'پتہ نہیں', 'معلوم نہیں', 'یاد نہیں', 'شاید', 'pata nahi', 'pata nahin', 'maloom nahi', 'yaad nahi', 'shayad'];

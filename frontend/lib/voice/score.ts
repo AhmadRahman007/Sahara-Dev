@@ -8,7 +8,7 @@
 //   not_sure     no answer could be read: the user is asked to say it again or type
 //   no_answer    treated as silence: "no answer heard" (correct only for the silence row)
 
-import type { AnswerKind, Extracted } from './extract';
+import { normalizeAnswer, type AnswerKind, type Extracted } from './extract';
 
 export type TestRow = {
   id: string;
@@ -75,6 +75,66 @@ export const TEST_ROWS: TestRow[] = [
   // ---- silence: press Record, say nothing for 3 seconds, press Stop
   { id: 's1', kind: 'yes_no', source: 'check', asks: 'Did you file a tax return last year?', lang: 'ur', say: '(stay silent for 3 seconds)', expect: 'no_answer' },
 ];
+
+// ------------------------------------------------------------------ spoken questions (asked instead of answering)
+// Each row is a question a user might ask in the middle of the intake, at one of the TEST_ROWS questions (`at`).
+// `ref` lists the acceptable written forms: Urdu script, and for mixed speech also with the English words in English
+// letters (Whisper writes either). Scored by word and character error rate against the closest form, by whether the
+// card would offer "Use this answer" first (it should not: these are questions), and by the tester's own judgement
+// of whether the meaning survived (word error rate alone overstates harmless spelling differences in Urdu).
+export type QuestionRow = { id: string; at: string; style: 'English' | 'Urdu' | 'Mixed'; lang: 'en' | 'ur'; say: string; ref: string[] };
+export type Meaning = 'kept' | 'partly' | 'lost';
+
+export const QUESTION_ROWS: QuestionRow[] = [
+  { id: 'qe1', at: 'g3', style: 'English', lang: 'en', say: 'What counts as business income?', ref: ['what counts as business income'] },
+  { id: 'qe2', at: 'q11', style: 'English', lang: 'en', say: "Do I need to report my wife's gold?", ref: ["do i need to report my wife's gold"] },
+  { id: 'qe3', at: 'g1', style: 'English', lang: 'en', say: 'Why do you need to know if I lived in Pakistan for 183 days?',
+    ref: ['why do you need to know if i lived in pakistan for 183 days', 'why do you need to know if i lived in pakistan for one hundred eighty three days'] },
+  { id: 'qe4', at: 'q8', style: 'English', lang: 'en', say: 'Is Zakat deducted by the bank counted here?', ref: ['is zakat deducted by the bank counted here'] },
+  { id: 'qe5', at: 'q1b', style: 'English', lang: 'en', say: 'What happens if I filed my return late?', ref: ['what happens if i filed my return late'] },
+  { id: 'qe6', at: 'a1', style: 'English', lang: 'en', say: 'Should I include my bonus in the total salary?', ref: ['should i include my bonus in the total salary'] },
+  { id: 'qu1', at: 'g3', style: 'Urdu', lang: 'ur', say: 'کاروباری آمدنی میں کیا کیا شامل ہوتا ہے؟', ref: ['کاروباری آمدنی میں کیا کیا شامل ہوتا ہے'] },
+  { id: 'qu2', at: 'q11', style: 'Urdu', lang: 'ur', say: 'کیا مجھے اپنی بیوی کا سونا بھی بتانا ہوگا؟', ref: ['کیا مجھے اپنی بیوی کا سونا بھی بتانا ہوگا'] },
+  { id: 'qu3', at: 'g1', style: 'Urdu', lang: 'ur', say: 'ایک سو تراسی دن کا کیا مطلب ہے؟', ref: ['ایک سو تراسی دن کا کیا مطلب ہے', '183 دن کا کیا مطلب ہے'] },
+  { id: 'qu4', at: 'q1b', style: 'Urdu', lang: 'ur', say: 'اگر میں نے ریٹرن دیر سے جمع کروائی تو کیا ہوگا؟', ref: ['اگر میں نے ریٹرن دیر سے جمع کروائی تو کیا ہوگا'] },
+  { id: 'qu5', at: 'q8', style: 'Urdu', lang: 'ur', say: 'بینک نے جو زکوٰۃ کاٹی تھی، کیا وہ یہاں شمار ہوگی؟', ref: ['بینک نے جو زکوٰۃ کاٹی تھی کیا وہ یہاں شمار ہوگی'] },
+  { id: 'qu6', at: 'q11', style: 'Urdu', lang: 'ur', say: 'پرائز بانڈ کو کیسے ظاہر کرنا ہے؟', ref: ['پرائز بانڈ کو کیسے ظاہر کرنا ہے'] },
+  { id: 'qm1', at: 'g3', style: 'Mixed', lang: 'ur', say: 'Freelancing ki income business income mein aati hai?',
+    ref: ['فری لانسنگ کی انکم بزنس انکم میں آتی ہے', 'freelancing کی income business income میں آتی ہے'] },
+  { id: 'qm2', at: 'q1', style: 'Mixed', lang: 'ur', say: 'Agar mera employer tax pehle hi kaat chuka hai, to kya mujhe return file karna zaroori hai?',
+    ref: ['اگر میرا ایمپلائر ٹیکس پہلے ہی کاٹ چکا ہے تو کیا مجھے ریٹرن فائل کرنا ضروری ہے', 'اگر میرا employer tax پہلے ہی کاٹ چکا ہے تو کیا مجھے return file کرنا ضروری ہے'] },
+  { id: 'qm3', at: 'g2', style: 'Mixed', lang: 'ur', say: 'Pension ko salary mein count karna hai ya alag?',
+    ref: ['پنشن کو سیلری میں کاؤنٹ کرنا ہے یا الگ', 'pension کو salary میں count کرنا ہے یا الگ'] },
+  { id: 'qm4', at: 'q3', style: 'Mixed', lang: 'ur', say: 'Bonus ka tax alag se lagta hai?', ref: ['بونس کا ٹیکس الگ سے لگتا ہے', 'bonus کا tax الگ سے لگتا ہے'] },
+  { id: 'qm5', at: 'q11', style: 'Mixed', lang: 'ur', say: 'Mere paas sirf bank account hai, kya woh bhi wealth statement mein jayega?',
+    ref: ['میرے پاس صرف بینک اکاؤنٹ ہے کیا وہ بھی ویلتھ اسٹیٹمنٹ میں جائے گا', 'میرے پاس صرف bank account ہے کیا وہ بھی wealth statement میں جائے گا'] },
+  { id: 'qm6', at: 'a7', style: 'Mixed', lang: 'ur', say: 'Rent wali income ka kya karna hai?', ref: ['رینٹ والی انکم کا کیا کرنا ہے', 'rent والی income کا کیا کرنا ہے'] },
+];
+
+function editDistance<T>(a: T[], b: T[]): number {
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+/** Word and character error rate (0 = perfect) against the closest acceptable form; the Roman Urdu sentence that
+ *  was read out also counts as a form, in case Whisper writes it in English letters. */
+export function errorRates(row: QuestionRow, heard: string): { wer: number; cer: number } {
+  const forms = [...row.ref, ...(/[a-z]/i.test(row.say) && row.lang === 'ur' ? [row.say] : [])];
+  const h = normalizeAnswer(heard);
+  let best = { wer: Infinity, cer: Infinity };
+  for (const f of forms) {
+    const r = normalizeAnswer(f);
+    const wer = editDistance(h, r) / Math.max(1, r.length);
+    const cer = editDistance([...h.join(' ')], [...r.join(' ')]) / Math.max(1, r.join(' ').length);
+    if (wer < best.wer || (wer === best.wer && cer < best.cer)) best = { wer, cer };
+  }
+  return best;
+}
 
 /** One CSV line, with every field quoted (commas and quotes inside text are safe). */
 export function csvRow(fields: (string | number)[]): string {

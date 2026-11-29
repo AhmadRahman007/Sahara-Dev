@@ -72,3 +72,14 @@
 .secondary { background: transparent; color: var(--ink); }
 .secondary:hover { background: var(--paper-2); }
 .primary:focus-visible, .secondary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* the words heard, editable before they are used */
+.heard { display: block; }
+.heard > span { display: block; margin-bottom: 4px; }
+.words {
+  display: block; width: 100%; box-sizing: border-box; resize: vertical; margin: 0;
+  font: inherit; font-size: 14px; line-height: 1.5; color: var(--ink);
+  padding: 6px 8px; border: 1px solid var(--rule); background: var(--paper-3);
+}
+.words:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; border-color: var(--ink); }
+.primary:disabled, .secondary:disabled { cursor: not-allowed; opacity: 0.5; }

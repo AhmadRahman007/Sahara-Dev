@@ -151,3 +151,16 @@ test('the new money rules still accept ordinary answers', () => {
   assert.equal(val('count', 'teen bachay'), 3);
   assert.equal(val('count', 'do'), 2);
 });
+
+test('question or answer: only decides which choice comes first', () => {
+  const q = ['What counts as business income?', 'Do I need to report my wife\'s gold', 'Is Zakat deducted by the bank counted here',
+    'کیا مجھے اپنی بیوی کا سونا بھی بتانا ہوگا', 'اگر میں نے ریٹرن دیر سے جمع کروائی تو کیا ہوگا', 'پرائز بانڈ کو کیسے ظاہر کرنا ہے',
+    'Freelancing ki income business income mein aati hai?', 'Bonus ka tax alag se lagta hai؟', 'kya mujhe return file karna zaroori hai',
+    '183 دن کا کیا مطلب ہے'];
+  const a = ['Yes', 'جی ہاں، میں پورا سال پاکستان میں رہا', 'Nahi, mera koi business nahi hai', 'do lakh', 'No, I don\'t have any foreign income.',
+    'Both. I have a job and a small shop.', 'جی نہیں', 'Haan ji, time pe file ki thi'];
+  for (const s of q) assert.equal(E.looksLikeQuestion(s, /[\u0600-\u06FF]/.test(s) ? 'ur' : 'en'), true, s);
+  for (const s of a) assert.equal(E.looksLikeQuestion(s, /[\u0600-\u06FF]/.test(s) ? 'ur' : 'en'), false, s);
+  assert.equal(E.looksLikeQuestion('Is saal nahi', 'ur'), false);        // "not this year"
+  assert.equal(E.looksLikeQuestion('Do lakh', 'ur'), false);
+});
