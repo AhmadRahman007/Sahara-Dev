@@ -54,8 +54,8 @@ Sahara's own server instead (never a third-party service), only if all of these 
 
 ```
 npm install                                  # also copies the WASM runtime into public/ort (postinstall)
-npm run voice:models                         # whisper-small into public/models/onnx-community/ (~240 MB)
-npm run voice:models -- small large-v3-turbo large-v3-turbo-q4   # the candidates for the question test
+npm run voice:models                         # small + large-v3-turbo into public/models/onnx-community/ (~1.7 GB)
+npm run voice:models -- small large-v3-turbo large-v3-turbo-q4   # every candidate, for the test pages
 ```
 
 Model files and `public/ort` are in `.gitignore`; a deployment must run both steps. The script prints each file's
@@ -89,13 +89,21 @@ are drawn just above the button.
 
 | Model | Runs on | Download | Use |
 |---|---|---|---|
-| `small` | CPU (WASM), any browser | ~240 MB | the chat today |
-| `large-v3-turbo` | graphics card (WebGPU) | ~1.4 GB | candidate for questions: most accurate |
-| `large-v3-turbo-q4` | graphics card (WebGPU) | ~0.5 GB | candidate: 4-bit encoder, much smaller download |
+| `large-v3-turbo` | graphics card (WebGPU) | ~1.4 GB | the chat, when the device can run it |
+| `small` | CPU (WASM), any browser | ~240 MB | the chat on every other device, and if turbo fails |
+| `large-v3-turbo-q4` | graphics card (WebGPU) | ~0.5 GB | test page only: as accurate, but slower (26 s) |
 | `tiny`, `base` | CPU | 40 / 75 MB | test page only |
 
-The turbo models need a browser and graphics card with WebGPU, and the half-precision one needs the card's
-`shader-f16` feature. Without them the card says so (`no-webgpu`) and the user can type. Urdu fine-tuned models are
+The chat picks the model once per page (`chooseModel` in `audio.ts`). It uses large-v3-turbo when the browser
+offers WebGPU and the graphics card has `shader-f16`, and small otherwise. If turbo fails anyway (not installed on
+the server, out of graphics memory), that recording is redone with small, and small is used from then on.
+Downloaded model files stay in the browser's Cache Storage (`transformers-cache`), so the 1.4 GB comes only once per
+browser.
+
+**Tax-word hint** (`VOICE_USE_HINT`, off): Whisper is given a short "previous text" naming the tax words it misheard
+in the test (Zakat, gold, prize bond, wealth statement ...). The pipeline would print that text as part of the
+transcript, so the worker calls the model directly and keeps only what follows the hint. The test pages run each
+model with and without it. It goes on only if it fixes words without making any up (on short answers especially). Urdu fine-tuned models are
 not included yet:
 - Urdu Sukhan ASR (fine-tuned large-v3-turbo) reports a lower Urdu error rate, but its licence is non-commercial and
   it has no browser build.
@@ -107,9 +115,9 @@ not included yet:
 |---|---|
 | `lib/voice/extract.ts` | the answer from the text: yes/no, taxpayer type, amount, month, count; not sure / no answer; `looksLikeQuestion` |
 | `lib/voice/numbers.ts` | number words 1 to 99 (Urdu script and Roman Urdu), lakh, crore, fractions; values back to words |
-| `lib/voice/audio.ts` | language setting, model sizes (`MODEL_SPEC`), silence check, runaway-output guard, error texts |
+| `lib/voice/audio.ts` | language setting, model sizes (`MODEL_SPEC`, `chooseModel`), tax-word hint, silence check, runaway-output guard, error texts |
 | `lib/voice/recorder.ts` | microphone to 16 kHz mono (MediaRecorder + AudioContext); stops itself at 30 s |
-| `lib/voice/whisper.worker.ts` | Whisper in a worker, local files only, CPU or WebGPU per model, output capped at 160 tokens |
+| `lib/voice/whisper.worker.ts` | Whisper in a worker, local files only, CPU or WebGPU per model, optional tax-word hint, output capped at 160 tokens |
 | `lib/voice/whisperClient.ts` | one shared worker; `loadModel`, `transcribe`, progress |
 | `lib/voice/useVoiceInput.ts` | idle, recording, transcribing, confirm (or error); editable words; accept / ask |
 | `components/VoiceButton.tsx` (+ `.module.css`) | mic, EN / اردو switch, the card; app theme tokens only |
@@ -128,6 +136,11 @@ not included yet:
 - 2026-11-29: the mic is on every intake question so users can ask instead of answering; on-device first. The
   spoken-question test (`/dashboard/voice-test/questions`) decides the model, and whether the server fallback is
   needed. Sahara replies in the language the user wrote in.
+- 2026-11-29: spoken-question test (18 questions, Laiba's laptop): large-v3-turbo median 10% of words wrong against
+  25% for small, no Urdu question lost (small lost 1 of 6), 14 s against 16 s. The 4-bit version was as accurate but
+  took 26 s. Both English losses were shared by every model ("wife's gold" heard as "school", "Zakat" as "car").
+  Decision: turbo where the device can run it, small elsewhere; no server fallback for now; test the tax-word hint.
+  Results: `sahara_voice_questions.csv`.
 - Commercial use is undecided, so only models whose licences allow it go into the chat (non-commercial ones may be
   measured on the test page).
 - The taxpayer-type question ("Are you salaried, do you run a business, or both?") is not in form.py yet; its
@@ -137,8 +150,9 @@ not included yet:
 ## Known limits
 
 - `small` runs on the CPU (WASM), single-threaded unless the page is cross-origin isolated (COOP/COEP headers in
-  `next.config.ts`, which would affect the whole app, so not done). It took a median of 11 s per answer (slowest
-  15 s) on Laiba's laptop; slower devices will take longer.
+  `next.config.ts`, which would affect the whole app, so not done). On Laiba's laptop it took a median of 11 s per
+  answer and 16 s per question; slower devices will take longer.
+- Phones and laptops without a WebGPU graphics card get small: in the test, about 1 question in 4 lost its meaning.
 - No speech model hears Urdu word for word: published fine-tuned results are still around 1 word in 4 or 5 wrong on
   read speech. That is why the words are always shown and editable.
 - Up to 30 seconds per recording: one answer or one question, not a long dictation.

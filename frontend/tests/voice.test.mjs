@@ -162,3 +162,28 @@ test('spoken-question rows: unique ids, each asked at a real question, scored by
   assert.ok(Math.abs(one.wer - 1 / 7) < 1e-9 && one.cer > 0 && one.cer < 0.2);
   assert.equal(S.errorRates(qm4, '').wer, 1);
 });
+
+test('model choice: large-v3-turbo only on a graphics card with half-precision shaders, small otherwise', async () => {
+  const gpu = (features) => ({ requestAdapter: async () => (features ? { features: new Set(features) } : null) });
+  assert.equal(await A.chooseModel(gpu(['shader-f16'])), 'large-v3-turbo');
+  assert.equal(await A.chooseModel(gpu([])), 'small');
+  assert.equal(await A.chooseModel(gpu(null)), 'small');                       // no adapter
+  assert.equal(await A.chooseModel(undefined), 'small');                       // no WebGPU at all
+  assert.equal(await A.chooseModel({ requestAdapter: async () => { throw new Error('x'); } }), 'small');
+});
+
+test('tax-word hint: the prefix puts the hint before the transcript, and only what follows it is kept', () => {
+  const special = { '<|startofprev|>': 1, '<|startoftranscript|>': 2, '<|ur|>': 3, '<|en|>': 4, '<|transcribe|>': 5, '<|notimestamps|>': 6 };
+  const encode = (t) => (t in special ? [special[t]] : [...t.trim()].slice(0, 3).map((c) => 100 + c.charCodeAt(0) % 50));
+  const p = A.hintedPrefix(encode, 'ur');
+  assert.equal(p[0], 1);
+  assert.deepEqual(p.slice(-4), [2, 3, 5, 6]);
+  assert.ok(p.length > 5);                                                     // the hint tokens sit in between
+  assert.deepEqual(A.hintedPrefix(encode, 'en').slice(-4), [2, 4, 5, 6]);
+  assert.deepEqual(A.afterPrefix([...p, 900, 901], p), [900, 901]);
+  assert.throws(() => A.afterPrefix([2, 3, 5, 6, 900], p));                    // output must repeat the prefix
+  assert.throws(() => A.hintedPrefix(() => [7, 8], "en"));                    // special tokens must be single tokens
+  assert.match(A.HINT_TEXT.en, /Zakat/);
+  assert.match(A.HINT_TEXT.ur, /زکوٰۃ/);
+  assert.equal(A.VOICE_USE_HINT, false);                                       // off in the chat until tested
+});

@@ -67,12 +67,12 @@ export function loadModel(size: WhisperSize): Promise<void> {
 }
 
 /** 16 kHz mono audio -> text, written down in the language spoken (English or Urdu), never translated. */
-export function transcribe(audio: Float32Array, lang: VoiceLang, size: WhisperSize): Promise<Transcript> {
+export function transcribe(audio: Float32Array, lang: VoiceLang, size: WhisperSize, { hint = false } = {}): Promise<Transcript> {
   const w = getWorker();
   const id = nextId++;
   return new Promise((resolve, reject) => {
     pending.set(id, { resolve, reject });
     const copy = audio.slice();          // the caller keeps its own audio (the test page runs one clip on 3 models)
-    w.postMessage({ type: 'run', id, size, lang, audio: copy }, [copy.buffer]);
+    w.postMessage({ type: 'run', id, size, lang, audio: copy, hint }, [copy.buffer]);
   });
 }

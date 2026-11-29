@@ -13,7 +13,7 @@
 'use client';
 
 import { useEffect, useRef, useSyncExternalStore } from 'react';
-import { ERROR_TEXT, ERROR_TEXT_UR, formatSeconds, MAX_SECONDS, type VoiceLang } from '@/lib/voice/audio';
+import { ERROR_TEXT, ERROR_TEXT_UR, formatSeconds, MAX_SECONDS, MODEL_SPEC, type VoiceLang } from '@/lib/voice/audio';
 import { VOICE_KINDS, type VoiceKind } from '@/lib/voice/extract';
 import { useVoiceInput, type ConfirmedAnswer } from '@/lib/voice/useVoiceInput';
 import styles from './VoiceButton.module.css';
@@ -39,7 +39,8 @@ const T = {
     speak: 'Speak your answer or ask a question', speakAsk: 'Ask Sahara a question by voice', stop: 'Stop recording',
     working: 'Working on your answer',
     opening: 'Opening the microphone...', listening: (s: string) => `Listening ${s}. Tap to stop.`,
-    understanding: 'Working on your answer. This can take 10 to 15 seconds.', preparing: (p: number) => `Preparing the speech model (first time only), ${p}%`,
+    understanding: 'Working on your answer. This can take 10 to 20 seconds.',
+    preparing: (p: number, size: string) => `Preparing the speech model (first time only, about ${size}), ${p}%`,
     yourAnswer: 'Your answer:', heard: 'We heard:', unclear: 'Sorry, the answer was not clear.', noAnswer: 'No answer heard.',
     yourQuestion: 'Your question:', soundsLikeQuestion: 'This sounds like a question.',
     edit: 'You can correct the words before using them.',
@@ -49,7 +50,8 @@ const T = {
     speak: 'اپنا جواب بولیں یا سوال پوچھیں', speakAsk: 'سہارا سے بول کر سوال پوچھیں', stop: 'ریکارڈنگ روکیں',
     working: 'آپ کے جواب پر کام ہو رہا ہے',
     opening: 'مائیکروفون کھل رہا ہے...', listening: (s: string) => `سن رہے ہیں ${s}۔ روکنے کے لیے دبائیں۔`,
-    understanding: 'آپ کے جواب پر کام ہو رہا ہے۔ اس میں 10 سے 15 سیکنڈ لگ سکتے ہیں۔', preparing: (p: number) => `آواز کا ماڈل تیار ہو رہا ہے (صرف پہلی بار)، ${p}%`,
+    understanding: 'آپ کے جواب پر کام ہو رہا ہے۔ اس میں 10 سے 20 سیکنڈ لگ سکتے ہیں۔',
+    preparing: (p: number, size: string) => `آواز کا ماڈل تیار ہو رہا ہے (صرف پہلی بار، تقریباً ${size})، ${p}%`,
     yourAnswer: 'آپ کا جواب:', heard: 'ہم نے سنا:', unclear: 'معاف کیجیے، جواب واضح نہیں تھا۔', noAnswer: 'کوئی جواب سنائی نہیں دیا۔',
     yourQuestion: 'آپ کا سوال:', soundsLikeQuestion: 'یہ ایک سوال لگتا ہے۔',
     edit: 'استعمال سے پہلے آپ الفاظ درست کر سکتے ہیں۔',
@@ -78,7 +80,7 @@ export default function VoiceButton({ kind, onConfirm, onAsk, onTypeInstead, dis
   // only yes / no and taxpayer type are answered by voice; any other kind (a plain-JS caller) means ask only
   const answerKind = kind && (VOICE_KINDS as readonly string[]).includes(kind) ? kind : undefined;
 
-  const { phase, seconds, error, text, setText, result, question, modelProgress, toggle, accept, ask, retry, typeInstead, cancel } =
+  const { phase, seconds, error, text, setText, result, question, modelProgress, activeSize, toggle, accept, ask, retry, typeInstead, cancel } =
     useVoiceInput({ lang, kind: answerKind, onConfirm, onAsk, onTypeInstead });
   const recording = phase === 'recording';
   const busy = phase === 'starting' || phase === 'transcribing';
@@ -94,7 +96,12 @@ export default function VoiceButton({ kind, onConfirm, onAsk, onTypeInstead, dis
   let status = '';
   if (phase === 'starting') status = t.opening;
   else if (recording) status = t.listening(`${formatSeconds(seconds)} / ${formatSeconds(MAX_SECONDS)}`);
-  else if (phase === 'transcribing') status = modelProgress != null ? t.preparing(Math.round(modelProgress * 100)) : t.understanding;
+  else if (phase === 'transcribing') {
+    const mb = activeSize ? MODEL_SPEC[activeSize].approxMB : 0;
+    status = modelProgress != null
+      ? t.preparing(Math.round(modelProgress * 100), mb >= 1000 ? `${(mb / 1000).toFixed(1)} GB` : `${mb} MB`)
+      : t.understanding;
+  }
   else if (phase === 'error' && error) status = (lang === 'ur' ? ERROR_TEXT_UR : ERROR_TEXT)[error];
 
   return (

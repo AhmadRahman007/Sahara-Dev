@@ -157,3 +157,51 @@ export function micErrorKind(err: unknown): VoiceErrorKind {
   if (name === 'NotFoundError' || name === 'OverconstrainedError') return 'no-mic';
   return 'failed';
 }
+
+// ------------------------------------------------------------------ which model on this device
+/** The model the chat prefers (2026-11-29 spoken-question test: half the word errors of small, about as fast on
+ *  Laiba's laptop). It needs WebGPU with half-precision shaders; every other device uses VOICE_MODEL_SIZE (small). */
+export const VOICE_MODEL_PREFERRED: WhisperSize = 'large-v3-turbo';
+
+type GpuProbe = { requestAdapter(): Promise<{ features: { has(f: string): boolean } } | null> };
+
+/** large-v3-turbo when the graphics card can run it, otherwise small. Never throws. */
+export async function chooseModel(gpu: GpuProbe | undefined = typeof navigator === 'undefined'
+  ? undefined : (navigator as Navigator & { gpu?: GpuProbe }).gpu): Promise<WhisperSize> {
+  try {
+    const adapter = gpu ? await gpu.requestAdapter() : null;
+    return adapter?.features.has('shader-f16') ? VOICE_MODEL_PREFERRED : VOICE_MODEL_SIZE;
+  } catch {
+    return VOICE_MODEL_SIZE;
+  }
+}
+
+// ------------------------------------------------------------------ tax-word hint
+/** Whisper can be given "previous text" to steer it towards words it would otherwise mishear (the test heard
+ *  "wife's gold" as "wife's school" and "Zakat" as "car"). Off in the chat until the tests show it helps without
+ *  making words up; the test pages run each model with and without it. */
+export const VOICE_USE_HINT = false;
+export const HINT_TEXT: Record<VoiceLang, string> = {
+  en: 'Questions about Zakat, gold, prize bonds, the wealth statement, FBR, NTN, salary, bonus, pension, rent and the tax return.',
+  ur: 'زکوٰۃ، سونا، پرائز بانڈ، ویلتھ اسٹیٹمنٹ، ایف بی آر، این ٹی این، تنخواہ، بونس، پنشن، کرایہ اور ٹیکس ریٹرن کے بارے میں سوالات۔',
+};
+
+/** The decoder's first tokens: <|startofprev|> hint <|startoftranscript|> <|lang|> <|transcribe|> <|notimestamps|>.
+ *  `encode` is the tokenizer's encode without special tokens added. */
+export function hintedPrefix(encode: (text: string) => number[], lang: VoiceLang, hint = HINT_TEXT[lang]): number[] {
+  const one = (t: string) => {
+    const ids = encode(t);
+    if (ids.length !== 1) throw new Error(`the tokenizer does not know ${t} as one token`);
+    return ids[0];
+  };
+  return [one('<|startofprev|>'), ...encode(` ${hint.trim()}`),
+    one('<|startoftranscript|>'), one(lang === 'ur' ? '<|ur|>' : '<|en|>'), one('<|transcribe|>'), one('<|notimestamps|>')];
+}
+
+/** The generated output repeats the prefix; keep only what came after it. */
+export function afterPrefix(sequence: number[], prefix: number[]): number[] {
+  for (let i = 0; i < prefix.length; i++) {
+    if (sequence[i] !== prefix[i]) throw new Error('the output does not start with the hint prefix');
+  }
+  return sequence.slice(prefix.length);
+}

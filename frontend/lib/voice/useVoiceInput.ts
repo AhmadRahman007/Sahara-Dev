@@ -12,22 +12,33 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { cleanTranscript, rms, SAMPLE_RATE, SILENCE_RMS, VOICE_MODEL_SIZE, type VoiceErrorKind, type VoiceLang, type WhisperSize } from './audio';
+import { chooseModel, cleanTranscript, rms, SAMPLE_RATE, SILENCE_RMS, VOICE_MODEL_SIZE, VOICE_USE_HINT, type VoiceErrorKind, type VoiceLang, type WhisperSize } from './audio';
 import { extractAnswer, looksLikeQuestion, type Extracted, type VoiceKind } from './extract';
 import { RecorderError, startRecording, voiceSupported, type Recording } from './recorder';
 import { loadModel, onProgress, transcribe, WhisperError } from './whisperClient';
+
+// The model for this device, chosen once per page load: large-v3-turbo if the graphics card can run it, else small.
+// If turbo then fails (not installed on the server, out of graphics memory), the page switches to small for good.
+let chosen: Promise<WhisperSize> | null = null;
+let turboFailed = false;
+function deviceModel(): Promise<WhisperSize> {
+  if (turboFailed) return Promise.resolve(VOICE_MODEL_SIZE);
+  chosen ??= chooseModel();
+  return chosen;
+}
 
 export type VoicePhase = 'idle' | 'starting' | 'recording' | 'transcribing' | 'confirm' | 'error';
 export type ConfirmedAnswer = Extract<Extracted, { status: 'ok' }>;
 type Clip = { seconds: number; silent: boolean };
 
-export function useVoiceInput({ lang, kind, onConfirm, onAsk, onTypeInstead, size = VOICE_MODEL_SIZE }: {
+export function useVoiceInput({ lang, kind, onConfirm, onAsk, onTypeInstead, size }: {
   lang: VoiceLang;
   /** set for questions that can be answered by voice; left out, the mic is for asking only */
   kind?: VoiceKind;
   onConfirm?: (answer: ConfirmedAnswer) => void;
   onAsk: (question: string, lang: VoiceLang) => void;
   onTypeInstead?: () => void;
+  /** a fixed model; left out, the best one this device can run */
   size?: WhisperSize;
 }) {
   const [phase, setPhase] = useState<VoicePhase>('idle');
@@ -38,13 +49,22 @@ export function useVoiceInput({ lang, kind, onConfirm, onAsk, onTypeInstead, siz
   const [clip, setClip] = useState<Clip | null>(null);
   // first use only: share of the model downloaded from this app (0..1), null when not downloading
   const [modelProgress, setModelProgress] = useState<number | null>(null);
+  const [activeSize, setActiveSize] = useState<WhisperSize | null>(size ?? null);   // the model in use, once known
+  const active = useRef<WhisperSize | null>(size ?? null);
   const recording = useRef<Recording | null>(null);
   const tick = useRef<number | null>(null);
   const busy = useRef(false);
 
   useEffect(() => onProgress((p) => {
-    if (p.size === size && p.total > 0) setModelProgress(p.loaded >= p.total ? null : p.loaded / p.total);
-  }), [size]);
+    if (p.size === active.current && p.total > 0) setModelProgress(p.loaded >= p.total ? null : p.loaded / p.total);
+  }), []);
+
+  const pickModel = useCallback(async () => {
+    const m = size ?? await deviceModel();
+    active.current = m;
+    setActiveSize(m);
+    return m;
+  }, [size]);
 
   const stopTimer = useCallback(() => { if (tick.current) window.clearInterval(tick.current); tick.current = null; }, []);
 
@@ -74,7 +94,18 @@ export function useVoiceInput({ lang, kind, onConfirm, onAsk, onTypeInstead, siz
       const audio = await rec.stop();
       const c = { seconds: audio.length / SAMPLE_RATE, silent: rms(audio) < SILENCE_RMS };
       // silence is not sent to Whisper at all (it invents words on silence)
-      const words = c.silent ? '' : cleanTranscript((await transcribe(audio, lang, size)).text);
+      let words = '';
+      if (!c.silent) {
+        const m = await pickModel();
+        try {
+          words = cleanTranscript((await transcribe(audio, lang, m, { hint: VOICE_USE_HINT })).text);
+        } catch (err) {
+          // turbo could not run on this device after all: use small from now on, for this recording too
+          if (size || m === VOICE_MODEL_SIZE || !(err instanceof WhisperError)) throw err;
+          turboFailed = true;
+          words = cleanTranscript((await transcribe(audio, lang, await pickModel(), { hint: VOICE_USE_HINT })).text);
+        }
+      }
       setClip(c);
       setHeard(words);
       setText(words);
@@ -85,7 +116,7 @@ export function useVoiceInput({ lang, kind, onConfirm, onAsk, onTypeInstead, siz
       busy.current = false;
       setModelProgress(null);
     }
-  }, [lang, size, fail, stopTimer]);
+  }, [lang, size, fail, stopTimer, pickModel]);
 
   const reset = useCallback(() => { setHeard(''); setText(''); setClip(null); }, []);
 
@@ -104,8 +135,8 @@ export function useVoiceInput({ lang, kind, onConfirm, onAsk, onTypeInstead, siz
     const t0 = Date.now();
     tick.current = window.setInterval(() => setSeconds((Date.now() - t0) / 1000), 250);
     // warm the model while the user is still speaking; errors surface when transcribing
-    loadModel(size).catch(() => {});
-  }, [finish, size, fail, reset]);
+    pickModel().then((m) => loadModel(m)).catch(() => {});
+  }, [finish, fail, reset, pickModel]);
 
   /** The mic button: start when idle (or after an error), stop when recording. Ignored while busy or confirming. */
   const toggle = useCallback(() => {
@@ -154,5 +185,5 @@ export function useVoiceInput({ lang, kind, onConfirm, onAsk, onTypeInstead, siz
     setError(null);
   }, [stopTimer]);
 
-  return { phase, seconds, error, heard, text, setText, result, question, modelProgress, toggle, accept, ask, retry, typeInstead, cancel };
+  return { phase, seconds, error, heard, text, setText, result, question, modelProgress, activeSize, toggle, accept, ask, retry, typeInstead, cancel };
 }

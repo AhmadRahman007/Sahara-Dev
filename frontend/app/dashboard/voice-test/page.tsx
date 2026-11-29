@@ -17,7 +17,7 @@ import { extractAnswer, type AnswerKind, type Extracted } from '@/lib/voice/extr
 import { RecorderError, startRecording, type Recording } from '@/lib/voice/recorder';
 import { csvRow, score, TEST_ROWS, type Outcome } from '@/lib/voice/score';
 import { loadModel, onProgress, transcribe, WhisperError } from '@/lib/voice/whisperClient';
-import ModelPicker, { DEFAULT_SIZES } from './ModelPicker';
+import ModelPicker, { DEFAULT_SIZES, runsOf } from './ModelPicker';
 import styles from './voicetest.module.css';
 
 const GROUPS: { kind: AnswerKind | 'silence'; title: string }[] = [
@@ -41,14 +41,16 @@ export default function VoiceTestPage() {
   const [recordingId, setRecordingId] = useState<string | null>(null);
   const rec = useRef<Recording | null>(null);
   const recId = useRef<string | null>(null);   // read by the 30-second auto-stop, which outlives this render
-  const [outs, setOuts] = useState<Record<string, Partial<Record<WhisperSize, Out>>>>({});
+  const [outs, setOuts] = useState<Record<string, Partial<Record<string, Out>>>>({});
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
   const [sizes, setSizes] = useState<WhisperSize[]>(DEFAULT_SIZES);
-  const [failed, setFailed] = useState<Partial<Record<WhisperSize, string>>>({});
+  const [hint, setHint] = useState(true);
+  const [failed, setFailed] = useState<Partial<Record<string, string>>>({});
   // columns: the chosen models, plus any that already have results
-  const SIZES = useMemo(() => [...new Set([...sizes, ...(Object.values(outs).flatMap((o) => Object.keys(o ?? {})) as WhisperSize[])])], [sizes, outs]);
+  // columns: the chosen runs, plus any that already have results (a run is a model, with or without the hint)
+  const SIZES = useMemo(() => [...new Set([...runsOf(sizes, hint).map((r) => r.key), ...Object.values(outs).flatMap((o) => Object.keys(o ?? {}))])], [sizes, hint, outs]);
 
   const recorded = Object.keys(clipLen).length;
 
@@ -97,19 +99,19 @@ export default function VoiceTestPage() {
           setFailed((f) => ({ ...f, [size]: e instanceof WhisperError ? `${e.kind}: ${e.message}` : String(e) }));
           continue;
         }
-        for (const row of TEST_ROWS) {
+        for (const run of runsOf([size], hint)) for (const row of TEST_ROWS) {
           const clip = clips.current.get(row.id);
           if (!clip) continue;
-          setStatus(`whisper-${size}: ${row.id}`);
+          setStatus(`whisper-${run.key}: ${row.id}`);
           let heard = '', seconds = 0;
           if (!clip.silent) {                      // same as the chat: silence is never sent to Whisper
-            const r = await transcribe(clip.audio, row.lang, size);
+            const r = await transcribe(clip.audio, row.lang, size, { hint: run.hint });
             heard = cleanTranscript(r.text);
             seconds = r.seconds;
           }
           const extracted = extractAnswer(row.kind, heard, { seconds: clip.seconds, silent: clip.silent });
           const out: Out = { extracted, outcome: score(row, extracted), seconds };
-          setOuts((o) => ({ ...o, [row.id]: { ...o[row.id], [size]: out } }));
+          setOuts((o) => ({ ...o, [row.id]: { ...o[row.id], [run.key]: out } }));
         }
       }
       setStatus('Done. Download the CSV and upload it.');
@@ -166,7 +168,7 @@ export default function VoiceTestPage() {
         recordings are kept in memory only and are never uploaded or downloaded.
         Spoken questions have their own test: <Link href="/dashboard/voice-test/questions">questions instead of answers</Link>.
       </p>
-      <ModelPicker value={sizes} onChange={setSizes} disabled={running} />
+      <ModelPicker value={sizes} onChange={setSizes} hint={hint} onHint={setHint} disabled={running} />
 
       {GROUPS.map((g) => (
         <section key={g.kind} className={styles.card}>
@@ -214,7 +216,7 @@ export default function VoiceTestPage() {
         <h2 className={styles.setTitle}>Results</h2>
         <div className={styles.actions}>
           <button type="button" className={styles.btn} onClick={() => void runAll()} disabled={running || !!recordingId || recorded === 0 || sizes.length === 0}>
-            Run {sizes.length} model{sizes.length === 1 ? '' : 's'} on {recorded} recording{recorded === 1 ? '' : 's'}
+            Run {runsOf(sizes, hint).length} model run{runsOf(sizes, hint).length === 1 ? '' : 's'} on {recorded} recording{recorded === 1 ? '' : 's'}
           </button>
           <button type="button" className={styles.btn} onClick={downloadCsv} disabled={running || Object.keys(outs).length === 0}>
             Download results (CSV)

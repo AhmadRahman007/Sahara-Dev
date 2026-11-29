@@ -3,7 +3,7 @@
 // come IN once; speech is turned into text inside the browser.
 //
 // Usage (from frontend/):
-//   node scripts/fetch-whisper-models.mjs                 # small (the size the chat uses)
+//   node scripts/fetch-whisper-models.mjs                 # small + large-v3-turbo (what the chat uses, ~1.7 GB)
 //   node scripts/fetch-whisper-models.mjs tiny base small # CPU sizes, for the /dashboard/voice-test comparison
 //   node scripts/fetch-whisper-models.mjs large-v3-turbo large-v3-turbo-q4   # WebGPU candidates (large download)
 //
@@ -30,7 +30,7 @@ const FILES = {
 const SIZES = new Set(Object.keys(FILES));
 const repoOf = (size) => `onnx-community/whisper-${size.replace(/-q4$/, "")}`;
 
-const sizes = process.argv.slice(2).length ? process.argv.slice(2) : ["small"];
+const sizes = process.argv.slice(2).length ? process.argv.slice(2) : ["small", "large-v3-turbo"];   // what the chat uses
 for (const s of sizes) {
   if (!SIZES.has(s)) {
     console.error(`fetch-whisper-models: unknown size "${s}" (use ${[...SIZES].join(", ")})`);

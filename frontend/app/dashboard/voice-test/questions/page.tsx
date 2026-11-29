@@ -16,7 +16,7 @@ import { extractAnswer, looksLikeQuestion, VOICE_KINDS, type VoiceKind } from '@
 import { RecorderError, startRecording, type Recording } from '@/lib/voice/recorder';
 import { csvRow, errorRates, QUESTION_ROWS, TEST_ROWS, type Meaning, type QuestionRow } from '@/lib/voice/score';
 import { loadModel, onProgress, transcribe, WhisperError } from '@/lib/voice/whisperClient';
-import ModelPicker, { DEFAULT_SIZES } from '../ModelPicker';
+import ModelPicker, { DEFAULT_SIZES, runsOf } from '../ModelPicker';
 import styles from '../voicetest.module.css';
 
 type Out = { heard: string; wer: number; cer: number; answerFirst: boolean; seconds: number };
@@ -40,14 +40,16 @@ export default function QuestionTestPage() {
   const rec = useRef<Recording | null>(null);
   const recId = useRef<string | null>(null);
   const [sizes, setSizes] = useState<WhisperSize[]>(DEFAULT_SIZES);
-  const [outs, setOuts] = useState<Record<string, Partial<Record<WhisperSize, Out>>>>({});
+  const [hint, setHint] = useState(true);
+  const [outs, setOuts] = useState<Record<string, Partial<Record<string, Out>>>>({});
   const [meaning, setMeaning] = useState<Record<string, Meaning>>({});   // key: `${row.id}|${size}`
-  const [failed, setFailed] = useState<Partial<Record<WhisperSize, string>>>({});
+  const [failed, setFailed] = useState<Partial<Record<string, string>>>({});
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
   const recorded = Object.keys(clipLen).length;
-  const SIZES = useMemo(() => [...new Set([...sizes, ...(Object.values(outs).flatMap((o) => Object.keys(o ?? {})) as WhisperSize[])])], [sizes, outs]);
+  // columns: the chosen runs, plus any that already have results (a run is a model, with or without the hint)
+  const SIZES = useMemo(() => [...new Set([...runsOf(sizes, hint).map((r) => r.key), ...Object.values(outs).flatMap((o) => Object.keys(o ?? {}))])], [sizes, hint, outs]);
 
   async function toggleRecord(id: string) {
     setError(null);
@@ -93,13 +95,13 @@ export default function QuestionTestPage() {
           setFailed((f) => ({ ...f, [size]: e instanceof WhisperError ? `${e.kind}: ${e.message}` : String(e) }));
           continue;
         }
-        for (const row of QUESTION_ROWS) {
+        for (const run of runsOf([size], hint)) for (const row of QUESTION_ROWS) {
           const clip = clips.current.get(row.id);
           if (!clip) continue;
-          setStatus(`whisper-${size}: ${row.id}`);
+          setStatus(`whisper-${run.key}: ${row.id}`);
           let heard = '', seconds = 0;
           if (!clip.silent) {
-            const r = await transcribe(clip.audio, row.lang, size);
+            const r = await transcribe(clip.audio, row.lang, size, { hint: run.hint });
             heard = cleanTranscript(r.text);
             seconds = r.seconds;
           }
@@ -108,7 +110,7 @@ export default function QuestionTestPage() {
           const answerFirst = !!voice && extractAnswer(voice, heard, { seconds: clip.seconds, silent: clip.silent }).status === 'ok'
             && !looksLikeQuestion(heard, row.lang);
           const out: Out = { heard, ...errorRates(row, heard), answerFirst, seconds };
-          setOuts((o) => ({ ...o, [row.id]: { ...o[row.id], [size]: out } }));
+          setOuts((o) => ({ ...o, [row.id]: { ...o[row.id], [run.key]: out } }));
         }
       }
       setStatus('Done. Mark each result (meaning kept, partly or lost), then download the CSV and upload it.');
@@ -162,7 +164,7 @@ export default function QuestionTestPage() {
         than the error rate, which also counts harmless spelling differences. Recordings stay in this tab only.
         Answers have their own test: <Link href="/dashboard/voice-test">answers to Sahara&rsquo;s questions</Link>.
       </p>
-      <ModelPicker value={sizes} onChange={setSizes} disabled={running} />
+      <ModelPicker value={sizes} onChange={setSizes} hint={hint} onHint={setHint} disabled={running} />
 
       {STYLES.map((style) => (
         <section key={style} className={styles.card}>
@@ -222,7 +224,7 @@ export default function QuestionTestPage() {
         <div className={styles.actions}>
           <button type="button" className={styles.btn} onClick={() => void runAll()}
                   disabled={running || !!recordingId || recorded === 0 || sizes.length === 0}>
-            Run {sizes.length} model{sizes.length === 1 ? '' : 's'} on {recorded} recording{recorded === 1 ? '' : 's'}
+            Run {runsOf(sizes, hint).length} model run{runsOf(sizes, hint).length === 1 ? '' : 's'} on {recorded} recording{recorded === 1 ? '' : 's'}
           </button>
           <button type="button" className={styles.btn} onClick={downloadCsv} disabled={running || Object.keys(outs).length === 0}>
             Download results (CSV)
