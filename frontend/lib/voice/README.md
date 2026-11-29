@@ -102,7 +102,7 @@ catches that (accented Latin letters, or no Urdu letter at all) and the recordin
 Downloaded model files stay in the browser's Cache Storage (`transformers-cache`), so the 1.4 GB comes only once per
 browser.
 
-**Tax-word hint** (`VOICE_USE_HINT`, off; turbo only): Whisper is given a short "previous text" listing the tax words
+**Tax-word hint** (`VOICE_USE_HINT`, on; turbo only): Whisper is given a short "previous text" listing the tax words
 it misheard in the test (Zakat, gold, prize bond, wealth statement ...). The pipeline would print that text as part of the
 transcript, so the worker calls the model directly and keeps only what follows the hint. The test pages run each
 model with and without it. It goes on only if it fixes words without making any up (on short answers especially). Urdu fine-tuned models are
@@ -149,7 +149,12 @@ not included yet:
   turbo with the hint kept the meaning of all 6 English questions (gold and Zakat right), 14 of 18 overall. The hint
   leaked into small's text ("سوالات" in an amount, the hint looping on a silent clip), so it is limited to turbo and
   "questions" / "سوالات" was taken out of it. On the silent clip every model invented text ("موسیقی", "music");
-  that and longer loops are now dropped. Hint decision pending the question-test CSV.
+  that and longer loops are now dropped.
+- 2026-11-29: second question test (sahara_voice_questions_1.csv): meaning kept / partly / lost of 18: small 9/5/4,
+  small with hint 10/6/2, turbo 15/2/1, turbo with hint 16/1/1. The hint got "gold" right where every other run heard
+  "cold"; with small it turned "bank" into "بانڈ" (bond). Turbo's only loss with the hint came back empty (25 s, a
+  loop). Decision: hint on for turbo only; an empty hinted result is redone without the hint. In the chat a
+  recording goes: turbo with hint, then turbo without hint if nothing came back, then small if the alphabet is wrong.
 - Commercial use is undecided, so only models whose licences allow it go into the chat (non-commercial ones may be
   measured on the test page).
 - The taxpayer-type question ("Are you salaried, do you run a business, or both?") is not in form.py yet; its

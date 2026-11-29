@@ -185,7 +185,7 @@ test('tax-word hint: the prefix puts the hint before the transcript, and only wh
   assert.throws(() => A.hintedPrefix(() => [7, 8], "en"));                    // special tokens must be single tokens
   assert.match(A.HINT_TEXT.en, /Zakat/);
   assert.match(A.HINT_TEXT.ur, /زکوٰۃ/);
-  assert.equal(A.VOICE_USE_HINT, false);                                       // off in the chat until tested
+  assert.equal(A.VOICE_USE_HINT, true);                                        // on for turbo after the 2026-11-29 tests
 });
 
 // Outputs taken from the 2026-11-29 answer test (sahara_voice_test_1.csv).
@@ -208,9 +208,9 @@ test('Whisper inventions on near-silence are dropped: "music" in Urdu, and the h
   assert.equal(A.cleanTranscript('Yes, yes, I did. Yes.'), 'Yes, yes, I did. Yes.');
 });
 
-test('the hint is for turbo only, never names "questions", and stays off until decided', () => {
+test('the hint is for turbo only and never names "questions"', () => {
   assert.equal(A.hintOn('small'), false);
-  assert.equal(A.VOICE_USE_HINT, false);
+  assert.equal(A.hintOn('large-v3-turbo'), true);
   assert.ok(A.HINT_MODELS.includes('large-v3-turbo') && !A.HINT_MODELS.includes('small'));
   assert.doesNotMatch(A.HINT_TEXT.en, /question/i);
   assert.doesNotMatch(A.HINT_TEXT.ur, /سوال/);

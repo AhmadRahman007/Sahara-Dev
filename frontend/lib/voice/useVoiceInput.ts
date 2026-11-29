@@ -100,6 +100,8 @@ export function useVoiceInput({ lang, kind, onConfirm, onAsk, onTypeInstead, siz
         const small = async () => cleanTranscript((await transcribe(audio, lang, VOICE_MODEL_SIZE)).text);
         try {
           words = cleanTranscript((await transcribe(audio, lang, m, { hint: hintOn(m) })).text);
+          // nothing usable came back with the hint (a loop, thrown away): redo without it
+          if (!words && hintOn(m)) words = cleanTranscript((await transcribe(audio, lang, m)).text);
           // turbo wrote an Urdu answer in the wrong alphabet: redo this recording with small
           if (!size && m !== VOICE_MODEL_SIZE && wrongScript(words, lang)) words = await small();
         } catch (err) {

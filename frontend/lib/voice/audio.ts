@@ -194,8 +194,10 @@ export function wrongScript(text: string, lang: VoiceLang): boolean {
 /** Whisper can be given "previous text" to steer it towards words it would otherwise mishear (the test heard
  *  "wife's gold" as "wife's school" and "Zakat" as "car"). 2026-11-29 test: with turbo it fixed both; with small it
  *  leaked hint words into the text ("سوالات" in an amount, the whole hint looping on silence). So: turbo only, and
- *  only the tax words (the word "questions" / "سوالات" leaked, so it is gone). Off until the decision is final. */
-export const VOICE_USE_HINT = false;
+ *  only the tax words (the word "questions" / "سوالات" leaked, so it is gone). Second question test: turbo with the
+ *  hint kept 16 of 18 against 15 without it (gold right only with the hint), and its only loss came back empty, so
+ *  an empty hinted result is redone without the hint (useVoiceInput). On for turbo. */
+export const VOICE_USE_HINT = true;
 export const HINT_MODELS: WhisperSize[] = ['large-v3-turbo', 'large-v3-turbo-q4'];
 export const hintOn = (size: WhisperSize) => VOICE_USE_HINT && HINT_MODELS.includes(size);
 export const HINT_TEXT: Record<VoiceLang, string> = {
