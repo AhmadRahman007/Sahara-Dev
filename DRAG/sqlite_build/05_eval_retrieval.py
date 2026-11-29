@@ -1,0 +1,129 @@
+"""Retrieval measurement across languages (a report, not a gate). Deterministic; no LLM.
+
+Reads   checks/eval_retrieval.csv: id, question, expect (prov_ids separated by ';'), lang (en / ur = Urdu script /
+        roman = Roman Urdu / mixed = Urdu with English words), kind (translation / voice / recency / paraphrase),
+        split (dev = may be looked at while tuning; test = only for the final comparison), checked_by
+Writes  reports/05_eval_retrieval.json and reports/05_eval_retrieval.txt
+
+Per question: the rank of the first expected provision in the top K of lookup.retrieve() (a hit on a sub-provision
+counts for its parent, as in 03_check_retrieval.py), and whether every expected provision is in the top 3.
+Per language and split: top-3 pass rate, hit@1, MRR@K. Unchecked rows (checked_by empty) are measured but listed
+separately, so numbers on expected answers nobody has confirmed are never quoted as results.
+
+This file is not named retrieval_questions_*.csv on purpose: 03_check_retrieval.py (the build gate) does not read it.
+Usage (from DRAG/sqlite_build/):
+  python 05_eval_retrieval.py                 # split dev (default: what may be looked at while tuning)
+  python 05_eval_retrieval.py --split test    # the final comparison only
+  python 05_eval_retrieval.py --split all --no-fill
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+from collections import defaultdict
+from pathlib import Path
+
+import db
+import lookup as L
+
+K = 10
+TOP = 3
+
+
+def covers(hit_id: str, want: str) -> bool:
+    return hit_id == want or hit_id.startswith(want + "/")
+
+
+def first_rank(hits: list[str], want: list[str]) -> int | None:
+    for i, h in enumerate(hits, start=1):
+        if any(covers(h, w) for w in want):
+            return i
+    return None
+
+
+def all_in_top(hits: list[str], want: list[str], top: int = TOP) -> bool:
+    return all(any(covers(h, w) for h in hits[:top]) for w in want)
+
+
+def summarize(results: list[dict]) -> dict:
+    n = len(results)
+    if not n:
+        return {"n": 0}
+    return {
+        "n": n,
+        "top3": sum(r["top3"] for r in results),
+        "hit1": sum(r["rank"] == 1 for r in results),
+        "mrr": round(sum(1 / r["rank"] for r in results if r["rank"]) / n, 3),
+        "empty": sum(not r["hits"] for r in results),
+    }
+
+
+def main() -> int:
+    db.utf8_console()
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--db", default=str(db.DEFAULT_DB))
+    ap.add_argument("--csv", default=str(db.HERE / "checks" / "eval_retrieval.csv"))
+    ap.add_argument("--split", choices=["dev", "test", "all"], default="dev")
+    ap.add_argument("--no-fill", action="store_true", help="old behaviour: concept hits only, no BM25 fill-up")
+    ap.add_argument("--include-unchecked", action="store_true",
+                    help="count unchecked rows in the groups too (a provisional look, labelled as such)")
+    ap.add_argument("--out", default=str(db.HERE / "reports" / "05_eval_retrieval"))
+    args = ap.parse_args()
+    conn = db.connect(args.db)
+    known = {r[0] for r in conn.execute("SELECT prov_id FROM provision")}
+
+    results = []
+    for r in csv.DictReader(open(args.csv, encoding="utf-8-sig")):
+        if args.split != "all" and r["split"].strip() != args.split:
+            continue
+        want = [w.strip() for w in r["expect"].split(";") if w.strip()]
+        unknown = [w for w in want if w not in known]
+        if unknown:
+            raise SystemExit(f"{r['id']}: expected {unknown} not in the database")
+        hits = L.retrieve(conn, r["question"].strip(), k=K, fill=not args.no_fill)
+        ids = [h.prov_id for h in hits]
+        results.append({
+            "id": r["id"], "question": r["question"].strip(), "expect": want, "lang": r["lang"].strip(),
+            "kind": r["kind"].strip(), "split": r["split"].strip(), "checked": bool((r.get("checked_by") or "").strip()),
+            "hits": [{"prov_id": h.prov_id, "via": h.via} for h in hits],
+            "rank": first_rank(ids, want), "top3": all_in_top(ids, want),
+        })
+
+    checked = [r for r in results if r["checked"] or args.include_unchecked]
+    unchecked = [r for r in results if not r["checked"]]
+    label = "all (incl. unchecked: provisional)" if args.include_unchecked else "all (checked)"
+    by = defaultdict(list)
+    for r in checked:
+        by[r["lang"]].append(r)
+        by["kind:" + r["kind"]].append(r)
+    table = {key: summarize(v) for key, v in sorted(by.items())}
+    table[label] = summarize(checked)
+    if not args.include_unchecked:
+        table["unchecked (not results)"] = summarize(unchecked)
+
+    lines = [f"Retrieval measurement, split={args.split}, fill={'off' if args.no_fill else 'on'}, K={K}", ""]
+    lines.append(f"{'group':26} {'n':>3} {'top-3':>7} {'hit@1':>7} {'MRR':>6} {'empty':>6}")
+    for key, s in table.items():
+        if s["n"]:
+            lines.append(f"{key:26} {s['n']:>3} {s['top3']:>3}/{s['n']:<3} {s['hit1']:>3}/{s['n']:<3} {s['mrr']:>6} {s['empty']:>6}")
+    lines.append("")
+    for r in results:
+        mark = "ok  " if r["top3"] else "MISS"
+        top = ", ".join(f"{h['prov_id']} ({h['via']})" for h in r["hits"][:TOP]) or "(nothing)"
+        flag = "" if r["checked"] else "  [unchecked]"
+        lines.append(f"{mark} {r['id']} [{r['lang']}] {r['question']}{flag}")
+        lines.append(f"       want {';'.join(r['expect'])}, rank {r['rank'] or '-'}; top 3: {top}")
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.with_suffix(".txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    out.with_suffix(".json").write_text(json.dumps({"split": args.split, "fill": not args.no_fill, "summary": table,
+                                                    "results": results}, ensure_ascii=False, indent=1), encoding="utf-8")
+    print("\n".join(lines[:len(table) + 4]))
+    print(f"\nPer question: {out.with_suffix('.txt')}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
