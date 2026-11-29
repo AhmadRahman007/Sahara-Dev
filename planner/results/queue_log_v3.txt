@@ -1,0 +1,11 @@
+2026-11-28 23:40 seed 0: started
+2026-11-29 01:03 seed 0: finished, best validation gain Rs 11,791
+2026-11-29 01:03 seed 1: started
+2026-11-29 02:27 seed 1: finished, best validation gain Rs 16,116
+2026-11-29 02:27 seed 2: started
+2026-11-29 03:50 seed 2: finished, best validation gain Rs 17,099
+2026-11-29 03:50 seed 3: started
+2026-11-29 05:12 seed 3: finished, best validation gain Rs 13,663
+2026-11-29 05:12 seed 4: started
+2026-11-29 06:36 seed 4: finished, best validation gain Rs 14,286
+2026-11-29 06:36 all seeds done. Next, once, with Claude: python planner/scripts/score_test.py --tag v3 --test-seed0 4000000
