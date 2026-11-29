@@ -211,6 +211,12 @@ David) was only "mostly clear", and the voice itself was the reason. Bundled Eng
 - Setup: `node scripts/fetch-tts-models.mjs supertonic` downloads it into
   `public/models/supertone-oss-archive/supertonic-3/` (git-ignored) and prints each file's size, so the real total
   shows there. The OpenRAIL-M licence file comes with it.
+- 2026-11-30, second read-aloud test (sahara_read_aloud_1.csv): Supertonic M1 was clear on all 6 English samples,
+  and Microsoft David was mostly clear on all 6. But Supertonic on the CPU took 6 to 13 s before the first sound,
+  against 0.04 s for David.
+  To cut the wait:
+  - Supertonic can run on the graphics card (WebGPU) or the CPU, and with 8, 5 or 3 steps; the test page offers each.
+  - The first spoken piece is cut at a comma (`shortFirst`), so playback starts sooner.
 - If it is clearly better than the on-device voice, and the download and first-sound times are acceptable, the
   button switches English to it. Otherwise English stays on the on-device voice.
 

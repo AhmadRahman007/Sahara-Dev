@@ -11,7 +11,8 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { listVoices, pickVoice, speakWithBrowser, speechSupported, type VoiceInfo } from '@/lib/voice/speak/browserVoice';
 import { NAWA_SAMPLE_RATE, NawaError, speakUrdu } from '@/lib/voice/speak/nawaClient';
 import { PcmPlayer } from '@/lib/voice/speak/player';
-import { SUPERTONIC_VOICES, type SupertonicVoice } from '@/lib/voice/speak/supertonic';
+import { SUPERTONIC_STEPS, SUPERTONIC_VOICES, type SupertonicDevice, type SupertonicVoice } from '@/lib/voice/speak/supertonic';
+import { webgpuOffered } from '@/lib/voice/audio';
 import { SupertonicError, speakEnglishSupertonic } from '@/lib/voice/speak/supertonicClient';
 import { nawaNormalize, prepareEnglish, prepareUrdu, replyLang, unreadLatin, type ReplyLang } from '@/lib/voice/speak/prepare';
 import { csvRow } from '@/lib/voice/score';
@@ -56,7 +57,13 @@ function enginesFor(lang: ReplyLang, hasUrduBrowser: boolean): Engine[] {
 export default function ReadAloudTestPage() {
   const [voices, setVoices] = useState<VoiceInfo[]>([]);
   const [enVoice, setEnVoice] = useState('');
-  const [stVoice, setStVoice] = useState<SupertonicVoice>('F1');
+  const [stVoice, setStVoice] = useState<SupertonicVoice>('M1');
+  const gpu = useSyncExternalStore(noop, () => webgpuOffered(), () => false);
+  const [stDevicePick, setStDevice] = useState<SupertonicDevice | null>(null);
+  const stDevice: SupertonicDevice = stDevicePick ?? (gpu ? 'webgpu' : 'wasm');
+  const [stSteps, setStSteps] = useState(SUPERTONIC_STEPS);
+  // results are kept per setting, so trying another one does not overwrite earlier marks
+  const keyOf = (id: string, engine: Engine) => engine === 'supertonic' ? `${id}|supertonic|${stVoice}|${stDevice}|${stSteps}` : `${id}|${engine}`;
   const [playing, setPlaying] = useState<string | null>(null);     // `${id}|${engine}`
   const [timing, setTiming] = useState<Record<string, Timing>>({});
   const [marks, setMarks] = useState<Record<string, Mark>>({});
@@ -76,7 +83,7 @@ export default function ReadAloudTestPage() {
   async function play(id: string, text: string, engine: Engine) {
     stop();
     setError(null);
-    const key = `${id}|${engine}`;
+    const key = keyOf(id, engine);
     setPlaying(key);
     const t0 = clock();
     let first = 0;
@@ -93,7 +100,7 @@ export default function ReadAloudTestPage() {
         stopRef.current = () => { cancelled = true; player?.stop(); };
         const plays: Promise<void>[] = [];
         await speakEnglishSupertonic(text, {
-          voice: stVoice,
+          voice: stVoice, device: stDevice, steps: stSteps,
           onChunk: (c) => {
             if (cancelled) return;
             player ??= new PcmPlayer(c.sampleRate);
@@ -127,12 +134,15 @@ export default function ReadAloudTestPage() {
 
   function downloadCsv() {
     const lines = [csvRow(['id', 'language', 'engine', 'voice', 'mark', 'first_sound_seconds', 'total_seconds'])];
-    for (const s of samples) for (const engine of enginesFor(replyLang(s.text), hasUrduBrowser)) {
-      const key = `${s.id}|${engine}`;
-      if (!marks[key] && !timing[key]) continue;
+    const byId = new Map(samples.map((x) => [x.id, x.text]));
+    for (const key of [...new Set([...Object.keys(marks), ...Object.keys(timing)])].sort()) {
+      const [id, engine, ...rest] = key.split('|');
+      const text = byId.get(id);
+      if (text == null) continue;
       const voice = engine === 'browser-en' ? (pickVoice('en', enVoice || undefined)?.name ?? '')
-        : engine === 'browser-ur' ? (pickVoice('ur')?.name ?? '') : engine === 'supertonic' ? `supertonic-3 ${stVoice}` : 'nawa_int8';
-      lines.push(csvRow([s.id, replyLang(s.text), engine, voice, marks[key] ?? '',
+        : engine === 'browser-ur' ? (pickVoice('ur')?.name ?? '')
+        : engine === 'supertonic' ? `supertonic-3 ${rest[0]} ${rest[1]} ${rest[2]} steps` : 'nawa_int8';
+      lines.push(csvRow([id, replyLang(text), engine, voice, marks[key] ?? '',
         timing[key]?.firstSound.toFixed(2) ?? '', timing[key]?.total.toFixed(2) ?? '']));
     }
     const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
@@ -170,6 +180,15 @@ export default function ReadAloudTestPage() {
           </select>
           <span className={styles.meta}> (the first play loads the model, which takes a while)</span>
         </label>
+        <label className={styles.pick}>Supertonic runs on:{' '}
+          <select value={stDevice} onChange={(e) => setStDevice(e.target.value as SupertonicDevice)}>
+            <option value="webgpu" disabled={!gpu}>graphics card (WebGPU){gpu ? '' : ': not offered here'}</option>
+            <option value="wasm">processor (CPU)</option>
+          </select>{' '}steps:{' '}
+          <select value={stSteps} onChange={(e) => setStSteps(Number(e.target.value))}>
+            {[8, 5, 3].map((n) => <option key={n} value={n}>{n}{n === SUPERTONIC_STEPS ? ' (default)' : ''}</option>)}
+          </select>
+        </label>
         <details>
           <summary className={styles.meta}>All voices</summary>
           <table className={styles.table}>
@@ -206,7 +225,7 @@ export default function ReadAloudTestPage() {
                   <td>
                     {engines.length === 0 && <span className={styles.meta}>No Roman Urdu voice yet (see the README).</span>}
                     {engines.map((engine) => {
-                      const key = `${s.id}|${engine}`;
+                      const key = keyOf(s.id, engine);
                       const t = timing[key];
                       return (
                         <div key={engine} style={{ marginBottom: 10 }}>

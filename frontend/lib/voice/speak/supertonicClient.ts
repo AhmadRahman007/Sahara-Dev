@@ -1,8 +1,8 @@
 // FILE: frontend/lib/voice/speak/supertonicClient.ts | SAHARA READ-ALOUD: TALK TO THE SUPERTONIC WORKER
 'use client';
 
-import { englishSentences, prepareEnglish } from './prepare';
-import type { SupertonicVoice } from './supertonic';
+import { englishSentences, prepareEnglish, shortFirst } from './prepare';
+import { SUPERTONIC_STEPS, type SupertonicDevice, type SupertonicVoice } from './supertonic';
 
 export type SupertonicChunk = { index: number; audio: Float32Array; sampleRate: number; seconds: number };
 
@@ -14,10 +14,11 @@ export class SupertonicError extends Error {
 }
 
 /** English text -> audio, one sentence at a time, handed to onChunk as each is ready. */
-export function speakEnglishSupertonic(text: string, { voice = 'F1', onChunk }: {
-  voice?: SupertonicVoice; onChunk: (c: SupertonicChunk) => void;
+export function speakEnglishSupertonic(text: string, { voice = 'M1', device = 'wasm', steps = SUPERTONIC_STEPS, onChunk }: {
+  voice?: SupertonicVoice; device?: SupertonicDevice; steps?: number; onChunk: (c: SupertonicChunk) => void;
 }): Promise<void> {
-  const sentences = englishSentences(prepareEnglish(text), 280);
+  // a short first piece, so the sound starts while the rest is made
+  const sentences = shortFirst(englishSentences(prepareEnglish(text), 280), 60);
   if (!sentences.length) return Promise.resolve();
   worker ??= new Worker(new URL('./supertonic.worker.ts', import.meta.url), { type: 'module' });
   const w = worker;
@@ -33,6 +34,6 @@ export function speakEnglishSupertonic(text: string, { voice = 'F1', onChunk }: 
       }
     };
     w.addEventListener('message', onMsg);
-    w.postMessage({ type: 'speak', id, sentences, voice });
+    w.postMessage({ type: 'speak', id, sentences, voice, device, steps });
   });
 }

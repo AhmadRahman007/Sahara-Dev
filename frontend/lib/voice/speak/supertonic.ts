@@ -6,7 +6,7 @@
 // The model weights are under the BigScience OpenRAIL-M licence (use-based restrictions apply; the licence file is
 // downloaded with the weights by scripts/fetch-tts-models.mjs). Runs in a worker (supertonic.worker.ts).
 
-import * as ort from 'onnxruntime-web/wasm';
+import * as ort from 'onnxruntime-web/webgpu';   // the WebGPU build also runs on the CPU (WASM)
 import { supertonicIds, supertonicText } from './supertonicText';
 
 export const SUPERTONIC_DIR = '/models/supertone-oss-archive/supertonic-3/';
@@ -14,6 +14,7 @@ export const SUPERTONIC_VOICES = ['F1', 'F2', 'F3', 'F4', 'F5', 'M1', 'M2', 'M3'
 export type SupertonicVoice = (typeof SUPERTONIC_VOICES)[number];
 export const SUPERTONIC_STEPS = 8;      // the upstream demo's default
 export const SUPERTONIC_SPEED = 1.05;   // the upstream demo's default
+export type SupertonicDevice = 'webgpu' | 'wasm';
 
 type Cfgs = { ae: { sample_rate: number; base_chunk_size: number }; ttl: { chunk_compress_factor: number; latent_dim: number } };
 type Style = { ttl: ort.Tensor; dp: ort.Tensor };
@@ -32,7 +33,7 @@ export class Supertonic {
 
   get sampleRate() { return this.cfgs.ae.sample_rate; }
 
-  static async load(dir = SUPERTONIC_DIR): Promise<Supertonic> {
+  static async load(device: SupertonicDevice = 'wasm', dir = SUPERTONIC_DIR): Promise<Supertonic> {
     const json = async <T,>(f: string): Promise<T> => {
       const r = await fetch(`${dir}${f}`);
       if (!r.ok) throw new Error(`missing ${f} (HTTP ${r.status})`);
@@ -41,7 +42,7 @@ export class Supertonic {
     const session = async (f: string) => {
       const r = await fetch(`${dir}onnx/${f}`);
       if (!r.ok) throw new Error(`missing onnx/${f} (HTTP ${r.status})`);
-      return ort.InferenceSession.create(new Uint8Array(await r.arrayBuffer()), { executionProviders: ['wasm'] });
+      return ort.InferenceSession.create(new Uint8Array(await r.arrayBuffer()), { executionProviders: [device] });
     };
     const cfgs = await json<Cfgs>('onnx/tts.json');
     const indexer = await json<number[]>('onnx/unicode_indexer.json');

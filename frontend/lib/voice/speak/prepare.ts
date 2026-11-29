@@ -224,3 +224,15 @@ export function englishSentences(text: string, max = 220): string[] {
   }
   return out;
 }
+
+/** Split the first piece at a comma (or failing that, between words) so it is at most about `max` characters:
+ *  generated voices can start speaking sooner. The rest is unchanged. */
+export function shortFirst(chunks: string[], max = 60): string[] {
+  if (!chunks.length || chunks[0].length <= max) return chunks;
+  const first = chunks[0];
+  const comma = first.lastIndexOf(', ', max);
+  let cut = comma > 15 ? comma + 1 : first.lastIndexOf(' ', max);
+  if (cut <= 0) cut = first.indexOf(' ', max);
+  if (cut <= 0) return chunks;
+  return [first.slice(0, cut).trim(), first.slice(cut).trim(), ...chunks.slice(1)];
+}

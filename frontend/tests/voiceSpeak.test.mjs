@@ -108,3 +108,11 @@ test('Supertonic text input: same rules as the upstream web helper', async () =>
   assert.deepEqual(S.supertonicIds('<e', indexer), [1060, 1101]);
   assert.deepEqual(S.supertonicIds('é', indexer), [-1]);                       // outside the indexer
 });
+
+test('the first spoken piece is short, so a generated voice starts sooner', () => {
+  assert.deepEqual(P.shortFirst(['Short one.', 'Next.']), ['Short one.', 'Next.']);
+  const s = 'Your salary of twelve lakh rupees has been noted, and I will work out the tax once all your answers are in.';
+  assert.deepEqual(P.shortFirst([s, 'Next.'], 60), ['Your salary of twelve lakh rupees has been noted,', 'and I will work out the tax once all your answers are in.', 'Next.']);
+  const noComma = P.shortFirst(['one two three four five six seven eight nine ten eleven twelve thirteen fourteen'], 30);
+  assert.ok(noComma[0].length <= 30 && noComma.join(' ') === 'one two three four five six seven eight nine ten eleven twelve thirteen fourteen');
+});

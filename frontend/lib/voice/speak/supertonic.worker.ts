@@ -5,21 +5,25 @@
 //      { type: 'done', id } | { type: 'error', id, kind: 'model-missing' | 'failed', message }
 // Files come from this app only (/models/supertone-oss-archive/supertonic-3/, /ort/). No text leaves the device.
 
-import * as ort from 'onnxruntime-web/wasm';
-import { Supertonic, type SupertonicVoice } from './supertonic';
+import * as ort from 'onnxruntime-web/webgpu';
+import { Supertonic, type SupertonicDevice, type SupertonicVoice } from './supertonic';
 
 ort.env.wasm.wasmPaths = '/ort/';
 ort.env.wasm.numThreads = 1;
 
-let model: Promise<Supertonic> | null = null;
+const models = new Map<SupertonicDevice, Promise<Supertonic>>();
 const styles = new Map<SupertonicVoice, ReturnType<typeof Supertonic.loadStyle>>();
 
-self.onmessage = async (e: MessageEvent<{ type: 'speak'; id: number; sentences: string[]; voice: SupertonicVoice; steps?: number; speed?: number }>) => {
+self.onmessage = async (e: MessageEvent<{ type: 'speak'; id: number; sentences: string[]; voice: SupertonicVoice; device: SupertonicDevice; steps?: number; speed?: number }>) => {
   const msg = e.data;
   if (msg.type !== 'speak') return;
   try {
-    model ??= Supertonic.load();
-    model.catch(() => { model = null; });
+    if (!models.has(msg.device)) {
+      const m = Supertonic.load(msg.device);
+      models.set(msg.device, m);
+      m.catch(() => models.delete(msg.device));
+    }
+    const model = models.get(msg.device)!;
     if (!styles.has(msg.voice)) {
       const s = Supertonic.loadStyle(msg.voice);
       styles.set(msg.voice, s);
