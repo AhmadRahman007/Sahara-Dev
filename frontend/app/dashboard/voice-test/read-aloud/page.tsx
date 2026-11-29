@@ -1,7 +1,7 @@
 // FILE: frontend/app/dashboard/voice-test/read-aloud/page.tsx | SAHARA READ-ALOUD: WHICH VOICES ARE GOOD ENOUGH
 //
 // Plays Sahara-style replies with every on-device option and lets the tester mark each one clear, mostly clear or
-// unclear. English: the browser's own on-device voices. Urdu script: Nawa-TTS (needs: node scripts/fetch-tts-models.mjs)
+// unclear. English: the browser's own on-device voices, and Supertonic 3 (node scripts/fetch-tts-models.mjs supertonic). Urdu script: Nawa-TTS (needs: node scripts/fetch-tts-models.mjs)
 // and any on-device Urdu voice the browser has. Roman Urdu: no voice yet. Nothing is sent anywhere; the CSV holds only
 // the sample ids, choices, marks and timings.
 'use client';
@@ -11,6 +11,8 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { listVoices, pickVoice, speakWithBrowser, speechSupported, type VoiceInfo } from '@/lib/voice/speak/browserVoice';
 import { NAWA_SAMPLE_RATE, NawaError, speakUrdu } from '@/lib/voice/speak/nawaClient';
 import { PcmPlayer } from '@/lib/voice/speak/player';
+import { SUPERTONIC_VOICES, type SupertonicVoice } from '@/lib/voice/speak/supertonic';
+import { SupertonicError, speakEnglishSupertonic } from '@/lib/voice/speak/supertonicClient';
 import { nawaNormalize, prepareEnglish, prepareUrdu, replyLang, unreadLatin, type ReplyLang } from '@/lib/voice/speak/prepare';
 import { csvRow } from '@/lib/voice/score';
 import SpeakButton from '@/components/SpeakButton';
@@ -34,9 +36,10 @@ const SAMPLES: { id: string; text: string }[] = [
   { id: 'r2', text: 'Ab wapas mere sawal ki taraf: kya aap ne pichle saal return file ki thi?' },
 ];
 
-type Engine = 'browser-en' | 'browser-ur' | 'nawa-female' | 'nawa-male';
+type Engine = 'browser-en' | 'supertonic' | 'browser-ur' | 'nawa-female' | 'nawa-male';
 const ENGINE_LABEL: Record<Engine, string> = {
-  'browser-en': 'browser voice (English, on device)', 'browser-ur': 'browser voice (Urdu, on device)',
+  'browser-en': 'browser voice (English, on device)', supertonic: 'Supertonic 3 (English, bundled)',
+  'browser-ur': 'browser voice (Urdu, on device)',
   'nawa-female': 'Nawa, female', 'nawa-male': 'Nawa, male',
 };
 type Mark = 'clear' | 'mostly' | 'unclear';
@@ -45,7 +48,7 @@ const clock = () => performance.now();   // only called from click handlers
 type Timing = { firstSound: number; total: number };
 
 function enginesFor(lang: ReplyLang, hasUrduBrowser: boolean): Engine[] {
-  if (lang === 'en') return ['browser-en'];
+  if (lang === 'en') return ['browser-en', 'supertonic'];
   if (lang === 'ur') return ['nawa-female', 'nawa-male', ...(hasUrduBrowser ? ['browser-ur' as const] : [])];
   return [];
 }
@@ -53,6 +56,7 @@ function enginesFor(lang: ReplyLang, hasUrduBrowser: boolean): Engine[] {
 export default function ReadAloudTestPage() {
   const [voices, setVoices] = useState<VoiceInfo[]>([]);
   const [enVoice, setEnVoice] = useState('');
+  const [stVoice, setStVoice] = useState<SupertonicVoice>('F1');
   const [playing, setPlaying] = useState<string | null>(null);     // `${id}|${engine}`
   const [timing, setTiming] = useState<Record<string, Timing>>({});
   const [marks, setMarks] = useState<Record<string, Mark>>({});
@@ -83,6 +87,21 @@ export default function ReadAloudTestPage() {
           engine === 'browser-en' ? 'en' : 'ur', started, engine === 'browser-en' ? enVoice || undefined : undefined);
         stopRef.current = s.stop;
         await s.done;
+      } else if (engine === 'supertonic') {
+        let player: PcmPlayer | null = null;
+        let cancelled = false;
+        stopRef.current = () => { cancelled = true; player?.stop(); };
+        const plays: Promise<void>[] = [];
+        await speakEnglishSupertonic(text, {
+          voice: stVoice,
+          onChunk: (c) => {
+            if (cancelled) return;
+            player ??= new PcmPlayer(c.sampleRate);
+            started();
+            plays.push(player.play(c.audio));
+          },
+        });
+        await Promise.all(plays);
       } else {
         const player = new PcmPlayer(NAWA_SAMPLE_RATE);
         let cancelled = false;
@@ -98,6 +117,8 @@ export default function ReadAloudTestPage() {
     } catch (e) {
       setError(e instanceof NawaError && e.kind === 'model-missing'
         ? 'The Urdu voice is not installed. In frontend/, run:  node scripts/fetch-tts-models.mjs'
+        : e instanceof SupertonicError && e.kind === 'model-missing'
+        ? 'Supertonic is not installed. In frontend/, run:  node scripts/fetch-tts-models.mjs supertonic'
         : `${ENGINE_LABEL[engine]}: ${(e as Error).message}`);
     } finally {
       setPlaying((p) => (p === key ? null : p));
@@ -110,7 +131,7 @@ export default function ReadAloudTestPage() {
       const key = `${s.id}|${engine}`;
       if (!marks[key] && !timing[key]) continue;
       const voice = engine === 'browser-en' ? (pickVoice('en', enVoice || undefined)?.name ?? '')
-        : engine === 'browser-ur' ? (pickVoice('ur')?.name ?? '') : 'nawa_int8';
+        : engine === 'browser-ur' ? (pickVoice('ur')?.name ?? '') : engine === 'supertonic' ? `supertonic-3 ${stVoice}` : 'nawa_int8';
       lines.push(csvRow([s.id, replyLang(s.text), engine, voice, marks[key] ?? '',
         timing[key]?.firstSound.toFixed(2) ?? '', timing[key]?.total.toFixed(2) ?? '']));
     }
@@ -142,6 +163,12 @@ export default function ReadAloudTestPage() {
             <option value="">the default on-device English voice</option>
             {enLocal.map((v) => <option key={v.name} value={v.name}>{v.name} ({v.lang})</option>)}
           </select>
+        </label>
+        <label className={styles.pick}>Supertonic voice:{' '}
+          <select value={stVoice} onChange={(e) => setStVoice(e.target.value as SupertonicVoice)}>
+            {SUPERTONIC_VOICES.map((v) => <option key={v} value={v}>{v.startsWith('F') ? 'female' : 'male'} {v}</option>)}
+          </select>
+          <span className={styles.meta}> (the first play loads the model, which takes a while)</span>
         </label>
         <details>
           <summary className={styles.meta}>All voices</summary>

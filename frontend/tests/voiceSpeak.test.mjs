@@ -95,3 +95,16 @@ test('English is read one sentence at a time', () => {
   assert.ok(long.length > 1 && long.every((s) => s.length <= 100));
   assert.deepEqual(P.englishSentences('Rs 1.5 is fine.'), ['Rs 1.5 is fine.']);
 });
+
+test('Supertonic text input: same rules as the upstream web helper', async () => {
+  const code = fs.readFileSync(path.join(ROOT, 'lib/voice/speak/supertonicText.ts'), 'utf8');
+  fs.writeFileSync(path.join(tmp, 'supertonicText.mjs'), ts.transpileModule(code, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText);
+  const S = await import(pathToFileURL(path.join(tmp, 'supertonicText.mjs')).href);
+  assert.equal(S.supertonicText('Hello world'), '<en>Hello world.</en>');
+  assert.equal(S.supertonicText('Tax — “final” [s.149] , ok !'), '<en>Tax - "final" s.149 , ok!</en>');
+  assert.equal(S.supertonicText('Email me @ home, e.g., now'), '<en>Email me at home, for example, now.</en>');
+  assert.equal(S.supertonicText('Done?'), '<en>Done?</en>');
+  const indexer = Array.from({ length: 128 }, (_, i) => i + 1000);
+  assert.deepEqual(S.supertonicIds('<e', indexer), [1060, 1101]);
+  assert.deepEqual(S.supertonicIds('é', indexer), [-1]);                       // outside the indexer
+});

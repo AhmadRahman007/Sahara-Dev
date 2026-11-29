@@ -197,6 +197,23 @@ button. `lib/voice/speak/readAloud.ts` holds the choices: the default on-device 
   - Nawa male: 2 clear, 4 mostly clear.
   Decision: default on-device English voice, Nawa female for Urdu.
 
+**English voice candidate: Supertonic 3** (test page only until it is judged). The default English voice (Microsoft
+David) was only "mostly clear", and the voice itself was the reason. Bundled English voices considered:
+
+| Voice | Licence | Notes |
+|---|---|---|
+| Supertonic 3 | code MIT, weights OpenRAIL-M (commercial use allowed, with use restrictions) | reads plain text, no pronunciation library; 10 preset voices; about 99M parameters, so a large first download; the project is archived, so the model comes from a pinned snapshot |
+| Kokoro (kokoro-js) | Apache-2.0 | needs eSpeak NG for pronunciation, which is GPL: not used |
+| Kitten TTS, Piper | Apache-2.0 / MIT | pronunciation from eSpeak NG or rules derived from it (GPL): not used |
+
+- `speak/supertonic.ts` and `speak/supertonicText.ts` are a TypeScript port of the upstream web helper (MIT), run
+  in `speak/supertonic.worker.ts` on the CPU (WASM), with 8 steps at speed 1.05 (upstream defaults).
+- Setup: `node scripts/fetch-tts-models.mjs supertonic` downloads it into
+  `public/models/supertone-oss-archive/supertonic-3/` (git-ignored) and prints each file's size, so the real total
+  shows there. The OpenRAIL-M licence file comes with it.
+- If it is clearly better than the on-device voice, and the download and first-sound times are acceptable, the
+  button switches English to it. Otherwise English stays on the on-device voice.
+
 ### How it was chosen
 
 A speaker button on every Sahara reply will play it only when tapped, and stop when tapped again. The reply is read
@@ -236,4 +253,5 @@ in the language it is written in (`speak/prepare.ts`, `replyLang`):
 | `lib/voice/speak/nawa.worker.ts`, `nawaClient.ts` | Nawa in a worker, one sentence at a time, local files only |
 | `lib/voice/speak/player.ts` | plays the sentences one after another; stop |
 | `lib/voice/speak/readAloud.ts`, `components/SpeakButton.tsx` (+ `.module.css`) | one reply at a time, in its own language; the button |
+| `lib/voice/speak/supertonic*.ts` | Supertonic 3, English candidate (port of the upstream web helper, MIT) |
 | `tests/voiceSpeak.test.mjs` | unit tests for the text preparation |
