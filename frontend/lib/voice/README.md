@@ -171,16 +171,42 @@ not included yet:
   read speech. That is why the words are always shown and editable.
 - Up to 30 seconds per recording: one answer or one question, not a long dictation.
 
-## Next: read-aloud (planned, not built)
+## Read-aloud (test page built; the speaker button comes after the test)
 
-A speaker button on every Sahara reply; it plays only when tapped and can be stopped. Replies follow the user's
-language, so three cases:
-- **English:** the browser's own voices, only those marked as running on the device (`localService`). Chrome's
-  online "Google" voices send the text to Google, so they are excluded. If no local voice is available, the fallback
-  is a small bundled English model.
-- **Urdu script:** a bundled on-device Urdu model. Candidates: Nawa-TTS (MIT licence, about 9 to 20 MB; browser use
-  not yet verified), and Meta MMS Urdu, which already has a browser build (non-commercial licence, as far as known).
-- **Roman Urdu:** the hard case. Candidate: tiny-urdu-tts (Apache-2.0, 21 MB, Roman Urdu only, single voice; its
-  own page warns of mispronunciations).
+A speaker button on every Sahara reply will play it only when tapped, and stop when tapped again. The reply is read
+in the language it is written in (`speak/prepare.ts`, `replyLang`):
 
-Amounts are read as words, using `numbers.ts`.
+| Reply | Voice | Where it runs | Licence |
+|---|---|---|---|
+| English | the browser's own voice, **on-device voices only** (`localService`) | the device | (part of the system) |
+| Urdu script | **Nawa-TTS**, 8.6 MB INT8 model, female or male | the device (onnxruntime-web, WASM) | MIT |
+| Roman Urdu | none yet | | |
+
+- Online browser voices (Chrome's "Google ..." voices, Edge's "... Online (Natural)") would send the reply text to a
+  company's server, so they are never used. The test page lists them as "online (not used)".
+- Before Nawa reads an Urdu reply, English letters are put into Urdu (`prepareUrdu`):
+  - abbreviations are spelled with Urdu letter names (FBR becomes ایف بی آر);
+  - common tax words get their Urdu spelling (Zakat becomes زکوٰۃ);
+  - "Rs 45,600" becomes "45600 روپے", read as پینتالیس ہزار چھ سو روپے.
+  Any English word left over is skipped, and the test page lists it.
+- In English replies, amounts are read in words, lakh system: "Rs 1,200,000" becomes "twelve lakh rupees".
+- `nawaNormalize`, `numberToUrdu` and `nawaEncode` are a port of `nawa/normalize.py` and `nawa/tokenizer.py`
+  (github.com/mwzkhalil/nawa-tts, MIT). They must stay the same as what the model was trained on. The unit tests
+  check them against outputs worked out by hand from the Python; a side-by-side run against the Python package has not
+  been done yet.
+- **Roman Urdu:** the only Roman Urdu voice found, tiny-urdu, has an Apache-2.0 model, but the code that turns Roman
+  Urdu into its input (`web/lib/urdu.ts`) is in a GitHub repository with no licence. It cannot be copied into Sahara
+  until its author adds one. Writing our own would not match what the model was trained on. Options: ask the author
+  (github.com/Zafar205/tiny-urdu) to add a licence, or have Sahara reply in Urdu script when the user writes Roman
+  Urdu.
+- Setup: `node scripts/fetch-tts-models.mjs` downloads Nawa into `public/models/mahwizzzz/Nawa-TTS/` (git-ignored).
+- Test: `/dashboard/voice-test/read-aloud`. Play each sample reply with each voice and mark it clear, mostly clear or
+  unclear. The page records how long each voice takes before the first sound, and exports `sahara_read_aloud.csv`.
+
+| File | What |
+|---|---|
+| `lib/voice/speak/prepare.ts` | reply language; English and Urdu text preparation; Nawa normaliser and tokenizer (port) |
+| `lib/voice/speak/browserVoice.ts` | on-device browser voices only |
+| `lib/voice/speak/nawa.worker.ts`, `nawaClient.ts` | Nawa in a worker, one sentence at a time, local files only |
+| `lib/voice/speak/player.ts` | plays the sentences one after another; stop |
+| `tests/voiceSpeak.test.mjs` | unit tests for the text preparation |

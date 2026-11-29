@@ -48,3 +48,4 @@ next-env.d.ts
 # Voice input (scripts/copy-voice-runtime.mjs and scripts/fetch-whisper-models.mjs): copied or downloaded, never committed
 /public/ort
 /public/models/onnx-community
+/public/models/mahwizzzz
