@@ -188,3 +188,39 @@ export function urduChunks(normalized: string, max = 180): string[] {
   }
   return chunks;
 }
+
+// ------------------------------------------------------------------ Sahara's reply as plain text
+/** Sahara replies may use Markdown. Read the words, not the marks: links keep their text, web addresses and code
+ *  fences are dropped, list bullets and headings lose their symbols, and line breaks end a sentence. */
+export function plainForSpeech(markdown: string): string {
+  return markdown
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/https?:\/\/\S+/g, ' ')
+    .replace(/`([^`]*)`/g, '$1')
+    .replace(/(\*\*|__|~~)(.+?)\1/g, '$2')
+    .replace(/(^|[\s(])[*_](\S(?:.*?\S)?)[*_](?=[\s).,!?؟۔،]|$)/gm, '$1$2')
+    .replace(/^[ \t]{0,3}#{1,6}[ \t]+/gm, '')
+    .replace(/^[ \t]*>[ \t]?/gm, '')
+    .replace(/^[ \t]*(?:[-*+•]|\d+[.)])[ \t]+/gm, '')
+    .replace(/^[ \t]*\|?(?:[ \t]*:?-{3,}:?[ \t]*\|)+[ \t]*:?-*:?[ \t]*$/gm, '')          // table separator rows
+    .replace(/^[ \t]*\|(.*)\|[ \t]*$/gm, (_, row: string) => row.split('|').map((c) => c.trim()).filter(Boolean).join(', '))
+    .replace(/([^.!?؟۔:،,\s])\s*\n+/g, '$1.\n')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** English text in sentences (long single utterances can stop early in some browsers). */
+export function englishSentences(text: string, max = 220): string[] {
+  const out: string[] = [];
+  for (const s of text.split(/(?<=[.!?])\s+(?=\S)/)) {
+    if (s.length <= max) { if (s.trim()) out.push(s.trim()); continue; }
+    let cur = '';
+    for (const part of s.split(/(?<=[,;:])\s+|\s+/)) {
+      if (cur && cur.length + part.length + 1 > max) { out.push(cur); cur = part; } else cur = cur ? `${cur} ${part}` : part;
+    }
+    if (cur) out.push(cur);
+  }
+  return out;
+}

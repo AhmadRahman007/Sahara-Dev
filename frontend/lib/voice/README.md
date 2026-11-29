@@ -171,7 +171,33 @@ not included yet:
   read speech. That is why the words are always shown and editable.
 - Up to 30 seconds per recording: one answer or one question, not a long dictation.
 
-## Read-aloud (test page built; the speaker button comes after the test)
+## Read-aloud
+
+Mount one under each Sahara reply (not Vakil or Nisaab):
+
+```tsx
+import SpeakButton from '@/components/SpeakButton';
+
+<SpeakButton text={message.content} />   // Markdown is fine: it reads the words, not the marks
+```
+
+It plays only when tapped and stops when tapped again. Starting one reply stops any other, and leaving the screen
+stops it.
+
+**Roman Urdu (decided 2026-11-30): Sahara answers a Roman Urdu message in Urdu script**, so its reply can be read by
+the Urdu voice. This belongs in Sahara's reply instructions, for example: "If the user writes Urdu in English
+letters (Roman Urdu), reply in Urdu script." English stays English and Urdu stays Urdu. A reply that still comes out
+in Roman Urdu gets no button. If the device has no on-device English voice, it says so next to the
+button. `lib/voice/speak/readAloud.ts` holds the choices: the default on-device English voice; Nawa female for Urdu.
+
+- 2026-11-30 read-aloud test (sahara_read_aloud.csv, Laiba's laptop): nothing was marked unclear. What kept the
+  English replies at "mostly clear" was the voice itself (Microsoft David), not the amounts or abbreviations.
+  - Microsoft David (English, on device): 2 clear, 4 mostly clear of 6; first sound after 0.02 s.
+  - Nawa female: 4 clear, 2 mostly clear; first sound after 0.5 s.
+  - Nawa male: 2 clear, 4 mostly clear.
+  Decision: default on-device English voice, Nawa female for Urdu.
+
+### How it was chosen
 
 A speaker button on every Sahara reply will play it only when tapped, and stop when tapped again. The reply is read
 in the language it is written in (`speak/prepare.ts`, `replyLang`):
@@ -194,7 +220,7 @@ in the language it is written in (`speak/prepare.ts`, `replyLang`):
   (github.com/mwzkhalil/nawa-tts, MIT). They must stay the same as what the model was trained on. The unit tests
   check them against outputs worked out by hand from the Python; a side-by-side run against the Python package has not
   been done yet.
-- **Roman Urdu:** the only Roman Urdu voice found, tiny-urdu, has an Apache-2.0 model, but the code that turns Roman
+- **Roman Urdu** (superseded: Sahara now answers Roman Urdu in Urdu script, see above): the only Roman Urdu voice found, tiny-urdu, has an Apache-2.0 model, but the code that turns Roman
   Urdu into its input (`web/lib/urdu.ts`) is in a GitHub repository with no licence. It cannot be copied into Sahara
   until its author adds one. Writing our own would not match what the model was trained on. Options: ask the author
   (github.com/Zafar205/tiny-urdu) to add a licence, or have Sahara reply in Urdu script when the user writes Roman
@@ -209,4 +235,5 @@ in the language it is written in (`speak/prepare.ts`, `replyLang`):
 | `lib/voice/speak/browserVoice.ts` | on-device browser voices only |
 | `lib/voice/speak/nawa.worker.ts`, `nawaClient.ts` | Nawa in a worker, one sentence at a time, local files only |
 | `lib/voice/speak/player.ts` | plays the sentences one after another; stop |
+| `lib/voice/speak/readAloud.ts`, `components/SpeakButton.tsx` (+ `.module.css`) | one reply at a time, in its own language; the button |
 | `tests/voiceSpeak.test.mjs` | unit tests for the text preparation |

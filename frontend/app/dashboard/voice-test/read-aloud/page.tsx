@@ -13,6 +13,7 @@ import { NAWA_SAMPLE_RATE, NawaError, speakUrdu } from '@/lib/voice/speak/nawaCl
 import { PcmPlayer } from '@/lib/voice/speak/player';
 import { nawaNormalize, prepareEnglish, prepareUrdu, replyLang, unreadLatin, type ReplyLang } from '@/lib/voice/speak/prepare';
 import { csvRow } from '@/lib/voice/score';
+import SpeakButton from '@/components/SpeakButton';
 import styles from '../voicetest.module.css';
 
 // Sample replies in Sahara's style. They are for listening only, not tax advice.
@@ -173,6 +174,7 @@ export default function ReadAloudTestPage() {
                     <div className={styles.say} dir="auto">{s.text}</div>
                     {spoken && spoken !== s.text && <div className={styles.meta} dir="auto">spoken as: {spoken}</div>}
                     {skipped.length > 0 && <div className={styles.wrong_shown}>not read: {skipped.join(', ')}</div>}
+                    <div className={styles.meta} style={{ marginTop: 6 }}>the button as it appears under a reply: <SpeakButton text={s.text} /></div>
                   </td>
                   <td>
                     {engines.length === 0 && <span className={styles.meta}>No Roman Urdu voice yet (see the README).</span>}

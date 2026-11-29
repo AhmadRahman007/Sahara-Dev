@@ -80,3 +80,18 @@ test('Nawa tokens: aspirated letters as one unit, unknown symbols as <unk>, sent
   const long = P.urduChunks(Array(60).fill('لفظ').join(' ') + '۔', 50);
   assert.ok(long.length > 1 && long.every((c) => c.length <= 50));
 });
+
+test('Sahara replies are read as words, without Markdown marks', () => {
+  const md = '## Your result\n\n**Tax payable:** Rs 30,000\n\n- See [ITO s.149](https://fbr.gov.pk/x) for details\n- Keep `NTN` ready\n\n> Note: _estimate_ only';
+  assert.equal(P.plainForSpeech(md), 'Your result. Tax payable: Rs 30,000. See ITO s.149 for details. Keep NTN ready. Note: estimate only');
+  assert.equal(P.plainForSpeech('آپ کا **ٹیکس** صفر ہے۔\n- اگلا سوال'), 'آپ کا ٹیکس صفر ہے۔ اگلا سوال');
+  assert.equal(P.plainForSpeech('| Slab | Rate |\n|---|---|\n| 1 | 5% |'), 'Slab, Rate. 1, 5%');
+  assert.equal(P.plainForSpeech('snake_case_word stays'), 'snake_case_word stays');
+});
+
+test('English is read one sentence at a time', () => {
+  assert.deepEqual(P.englishSentences('One. Two? Three!'), ['One.', 'Two?', 'Three!']);
+  const long = P.englishSentences(Array(80).fill('word').join(' ') + '.', 100);
+  assert.ok(long.length > 1 && long.every((s) => s.length <= 100));
+  assert.deepEqual(P.englishSentences('Rs 1.5 is fine.'), ['Rs 1.5 is fine.']);
+});

@@ -45,3 +45,18 @@ export function speakWithBrowser(text: string, lang: string, onStart?: () => voi
   speechSynthesis.speak(u);
   return { done, stop: () => speechSynthesis.cancel() };
 }
+
+/** Speak sentences one after another with an on-device voice (one long utterance can stop early in some browsers). */
+export function speakSentences(sentences: string[], lang: string, onStart?: () => void): { done: Promise<void>; stop: () => void } {
+  let stopped = false;
+  let currentStop = () => {};
+  const done = (async () => {
+    for (const s of sentences) {
+      if (stopped) return;
+      const one = speakWithBrowser(s, lang, onStart);
+      currentStop = one.stop;
+      await one.done;
+    }
+  })();
+  return { done, stop: () => { stopped = true; currentStop(); } };
+}
