@@ -1,0 +1,13 @@
+100 fresh small cases (seeds 3,100,000+); 96 where the optimum beats doing nothing by Rs 1,000+
+policy          mean regret   median      p90  within 5%  Rs below optimum  short mo
+exact                 0.0%     0.0%     0.0%       100%                 0      0.64
+do_nothing          100.0%   100.0%   100.0%         0%           463,837      4.07
+greedy              173.3%   100.1%   446.2%        15%           521,209      8.37
+rule_of_thumb        26.8%     9.7%    66.8%        33%            51,810      0.70
+ppo_s0               20.1%     1.2%    38.7%        67%            16,645      1.05
+ppo_s1               19.4%     1.4%    32.1%        66%            20,057      1.08
+ppo_s2               20.7%     1.3%    35.1%        65%            19,178      1.11
+ppo_s3               20.3%     0.5%    41.2%        69%            20,669      1.19
+ppo_s4               20.4%     1.2%    35.1%        69%            21,280      1.18
+
+PPO mean regret over 5 seeds: 20.2% +- 0.5% (bar: under 5% -> FAIL); rule of thumb 26.8%
