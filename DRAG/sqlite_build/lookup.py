@@ -191,7 +191,7 @@ def _fill_fused(conn: sqlite3.Connection, question: str, hits: list[Hit], k: int
     first_bm25: dict[str, Hit] = {}
     for h in lexical:
         first_bm25.setdefault(D.family(h.prov_id), h)
-    semantic = index.search(question, DENSE_POOL)
+    semantic = index.search(question, DENSE_POOL, mode=os.environ.get("SAHARA_DENSE_MODE", "plain"))
     dense_score = dict(semantic)
     order = D.rrf([list(first_bm25), [pid for pid, _ in semantic]])
     out = list(hits)

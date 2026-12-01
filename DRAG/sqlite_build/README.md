@@ -54,6 +54,11 @@ nothing for them (baseline on `checks/eval_retrieval.csv`: Urdu script 0/29, mix
   shared between neighbouring pieces. Each piece is labelled with its place (for example "Income Tax Ordinance 2001,
   section 116. RETURNS > Wealth statement.").
 - The pieces are encoded with `intfloat/multilingual-e5-small` (MIT licence).
+- SROs are not embedded: their OCR text is largely garbled, and in the first dev run such pieces came out on top
+  for unrelated Urdu questions. They stay reachable by exact reference and BM25.
+- `--dense-mode csls` (or `SAHARA_DENSE_MODE=csls`) lowers pieces that resemble many others (cross-domain similarity
+  local scaling). Long, repetitive schedule parts (Second Schedule Part IV: 87 pieces) otherwise match almost
+  anything.
 - `lookup.retrieve(..., dense=True)` keeps exact and concept hits first, unchanged. The places after them are filled
   from BM25 and meaning-based search merged by reciprocal rank fusion, at section level.
 
@@ -62,6 +67,7 @@ pip install sentence-transformers           # once, in the venv (already there f
 python 05_build_dense.py                    # the vectors into sahara.db (dense_chunk, dense_meta); rerun after a rebuild
 python 05_eval_retrieval.py --split dev --out reports/05_eval_bm25
 python 05_eval_retrieval.py --split dev --dense --out reports/05_eval_dense
+python 05_eval_retrieval.py --split dev --dense --dense-mode csls --out reports/05_eval_dense_csls
 python 03_check_retrieval.py --dense        # the build gate (65 questions) must still pass with it on
 ```
 

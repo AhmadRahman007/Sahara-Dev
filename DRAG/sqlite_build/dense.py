@@ -2,12 +2,18 @@
 Urdu script, mixed Urdu and English, everyday wording ("my wife's gold" -> s.116 wealth statement).
 
 How it works
-  passages(conn)   every in-force section, schedule part / division / clause and in-force SRO, cut into pieces of
+  passages(conn)   every in-force section, schedule part / division / clause of the Ordinance and the Rules, cut into pieces of
                    CHUNK_WORDS words (OVERLAP words shared between neighbours). Each piece starts with where it is:
                    "passage: Income Tax Ordinance 2001, section 116. CHAPTER X > Wealth statement. <words>".
   05_build_dense.py encodes the pieces once with MODEL_NAME and stores the vectors in sahara.db (dense_chunk,
                    dense_meta: model, settings and a hash of every passage, so a build always says what it used).
   DenseIndex.search(question) encodes "query: <question>" and scores each provision by its best piece.
+                   mode="csls" lowers each piece by how alike it is to its HUB_K nearest pieces (cross-domain
+                   similarity local scaling): pieces that resemble everything, such as long repetitive schedules,
+                   stop winning every question.
+  SROs are not embedded: their text is OCR and largely garbled ("Government ofPrkislaI Revenu€ Divhion"), and such
+  pieces came out on top for unrelated Urdu questions (2026-12-02 dev run). They stay reachable by exact reference
+  and BM25, and their amendments travel with the provisions they change.
   rrf(...)         merges rankings (reciprocal rank fusion, k=60): lookup.retrieve uses it to merge BM25 and this.
 The model runs only where the database is read (the server or Laiba's laptop); nothing is sent anywhere.
 Deterministic given the model and the stored vectors.
@@ -25,7 +31,8 @@ import numpy as np
 MODEL_NAME = "intfloat/multilingual-e5-small"      # MIT licence; 384 dimensions; reads Urdu and English
 CHUNK_WORDS = 180
 OVERLAP = 40
-UNIT_KINDS = ("section", "schedule_part", "division", "clause", "sro")
+UNIT_KINDS = ("section", "schedule_part", "division", "clause")
+HUB_K = 10
 DOC_LABEL = {"ITO2001": "Income Tax Ordinance 2001", "RULES2002": "Income Tax Rules 2002"}
 
 Encoder = Callable[[list[str]], np.ndarray]
@@ -78,8 +85,8 @@ def units(conn: sqlite3.Connection) -> list[tuple[str, str, str]]:
     marks = ",".join("?" * len(UNIT_KINDS))
     return conn.execute(
         f"SELECT prov_id, doc_id, coalesce(text, '') FROM provision "
-        f"WHERE status = 'in_force' AND kind IN ({marks}) "
-        f"  AND (doc_id IN ('ITO2001', 'RULES2002') OR kind = 'sro') ORDER BY doc_id, sort_key, prov_id",
+        f"WHERE status = 'in_force' AND kind IN ({marks}) AND doc_id IN ('ITO2001', 'RULES2002') "
+        f"ORDER BY doc_id, sort_key, prov_id",
         UNIT_KINDS).fetchall()
 
 
@@ -135,6 +142,22 @@ class DenseIndex:
     def __init__(self, ids: list[str], mat: np.ndarray, model: str, encode: Encoder | None = None):
         self.ids, self.mat, self.model = ids, mat, model
         self._encode = encode
+        self._hub: np.ndarray | None = None
+
+    def hubness(self) -> np.ndarray:
+        """For each piece, the mean similarity to its HUB_K nearest other pieces (computed once, from the stored
+        vectors). High for pieces that resemble many others."""
+        if self._hub is None:
+            n, k = len(self.ids), min(HUB_K, max(1, len(self.ids) - 1))
+            hub = np.zeros(n, dtype=np.float32)
+            for start in range(0, n, 512):
+                sims = self.mat[start:start + 512] @ self.mat.T
+                for i in range(sims.shape[0]):
+                    sims[i, start + i] = -np.inf                       # not itself
+                top = np.partition(sims, -k, axis=1)[:, -k:]
+                hub[start:start + sims.shape[0]] = top.mean(axis=1)
+            self._hub = hub
+        return self._hub
 
     @classmethod
     def load(cls, conn: sqlite3.Connection, encode: Encoder | None = None) -> DenseIndex | None:
@@ -155,11 +178,16 @@ class DenseIndex:
             self._encode = sentence_transformer_encoder(self.model)
         return self._encode([f"query: {question.strip()}"])[0]
 
-    def search(self, question: str, k: int = 30) -> list[tuple[str, float]]:
-        """Provisions by their best-matching piece, best first (family level: a rule's pieces count for the rule)."""
+    def search(self, question: str, k: int = 30, mode: str = "plain") -> list[tuple[str, float]]:
+        """Provisions by their best-matching piece, best first (family level: a rule's pieces count for the rule).
+        mode "plain": cosine similarity; "csls": 2 * cosine - hubness of the piece."""
         if not question.strip():
             return []
         scores = self.mat @ self.encode_query(question)
+        if mode == "csls":
+            scores = 2 * scores - self.hubness()
+        elif mode != "plain":
+            raise ValueError(f"unknown dense mode {mode!r}")
         best: dict[str, float] = {}
         for pid, s in zip(self.ids, scores.tolist()):
             f = family(pid)

@@ -67,6 +67,24 @@ def test_search_scores_a_provision_by_its_best_piece():
     assert idx.search("   ") == []
 
 
+def test_csls_demotes_a_piece_that_resembles_everything():
+    """Three pieces about distinct topics, a hub piece equally close to all of them, and a question halfway between
+    one topic and the hub: plain cosine prefers the hub, CSLS prefers the real topic."""
+    v = np.eye(4, dtype=np.float32)
+    hub = (v[0] + v[1] + v[2]) / np.sqrt(3)
+    a = np.array([1, 0, 0, 0.0], dtype=np.float32)
+    mat = np.stack([a, v[1], v[2], hub]).astype(np.float32)
+    q = (0.55 * a + 0.45 * hub)
+    q = (q / np.linalg.norm(q)).astype(np.float32)
+    idx = D.DenseIndex(["ITO/s1", "ITO/s2", "ITO/s3", "ITO/sch2/pIV"], mat, "fake", lambda texts: np.stack([q]))
+    plain = idx.search("x", mode="plain")[0][0]
+    csls = idx.search("x", mode="csls")[0][0]
+    assert csls == "ITO/s1" and idx.hubness()[3] == max(idx.hubness())
+    assert plain in ("ITO/s1", "ITO/sch2/pIV")
+    with pytest.raises(ValueError):
+        idx.search("x", mode="nonsense")
+
+
 @needs_db
 def test_passages_cover_only_law_in_force():
     conn = sqlite3.connect(f"file:{REAL_DB.as_posix()}?mode=ro", uri=True)
@@ -75,6 +93,7 @@ def test_passages_cover_only_law_in_force():
     omitted = {r[0] for r in conn.execute("SELECT prov_id FROM provision WHERE status = 'omitted'")}
     assert ids and not (ids & omitted)
     assert {"ITO/s116", "ITO/s60", "ITR/s80B", "ITO/sch1/pI/divI"} <= ids
+    assert not any(p.startswith("SRO/") for p in ids)          # garbled OCR: kept out of meaning-based search
     assert all(t.startswith("passage: ") for _, _, t in items)
     assert D.passages_sha256(items) == D.passages_sha256(D.passages(conn))       # same database, same passages
 
@@ -123,7 +142,7 @@ def test_gate_questions_still_pass_when_dense_adds_nothing(monkeypatch):
     conn = sqlite3.connect(f"file:{REAL_DB.as_posix()}?mode=ro", uri=True)
 
     class Empty:
-        def search(self, q, k=30):
+        def search(self, q, k=30, mode="plain"):
             return []
     monkeypatch.setattr(D, "index_for", lambda c: Empty())
     covers = lambda h, w: h == w or h.startswith(w + "/")

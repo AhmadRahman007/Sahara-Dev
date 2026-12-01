@@ -24,6 +24,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import os
 from collections import defaultdict
 from pathlib import Path
 
@@ -70,10 +71,14 @@ def main() -> int:
     ap.add_argument("--split", choices=["dev", "test", "all"], default="dev")
     ap.add_argument("--no-fill", action="store_true", help="old behaviour: concept hits only, no BM25 fill-up")
     ap.add_argument("--dense", action="store_true", help="merge meaning-based search after the concept hits (dense.py)")
+    ap.add_argument("--dense-mode", choices=["plain", "csls"], default=None,
+                    help="dense scoring (sets SAHARA_DENSE_MODE for this run; default plain)")
     ap.add_argument("--include-unchecked", action="store_true",
                     help="count unchecked rows in the groups too (a provisional look, labelled as such)")
     ap.add_argument("--out", default=str(db.HERE / "reports" / "05_eval_retrieval"))
     args = ap.parse_args()
+    if args.dense_mode:
+        os.environ["SAHARA_DENSE_MODE"] = args.dense_mode
     conn = db.connect(args.db)
     known = {r[0] for r in conn.execute("SELECT prov_id FROM provision")}
 
@@ -107,7 +112,7 @@ def main() -> int:
         table["unchecked (not results)"] = summarize(unchecked)
 
     lines = [f"Retrieval measurement, split={args.split}, fill={'off' if args.no_fill else 'on'}, "
-             f"dense={'on' if args.dense else 'off'}, K={K}", ""]
+             f"dense={(os.environ.get('SAHARA_DENSE_MODE') or 'plain') if args.dense else 'off'}, K={K}", ""]
     lines.append(f"{'group':26} {'n':>3} {'top-3':>7} {'hit@1':>7} {'MRR':>6} {'empty':>6}")
     for key, s in table.items():
         if s["n"]:

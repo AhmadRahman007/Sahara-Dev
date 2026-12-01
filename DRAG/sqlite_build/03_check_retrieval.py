@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -39,7 +40,10 @@ def main() -> int:
     ap.add_argument("--db", default=str(db.DEFAULT_DB))
     ap.add_argument("--checks-dir", default=str(db.HERE / "checks"))
     ap.add_argument("--dense", action="store_true", help="check with meaning-based search switched on (dense.py)")
+    ap.add_argument("--dense-mode", choices=["plain", "csls"], default=None, help="dense scoring (default plain)")
     args = ap.parse_args()
+    if args.dense_mode:
+        os.environ["SAHARA_DENSE_MODE"] = args.dense_mode
     conn = db.connect(args.db)
     run_id = db.start_run(conn, STAGE, vars(args))
     issues: list[tuple[str, str, str]] = []
