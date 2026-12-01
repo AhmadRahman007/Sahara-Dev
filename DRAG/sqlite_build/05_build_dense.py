@@ -42,8 +42,12 @@ def main() -> int:
     sha = D.passages_sha256(items)
     print(f"{len(items)} passage pieces from {len({p for p, _, _ in items})} provisions; passages sha256 {sha[:12]}")
     t0 = time.time()
-    encode = D.sentence_transformer_encoder(args.model, args.device)
-    vecs = encode([t for _, _, t in items])
+    try:
+        encode = D.sentence_transformer_encoder(args.model, args.device)
+        vecs = encode([t for _, _, t in items])
+    except Exception as e:                       # e.g. the model is not downloaded and the Hub is unreachable
+        db.finish_run(conn, run_id, "failed", {"error": f"{type(e).__name__}: {e}"[:500]})
+        raise
     if vecs.shape[0] != len(items) or not np.all(np.isfinite(vecs)):
         db.finish_run(conn, run_id, "failed", {"error": "bad vectors"})
         print("05_build_dense: the model returned bad vectors", file=sys.stderr)

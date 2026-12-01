@@ -170,4 +170,26 @@ def test_build_stage_writes_vectors_and_meta(tmp_path, monkeypatch):
     assert meta["model"] == "fake-model" and meta["dim"] == "512" and int(meta["pieces"]) == n > 0
     idx = D.DenseIndex.load(conn, fake_encoder(512))
     assert idx.mat.shape == (n, 512) and "ITO/s116" in [p for p, _ in idx.search("wealth statement", 5)]
-    assert conn.execute("SELECT status FROM build_run WHERE stage = '05_build_dense'").fetchone()[0] == "passed"
+    # the newest run (the copied database may hold older ones, e.g. a run that crashed before this fix)
+    assert conn.execute("SELECT status FROM build_run WHERE stage = '05_build_dense' "
+                        "ORDER BY run_id DESC LIMIT 1").fetchone()[0] == "passed"
+
+
+def test_build_stage_marks_a_crashed_run_failed(tmp_path, monkeypatch):
+    if not REAL_DB.exists():
+        pytest.skip("sahara.db not built on this machine")
+    copy = tmp_path / "sahara.db"
+    shutil.copy(REAL_DB, copy)
+
+    def no_model(model, device=None):
+        raise OSError("couldn't connect to 'https://huggingface.co'")
+    monkeypatch.setattr(D, "sentence_transformer_encoder", no_model)
+    spec = importlib.util.spec_from_file_location("build05b", BUILD / "05_build_dense.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    monkeypatch.setattr(sys, "argv", ["05_build_dense.py", "--db", str(copy)])
+    with pytest.raises(OSError):
+        mod.main()
+    conn = sqlite3.connect(copy)
+    assert conn.execute("SELECT status FROM build_run WHERE stage = '05_build_dense' "
+                        "ORDER BY run_id DESC LIMIT 1").fetchone()[0] == "failed"
