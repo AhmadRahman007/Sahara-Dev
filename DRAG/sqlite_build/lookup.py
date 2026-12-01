@@ -1,5 +1,6 @@
 """Retrieval over the knowledge base, in the order Laiba decided: exact lookup -> concept table -> BM25.
-No LLM, no embeddings, no reranker. Every hit carries its provision id, page and needs_verification flag.
+No LLM, no reranker. Optional (dense=True): meaning-based search merged with BM25 after the concept hits (dense.py).
+Every hit carries its provision id, page and needs_verification flag.
 
   exact(conn, "s.149(1)")              -> [ITO/s149/ss1]          (falls back to ITO/s149 if (1) is not a row)
   exact(conn, "rule 4")                -> [ITR/s4]
@@ -10,6 +11,7 @@ No LLM, no embeddings, no reranker. Every hit carries its provision id, page and
 
 from __future__ import annotations
 
+import os
 import re
 import sqlite3
 from dataclasses import dataclass
@@ -37,7 +39,7 @@ class Hit:
     start_page: int
     end_page: int
     needs_verification: int
-    via: str                 # "exact" | "concept" | "bm25"
+    via: str                 # "exact" | "concept" | "bm25" | "dense" (meaning-based search, see dense.py)
     score: float = 0.0
     snippet: str = ""
 
@@ -141,18 +143,30 @@ def bm25(conn: sqlite3.Connection, question: str, k: int = 5, doc_ids: tuple[str
     return [Hit(*r[:6], via="bm25", score=r[6], snippet=r[7]) for r in rows]
 
 
-def retrieve(conn: sqlite3.Connection, question: str, k: int = 5, fill: bool = True) -> list[Hit]:
+def retrieve(conn: sqlite3.Connection, question: str, k: int = 5, fill: bool = True,
+             dense: bool | None = None) -> list[Hit]:
     """Exact lookup first; if the question names no provision, the concept table, then BM25.
     Concept hits always come first, in their own order. With fill=True (default since 2026-11-28) BM25 hits are
     appended after them until there are k results: a wrong or partial concept match no longer hides what BM25 finds.
     BM25 hits that repeat a concept hit, or are a sub-provision of one (ITO/s153/ss3 under ITO/s153), are skipped.
-    fill=False is the old behaviour (concept hits only), kept for comparison and rollback."""
+    fill=False is the old behaviour (concept hits only), kept for comparison and rollback.
+    dense=True (or SAHARA_DENSE=1; off by default until it passes the build gate): the places after the concept hits
+    are filled from BM25 and meaning-based search merged (dense.py, reciprocal rank fusion), so a question with no
+    words in common with the law (Urdu script, everyday wording) still finds provisions. Exact and concept hits are
+    never moved. Without dense vectors in the database it behaves as dense=False."""
     found = exact(conn, question)
     if found:
         return found
     hits = concept(conn, question)
     if hits and not fill:
         return hits
+    if dense is None:
+        dense = os.environ.get("SAHARA_DENSE") == "1"
+    if dense:
+        import dense as D                       # numpy and the model are needed only when this is switched on
+        index = D.index_for(conn)
+        if index is not None:
+            return _fill_fused(conn, question, hits, k, index)
     seen = [h.prov_id for h in hits]
     for h in bm25(conn, question, k + len(hits)):
         if len(hits) >= k:
@@ -161,6 +175,41 @@ def retrieve(conn: sqlite3.Connection, question: str, k: int = 5, fill: bool = T
             hits.append(h)
             seen.append(h.prov_id)
     return hits
+
+
+DENSE_POOL = 30
+
+
+def _fill_fused(conn: sqlite3.Connection, question: str, hits: list[Hit], k: int, index) -> list[Hit]:
+    """Concept hits first, then BM25 and dense rankings merged at section level (a BM25 hit on ITO/s13/ss12 and a
+    dense hit on ITO/s13 are one candidate). For each merged candidate the BM25 hit is kept when there is one (it
+    points at the matching sub-provision); otherwise the provision found by dense search, marked via="dense"."""
+    import dense as D
+    covered = [h.prov_id for h in hits]
+    is_covered = lambda pid: any(pid == c or pid.startswith(c + "/") or c.startswith(pid + "/") for c in covered)
+    lexical = bm25(conn, question, DENSE_POOL)
+    first_bm25: dict[str, Hit] = {}
+    for h in lexical:
+        first_bm25.setdefault(D.family(h.prov_id), h)
+    semantic = index.search(question, DENSE_POOL)
+    dense_score = dict(semantic)
+    order = D.rrf([list(first_bm25), [pid for pid, _ in semantic]])
+    out = list(hits)
+    for fam in order:
+        if len(out) >= k:
+            break
+        if is_covered(fam):
+            continue
+        if fam in first_bm25:
+            h = first_bm25[fam]
+        else:
+            row = _row(conn, fam)
+            if not row:
+                continue
+            h = Hit(*row, via="dense", score=dense_score.get(fam, 0.0), snippet="meaning-based match")
+        out.append(h)
+        covered.append(h.prov_id)
+    return out
 
 
 def candidates(conn: sqlite3.Connection, question: str, k: int = 30) -> list[Hit]:

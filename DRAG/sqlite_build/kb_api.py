@@ -130,7 +130,16 @@ def version():
             "db_path": str(DB_PATH), "db_sha256": db_sha256(),
             "last_build_run": dict(zip(("run_id", "stage", "finished_at", "git_sha", "status"), last)) if last else None,
             "tax_years": tax_years(conn), "counts": counts,
+            "dense": dense_info(conn),
         }
+
+
+def dense_info(conn) -> dict:
+    """Meaning-based search: switched on (SAHARA_DENSE=1) or not, and which vectors are in the database."""
+    have = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    meta = dict(conn.execute("SELECT key, value FROM dense_meta").fetchall()) if "dense_meta" in have else {}
+    return {"enabled": os.environ.get("SAHARA_DENSE") == "1" and bool(meta),
+            "model": meta.get("model"), "pieces": meta.get("pieces"), "passages_sha256": meta.get("passages_sha256")}
 
 
 @app.get("/retrieve")

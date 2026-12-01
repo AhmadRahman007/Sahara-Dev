@@ -44,6 +44,31 @@ The two inventory sign-offs were re-signed after the business rows were added (I
 - **4d (runs 89-90):** SROs searchable (exact by number, BM25 over in-force ones); `03_check_retrieval.py` still 30/30.
 - Known gap: SROs of 2024-2025 and the Rules after 24 Nov 2023 are not collected.
 
+## Stage 5: meaning-based search (built 2026-12-01; off until it passes the gate)
+
+Questions in Urdu script, mixed Urdu and English, or everyday wording share no words with the law, so BM25 finds
+nothing for them (baseline on `checks/eval_retrieval.csv`: Urdu script 0/29, mixed 0/6 in the top 3).
+`dense.py` adds a fourth step:
+
+- Every in-force section, schedule part, division, clause and SRO is cut into pieces of 180 words, with 40 words
+  shared between neighbouring pieces. Each piece is labelled with its place (for example "Income Tax Ordinance 2001,
+  section 116. RETURNS > Wealth statement.").
+- The pieces are encoded with `intfloat/multilingual-e5-small` (MIT licence).
+- `lookup.retrieve(..., dense=True)` keeps exact and concept hits first, unchanged. The places after them are filled
+  from BM25 and meaning-based search merged by reciprocal rank fusion, at section level.
+
+```
+pip install sentence-transformers           # once, in the venv (already there from the reranker work)
+python 05_build_dense.py                    # the vectors into sahara.db (dense_chunk, dense_meta); rerun after a rebuild
+python 05_eval_retrieval.py --split dev --out reports/05_eval_bm25
+python 05_eval_retrieval.py --split dev --dense --out reports/05_eval_dense
+python 03_check_retrieval.py --dense        # the build gate (65 questions) must still pass with it on
+```
+
+It is switched on for the API only with `SAHARA_DENSE=1`, after the gate passes with `--dense` and the dev numbers
+improve. The test split is used once, for the final comparison. `/version` reports whether it is on, the model and
+a hash of the passages.
+
 ## Status: stage 3 done
 
 - **3a/3b done.** FA 2026 s.5 parsed: 48 items, 127 instructions, all resolved, 0 blocking (run 54). The one

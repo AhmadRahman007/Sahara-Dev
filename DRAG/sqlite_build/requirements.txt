@@ -5,3 +5,5 @@ pytest
 fastapi
 uvicorn
 httpx
+# optional: meaning-based search (05_build_dense.py, SAHARA_DENSE=1); brings torch, so it is not installed by default
+# pip install sentence-transformers

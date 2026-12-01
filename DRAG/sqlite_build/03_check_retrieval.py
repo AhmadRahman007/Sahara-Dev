@@ -38,6 +38,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--db", default=str(db.DEFAULT_DB))
     ap.add_argument("--checks-dir", default=str(db.HERE / "checks"))
+    ap.add_argument("--dense", action="store_true", help="check with meaning-based search switched on (dense.py)")
     args = ap.parse_args()
     conn = db.connect(args.db)
     run_id = db.start_run(conn, STAGE, vars(args))
@@ -57,7 +58,7 @@ def main() -> int:
         for w in want:
             if w not in known:
                 issues.append(("ERROR", "question_expect_unknown", f"line {n}: {q!r} expects {w}, not in the database"))
-        hits = L.retrieve(conn, q)[:TOP]
+        hits = L.retrieve(conn, q, dense=args.dense)[:TOP]
         ids = [h.prov_id for h in hits]
         missing = [w for w in want if not any(covers(i, w) for i in ids)]
         via = hits[0].via if hits else "none"

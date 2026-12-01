@@ -15,6 +15,8 @@ Usage (from DRAG/sqlite_build/):
   python 05_eval_retrieval.py                 # split dev (default: what may be looked at while tuning)
   python 05_eval_retrieval.py --split test    # the final comparison only
   python 05_eval_retrieval.py --split all --no-fill
+  python 05_eval_retrieval.py --dense         # with meaning-based search (needs 05_build_dense.py first)
+  --out reports/05_eval_dense keeps the two reports side by side
 """
 
 from __future__ import annotations
@@ -67,6 +69,7 @@ def main() -> int:
     ap.add_argument("--csv", default=str(db.HERE / "checks" / "eval_retrieval.csv"))
     ap.add_argument("--split", choices=["dev", "test", "all"], default="dev")
     ap.add_argument("--no-fill", action="store_true", help="old behaviour: concept hits only, no BM25 fill-up")
+    ap.add_argument("--dense", action="store_true", help="merge meaning-based search after the concept hits (dense.py)")
     ap.add_argument("--include-unchecked", action="store_true",
                     help="count unchecked rows in the groups too (a provisional look, labelled as such)")
     ap.add_argument("--out", default=str(db.HERE / "reports" / "05_eval_retrieval"))
@@ -82,7 +85,7 @@ def main() -> int:
         unknown = [w for w in want if w not in known]
         if unknown:
             raise SystemExit(f"{r['id']}: expected {unknown} not in the database")
-        hits = L.retrieve(conn, r["question"].strip(), k=K, fill=not args.no_fill)
+        hits = L.retrieve(conn, r["question"].strip(), k=K, fill=not args.no_fill, dense=args.dense)
         ids = [h.prov_id for h in hits]
         results.append({
             "id": r["id"], "question": r["question"].strip(), "expect": want, "lang": r["lang"].strip(),
@@ -103,7 +106,8 @@ def main() -> int:
     if not args.include_unchecked:
         table["unchecked (not results)"] = summarize(unchecked)
 
-    lines = [f"Retrieval measurement, split={args.split}, fill={'off' if args.no_fill else 'on'}, K={K}", ""]
+    lines = [f"Retrieval measurement, split={args.split}, fill={'off' if args.no_fill else 'on'}, "
+             f"dense={'on' if args.dense else 'off'}, K={K}", ""]
     lines.append(f"{'group':26} {'n':>3} {'top-3':>7} {'hit@1':>7} {'MRR':>6} {'empty':>6}")
     for key, s in table.items():
         if s["n"]:
@@ -118,7 +122,8 @@ def main() -> int:
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.with_suffix(".txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    out.with_suffix(".json").write_text(json.dumps({"split": args.split, "fill": not args.no_fill, "summary": table,
+    out.with_suffix(".json").write_text(json.dumps({"split": args.split, "fill": not args.no_fill, "dense": args.dense,
+                                                    "summary": table,
                                                     "results": results}, ensure_ascii=False, indent=1), encoding="utf-8")
     print("\n".join(lines[:len(table) + 4]))
     print(f"\nPer question: {out.with_suffix('.txt')}")
