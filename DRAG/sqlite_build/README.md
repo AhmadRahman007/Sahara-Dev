@@ -44,36 +44,48 @@ The two inventory sign-offs were re-signed after the business rows were added (I
 - **4d (runs 89-90):** SROs searchable (exact by number, BM25 over in-force ones); `03_check_retrieval.py` still 30/30.
 - Known gap: SROs of 2024-2025 and the Rules after 24 Nov 2023 are not collected.
 
-## Stage 5: meaning-based search (built 2026-12-01; off until it passes the gate)
+## Stage 5: meaning-based search (built 2026-12-01; on by default since 2026-12-02)
 
 Questions in Urdu script, mixed Urdu and English, or everyday wording share no words with the law, so BM25 finds
 nothing for them (baseline on `checks/eval_retrieval.csv`: Urdu script 0/29, mixed 0/6 in the top 3).
 `dense.py` adds a fourth step:
 
-- Every in-force section, schedule part, division, clause and SRO is cut into pieces of 180 words, with 40 words
-  shared between neighbouring pieces. Each piece is labelled with its place (for example "Income Tax Ordinance 2001,
-  section 116. RETURNS > Wealth statement.").
-- The pieces are encoded with `intfloat/multilingual-e5-small` (MIT licence).
+- Every in-force section, schedule part, division and clause of the Ordinance and the Rules is cut into pieces of
+  180 words, with 40 words shared between neighbouring pieces. Each piece is labelled with its place (for example
+  "Income Tax Ordinance 2001, section 116. RETURNS > Wealth statement."). 2250 pieces from 850 provisions.
+- The pieces are encoded with `intfloat/multilingual-e5-small` (MIT licence, 384 dimensions, about 48 s on Laiba's
+  laptop). The model runs where the database is read; the law text is never sent anywhere.
 - SROs are not embedded: their OCR text is largely garbled, and in the first dev run such pieces came out on top
   for unrelated Urdu questions. They stay reachable by exact reference and BM25.
-- `--dense-mode csls` (or `SAHARA_DENSE_MODE=csls`) lowers pieces that resemble many others (cross-domain similarity
-  local scaling). Long, repetitive schedule parts (Second Schedule Part IV: 87 pieces) otherwise match almost
-  anything.
-- `lookup.retrieve(..., dense=True)` keeps exact and concept hits first, unchanged. The places after them are filled
-  from BM25 and meaning-based search merged by reciprocal rank fusion, at section level.
+- `lookup.retrieve` keeps exact and concept hits first, unchanged. The places after them are filled from BM25 and
+  meaning-based search merged by reciprocal rank fusion (k=60), at section level.
 
 ```
-pip install sentence-transformers           # once, in the venv (already there from the reranker work)
-python 05_build_dense.py                    # the vectors into sahara.db (dense_chunk, dense_meta); rerun after a rebuild
-python 05_eval_retrieval.py --split dev --out reports/05_eval_bm25
-python 05_eval_retrieval.py --split dev --dense --out reports/05_eval_dense
-python 05_eval_retrieval.py --split dev --dense --dense-mode csls --out reports/05_eval_dense_csls
-python 03_check_retrieval.py --dense        # the build gate (65 questions) must still pass with it on
+pip install sentence-transformers           # once, in the venv
+python 05_build_dense.py                    # the vectors into sahara.db; rerun after ANY rebuild of the provisions
+python 03_check_retrieval.py                # the gate, as the API runs (dense on)
+python 05_eval_retrieval.py --split dev     # measurement (add --no-dense to compare with BM25 only)
 ```
 
-It is switched on for the API only with `SAHARA_DENSE=1`, after the gate passes with `--dense` and the dev numbers
-improve. The test split is used once, for the final comparison. `/version` reports whether it is on, the model and
-a hash of the passages.
+**Switch.** On unless `SAHARA_DENSE=0`. It falls back to BM25 alone, and says so, when the database has no
+vectors, when the vectors were built from older text (the stored passage hash no longer matches), or when the model
+cannot be loaded. The gate reports the first two as warnings (errors with `--dense`) and a model that cannot load
+as an error. `/version` reports `dense.enabled`, `fresh`, the model and the passage hash.
+
+**Results** (top 3 / first place / MRR@10; `reports/05_test_*.json`, run 2026-12-02):
+
+| Test half (35 questions, used once) | BM25 only | With dense |
+|---|---|---|
+| Urdu script (18) | 0/18, 0/18, 0.000 | 7/18, 3/18, 0.269 |
+| English (11) | 5/11, 5/11, 0.485 | 6/11, 6/11, 0.556 |
+| Mixed Urdu and English (6) | 0/6, 0/6, 0.000 | 0/6, 0/6, 0.000 |
+| All | 5/35, 5/35, 0.152 | 13/35, 9/35, 0.313 |
+| Questions with no result at all | 23 | 0 |
+
+Choices made on the dev half (14 questions; Urdu script 11): e5-small plain 6/11 in the top 3; with hubness
+correction (CSLS) 4/11, rejected; e5-base 5/11, a tie at four times the size, so e5-small was kept. The gate passed
+65/65 with every variant. Still missed by every variant: mixed Urdu and English questions, Roman Urdu outside the
+concept table, and one in two English paraphrases. These are the reranker's starting point.
 
 ## Status: stage 3 done
 

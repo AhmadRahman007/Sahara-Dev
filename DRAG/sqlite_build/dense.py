@@ -22,8 +22,10 @@ Deterministic given the model and the stored vectors.
 from __future__ import annotations
 
 import hashlib
+import os
 import re
 import sqlite3
+import sys
 from collections.abc import Callable
 
 import numpy as np
@@ -196,12 +198,36 @@ class DenseIndex:
         return sorted(best.items(), key=lambda kv: -kv[1])[:k]
 
 
+def enabled_by_default() -> bool:
+    """On unless SAHARA_DENSE=0. On by default since 2026-12-02, after the test split confirmed the dev result
+    (Urdu script 0/18 -> 7/18 in the top 3) and the 65-question gate passed with it."""
+    return os.environ.get("SAHARA_DENSE", "1").strip() != "0"
+
+
+def status(conn: sqlite3.Connection) -> dict:
+    """What the database holds. fresh: the stored passage hash equals the passages of the law as it is now, so a
+    rebuild of the provisions without rerunning 05_build_dense.py is noticed (vectors from the old text are never used)."""
+    have = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    meta = dict(conn.execute("SELECT key, value FROM dense_meta").fetchall()) if "dense_meta" in have else {}
+    if not meta:
+        return {"present": False, "fresh": False, "model": None, "pieces": None, "passages_sha256": None}
+    words, overlap = int(meta.get("chunk_words", CHUNK_WORDS)), int(meta.get("overlap", OVERLAP))
+    fresh = passages_sha256(passages(conn, words, overlap)) == meta.get("passages_sha256")
+    return {"present": True, "fresh": fresh, "model": meta.get("model"), "pieces": meta.get("pieces"),
+            "passages_sha256": meta.get("passages_sha256")}
+
+
 _INDEX: dict[str, DenseIndex | None] = {}
 
 
 def index_for(conn: sqlite3.Connection) -> DenseIndex | None:
-    """One loaded index per database file (the query model is loaded on first search)."""
+    """One loaded index per database file (the query model is loaded on first search). None when there are no
+    vectors, or when they were built from text that has since changed: callers then use BM25 alone."""
     path = conn.execute("PRAGMA database_list").fetchone()[2] or ":memory:"
     if path not in _INDEX:
-        _INDEX[path] = DenseIndex.load(conn)
+        st = status(conn)
+        if st["present"] and not st["fresh"]:
+            print("dense: the vectors were built from older text; using BM25 only. Rerun 05_build_dense.py.",
+                  file=sys.stderr)
+        _INDEX[path] = DenseIndex.load(conn) if st["fresh"] else None
     return _INDEX[path]

@@ -15,8 +15,9 @@ Usage (from DRAG/sqlite_build/):
   python 05_eval_retrieval.py                 # split dev (default: what may be looked at while tuning)
   python 05_eval_retrieval.py --split test    # the final comparison only
   python 05_eval_retrieval.py --split all --no-fill
-  python 05_eval_retrieval.py --dense         # with meaning-based search (needs 05_build_dense.py first)
-  --out reports/05_eval_dense keeps the two reports side by side
+  python 05_eval_retrieval.py                 # meaning-based search is on by default (needs 05_build_dense.py)
+  python 05_eval_retrieval.py --no-dense      # BM25 only, for comparison
+  --out reports/05_eval_bm25 keeps the two reports side by side
 """
 
 from __future__ import annotations
@@ -70,7 +71,10 @@ def main() -> int:
     ap.add_argument("--csv", default=str(db.HERE / "checks" / "eval_retrieval.csv"))
     ap.add_argument("--split", choices=["dev", "test", "all"], default="dev")
     ap.add_argument("--no-fill", action="store_true", help="old behaviour: concept hits only, no BM25 fill-up")
-    ap.add_argument("--dense", action="store_true", help="merge meaning-based search after the concept hits (dense.py)")
+    on = ap.add_mutually_exclusive_group()
+    on.add_argument("--dense", dest="dense", action="store_const", const=True, default=None,
+                    help="meaning-based search on (the default unless SAHARA_DENSE=0)")
+    on.add_argument("--no-dense", dest="dense", action="store_const", const=False, help="BM25 only, for comparison")
     ap.add_argument("--dense-mode", choices=["plain", "csls"], default=None,
                     help="dense scoring (sets SAHARA_DENSE_MODE for this run; default plain)")
     ap.add_argument("--include-unchecked", action="store_true",
@@ -81,6 +85,13 @@ def main() -> int:
         os.environ["SAHARA_DENSE_MODE"] = args.dense_mode
     conn = db.connect(args.db)
     known = {r[0] for r in conn.execute("SELECT prov_id FROM provision")}
+    if args.dense is None:
+        args.dense = os.environ.get("SAHARA_DENSE", "1").strip() != "0"
+    if args.dense:
+        import dense as D
+        if D.index_for(conn) is None:            # say it, rather than label a BM25 run as dense
+            print("note: no usable dense vectors (missing or stale); this run is BM25 only")
+            args.dense = False
 
     results = []
     for r in csv.DictReader(open(args.csv, encoding="utf-8-sig")):

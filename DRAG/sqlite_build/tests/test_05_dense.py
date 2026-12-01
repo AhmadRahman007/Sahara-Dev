@@ -193,3 +193,54 @@ def test_build_stage_marks_a_crashed_run_failed(tmp_path, monkeypatch):
     conn = sqlite3.connect(copy)
     assert conn.execute("SELECT status FROM build_run WHERE stage = '05_build_dense' "
                         "ORDER BY run_id DESC LIMIT 1").fetchone()[0] == "failed"
+
+
+# --- on by default (2026-12-02) ---------------------------------------------------------------------------------
+
+def test_dense_is_on_by_default_and_sahara_dense_0_switches_it_off(conn_with_index, monkeypatch):
+    q = "کیا مجھے اپنی بیوی کا سونا بھی بتانا ہوگا؟"
+    monkeypatch.delenv("SAHARA_DENSE", raising=False)
+    assert D.enabled_by_default()
+    hits = L.retrieve(conn_with_index, q)
+    assert hits and hits[0].prov_id == "ITO/s116" and hits[0].via == "dense"
+    monkeypatch.setenv("SAHARA_DENSE", "0")
+    assert not D.enabled_by_default() and L.retrieve(conn_with_index, q) == []
+
+
+def test_a_model_that_cannot_load_falls_back_to_bm25(monkeypatch):
+    if not REAL_DB.exists():
+        pytest.skip("sahara.db not built on this machine")
+    conn = sqlite3.connect(f"file:{REAL_DB.as_posix()}?mode=ro", uri=True)
+
+    class Broken:
+        def search(self, q, k=30, mode="plain"):
+            raise OSError("couldn't connect to 'https://huggingface.co'")
+    monkeypatch.setattr(D, "index_for", lambda c: Broken())
+    monkeypatch.setattr(L, "_DENSE_BROKEN", False)
+    q = "withholding tax on payments to a supplier"
+    want = [h.prov_id for h in L.retrieve(conn, q, dense=False)]
+    assert [h.prov_id for h in L.retrieve(conn, q, dense=True)] == want      # no exception, same as BM25
+    assert L._DENSE_BROKEN                                                  # and not retried per question
+    assert [h.prov_id for h in L.retrieve(conn, q, dense=True)] == want
+
+
+def test_vectors_from_older_text_are_ignored(tmp_path, monkeypatch):
+    if not REAL_DB.exists():
+        pytest.skip("sahara.db not built on this machine")
+    copy = tmp_path / "sahara.db"
+    shutil.copy(REAL_DB, copy)
+    monkeypatch.setattr(D, "sentence_transformer_encoder", lambda model, device=None: fake_encoder(64))
+    spec = importlib.util.spec_from_file_location("build05c", BUILD / "05_build_dense.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    monkeypatch.setattr(sys, "argv", ["05_build_dense.py", "--db", str(copy), "--model", "fake-model"])
+    assert mod.main() == 0
+    conn = sqlite3.connect(copy)
+    monkeypatch.setattr(D, "_INDEX", {})
+    st = D.status(conn)
+    assert st["present"] and st["fresh"] and D.index_for(conn) is not None
+    with conn:                                    # a rebuild changed the law text, 05_build_dense.py not rerun
+        conn.execute("UPDATE provision SET text = text || ' amended' WHERE prov_id = 'ITO/s116'")
+    monkeypatch.setattr(D, "_INDEX", {})
+    st = D.status(conn)
+    assert st["present"] and not st["fresh"] and D.index_for(conn) is None

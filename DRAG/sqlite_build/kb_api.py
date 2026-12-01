@@ -135,11 +135,15 @@ def version():
 
 
 def dense_info(conn) -> dict:
-    """Meaning-based search: switched on (SAHARA_DENSE=1) or not, and which vectors are in the database."""
-    have = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
-    meta = dict(conn.execute("SELECT key, value FROM dense_meta").fetchall()) if "dense_meta" in have else {}
-    return {"enabled": os.environ.get("SAHARA_DENSE") == "1" and bool(meta),
-            "model": meta.get("model"), "pieces": meta.get("pieces"), "passages_sha256": meta.get("passages_sha256")}
+    """Meaning-based search: on (default; SAHARA_DENSE=0 switches it off) and usable, and which vectors are in use.
+    fresh is False when the vectors were built from older text (they are then ignored: rerun 05_build_dense.py)."""
+    try:
+        import dense as D
+        st = D.status(conn)
+    except ImportError:
+        return {"enabled": False, "present": None, "fresh": None, "model": None, "pieces": None,
+                "passages_sha256": None}
+    return {"enabled": D.enabled_by_default() and st["fresh"], **st}
 
 
 @app.get("/retrieve")

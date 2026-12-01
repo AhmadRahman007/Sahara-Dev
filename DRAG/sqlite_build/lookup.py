@@ -14,6 +14,7 @@ from __future__ import annotations
 import os
 import re
 import sqlite3
+import sys
 from dataclasses import dataclass
 
 ORDINALS = ["FIRST", "SECOND", "THIRD", "FOURTH", "FIFTH", "SIXTH", "SEVENTH", "EIGHTH", "NINTH", "TENTH"]
@@ -150,10 +151,12 @@ def retrieve(conn: sqlite3.Connection, question: str, k: int = 5, fill: bool = T
     appended after them until there are k results: a wrong or partial concept match no longer hides what BM25 finds.
     BM25 hits that repeat a concept hit, or are a sub-provision of one (ITO/s153/ss3 under ITO/s153), are skipped.
     fill=False is the old behaviour (concept hits only), kept for comparison and rollback.
-    dense=True (or SAHARA_DENSE=1; off by default until it passes the build gate): the places after the concept hits
-    are filled from BM25 and meaning-based search merged (dense.py, reciprocal rank fusion), so a question with no
-    words in common with the law (Urdu script, everyday wording) still finds provisions. Exact and concept hits are
-    never moved. Without dense vectors in the database it behaves as dense=False."""
+    dense (default: on, since 2026-12-02; SAHARA_DENSE=0 switches it off): the places after the concept hits are
+    filled from BM25 and meaning-based search merged (dense.py, reciprocal rank fusion), so a question with no words
+    in common with the law (Urdu script, everyday wording) still finds provisions. Exact and concept hits are never
+    moved. It behaves as dense=False when the database has no vectors, when they are older than the text, or when
+    the model cannot be loaded (said once on stderr; 03_check_retrieval.py reports all three)."""
+    global _DENSE_BROKEN
     found = exact(conn, question)
     if found:
         return found
@@ -161,12 +164,17 @@ def retrieve(conn: sqlite3.Connection, question: str, k: int = 5, fill: bool = T
     if hits and not fill:
         return hits
     if dense is None:
-        dense = os.environ.get("SAHARA_DENSE") == "1"
-    if dense:
-        import dense as D                       # numpy and the model are needed only when this is switched on
-        index = D.index_for(conn)
-        if index is not None:
-            return _fill_fused(conn, question, hits, k, index)
+        dense = os.environ.get("SAHARA_DENSE", "1").strip() != "0"
+    if dense and not _DENSE_BROKEN:
+        try:
+            import dense as D                   # numpy and the model are needed only when this is switched on
+            index = D.index_for(conn)
+            if index is not None:
+                return _fill_fused(conn, question, hits, k, index)
+        except (ImportError, OSError) as e:     # sentence-transformers missing, or the model not downloaded
+            _DENSE_BROKEN = True
+            print(f"lookup: meaning-based search unavailable ({type(e).__name__}: {e}); using BM25 only",
+                  file=sys.stderr)
     seen = [h.prov_id for h in hits]
     for h in bm25(conn, question, k + len(hits)):
         if len(hits) >= k:
@@ -178,6 +186,7 @@ def retrieve(conn: sqlite3.Connection, question: str, k: int = 5, fill: bool = T
 
 
 DENSE_POOL = 30
+_DENSE_BROKEN = False     # set after the first failure, so a broken model is not retried per question
 
 
 def _fill_fused(conn: sqlite3.Connection, question: str, hits: list[Hit], k: int, index) -> list[Hit]:
