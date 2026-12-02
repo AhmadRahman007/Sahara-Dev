@@ -12,6 +12,10 @@
 //     SAHARA_LLM_MODEL=claude-sonnet-5-5       SAHARA_LLM_MODEL=<model name>
 //                                              SAHARA_LLM_BASE_URL=https://api.openai.com/v1   (or the provider's)
 //
+//   Gemini (free key from aistudio.google.com): SAHARA_LLM_PROVIDER=openai, SAHARA_LLM_API_KEY=<Gemini key>,
+//     SAHARA_LLM_MODEL=<a Flash model, e.g. gemini-3.6-flash>,
+//     SAHARA_LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
+//
 // Then restart `npm run dev`. /api/vakil/chat (GET) tells you whether the model is on.
 
 import 'server-only';
@@ -87,10 +91,14 @@ export async function answerFromLaw(args: {
     return { text, model: cfg.model };
   }
 
+  const gemini = cfg.baseUrl.includes('generativelanguage.googleapis.com');
   const res = await fetch(`${cfg.baseUrl}/chat/completions`, {
     method: 'POST', signal,
     headers: { 'content-type': 'application/json', authorization: `Bearer ${cfg.key}` },
-    body: JSON.stringify({ model: cfg.model, max_tokens: 900, temperature: 0,
+    body: JSON.stringify({ model: cfg.model, temperature: 0,
+      // Gemini's models think before answering and the thinking counts against the length limit: keep it low and
+      // leave room, so the answer itself is never cut off.
+      ...(gemini ? { reasoning_effort: 'low', max_tokens: 4000 } : { max_tokens: 900 }),
       messages: [{ role: 'system', content: SYSTEM }, ...history, { role: 'user', content: user }] }),
   });
   const data = await res.json().catch(() => ({}));
