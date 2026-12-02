@@ -13,7 +13,9 @@ separately, so numbers on expected answers nobody has confirmed are never quoted
 This file is not named retrieval_questions_*.csv on purpose: 03_check_retrieval.py (the build gate) does not read it.
 Usage (from DRAG/sqlite_build/):
   python 05_eval_retrieval.py                 # split dev (default: what may be looked at while tuning)
-  python 05_eval_retrieval.py --split test    # the final comparison only
+  python 05_eval_retrieval.py --split test    # the final comparison only (used 2026-12-02)
+  python 05_eval_retrieval.py --split holdout # checks/eval_holdout.csv: questions written outside the team; runs only
+                                              # when every row is checked (expect, or OUT_OF_SCOPE); run once
   python 05_eval_retrieval.py --split all --no-fill
   python 05_eval_retrieval.py                 # meaning-based search is on by default (needs 05_build_dense.py)
   python 05_eval_retrieval.py --no-dense      # BM25 only, for comparison
@@ -69,7 +71,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--db", default=str(db.DEFAULT_DB))
     ap.add_argument("--csv", default=str(db.HERE / "checks" / "eval_retrieval.csv"))
-    ap.add_argument("--split", choices=["dev", "test", "all"], default="dev")
+    ap.add_argument("--split", choices=["dev", "test", "holdout", "all"], default="dev")
     ap.add_argument("--no-fill", action="store_true", help="old behaviour: concept hits only, no BM25 fill-up")
     on = ap.add_mutually_exclusive_group()
     on.add_argument("--dense", dest="dense", action="store_const", const=True, default=None,
@@ -93,11 +95,24 @@ def main() -> int:
             print("note: no usable dense vectors (missing or stale); this run is BM25 only")
             args.dense = False
 
-    results = []
-    for r in csv.DictReader(open(args.csv, encoding="utf-8-sig")):
+    if args.split == "holdout" and Path(args.csv).name == "eval_retrieval.csv":
+        args.csv = str(db.HERE / "checks" / "eval_holdout.csv")
+    rows = list(csv.DictReader(open(args.csv, encoding="utf-8-sig")))
+    if args.split == "holdout":                  # measured once, on frozen and signed rows only
+        open_rows = [r["id"] for r in rows if r["split"].strip() == "holdout" and not (r.get("checked_by") or "").strip()]
+        if open_rows:
+            raise SystemExit(f"holdout rows not checked yet: {', '.join(open_rows)}. Fill in expect and checked_by, "
+                             "commit the file, then run this once.")
+    results, out_of_scope = [], []
+    for r in rows:
         if args.split != "all" and r["split"].strip() != args.split:
             continue
         want = [w.strip() for w in r["expect"].split(";") if w.strip()]
+        if want == ["OUT_OF_SCOPE"]:             # not scored: shows what Sahara returns for a question it cannot answer
+            hits = L.retrieve(conn, r["question"].strip(), k=3, fill=not args.no_fill, dense=args.dense)
+            out_of_scope.append({"id": r["id"], "question": r["question"].strip(), "lang": r["lang"].strip(),
+                                 "hits": [{"prov_id": h.prov_id, "via": h.via} for h in hits]})
+            continue
         unknown = [w for w in want if w not in known]
         if unknown:
             raise SystemExit(f"{r['id']}: expected {unknown} not in the database")
@@ -135,12 +150,19 @@ def main() -> int:
         flag = "" if r["checked"] else "  [unchecked]"
         lines.append(f"{mark} {r['id']} [{r['lang']}] {r['question']}{flag}")
         lines.append(f"       want {';'.join(r['expect'])}, rank {r['rank'] or '-'}; top 3: {top}")
+    if out_of_scope:
+        lines.append("")
+        lines.append(f"Out of scope (not scored, {len(out_of_scope)}): what Sahara returns where the law it holds has no answer")
+        for r in out_of_scope:
+            top = ", ".join(f"{h['prov_id']} ({h['via']})" for h in r["hits"]) or "(nothing)"
+            lines.append(f"     {r['id']} [{r['lang']}] {r['question']}")
+            lines.append(f"       top 3: {top}")
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.with_suffix(".txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     out.with_suffix(".json").write_text(json.dumps({"split": args.split, "fill": not args.no_fill, "dense": args.dense,
                                                     "summary": table,
-                                                    "results": results}, ensure_ascii=False, indent=1), encoding="utf-8")
+                                                    "results": results, "out_of_scope": out_of_scope}, ensure_ascii=False, indent=1), encoding="utf-8")
     print("\n".join(lines[:len(table) + 4]))
     print(f"\nPer question: {out.with_suffix('.txt')}")
     return 0

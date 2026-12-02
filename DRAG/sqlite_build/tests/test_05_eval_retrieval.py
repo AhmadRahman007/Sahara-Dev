@@ -59,3 +59,36 @@ def test_expected_provisions_exist():
     for r in ROWS:
         for w in r["expect"].split(";"):
             assert w.strip() in known, (r["id"], w)
+
+
+HOLDOUT = BUILD / "checks" / "eval_holdout.csv"
+
+
+def test_holdout_rows_are_well_formed():
+    rows = list(csv.DictReader(open(HOLDOUT, encoding="utf-8-sig")))
+    assert list(rows[0].keys()) == ["id", "question", "expect", "lang", "kind", "split", "note", "checked_by", "checked_on"]
+    assert len({r["id"] for r in rows}) == len(rows)
+    for r in rows:
+        assert r["split"] == "holdout" and r["kind"] == "outside" and r["question"].strip(), r["id"]
+        assert r["lang"] in {"en", "ur", "roman", "mixed"}, r["id"]
+        if r["checked_by"].strip():                     # a signed row says what it expects, or that it is out of scope
+            assert r["expect"].strip(), r["id"]
+
+
+@pytest.mark.skipif(not REAL_DB.exists(), reason="sahara.db not built on this machine")
+def test_holdout_expectations_exist():
+    conn = sqlite3.connect(f"file:{REAL_DB.as_posix()}?mode=ro", uri=True)
+    known = {r[0] for r in conn.execute("SELECT prov_id FROM provision")} | {"OUT_OF_SCOPE"}
+    for r in csv.DictReader(open(HOLDOUT, encoding="utf-8-sig")):
+        for w in [w.strip() for w in r["expect"].split(";") if w.strip()]:
+            assert w in known, (r["id"], w)
+
+
+def test_holdout_refuses_to_run_before_every_row_is_signed(tmp_path, monkeypatch):
+    f = tmp_path / "h.csv"
+    f.write_text("id,question,expect,lang,kind,split,note,checked_by,checked_on\n"
+                 "h01,kitna tax,,roman,outside,holdout,,,\n", encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["05_eval_retrieval.py", "--split", "holdout", "--csv", str(f),
+                                      "--out", str(tmp_path / "o")])
+    with pytest.raises(SystemExit, match="not checked yet"):
+        E.main()
