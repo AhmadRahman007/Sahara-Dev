@@ -1,13 +1,13 @@
 term,prov_id,why,approved_by,approved_on
-exempt,ITO/sch2/pI,Second Schedule Part I: exemptions from total income (gratuity cl.13; medical allowance cl.139),,
-exemption,ITO/sch2/pI,Second Schedule Part I,,
-exemptions,ITO/sch2/pI,Second Schedule Part I heading,,
-treasury,ITO/s160,s.160 payment of tax collected or deducted (into the treasury),,
-deposit tax,ITO/s160,s.160,,
-deposit the tax,ITO/s160,s.160,,
-record,ITO/s174,s.174 records,,
-records,ITO/s174,s.174 records,,
-keep records,ITO/s174,s.174,,
-bank account,ITO/s114A,s.114A business bank account (the bank-account rule for a business),,
-personal bank account,ITO/s114A,s.114A: business transactions through a declared business account,,
-non filer,ITO/sch10,Tenth Schedule: higher rates for persons not on the active taxpayers list (outside the hand-checked scope),,
+exempt,ITO/sch2/pI,Second Schedule Part I: exemptions from total income (gratuity cl.13; medical allowance cl.139),Laiba,2026-12-02
+exemption,ITO/sch2/pI,Second Schedule Part I,Laiba,2026-12-02
+exemptions,ITO/sch2/pI,Second Schedule Part I heading,Laiba,2026-12-02
+treasury,ITO/s160,s.160 payment of tax collected or deducted (into the treasury),Laiba,2026-12-02
+deposit tax,ITO/s160,s.160,Laiba,2026-12-02
+deposit the tax,ITO/s160,s.160,Laiba,2026-12-02
+record,ITO/s174,s.174 records,Laiba,2026-12-02
+records,ITO/s174,s.174 records,Laiba,2026-12-02
+keep records,ITO/s174,s.174,Laiba,2026-12-02
+bank account,ITO/s114A,s.114A business bank account (the bank-account rule for a business),Laiba,2026-12-02
+personal bank account,ITO/s114A,s.114A: business transactions through a declared business account,Laiba,2026-12-02
+non filer,ITO/sch10,Tenth Schedule: higher rates for persons not on the active taxpayers list (outside the hand-checked scope),Laiba,2026-12-02
