@@ -1,0 +1,24 @@
+/* FILE: frontend/components/SpeakButton.module.css | READ-ALOUD BUTTON (app theme tokens only, like VoiceButton) */
+
+.wrap { display: inline-flex; align-items: center; gap: 8px; vertical-align: middle; }
+
+.btn, .btnOn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; padding: 0; cursor: pointer;
+  border: 1px solid var(--rule); background: var(--paper-3); color: var(--ink-faint);
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+.btn:hover { border-color: var(--ink); color: var(--ink); }
+.btnOn { background: var(--ink); border-color: var(--ink); color: var(--paper-3); }
+.btn:focus-visible, .btnOn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+.spinner {
+  width: 12px; height: 12px; border: 2px solid var(--ink-faint); border-top-color: var(--paper-3);
+  border-radius: 50%; animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+
+.error { font-size: 12px; color: var(--stamp); }
+
+.progress { font-size: 12px; color: var(--ink-faint); }

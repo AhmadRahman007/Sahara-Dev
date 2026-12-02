@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // OCR engine copied from node_modules by scripts/copy-ocr-assets.mjs (third-party, minified)
     "public/tesseract/**",
+    // ONNX runtime copied by scripts/copy-voice-runtime.mjs (third-party, minified)
+    "public/ort/**",
   ]),
 ]);
 
