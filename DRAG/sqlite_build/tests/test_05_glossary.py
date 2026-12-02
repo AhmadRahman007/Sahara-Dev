@@ -52,13 +52,25 @@ def test_loader_checks_catch_bad_rows():
             "glossary_duplicate"} <= codes
 
 
+def unsigned_copy(tmp_path) -> Path:
+    """The glossary with every signature removed, so these tests do not depend on whether the real file is signed."""
+    rows = list(csv.DictReader(open(CSV, encoding="utf-8-sig")))
+    out = tmp_path / "glossary_unsigned.csv"
+    with open(out, "w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0].keys()), lineterminator="\n")
+        w.writeheader()
+        w.writerows([dict(r, checked_by="", checked_on="") for r in rows])
+    return out
+
+
 @pytest.fixture()
 def glossary_db(tmp_path, monkeypatch):
     if not REAL_DB.exists():
         pytest.skip("sahara.db not built on this machine")
     copy = tmp_path / "sahara.db"
     shutil.copy(REAL_DB, copy)
-    monkeypatch.setattr(sys, "argv", ["05_load_glossary.py", "--db", str(copy), "--provisional"])
+    monkeypatch.setattr(sys, "argv", ["05_load_glossary.py", "--db", str(copy), "--csv", str(unsigned_copy(tmp_path)),
+                                      "--provisional"])
     assert G.main() == 0
     return copy
 
@@ -66,7 +78,8 @@ def glossary_db(tmp_path, monkeypatch):
 def test_unchecked_rows_load_only_when_provisional_and_then_the_gate_fails(glossary_db, monkeypatch, tmp_path):
     conn = sqlite3.connect(glossary_db)
     assert dict(conn.execute("SELECT key, value FROM glossary_meta"))["provisional"] == "1"
-    monkeypatch.setattr(sys, "argv", ["05_load_glossary.py", "--db", str(glossary_db)])
+    monkeypatch.setattr(sys, "argv", ["05_load_glossary.py", "--db", str(glossary_db),
+                                      "--csv", str(tmp_path / "glossary_unsigned.csv")])
     assert G.main() == 1                                 # without --provisional the unchecked rows are refused
     assert dict(conn.execute("SELECT key, value FROM glossary_meta"))["provisional"] == "1"   # earlier load kept
     gate = load_module("gate03g", "03_check_retrieval.py")
