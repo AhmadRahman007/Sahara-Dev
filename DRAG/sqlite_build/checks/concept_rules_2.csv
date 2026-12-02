@@ -1,39 +1,39 @@
 terms,prov_id,why,approved_by,approved_on
-due date + penalty,ITO/s118,pair: the filing date (s.118) with its default penalty (s.182),,
-due date + penalty,ITO/s182,pair: see above,,
-deadline + penalty,ITO/s118,pair,,
-deadline + penalty,ITO/s182,pair,,
-last date + penalty,ITO/s118,pair,,
-last date + penalty,ITO/s182,pair,,
-deadline + fine,ITO/s118,pair: fine as a synonym of penalty,,
-deadline + fine,ITO/s182,pair,,
-last date + fine,ITO/s118,pair,,
-last date + fine,ITO/s182,pair,,
-deadline + late,ITO/s118,pair: filing late,,
-deadline + late,ITO/s182,pair,,
-wages + advance tax,ITO/s149,specificity: tax taken from wages is the employer's deduction (s.149) not the taxpayer's own advance tax (s.147),,
-employer + deduct,ITO/s149,specificity: the employer deducts under s.149,,
-employer + deducts,ITO/s149,specificity,,
-atl + late,ITO/s182A,specificity: s.182A over s.181A and s.4AB for late filing and the ATL,,
-atl + surcharge,ITO/s182A,specificity: the ATL surcharge is in s.182A (not the s.4AB surcharge),,
-active taxpayers list + surcharge,ITO/s182A,specificity,,
-advance tax + sell + property,ITO/s236C,specificity: advance tax at sale (s.236C) over s.147,,
-advance tax + sale + property,ITO/s236C,specificity,,
-advance tax + selling + property,ITO/s236C,specificity,,
-gain + plot,ITO/s37,specificity: a gain on a plot is a capital gain (s.37; the rates follow by cross-reference),,
-gain + property,ITO/s37,specificity,,
-car + employer,ITO/s13,phrasing: a car from the employer is a perquisite (s.13) valued under rule 5,,
-car + employer,ITR/s5,phrasing: pair with s.13,,
-vehicle + employer,ITO/s13,phrasing,,
-vehicle + employer,ITR/s5,phrasing: pair with s.13,,
-deduct + business income,ITO/s20,phrasing: deductions in computing business income (s.20),,
-gain + gold,ITO/s37,phrasing: gold is a capital asset (s.37),,
-gain + jewellery,ITO/s37,phrasing,,
-profit + gold,ITO/s37,phrasing,,
-loss + set off,ITO/s57,grounding: setting off a business loss (s.57),,
-money + abroad,ITO/s111,grounding: money received from abroad (s.111(4) foreign remittances),,
-car + registered,ITO/s231B,grounding: tax collected at registration of a motor vehicle,,
-keep + records,ITO/s174,grounding: "records" alone is weak; with "keep" it is s.174,,
-tenant + rent,ITO/s155,grounding: "tenant" alone is weak; with "rent" it is s.155,,
-selling + shares,ITO/s37A,grounding: "shares" alone is weak (bonus shares); selling shares is s.37A,,
-sell + shares,ITO/s37A,grounding,,
+due date + penalty,ITO/s118,pair: the filing date (s.118) with its default penalty (s.182),Laiba,2026-12-02
+due date + penalty,ITO/s182,pair: see above,Laiba,2026-12-02
+deadline + penalty,ITO/s118,pair,Laiba,2026-12-02
+deadline + penalty,ITO/s182,pair,Laiba,2026-12-02
+last date + penalty,ITO/s118,pair,Laiba,2026-12-02
+last date + penalty,ITO/s182,pair,Laiba,2026-12-02
+deadline + fine,ITO/s118,pair: fine as a synonym of penalty,Laiba,2026-12-02
+deadline + fine,ITO/s182,pair,Laiba,2026-12-02
+last date + fine,ITO/s118,pair,Laiba,2026-12-02
+last date + fine,ITO/s182,pair,Laiba,2026-12-02
+deadline + late,ITO/s118,pair: filing late,Laiba,2026-12-02
+deadline + late,ITO/s182,pair,Laiba,2026-12-02
+wages + advance tax,ITO/s149,specificity: tax taken from wages is the employer's deduction (s.149) not the taxpayer's own advance tax (s.147),Laiba,2026-12-02
+employer + deduct,ITO/s149,specificity: the employer deducts under s.149,Laiba,2026-12-02
+employer + deducts,ITO/s149,specificity,Laiba,2026-12-02
+atl + late,ITO/s182A,specificity: s.182A over s.181A and s.4AB for late filing and the ATL,Laiba,2026-12-02
+atl + surcharge,ITO/s182A,specificity: the ATL surcharge is in s.182A (not the s.4AB surcharge),Laiba,2026-12-02
+active taxpayers list + surcharge,ITO/s182A,specificity,Laiba,2026-12-02
+advance tax + sell + property,ITO/s236C,specificity: advance tax at sale (s.236C) over s.147,Laiba,2026-12-02
+advance tax + sale + property,ITO/s236C,specificity,Laiba,2026-12-02
+advance tax + selling + property,ITO/s236C,specificity,Laiba,2026-12-02
+gain + plot,ITO/s37,specificity: a gain on a plot is a capital gain (s.37; the rates follow by cross-reference),Laiba,2026-12-02
+gain + property,ITO/s37,specificity,Laiba,2026-12-02
+car + employer,ITO/s13,phrasing: a car from the employer is a perquisite (s.13) valued under rule 5,Laiba,2026-12-02
+car + employer,ITR/s5,phrasing: pair with s.13,Laiba,2026-12-02
+vehicle + employer,ITO/s13,phrasing,Laiba,2026-12-02
+vehicle + employer,ITR/s5,phrasing: pair with s.13,Laiba,2026-12-02
+deduct + business income,ITO/s20,phrasing: deductions in computing business income (s.20),Laiba,2026-12-02
+gain + gold,ITO/s37,phrasing: gold is a capital asset (s.37),Laiba,2026-12-02
+gain + jewellery,ITO/s37,phrasing,Laiba,2026-12-02
+profit + gold,ITO/s37,phrasing,Laiba,2026-12-02
+loss + set off,ITO/s57,grounding: setting off a business loss (s.57),Laiba,2026-12-02
+money + abroad,ITO/s111,grounding: money received from abroad (s.111(4) foreign remittances),Laiba,2026-12-02
+car + registered,ITO/s231B,grounding: tax collected at registration of a motor vehicle,Laiba,2026-12-02
+keep + records,ITO/s174,grounding: "records" alone is weak; with "keep" it is s.174,Laiba,2026-12-02
+tenant + rent,ITO/s155,grounding: "tenant" alone is weak; with "rent" it is s.155,Laiba,2026-12-02
+selling + shares,ITO/s37A,grounding: "shares" alone is weak (bonus shares); selling shares is s.37A,Laiba,2026-12-02
+sell + shares,ITO/s37A,grounding,Laiba,2026-12-02

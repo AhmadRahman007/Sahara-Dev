@@ -1,16 +1,16 @@
 term,prov_id,why,approved_by,approved_on
-national tax number,ITO/s181,s.181 registration (NTN spelled out),,
-not on the active taxpayers list,ITO/sch10,Tenth Schedule: rules for persons not appearing in the ATL,,
-not on active taxpayers list,ITO/sch10,Tenth Schedule,,
-not in the atl,ITO/sch10,Tenth Schedule,,
-not on the atl,ITO/sch10,Tenth Schedule,,
-non atl,ITO/sch10,Tenth Schedule,,
-phone bill,ITO/s236,s.236 telephone and internet users,,
-mobile phone bill,ITO/s236,s.236,,
-internet bill,ITO/s236,s.236,,
-internet bills,ITO/s236,s.236,,
-let out,ITO/s15,s.15 income from property (rent of a property let out),,
-farming income,ITO/s41,s.41 agricultural income,,
-farming land,ITO/s41,s.41,,
-excess tax,ITO/s170,s.170 refunds of tax paid in excess,,
-listed shares,ITO/s37A,s.37A capital gain on disposal of securities,,
+national tax number,ITO/s181,s.181 registration (NTN spelled out),Laiba,2026-12-02
+not on the active taxpayers list,ITO/sch10,Tenth Schedule: rules for persons not appearing in the ATL,Laiba,2026-12-02
+not on active taxpayers list,ITO/sch10,Tenth Schedule,Laiba,2026-12-02
+not in the atl,ITO/sch10,Tenth Schedule,Laiba,2026-12-02
+not on the atl,ITO/sch10,Tenth Schedule,Laiba,2026-12-02
+non atl,ITO/sch10,Tenth Schedule,Laiba,2026-12-02
+phone bill,ITO/s236,s.236 telephone and internet users,Laiba,2026-12-02
+mobile phone bill,ITO/s236,s.236,Laiba,2026-12-02
+internet bill,ITO/s236,s.236,Laiba,2026-12-02
+internet bills,ITO/s236,s.236,Laiba,2026-12-02
+let out,ITO/s15,s.15 income from property (rent of a property let out),Laiba,2026-12-02
+farming income,ITO/s41,s.41 agricultural income,Laiba,2026-12-02
+farming land,ITO/s41,s.41,Laiba,2026-12-02
+excess tax,ITO/s170,s.170 refunds of tax paid in excess,Laiba,2026-12-02
+listed shares,ITO/s37A,s.37A capital gain on disposal of securities,Laiba,2026-12-02

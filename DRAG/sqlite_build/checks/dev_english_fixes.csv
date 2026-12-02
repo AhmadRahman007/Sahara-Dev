@@ -1,25 +1,25 @@
 id,question,expect,topic,split,note,checked_by,checked_on
-f1a,if i file my income tax return after the deadline what penalty applies,ITO/s118;ITO/s182,pairs,dev-en,"fix 1 (pairs); written by Claude from scratch, not from the failing question",,
-f1b,penalty for missing the due date of my return,ITO/s118;ITO/s182,pairs,dev-en,fix 1 (pairs); written by Claude from scratch,,
-f1c,what fine is charged when a return is submitted after the last date,ITO/s118;ITO/s182,pairs,dev-en,fix 1 (pairs); written by Claude from scratch,,
-f1d,what is the deadline for individuals and what happens if they file late,ITO/s118;ITO/s182,pairs,dev-en,fix 1 (pairs); written by Claude from scratch,,
-f1e,is there a fine if i miss the deadline for my tax return,ITO/s118;ITO/s182,pairs,dev-en,fix 1 (pairs); written by Claude from scratch,,
-f2a,my employer deducts tax every month from my wages is that allowed,ITO/s149,specificity,dev-en,fix 2 (specificity); written by Claude from scratch,,
-f2b,why did my company take advance tax from my monthly salary,ITO/s149,specificity,dev-en,fix 2 (specificity); written by Claude from scratch,,
-f2c,what surcharge is payable to get my name back on the atl after a late return,ITO/s182A,specificity,dev-en,fix 2 (specificity); written by Claude from scratch,,
-f2d,how much advance tax is collected when i sell my house property,ITO/s236C,specificity,dev-en,fix 2 (specificity); written by Claude from scratch,,
-f2e,how is the gain on selling an inherited plot taxed,ITO/s37,specificity,dev-en,fix 2 (specificity); written by Claude from scratch,,
-f2f,is the gain on property i sell after five years taxed,ITO/s37,specificity,dev-en,fix 2 (specificity); written by Claude from scratch,,
-f3a,do i need a national tax number before i can file,ITO/s181,phrasing,dev-en,fix 3 (phrasing); written by Claude from scratch,,
-f3b,is withholding higher for a person not on the active taxpayers list,ITO/sch10,phrasing,dev-en,fix 3 (phrasing); written by Claude from scratch,,
-f3c,how is a vehicle my employer lets me use valued for tax,ITO/s13;ITR/s5,phrasing,dev-en,fix 3 (phrasing); written by Claude from scratch,,
-f3d,which costs of running a shop can i deduct from business income,ITO/s20,phrasing,dev-en,fix 3 (phrasing); written by Claude from scratch,,
-f3e,tax on selling gold coins at a profit,ITO/s37,phrasing,dev-en,fix 3 (phrasing); written by Claude from scratch,,
-f3f,withholding tax charged on internet bills,ITO/s236,phrasing,dev-en,fix 3 (phrasing); written by Claude from scratch,,
-f5a,is income from a flat i let out to students taxed,ITO/s15,grounding,dev-en,fix 5 (grounding); written by Claude from scratch,,
-f5b,can a business loss be set off against next year's profit,ITO/s57,grounding,dev-en,fix 5 (grounding); written by Claude from scratch,,
-f5c,is farming income exempt from income tax,ITO/s41,grounding,dev-en,fix 5 (grounding); written by Claude from scratch,,
-f5d,will i get excess tax back if too much was deducted,ITO/s170,grounding,dev-en,fix 5 (grounding); written by Claude from scratch,,
-f5e,is the money my son sends from abroad every month taxable,ITO/s111,grounding,dev-en,fix 5 (grounding); written by Claude from scratch,,
-f5f,what tax do i pay when my new car is registered,ITO/s231B,grounding,dev-en,fix 5 (grounding); written by Claude from scratch,,
-f5g,what records must i keep for my shop and for how long,ITO/s174,grounding,dev-en,fix 5 (grounding); written by Claude from scratch,,
+f1a,if i file my income tax return after the deadline what penalty applies,ITO/s118;ITO/s182,pairs,dev-en,"fix 1 (pairs); written by Claude from scratch, not from the failing question",Laiba,2026-12-02
+f1b,penalty for missing the due date of my return,ITO/s118;ITO/s182,pairs,dev-en,fix 1 (pairs); written by Claude from scratch,Laiba,2026-12-02
+f1c,what fine is charged when a return is submitted after the last date,ITO/s118;ITO/s182,pairs,dev-en,fix 1 (pairs); written by Claude from scratch,Laiba,2026-12-02
+f1d,what is the deadline for individuals and what happens if they file late,ITO/s118;ITO/s182,pairs,dev-en,fix 1 (pairs); written by Claude from scratch,Laiba,2026-12-02
+f1e,is there a fine if i miss the deadline for my tax return,ITO/s118;ITO/s182,pairs,dev-en,fix 1 (pairs); written by Claude from scratch,Laiba,2026-12-02
+f2a,my employer deducts tax every month from my wages is that allowed,ITO/s149,specificity,dev-en,fix 2 (specificity); written by Claude from scratch,Laiba,2026-12-02
+f2b,why did my company take advance tax from my monthly salary,ITO/s149,specificity,dev-en,fix 2 (specificity); written by Claude from scratch,Laiba,2026-12-02
+f2c,what surcharge is payable to get my name back on the atl after a late return,ITO/s182A,specificity,dev-en,fix 2 (specificity); written by Claude from scratch,Laiba,2026-12-02
+f2d,how much advance tax is collected when i sell my house property,ITO/s236C,specificity,dev-en,fix 2 (specificity); written by Claude from scratch,Laiba,2026-12-02
+f2e,how is the gain on selling an inherited plot taxed,ITO/s37,specificity,dev-en,fix 2 (specificity); written by Claude from scratch,Laiba,2026-12-02
+f2f,is the gain on property i sell after five years taxed,ITO/s37,specificity,dev-en,fix 2 (specificity); written by Claude from scratch,Laiba,2026-12-02
+f3a,do i need a national tax number before i can file,ITO/s181,phrasing,dev-en,fix 3 (phrasing); written by Claude from scratch,Laiba,2026-12-02
+f3b,is withholding higher for a person not on the active taxpayers list,ITO/sch10,phrasing,dev-en,fix 3 (phrasing); written by Claude from scratch,Laiba,2026-12-02
+f3c,how is a vehicle my employer lets me use valued for tax,ITO/s13;ITR/s5,phrasing,dev-en,fix 3 (phrasing); written by Claude from scratch,Laiba,2026-12-02
+f3d,which costs of running a shop can i deduct from business income,ITO/s20,phrasing,dev-en,fix 3 (phrasing); written by Claude from scratch,Laiba,2026-12-02
+f3e,tax on selling gold coins at a profit,ITO/s37,phrasing,dev-en,fix 3 (phrasing); written by Claude from scratch,Laiba,2026-12-02
+f3f,withholding tax charged on internet bills,ITO/s236,phrasing,dev-en,fix 3 (phrasing); written by Claude from scratch,Laiba,2026-12-02
+f5a,is income from a flat i let out to students taxed,ITO/s15,grounding,dev-en,fix 5 (grounding); written by Claude from scratch,Laiba,2026-12-02
+f5b,can a business loss be set off against next year's profit,ITO/s57,grounding,dev-en,fix 5 (grounding); written by Claude from scratch,Laiba,2026-12-02
+f5c,is farming income exempt from income tax,ITO/s41,grounding,dev-en,fix 5 (grounding); written by Claude from scratch,Laiba,2026-12-02
+f5d,will i get excess tax back if too much was deducted,ITO/s170,grounding,dev-en,fix 5 (grounding); written by Claude from scratch,Laiba,2026-12-02
+f5e,is the money my son sends from abroad every month taxable,ITO/s111,grounding,dev-en,fix 5 (grounding); written by Claude from scratch,Laiba,2026-12-02
+f5f,what tax do i pay when my new car is registered,ITO/s231B,grounding,dev-en,fix 5 (grounding); written by Claude from scratch,Laiba,2026-12-02
+f5g,what records must i keep for my shop and for how long,ITO/s174,grounding,dev-en,fix 5 (grounding); written by Claude from scratch,Laiba,2026-12-02
