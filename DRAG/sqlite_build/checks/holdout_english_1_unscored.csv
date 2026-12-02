@@ -1,0 +1,3 @@
+id,question,expect,topic,split,note,checked_by,checked_on
+f12,Can I get a tax credit for buying shares or paying life insurance premiums?,ITO/s62,salaried,holdout-en-unscored,questions: salaried outside writer; labels: team draft; not scored: s62 not in corpus (bucket C),Laiba,2026-12-02
+u03,How much zakat is deducted from my savings account?,OUT_OF_SCOPE,borderline,holdout-en-unscored,questions: salaried outside writer; labels: team draft; not scored: borderline (s60 covers zakat as a deduction),Laiba,2026-12-02
