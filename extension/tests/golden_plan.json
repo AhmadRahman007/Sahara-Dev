@@ -1,0 +1,205 @@
+{
+ "schema": "sahara-iris-autofill/1",
+ "tax_year": 2026,
+ "return": "114(1)",
+ "sources": [
+  "Income from Salary"
+ ],
+ "resident": true,
+ "steps": [
+  {
+   "screen": [
+    "Employment",
+    "Salary"
+   ],
+   "title": "Income from salary",
+   "cells": [
+    {
+     "col": 0,
+     "value": 2880000,
+     "label": "Pay, wages or other remuneration",
+     "code": "1009"
+    },
+    {
+     "col": 0,
+     "value": 180000,
+     "label": "Allowances (medical allowance)",
+     "code": "1049"
+    },
+    {
+     "col": 2,
+     "value": 180000,
+     "label": "Allowances: exempt part (Second Schedule, Part I, cl. 139)",
+     "code": "1049"
+    }
+   ]
+  },
+  {
+   "screen": [
+    "Employment",
+    "Tax Deductions"
+   ],
+   "title": "Tax deducted from salary (s.149)",
+   "cells": [
+    {
+     "col": 0,
+     "value": 2880000,
+     "label": "Salary of employees u/s 149: taxable amount",
+     "code": "64020004"
+    },
+    {
+     "col": 1,
+     "value": 272400,
+     "label": "Salary of employees u/s 149: tax deducted",
+     "code": "64020004"
+    }
+   ]
+  },
+  {
+   "screen": [
+    "Tax Chargeable / Payments",
+    "Allowances, Reductions and Credits"
+   ],
+   "title": "Deductible allowances",
+   "cells": [
+    {
+     "col": 0,
+     "value": 9500,
+     "label": "Zakat u/s 60",
+     "find": "Zakat u/s 60"
+    }
+   ],
+   "add": {
+    "button": "+ Allowances",
+    "items": [
+     "Zakat u/s 60"
+    ]
+   }
+  },
+  {
+   "screen": [
+    "Tax Chargeable / Payments",
+    "Withholding Tax"
+   ],
+   "title": "Tax already paid (adjustable)",
+   "cells": [
+    {
+     "col": 1,
+     "value": 45000,
+     "label": "Purchase / Transfer of Immovable Property u/s 236K",
+     "find": "Purchase / Transfer of Immovable Property u/s 236K"
+    }
+   ],
+   "add": {
+    "button": "+ Section",
+    "section": "Adjustable Tax",
+    "items": [
+     "Purchase / Transfer of Immovable Property u/s 236K"
+    ]
+   }
+  },
+  {
+   "screen": [
+    "116 - Wealth Statement",
+    "Reconciliation of Net Assets"
+   ],
+   "title": "Reconciliation of net assets",
+   "cells": [
+    {
+     "col": 0,
+     "value": 6380400,
+     "label": "Net assets on 30 June 2025 (previous year)",
+     "code": "703002"
+    },
+    {
+     "col": 0,
+     "value": 240000,
+     "label": "Vehicle Running / Maintenance",
+     "find": "Vehicle Running / Maintenance"
+    },
+    {
+     "col": 0,
+     "value": 60000,
+     "label": "Local Traveling",
+     "find": "Local Traveling"
+    },
+    {
+     "col": 0,
+     "value": 180000,
+     "label": "Electricity",
+     "find": "Electricity"
+    },
+    {
+     "col": 0,
+     "value": 12000,
+     "label": "Water",
+     "find": "Water"
+    },
+    {
+     "col": 0,
+     "value": 36000,
+     "label": "Gas",
+     "find": "Gas"
+    },
+    {
+     "col": 0,
+     "value": 48000,
+     "label": "Telephone",
+     "find": "Telephone"
+    },
+    {
+     "col": 0,
+     "value": 60000,
+     "label": "Medical",
+     "find": "Medical"
+    },
+    {
+     "col": 0,
+     "value": 84000,
+     "label": "Functions / Gatherings",
+     "find": "Functions / Gatherings"
+    },
+    {
+     "col": 0,
+     "value": 480000,
+     "label": "Other Personal / Household Expenses",
+     "find": "Other Personal / Household Expenses"
+    },
+    {
+     "col": 0,
+     "value": 326900,
+     "label": "Donation, Zakat, Annuity, Profit on Debt, Life Insurance Premium, etc.",
+     "find": "Donation, Zakat, Annuity, Profit on Debt, Life Insurance Premium, etc."
+    }
+   ],
+   "add": {
+    "button": "+ Expenses",
+    "items": [
+     "Vehicle Running / Maintenance",
+     "Local Traveling",
+     "Electricity",
+     "Water",
+     "Gas",
+     "Telephone",
+     "Medical",
+     "Functions / Gatherings",
+     "Other Personal / Household Expenses",
+     "Donation, Zakat, Annuity, Profit on Debt, Life Insurance Premium, etc."
+    ]
+   }
+  }
+ ],
+ "manual": [
+  "Employment \u2192 Salary \u2192 + Add Employer Details: Employer's NTN and name",
+  "Withholding Tax: each section asks for the withholding agent's name and NTN, as on the certificate or challan",
+  "Wealth Statement \u2192 Personal Assets / Liabilities: add each asset at cost (bank accounts, vehicles, property, gold, household effects) with its details",
+  "Press CALCULATE, then check the Unreconciled Amount (703000) is 0",
+  "Check every figure against your documents, then Save. Submit is always your decision."
+ ],
+ "expect": {
+  "total_tax": 270215,
+  "tax_paid": 317400,
+  "balance": -47185,
+  "taxable_income": 2870500
+ }
+}

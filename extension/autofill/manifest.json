@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "SAHARA IRIS Autofill",
+  "version": "0.2.0",
+  "description": "Fills your FBR IRIS 2.0 income tax return (114(1), salaried) from your SAHARA filing draft. You review; it never saves or submits.",
+  "permissions": ["storage"],
+  "host_permissions": ["https://iris.fbr.gov.pk/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    { "matches": ["https://iris.fbr.gov.pk/*"], "js": ["filler.js", "panel.js"], "run_at": "document_idle" }
+  ],
+  "externally_connectable": { "matches": ["http://localhost:3000/*", "http://127.0.0.1:3000/*"] },
+  "action": { "default_popup": "popup.html", "default_title": "SAHARA IRIS Autofill" }
+}

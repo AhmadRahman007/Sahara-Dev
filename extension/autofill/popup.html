@@ -1,0 +1,17 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+ body{font:13px system-ui;width:290px;margin:12px;color:#1e293b}
+ h1{font-size:15px;margin:0 0 6px;color:#0f766e} p{margin:6px 0;color:#475569}
+ label.btn,button{display:block;width:100%;box-sizing:border-box;text-align:center;padding:8px;margin:6px 0;border-radius:6px;
+   border:0;background:#0f766e;color:#fff;font-weight:600;cursor:pointer}
+ button.sec{background:#e2e8f0;color:#1e293b}
+ #out{font-size:12px;white-space:pre-wrap}
+</style></head><body>
+<h1>SAHARA IRIS Autofill</h1>
+<div id="out">Checking…</div>
+<label class="btn">Load plan file (.json)<input id="file" type="file" accept=".json,application/json" hidden></label>
+<button class="sec" id="open">Open IRIS</button>
+<button class="sec" id="clear">Remove plan</button>
+<p>Your figures stay in this browser. SAHARA never presses Save or Submit on IRIS.</p>
+<script src="popup.js"></script>
+</body></html>
