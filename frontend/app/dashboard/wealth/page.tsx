@@ -5,6 +5,9 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import Link from 'next/link';
+import { supabase } from '@/lib/supabaseClient';
+import { ASSET_HEADS, buildHandover, joinRegisters, LIABILITY_HEADS, saveHandover } from '@/lib/sahara/nisaabHandover';
 import {
   analyseWealth, CATEGORY_NAMES, csvHeaders, guessColumns, importCsv, INFLOWS, money, OUTFLOWS,
   type Analysis, type CsvMapping, type Decision, type OffStatement, type Snapshot, type Statement,
@@ -15,14 +18,19 @@ const DATE_FORMATS = [
   ['%d/%m/%Y', 'DD/MM/YYYY'], ['%d-%m-%Y', 'DD-MM-YYYY'], ['%Y-%m-%d', 'YYYY-MM-DD'],
   ['%d-%b-%Y', 'DD-Mon-YYYY (01-Jul-2026)'], ['%d %b %Y', 'DD Mon YYYY (01 Jul 2026)'], ['%m/%d/%Y', 'MM/DD/YYYY'],
 ];
+// Tax year 2026 (1 July 2025 - 30 June 2026): the return IRIS is taking now, and the year Sahara files.
+const TAX_YEAR = 2026;
+const START = '1 July 2025', END = '30 June 2026';
+
 const FIELDS = [['date', 'Date'], ['narration', 'Description'], ['debit', 'Debit (money out)'],
   ['credit', 'Credit (money in)'], ['balance', 'Balance (optional)']] as const;
 
-type Rows = { name: string; value: string }[];
+type Rows = { name: string; head: string; value: string }[];
+type Heads = { value: string; label: string }[];
 const toMap = (rows: Rows) => Object.fromEntries(rows.filter((r) => r.name.trim() && r.value.trim()).map((r) => [r.name.trim(), Number(r.value) || 0]));
 const snapshot = (cash: string, assets: Rows, liabilities: Rows): Snapshot => ({ cash: Number(cash) || 0, assets: toMap(assets), liabilities: toMap(liabilities) });
 
-function Register({ title, rows, set }: { title: string; rows: Rows; set: (r: Rows) => void }) {
+function Register({ title, rows, set, heads }: { title: string; rows: Rows; set: (r: Rows) => void; heads: Heads }) {
   return (
     <div className={styles.register}>
       <div className={styles.label}>{title}</div>
@@ -30,12 +38,16 @@ function Register({ title, rows, set }: { title: string; rows: Rows; set: (r: Ro
         <div key={i} className={styles.row}>
           <input placeholder="e.g. Car, Plot in G-13, Loan from bank" value={r.name}
             onChange={(e) => set(rows.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
+          <select aria-label="Kind (for your wealth statement)" value={r.head}
+            onChange={(e) => set(rows.map((x, j) => (j === i ? { ...x, head: e.target.value } : x)))}>
+            {heads.map((h) => <option key={h.value} value={h.value}>{h.label}</option>)}
+          </select>
           <input placeholder="Value (Rs)" inputMode="decimal" value={r.value}
             onChange={(e) => set(rows.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)))} />
           <button type="button" className={styles.link} onClick={() => set(rows.filter((_, j) => j !== i))}>Remove</button>
         </div>
       ))}
-      <button type="button" className={styles.link} onClick={() => set([...rows, { name: '', value: '' }])}>+ Add</button>
+      <button type="button" className={styles.link} onClick={() => set([...rows, { name: '', head: heads[0].value, value: '' }])}>+ Add</button>
     </div>
   );
 }
@@ -51,7 +63,7 @@ export default function WealthPage() {
   const [closeBal, setCloseBal] = useState('');
   // wealth outside the banks
   const [taxpayer, setTaxpayer] = useState<'salaried' | 'sole_proprietor'>('salaried');
-  const [closingDate, setClosingDate] = useState('2027-06-30');
+  const [closingDate, setClosingDate] = useState('2026-06-30');
   const [openCash, setOpenCash] = useState('0');
   const [closeCash, setCloseCash] = useState('0');
   const [openAssets, setOpenAssets] = useState<Rows>([]);
@@ -66,6 +78,7 @@ export default function WealthPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showLedger, setShowLedger] = useState(false);
+  const [sent, setSent] = useState(false);
 
   async function pickCsv(f: File) {
     setError(null);
@@ -87,7 +100,7 @@ export default function WealthPage() {
     }
     if (statements.some((s) => s.account_id === alias.trim())) { setError('Give each account a different name.'); return; }
     if (!columns.balance && (!openBal.trim() || !closeBal.trim())) {
-      setError('This CSV has no Balance column, so enter the balance on 1 July 2026 and at the closing date.'); return;
+      setError('This CSV has no Balance column, so enter the balance on ${START} and at the closing date.`'); return;
     }
     setBusy('Reading the statement…');
     try {
@@ -110,7 +123,8 @@ export default function WealthPage() {
     setBusy('Balancing your wealth statement…');
     try {
       setResult(await analyseWealth(statements, snapshot(openCash, openAssets, openDebts),
-        snapshot(closeCash, closeAssets, closeDebts), closingDate, taxpayer, next, spent));
+        snapshot(closeCash, closeAssets, closeDebts), closingDate, taxpayer, next, spent, TAX_YEAR));
+      setSent(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Nisaab could not balance this.');
     } finally { setBusy(null); }
@@ -136,11 +150,32 @@ export default function WealthPage() {
   const rec = result?.reconciliation;
   const balanced = rec && Math.abs(rec.gap) < 1;
 
+  async function sendToSahara() {
+    // Only a balanced statement goes, and only through this browser (no database): Sahara's board picks it up.
+    if (!rec || !balanced) return;
+    setError(null);
+    try {
+      const { data } = await supabase.auth.getUser();
+      if (!data.user) throw new Error('You are signed out. Sign in again to send this to Sahara.');
+      const handover = buildHandover({
+        accounts: statements,
+        cash: { opening: Number(openCash) || 0, closing: Number(closeCash) || 0 },
+        assets: joinRegisters(openAssets, closeAssets),
+        liabilities: joinRegisters(openDebts, closeDebts),
+        reconciliation: rec,
+      }, TAX_YEAR);
+      saveHandover(data.user.id, handover);
+      setSent(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not send this to Sahara.');
+    }
+  }
+
   return (
     <main className={styles.main}>
       <h1 className={styles.title}>Nisaab · Balance my wealth statement</h1>
       <p className={styles.sub}>
-        Add your bank statements and what you owned at the start and end of the tax year (1 July 2026 – 30 June 2027).
+        Add your bank statements and what you owned at the start and end of the tax year ({START} – {END}).
         Nisaab sorts every posting, finds transfers between your own accounts, and checks that your wealth statement
         balances. Nothing is saved: your statements stay in this page.
       </p>
@@ -190,7 +225,7 @@ export default function WealthPage() {
             <label className={styles.field}>Account name
               <input value={alias} onChange={(e) => setAlias(e.target.value)} placeholder="e.g. HBL salary account" />
             </label>
-            <label className={styles.field}>Balance on 1 July 2026
+            <label className={styles.field}>Balance on {START}
               <input inputMode="decimal" value={openBal} onChange={(e) => setOpenBal(e.target.value)}
                 placeholder={mapping.columns.balance ? 'Blank = taken from the statement' : 'Rs'} />
             </label>
@@ -216,21 +251,21 @@ export default function WealthPage() {
             </select>
           </label>
           <label className={styles.field}>Closing date
-            <input type="date" min="2026-07-01" max="2027-06-30" value={closingDate} onChange={(e) => setClosingDate(e.target.value)} />
+            <input type="date" min="2025-07-01" max="2026-06-30" value={closingDate} onChange={(e) => setClosingDate(e.target.value)} />
           </label>
         </div>
         <div className={styles.columns}>
           <div>
-            <h3 className={styles.h3}>On 1 July 2026</h3>
+            <h3 className={styles.h3}>On {START}</h3>
             <label className={styles.field}>Cash in hand<input inputMode="decimal" value={openCash} onChange={(e) => setOpenCash(e.target.value)} /></label>
-            <Register title="Assets (plot, car, gold, shares… at cost)" rows={openAssets} set={setOpenAssets} />
-            <Register title="Loans and other debts" rows={openDebts} set={setOpenDebts} />
+            <Register title="Assets (plot, car, gold, shares… at cost)" rows={openAssets} set={setOpenAssets} heads={ASSET_HEADS} />
+            <Register title="Loans and other debts" rows={openDebts} set={setOpenDebts} heads={LIABILITY_HEADS} />
           </div>
           <div>
             <h3 className={styles.h3}>On the closing date</h3>
             <label className={styles.field}>Cash in hand<input inputMode="decimal" value={closeCash} onChange={(e) => setCloseCash(e.target.value)} /></label>
-            <Register title="Assets (plot, car, gold, shares… at cost)" rows={closeAssets} set={setCloseAssets} />
-            <Register title="Loans and other debts" rows={closeDebts} set={setCloseDebts} />
+            <Register title="Assets (plot, car, gold, shares… at cost)" rows={closeAssets} set={setCloseAssets} heads={ASSET_HEADS} />
+            <Register title="Loans and other debts" rows={closeDebts} set={setCloseDebts} heads={LIABILITY_HEADS} />
           </div>
         </div>
         <button className={styles.primary} disabled={!statements.length || !!busy} onClick={() => run()}>Balance my wealth statement</button>
@@ -249,13 +284,19 @@ export default function WealthPage() {
                 : `Unexplained difference: ${money(rec.gap)}. FBR expects this to be zero.`}
             </div>
             <table className={styles.table}><tbody>
-              <tr><td>Net wealth on 1 July 2026</td><td>{money(rec.opening)}</td></tr>
+              <tr><td>Net wealth on {START}</td><td>{money(rec.opening)}</td></tr>
               {Object.entries(rec.inflows_by_category).map(([k, v]) => <tr key={k}><td>+ {CATEGORY_NAMES[k] ?? k}</td><td>{money(v)}</td></tr>)}
               {Object.entries(rec.outflows_by_category).map(([k, v]) => <tr key={k}><td>− {CATEGORY_NAMES[k] ?? k}</td><td>{money(v)}</td></tr>)}
               <tr className={styles.total}><td>Expected net wealth at closing</td><td>{money(rec.closing_expected)}</td></tr>
               <tr><td>Net wealth you declared at closing</td><td>{money(rec.closing_actual)}</td></tr>
             </tbody></table>
             {result.period.interim && <p className={styles.note}>Interim: the tax year isn&apos;t over, so these are figures to date.</p>}
+            {balanced && !result.period.interim && (
+              <div className={styles.actions}>
+                <button className={styles.primary} onClick={sendToSahara}>Send to Sahara</button>
+                {sent && <span className={styles.note}>Sent. <Link href="/dashboard/chat">Open Sahara →</Link> and press &ldquo;Use my balanced wealth statement from Nisaab&rdquo; in the Wealth statement section.</span>}
+              </div>
+            )}
           </section>
 
           {/* 4. postings to confirm */}

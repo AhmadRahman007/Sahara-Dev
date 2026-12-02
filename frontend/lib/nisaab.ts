@@ -72,10 +72,11 @@ export function importCsv(csv: string, mapping: CsvMapping, accountId: string, o
 }
 
 export function analyseWealth(statements: Statement[], opening: Snapshot, closing: Snapshot, closingDate: string,
-  taxpayerType: 'salaried' | 'sole_proprietor', decisions: Record<string, Decision>, offStatement: OffStatement[] = []) {
+  taxpayerType: 'salaried' | 'sole_proprietor', decisions: Record<string, Decision>, offStatement: OffStatement[] = [],
+  taxYear = 2026) {
   return post<Analysis>('/analyse', {
     statements,
-    opening_wealth: { opening, closing, closing_date: closingDate, taxpayer_type: taxpayerType, tax_year: 2027,
+    opening_wealth: { opening, closing, closing_date: closingDate, taxpayer_type: taxpayerType, tax_year: taxYear,
       context: { category_decisions: decisions, off_statement_entries: offStatement } },
     documents: [],
   });

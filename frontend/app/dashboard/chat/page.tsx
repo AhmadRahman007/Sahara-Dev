@@ -1,58 +1,76 @@
-// FILE: frontend/app/dashboard/chat/page.tsx | SAHARA: FILE MY TAX RETURN (TAX YEAR 2027)
-// 1. Questions, one at a time, each with why Sahara asks it.  2. A board with one upload slot per document the
-// answers call for: the reader reads each as that type, the user checks every figure.  3. The draft return: tax
-// worked out by the tested calculator, less tax already deducted or paid.
-// Saved in this browser only, per account: the answers and the confirmed figures, never the documents themselves.
+// FILE: frontend/app/dashboard/chat/page.tsx | SAHARA: FILE MY TAX RETURN (TAX YEAR 2026)
+// 1. Yes / no questions, one at a time, each with why Sahara asks it (answer by voice or by tapping; ask about the
+//    question and Vakil's law search answers it here).
+// 2. The board: one section per "yes" (salary, arrears, family, vehicles, property, other income, Zakat / donations /
+//    pension, loans, gifts, bills, wealth statement). SAHARA's reader reads documents onto it; Nisaab's balanced
+//    wealth statement fills the wealth section.
+// 3. "Check my board": the return service (services/sahara_return, tax-Calculations) says what's missing, then shows
+//    a plain summary to confirm. 4. Confirmed: the tax, the wealth reconciliation, the IRIS draft and the IRIS plan.
+// Saved in this browser only, per account: answers and figures, never the documents themselves.
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabaseClient';
-import { checkOwnerFields, getOwner } from '@/lib/docOwner';
-import { DOC_NAMES, FIELDS, type DocType } from '@/lib/extract/schema';
+import VoiceButton from '@/components/VoiceButton';
+import SpeakButton from '@/components/SpeakButton';
 import {
-  bottomLine, cleanAnswers, draftInputs, nextQuestion, QUESTIONS, slotsFor,
-  type Answers, type Board, type Doc, type Slot, type TaxLine,
+  answerOf, answered, changeFrom, emptyIntake, nextQuestion, record, stopReason, TAX_YEAR, type Intake,
 } from '@/lib/sahara/filing';
-import { readWithReader, type ReaderResult } from '@/lib/sahara/readDoc';
+import { loadHandover, type Handover } from '@/lib/sahara/nisaabHandover';
+import Board from './board/Board';
+import { applyHandover, formToSend } from './board/draft';
+import type { Issue, Obj } from './board/spec';
 import styles from './sahara.module.css';
 
-const TAX_URL = process.env.NEXT_PUBLIC_TAX_URL || 'http://localhost:8002';
+const RETURN_URL = process.env.NEXT_PUBLIC_RETURN_URL || 'http://localhost:8004';
 const rs = (n: number) => 'Rs ' + Math.round(n).toLocaleString('en-PK');
 
-interface TaxResult { taxable_income: number; tax_before_credits: number; vps_credit: number; donation_credit: number;
-  total_tax: number; lines: TaxLine[]; rules_note: string }
-interface Pending { slot: Slot; file: File; result: ReaderResult; question?: string; mismatch?: string }
+type Stage = 'questions' | 'board' | 'confirm' | 'draft';
+interface DraftLine { label: string; value?: number | string; note?: string }
+interface RunResult {
+  status: 'handoff' | 'invalid' | 'incomplete' | 'needs_confirmation' | 'calculated';
+  missing: Issue[]; wealth_missing: Issue[]; errors: Issue[]; warnings: Issue[];
+  handoff_reason: string | null; summary: string[];
+  tax: { total_tax: number; tax_paid: number; balance: number; outcome: string; steps: string[]; notes: string[] } | null;
+  wealth: { gap: number; status: string; steps: string[]; hints: string[] } | null;
+  draft: { title: string; outcome: string; balance: number; wealth_balanced: boolean; deadline: string;
+    sections: { id: string; title: string; where: string; lines: DraftLine[] }[]; enter_yourself: string[];
+    checks: string[]; disclaimer: string } | null;
+  iris_plan?: Obj;
+}
+interface LawHit { prov_id: string; heading: string | null; text: string }
 
 export default function SaharaPage() {
   const [userId, setUserId] = useState<string | null>(null);
-  const [answers, setAnswers] = useState<Answers>({});
-  const [board, setBoard] = useState<Board>({});
-  const [stage, setStage] = useState<'questions' | 'board' | 'draft'>('questions');
-  const [amount, setAmount] = useState('');
+  const [intake, setIntake] = useState<Intake>(emptyIntake());
+  const [draft, setDraft] = useState<Obj>({});
+  const [stage, setStage] = useState<Stage>('questions');
+  const [result, setResult] = useState<RunResult | null>(null);
+  const [checked, setChecked] = useState(false);
+  const [handover, setHandover] = useState<Handover | null>(null);
+  const [notice, setNotice] = useState<string | undefined>();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState<Pending | null>(null);
-  const [tax, setTax] = useState<TaxResult | null>(null);
+  const [law, setLaw] = useState<{ question: string; hits: LawHit[] } | null>(null);
   const loaded = useRef(false);
-  const fileFor = useRef<Slot | null>(null);
-  const fileInput = useRef<HTMLInputElement>(null);
 
-  const key = userId ? `sahara.filing.2027.${userId}` : null;
+  const key = userId ? `sahara.filing.${TAX_YEAR}.${userId}` : null;
 
   useEffect(() => {
-    // Load this account's saved filing once we know who is signed in (a broken save just starts fresh).
+    // This account's saved filing, and any balanced wealth statement Nisaab sent (a broken save starts fresh).
     supabase.auth.getUser().then(({ data }) => {
       const id = data.user?.id ?? null;
       if (id) {
         try {
-          const saved = JSON.parse(localStorage.getItem(`sahara.filing.2027.${id}`) ?? 'null');
+          const saved = JSON.parse(localStorage.getItem(`sahara.filing.${TAX_YEAR}.${id}`) ?? 'null');
           if (saved) {
-            setAnswers(saved.answers ?? {});
-            setBoard(saved.board ?? {});
-            setStage(saved.stage === 'draft' ? 'board' : saved.stage ?? 'questions');
+            setIntake(saved.intake ?? emptyIntake());
+            setDraft(saved.draft ?? {});
+            setStage(saved.stage === 'board' ? 'board' : 'questions');
           }
         } catch { /* ignore */ }
+        setHandover(loadHandover(id, TAX_YEAR));
       }
       loaded.current = true;
       setUserId(id);
@@ -60,258 +78,244 @@ export default function SaharaPage() {
   }, []);
   useEffect(() => {
     if (!key || !loaded.current) return;
-    try { localStorage.setItem(key, JSON.stringify({ answers, board, stage })); } catch { /* storage full or blocked */ }
-  }, [key, answers, board, stage]);
+    try { localStorage.setItem(key, JSON.stringify({ intake, draft, stage: stage === 'questions' ? 'questions' : 'board' })); } catch { /* full or blocked */ }
+  }, [key, intake, draft, stage]);
 
-  const question = nextQuestion(answers);
-  const slots = slotsFor(answers);
+  const question = nextQuestion(intake);
+  const stopped = stopReason(intake);
 
-  function answer(value: string) {
+  function answer(value: boolean) {
     if (!question) return;
-    const next = cleanAnswers({ ...answers, [question.id]: value });
-    setAnswers(next);
-    setAmount('');
-    if (!nextQuestion(next)) setStage('board');
-  }
-  function changeAnswer(id: string) {
-    const next: Answers = {};
-    for (const q of QUESTIONS) { if (q.id === id) break; if (q.id in answers) next[q.id] = answers[q.id]; }
-    setAnswers(next);
-    setStage('questions');
+    const next = record(intake, question.id, value);
+    setIntake(next);
+    setLaw(null);
+    if (!nextQuestion(next) && !stopReason(next)) setStage('board');
   }
 
-  function pick(slot: Slot) {
-    fileFor.current = slot;
-    fileInput.current?.click();
-  }
-
-  async function upload(file: File) {
-    const slot = fileFor.current;
-    if (!slot) return;
-    setError(null);
-    setBusy(`Reading ${file.name}… (the first document can take a couple of minutes while the reader wakes up)`);
+  const askLaw = useCallback(async (q: string) => {
+    // A question about the question on screen: Vakil's law search, with that question as context.
+    const question = nextQuestion(intake);
+    setLaw({ question: q, hits: [] });
     try {
-      const result = await readWithReader(file, slot.docType);
-      const owner = await getOwner();
-      if (!owner) throw new Error('You are signed out. Sign in again to add documents.');
-      const check = checkOwnerFields(result.fields.HOLDER?.value, result.fields.HOLDER_CNIC?.value, owner);
-      if (check.status === 'not-yours') throw new Error(check.reason);
-      const mismatch = result.matches_expected === false
-        ? `This doesn't look like a ${DOC_NAMES[slot.docType as DocType]?.toLowerCase() ?? 'document of this kind'}${result.looks_like ? `; it looks like a ${DOC_NAMES[result.looks_like as DocType]?.toLowerCase() ?? result.looks_like}` : ''}.`
-        : undefined;
-      const p: Pending = { slot, file, result, question: check.status === 'confirm' ? check.question : undefined, mismatch };
-      if (!p.question && !p.mismatch) addDoc(p); else setPending(p);
+      const r = await fetch('/api/vakil/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: question ? `${q} (${question.ask})` : q, tax_year: TAX_YEAR }) });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error || 'Vakil could not answer that.');
+      setLaw({ question: q, hits: (data.answers ?? []).slice(0, 2) });
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not read this document.');
-    } finally {
-      setBusy(null);
-      if (fileInput.current) fileInput.current.value = '';
+      setLaw(null);
+      setError(e instanceof Error ? e.message : 'Vakil could not answer that.');
     }
+  }, [intake]);
+
+  function fillFromNisaab() {
+    if (!handover) return;
+    const next = applyHandover(draft, handover, intake.answers);
+    if (next) {
+      setDraft(next);
+      setNotice('Your wealth statement was filled from Nisaab. Check it in the Wealth statement section.');
+    } else setNotice('Nothing new to fill from Nisaab: your wealth statement already has these figures.');
   }
 
-  function addDoc(p: Pending) {
-    const fields: Record<string, string> = {};
-    for (const [k, v] of Object.entries(p.result.fields)) fields[k] = v.value;
-    const labels: Record<string, string> = {};
-    for (const [k, v] of Object.entries(p.result.fields)) if (v.printed_label) labels[`_label_${k}`] = v.printed_label;
-    const doc: Doc = { name: p.file.name, fields: { ...fields, ...labels }, confirmed: false };
-    setBoard((b) => ({ ...b, [p.slot.id]: p.slot.many ? [...(b[p.slot.id] ?? []), doc] : [doc] }));
-    setPending(null);
-  }
-
-  function editDoc(slotId: string, i: number, change: Partial<Doc> | { field: string; value: string }) {
-    setBoard((b) => ({
-      ...b,
-      [slotId]: (b[slotId] ?? []).map((d, j) => {
-        if (j !== i) return d;
-        if ('field' in change) return { ...d, confirmed: false, fields: { ...d.fields, [change.field]: change.value } };
-        return { ...d, ...change };
-      }),
-    }));
-  }
-
-  async function workOutTax() {
+  async function check(confirmed: boolean) {
     setError(null);
-    const inputs = draftInputs(answers, board);
-    setBusy('Working out your tax…');
+    setBusy(confirmed ? 'Working out your tax…' : 'Checking your board…');
     try {
-      const res = await fetch(`${TAX_URL}/tax`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tax_year: 2027, kind: inputs.kind, income: inputs.income, zakat: inputs.zakat, vps: inputs.vps, donation: inputs.donation }),
-      }).catch(() => { throw new Error("The tax service isn't running. Start it with: cd services/planner, then uvicorn app:app --port 8002"); });
+      const form = { ...formToSend(draft, confirmed), gates: intake.gates, answers: intake.answers };
+      const res = await fetch(`${RETURN_URL}/run`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ form }) })
+        .catch(() => { throw new Error("The return service isn't running. Start it with: cd services/sahara_return, then uvicorn app:app --port 8004"); });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Could not work out the tax.');
-      setTax(data);
-      setStage('draft');
+      if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Could not check the return.');
+      const r = data as RunResult;
+      setResult(r);
+      setChecked(true);
+      if (r.status === 'handoff') setStage('board');
+      else if (r.status === 'invalid' || r.status === 'incomplete' || r.wealth_missing.length) setStage('board');
+      else if (r.status === 'needs_confirmation') setStage('confirm');
+      else if (r.status === 'calculated') setStage('draft');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not work out the tax.');
+      setError(e instanceof Error ? e.message : 'Could not check the return.');
     } finally { setBusy(null); }
   }
 
-  function download() {
-    if (!tax) return;
-    const inputs = draftInputs(answers, board);
-    const line = bottomLine(tax.total_tax, inputs);
-    const draft = { app: 'SAHARA', tax_year: 2027, prepared: new Date().toISOString(), status: 'DRAFT: check every figure before filing',
-      taxpayer_type: inputs.kind, answers, income: inputs.incomeLines, taxable_income: tax.taxable_income, tax: tax.lines,
-      total_tax: tax.total_tax, tax_already_paid: inputs.adjustable, taxed_separately: inputs.separate, ...line };
-    const url = URL.createObjectURL(new Blob([JSON.stringify(draft, null, 2)], { type: 'application/json' }));
+  function downloadPlan() {
+    if (!result?.iris_plan) return;
+    const url = URL.createObjectURL(new Blob([JSON.stringify(result.iris_plan, null, 2)], { type: 'application/json' }));
     const a = document.createElement('a');
-    a.href = url; a.download = 'sahara-draft-return-2027.json'; a.click();
+    a.href = url; a.download = `sahara-iris-plan-${TAX_YEAR}.json`; a.click();
     URL.revokeObjectURL(url);
   }
 
-  const inputs = stage === 'draft' ? draftInputs(answers, board) : null;
-  const line = tax && inputs ? bottomLine(tax.total_tax, inputs) : null;
-  const confirmedAll = slots.length > 0 && slots.every((s) => (board[s.id] ?? []).length && (board[s.id] ?? []).every((d) => d.confirmed));
+  const boardIssues = result && stage === 'board' ? result : null;
+  const done = answered(intake);
 
   return (
     <main className={styles.main}>
       <span className={styles.who}>Sahara</span>
-      <h1 className={styles.title}>File my tax return · 2027</h1>
-      <p className={styles.sub}>Tax year 1 July 2026 – 30 June 2027. Sahara asks a few questions, reads your documents, and prepares a draft return you check before filing.</p>
+      <h1 className={styles.title}>File my tax return · {TAX_YEAR}</h1>
+      <p className={styles.sub}>Tax year 1 July 2025 – 30 June 2026, the return IRIS is taking now. Sahara asks a few questions,
+        reads your documents, checks everything and prepares the return for you to check before filing.</p>
       <ol className={styles.steps}>
         <li className={stage === 'questions' ? styles.on : undefined}>Questions</li>
-        <li className={stage === 'board' ? styles.on : undefined}>Your documents</li>
-        <li className={stage === 'draft' ? styles.on : undefined}>Draft return</li>
+        <li className={stage === 'board' ? styles.on : undefined}>Your board</li>
+        <li className={stage === 'confirm' ? styles.on : undefined}>Confirm</li>
+        <li className={stage === 'draft' ? styles.on : undefined}>Your return</li>
       </ol>
 
       {/* answers so far */}
-      {Object.keys(answers).length > 0 && stage === 'questions' && (
+      {stage === 'questions' && done.length > 0 && (
         <section className={styles.card}>
-          {QUESTIONS.filter((q) => q.id in answers).map((q) => (
+          {done.map((q) => (
             <div key={q.id} className={styles.answered}>
               <span>{q.ask}</span>
-              <span><b>{q.options?.find((o) => o.value === answers[q.id])?.label ?? (q.kind === 'yesno' ? (answers[q.id] === 'yes' ? 'Yes' : 'No') : rs(Number(answers[q.id])))}</b>{' '}
-                <button className={styles.link} onClick={() => changeAnswer(q.id)}>Change</button></span>
+              <span><b>{answerOf(intake, q.id) ? 'Yes' : 'No'}</b>{' '}
+                <button className={styles.link} onClick={() => { setIntake(changeFrom(intake, q.id)); setStage('questions'); }}>Change</button></span>
             </div>
           ))}
         </section>
       )}
 
-      {stage === 'questions' && question && (
+      {stopped && (
+        <section className={`${styles.card} ${styles.warnCard}`}>
+          <p>{stopped}</p>
+          <p className={styles.why}><Link href="/dashboard/wealth">Nisaab</Link> · <Link href="/dashboard/vakil">Vakil</Link></p>
+        </section>
+      )}
+
+      {stage === 'questions' && question && !stopped && (
         <section className={styles.card}>
           <h2 className={styles.question}>{question.ask}</h2>
           <p className={styles.why}><b>Why we ask:</b> {question.why}</p>
           <div className={styles.choices}>
-            {question.kind === 'yesno' && (<>
-              <button className={styles.choice} onClick={() => answer('yes')}>Yes</button>
-              <button className={styles.choice} onClick={() => answer('no')}>No</button>
-            </>)}
-            {question.kind === 'choice' && question.options?.map((o) => (
-              <button key={o.value} className={styles.choice} onClick={() => answer(o.value)}>{o.label}</button>
-            ))}
-            {question.kind === 'amount' && (
-              <form onSubmit={(e) => { e.preventDefault(); if (Number(amount) >= 0 && amount.trim()) answer(String(Number(amount.replace(/,/g, '')))); }}>
-                <input className={styles.amount} inputMode="decimal" placeholder="Rs" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus />
-                <button className={styles.primary} type="submit">Next</button>
-              </form>
-            )}
+            <button className={styles.choice} onClick={() => answer(true)}>Yes</button>
+            <button className={styles.choice} onClick={() => answer(false)}>No</button>
+            <VoiceButton kind="yes_no" onConfirm={(a) => answer(a.value === true)} onAsk={(q) => askLaw(q)} disabled={!!busy} />
           </div>
+          {law && (
+            <div className={styles.doc}>
+              <p className={styles.why}><b>You asked:</b> {law.question}</p>
+              {law.hits.length === 0 ? <p className={styles.muted}>Vakil is looking that up…</p> : law.hits.map((h) => (
+                <div key={h.prov_id}>
+                  <p><b>{h.heading ?? h.prov_id}</b> <span className={styles.muted}>({h.prov_id})</span></p>
+                  <p className={styles.why}>{h.text.length > 600 ? h.text.slice(0, 600) + '…' : h.text}</p>
+                  <SpeakButton text={h.text.slice(0, 600)} />
+                </div>
+              ))}
+              <p className={styles.why}><Link href="/dashboard/vakil">Ask Vakil more →</Link> Then answer the question above.</p>
+            </div>
+          )}
+        </section>
+      )}
+
+      {stage === 'questions' && !question && !stopped && (
+        <section className={styles.card}>
+          <p>All questions answered.</p>
+          <button className={styles.primary} onClick={() => setStage('board')}>Open my board</button>
         </section>
       )}
 
       {stage === 'board' && (
         <>
-          <p className={styles.note}>Your answers call for {slots.length} document{slots.length === 1 ? '' : 's'}. Add each one: Sahara reads it and shows every figure with the label it was read from. Check them, correct anything wrong, then confirm.{' '}
+          <p className={styles.note}>Fill each section; SAHARA&apos;s reader can read the documents marked for it.{' '}
             <button className={styles.link} onClick={() => setStage('questions')}>Change my answers</button></p>
-          {slots.map((slot) => (
-            <section key={slot.id} className={styles.card}>
-              <div className={styles.slotHead}>
-                <div><h2 className={styles.h2}>{slot.title}</h2><p className={styles.why}>{slot.why}</p></div>
-                {(slot.many || !(board[slot.id] ?? []).length) && (
-                  <button className={styles.primary} disabled={!!busy} onClick={() => pick(slot)}>{(board[slot.id] ?? []).length ? 'Add another' : 'Upload'}</button>
-                )}
-              </div>
-              {(board[slot.id] ?? []).map((d, i) => (
-                <div key={i} className={styles.doc}>
-                  <div className={styles.docHead}>
-                    <span>{d.name}{d.fields.HOLDER ? <span className={styles.muted}> · for {d.fields.HOLDER}</span> : null}</span>
-                    <button className={styles.link} onClick={() => setBoard((b) => ({ ...b, [slot.id]: (b[slot.id] ?? []).filter((_, j) => j !== i) }))}>Remove</button>
-                  </div>
-                  <table className={styles.table}><tbody>
-                    {Object.entries(FIELDS[slot.docType as DocType] ?? {}).map(([k, name]) => (
-                      <tr key={k}>
-                        <td>{name}</td>
-                        <td>
-                          <input className={styles.field} value={d.fields[k] ?? ''} placeholder="not on the document"
-                            onChange={(e) => editDoc(slot.id, i, { field: k, value: e.target.value })} />
-                          {d.fields[`_label_${k}`] && <div className={styles.muted}>read next to “{d.fields[`_label_${k}`]}”</div>}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody></table>
-                  {d.confirmed
-                    ? <p className={styles.ok}>Confirmed <button className={styles.link} onClick={() => editDoc(slot.id, i, { confirmed: false })}>Edit</button></p>
-                    : <button className={styles.choice} onClick={() => editDoc(slot.id, i, { confirmed: true })}>These figures are right</button>}
-                </div>
-              ))}
-            </section>
-          ))}
-          <section className={styles.card}>
-            <h2 className={styles.h2}>Wealth statement</h2>
-            <p className={styles.why}>Every filer also submits a wealth statement that must balance. <Link href="/dashboard/wealth">Balance it with Nisaab →</Link></p>
-          </section>
-          <div className={styles.actions}>
-            <button className={styles.primary} disabled={!!busy} onClick={workOutTax}>Work out my tax</button>
-            {!confirmedAll && <span className={styles.muted}>You can work it out now; unconfirmed or missing documents are left out and listed.</span>}
-          </div>
+          {result?.status === 'handoff' && result.handoff_reason && (
+            <section className={`${styles.card} ${styles.warnCard}`}><p>{result.handoff_reason}</p></section>
+          )}
+          {boardIssues && (boardIssues.missing.length + boardIssues.wealth_missing.length + boardIssues.errors.length) > 0 && (
+            <p className={styles.error} role="alert">
+              {boardIssues.missing.length + boardIssues.wealth_missing.length + boardIssues.errors.length} thing(s) still need your attention. They&apos;re marked on the board.
+            </p>
+          )}
+          <Board
+            answers={intake.answers}
+            draft={draft}
+            onDraft={setDraft}
+            missing={boardIssues ? [...boardIssues.missing, ...boardIssues.wealth_missing] : []}
+            errors={boardIssues?.errors ?? []}
+            warnings={boardIssues?.warnings ?? []}
+            checked={checked}
+            busy={!!busy}
+            onCheck={() => check(false)}
+            notice={notice}
+            nisaab={handover}
+            onUseNisaab={fillFromNisaab}
+          />
         </>
       )}
 
-      {stage === 'draft' && tax && inputs && line && (
-        <>
-          <section className={styles.card}>
-            <h2 className={styles.h2}>Your draft return</h2>
-            <div className={line.refund ? styles.ok : styles.bottom}>
-              {line.refund ? `Refund due: ${rs(line.refund)}` : line.payable ? `Tax still to pay: ${rs(line.payable)}` : 'Nothing more to pay.'}
-            </div>
-            <table className={styles.table}><tbody>
-              {inputs.incomeLines.map((l, i) => <tr key={`i${i}`}><td>{l.label}<div className={styles.muted}>{l.ref}</div></td><td>{rs(l.amount)}</td></tr>)}
-              {tax.lines.map((l, i) => <tr key={`t${i}`} className={l.label.startsWith('Total') ? styles.total : undefined}><td>{l.label}<div className={styles.muted}>{l.ref}</div></td><td>{rs(l.amount)}</td></tr>)}
-              {inputs.adjustable.map((l, i) => <tr key={`a${i}`}><td>Less: {l.label}<div className={styles.muted}>{l.ref}</div></td><td>−{rs(l.amount)}</td></tr>)}
-              <tr className={styles.total}><td>{line.refund ? 'Refund due' : 'Tax still to pay'}</td><td>{rs(line.refund || line.payable)}</td></tr>
-            </tbody></table>
-          </section>
-          {inputs.separate.length > 0 && (
-            <section className={styles.card}>
-              <h2 className={styles.h2}>Income taxed separately at source</h2>
-              <p className={styles.why}>Shown in your return but not added to the income above. The tax already deducted on it is taken as settling it in this draft.</p>
-              <table className={styles.table}><tbody>
-                {inputs.separate.map((l, i) => <tr key={i}><td>{l.label}<div className={styles.muted}>{l.ref}</div></td><td>{rs(l.amount)}</td></tr>)}
-              </tbody></table>
-            </section>
+      {stage === 'confirm' && result && (
+        <section className={styles.card}>
+          <h2 className={styles.h2}>Is this right?</h2>
+          <p className={styles.why}>Sahara works out your tax only from what you confirm here.</p>
+          <ul className={styles.list}>{result.summary.map((l, i) => <li key={i}>{l}</li>)}</ul>
+          {result.warnings.length > 0 && (
+            <>
+              <h3 className={styles.h2}>Worth a second look</h3>
+              <ul className={styles.list}>{result.warnings.map((w, i) => <li key={i}>{w.message}</li>)}</ul>
+            </>
           )}
-          {inputs.missing.length > 0 && (
-            <section className={styles.card}>
-              <h2 className={styles.h2}>Not included yet</h2>
-              <ul className={styles.list}>{inputs.missing.map((m) => <li key={m}>{m}: no confirmed document</li>)}</ul>
-            </section>
-          )}
-          <section className={styles.card}>
-            <p className={styles.why}>This is a draft to check, not tax advice. Rates: {tax.rules_note}</p>
-            <div className={styles.actions}>
-              <button className={styles.primary} onClick={download}>Download draft (for the IRIS extension)</button>
-              <button className={styles.link} onClick={() => setStage('board')}>Back to my documents</button>
-            </div>
-          </section>
-        </>
-      )}
-
-      {pending && (
-        <section className={`${styles.card} ${styles.warnCard}`} role="alertdialog" aria-label="Check this document">
-          {pending.mismatch && <p><b>{pending.mismatch}</b> It was added to “{pending.slot.title}”.</p>}
-          {pending.question && <p>{pending.question}</p>}
           <div className={styles.actions}>
-            <button className={styles.primary} onClick={() => addDoc(pending)}>{pending.question ? 'Yes, it is mine. Add it' : 'Add it anyway'}</button>
-            <button className={styles.link} onClick={() => setPending(null)}>Don&apos;t add it</button>
+            <button className={styles.primary} disabled={!!busy} onClick={() => check(true)}>Yes, this is right. Work out my tax</button>
+            <button className={styles.link} onClick={() => setStage('board')}>Back to my board</button>
           </div>
         </section>
       )}
 
+      {stage === 'draft' && result?.tax && result.draft && (
+        <>
+          <section className={styles.card}>
+            <h2 className={styles.h2}>{result.draft.title}</h2>
+            <div className={result.tax.balance < 0 ? styles.ok : styles.bottom}>
+              {result.tax.balance < 0 ? `Refund due: ${rs(-result.tax.balance)}` : result.tax.balance > 0 ? `Tax still to pay: ${rs(result.tax.balance)}` : 'Nothing more to pay.'}
+            </div>
+            <p className={styles.why}>Total tax {rs(result.tax.total_tax)} · already deducted or paid {rs(result.tax.tax_paid)} ·
+              wealth statement {result.draft.wealth_balanced ? 'balances' : 'does not balance yet'} · deadline: {result.draft.deadline}</p>
+          </section>
+          {result.draft.sections.map((s) => (
+            <section key={s.id} className={styles.card}>
+              <h2 className={styles.h2}>{s.title}</h2>
+              <p className={styles.muted}>IRIS: {s.where}</p>
+              <table className={styles.table}><tbody>
+                {s.lines.map((l, i) => (
+                  <tr key={i}><td>{l.label}{l.note && <div className={styles.muted}>{l.note}</div>}</td>
+                    <td>{typeof l.value === 'number' ? rs(l.value) : l.value ?? ''}</td></tr>
+                ))}
+              </tbody></table>
+            </section>
+          ))}
+          <section className={styles.card}>
+            <h2 className={styles.h2}>How your tax was worked out</h2>
+            <ul className={styles.list}>{result.tax.steps.map((l, i) => <li key={i}>{l}</li>)}</ul>
+            {result.wealth && (<>
+              <h2 className={styles.h2}>Wealth reconciliation</h2>
+              <ul className={styles.list}>{result.wealth.steps.map((l, i) => <li key={i}>{l}</li>)}</ul>
+            </>)}
+          </section>
+          {(result.draft.enter_yourself.length > 0 || result.draft.checks.length > 0) && (
+            <section className={styles.card}>
+              {result.draft.enter_yourself.length > 0 && (<>
+                <h2 className={styles.h2}>You enter these yourself on IRIS</h2>
+                <ul className={styles.list}>{result.draft.enter_yourself.map((l, i) => <li key={i}>{l}</li>)}</ul>
+              </>)}
+              {result.draft.checks.length > 0 && (<>
+                <h2 className={styles.h2}>Check before you submit</h2>
+                <ul className={styles.list}>{result.draft.checks.map((l, i) => <li key={i}>{l}</li>)}</ul>
+              </>)}
+            </section>
+          )}
+          <section className={styles.card}>
+            <p className={styles.why}>{result.draft.disclaimer}</p>
+            <div className={styles.actions}>
+              <button className={styles.primary} onClick={downloadPlan} disabled={!result.iris_plan}>Download for the IRIS extension</button>
+              <button className={styles.link} onClick={() => setStage('board')}>Back to my board</button>
+            </div>
+          </section>
+        </>
+      )}
+
       {busy && <p className={styles.status} aria-live="polite">{busy}</p>}
       {error && <p className={styles.error} role="alert">{error}</p>}
-      <input ref={fileInput} type="file" hidden accept="application/pdf,image/*" onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); }} />
     </main>
   );
 }

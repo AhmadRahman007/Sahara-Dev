@@ -1,0 +1,597 @@
+// What the board asks for, section by section.
+//
+// Every field path is a path in the tax-Calculations form (TaxForm in tax-Calculations/form.py), so
+// the board's draft is sent to the backend as it is. A section is shown only when the user answered
+// "yes" to its question in the chat (or always, for salary, bills and the wealth statement).
+// Keep in step with tax-Calculations/form.py.
+
+export type Obj = Record<string, unknown>;
+export type Answers = Record<string, boolean | undefined>;
+
+/** Documents SAHARA's reader can read onto the board (readDoc.ts). */
+export type Reader = "salary-certificate" | "bank-statement" | "bank-tax-certificate" | "electricity-bill" | "token-tax-receipt";
+
+/** Something the return service says is missing or wrong, on a form field ("employers.0.tax_deducted"). */
+export interface Issue {
+  field: string;
+  message: string;
+}
+
+export interface Option {
+  value: string | number;
+  label: string;
+}
+
+export interface FieldSpec {
+  key: string;
+  label: string;
+  kind: "amount" | "int" | "text" | "yesno" | "choice";
+  hint?: string;
+  options?: Option[];
+  /** Not required by the checks (left empty = 0 / not used). */
+  optional?: boolean;
+  /** Shown only when this returns true (item = the object the field belongs to). */
+  when?: (item: Obj) => boolean;
+  /** Wide field (takes the full row). */
+  wide?: boolean;
+}
+
+export interface GroupBlock {
+  type: "group";
+  /** Path of the object the fields belong to ("" = the top of the form). */
+  path: string;
+  title?: string;
+  note?: string;
+  fields: FieldSpec[];
+  /** A checkbox that switches the group on and off: on = the value at `toggle.path` exists. */
+  toggle?: { path: string; label: string; empty: unknown };
+  when?: (draft: Obj) => boolean;
+}
+
+export interface ListBlock {
+  type: "list";
+  path: string;
+  itemName: string;
+  addLabel: string;
+  fields: FieldSpec[];
+  /** At least this many items are needed. */
+  min?: (draft: Obj, answers: Answers) => number;
+  /** Most items allowed. */
+  max?: (answers: Answers) => number;
+  newItem?: () => Obj;
+  /** Each item can be filled by reading this document. */
+  reader?: Reader;
+  when?: (draft: Obj) => boolean;
+  title?: string;
+  empty?: string;
+}
+
+export interface ActionBlock {
+  type: "action";
+  id: "assets-from-answers" | "bank-statement" | "bank-tax-certificate" | "nisaab";
+}
+
+export type Block = GroupBlock | ListBlock | ActionBlock;
+
+export interface DocSpec {
+  name: string;
+  why: string;
+  /** SAHARA's reader can read it (upload button), otherwise the user types figures from it. */
+  reader?: Reader;
+}
+
+export interface SectionSpec {
+  id: string;
+  title: string;
+  intro: string;
+  /** Issue paths from the backend that belong to this section. */
+  prefixes: string[];
+  docs: DocSpec[];
+  blocks: Block[];
+  show: (answers: Answers) => boolean;
+}
+
+// ─────────────────────────────── helpers ───────────────────────────────
+const yes = (key: string) => (a: Answers) => a[key] === true;
+const always = () => true;
+const is = (key: string, ...values: unknown[]) => (o: Obj) => values.includes(o[key]);
+
+const OWNED_BOUGHT_SOLD: Option[] = [
+  { value: "owned", label: "Owned before July 2025" },
+  { value: "bought", label: "Bought this year" },
+  { value: "sold", label: "Sold this year" },
+];
+
+export const ASSET_HEADS: Option[] = [
+  { value: "cash", label: "Cash / bank account" },
+  { value: "property", label: "Property" },
+  { value: "motor_vehicle", label: "Motor vehicle" },
+  { value: "precious_possession", label: "Gold / jewellery" },
+  { value: "investment", label: "Investment (shares, funds, certificates, prize bonds, loans given)" },
+  { value: "household_effects", label: "Household effects" },
+  { value: "personal_items", label: "Personal items" },
+  { value: "equipment", label: "Equipment" },
+  { value: "animal", label: "Animal" },
+  { value: "in_others_name", label: "In spouse's / children's name" },
+  { value: "other", label: "Any other asset" },
+];
+
+export const LIABILITY_HEADS: Option[] = [
+  { value: "loan", label: "Loan / borrowing" },
+  { value: "mortgage", label: "Mortgage" },
+  { value: "payable", label: "Credit card / payable" },
+  { value: "advance_received", label: "Advance received" },
+];
+
+/** IRIS personal-expense heads (tax-Calculations/wealth.py EXPENSE_HEADS) + family contribution. */
+export const EXPENSE_FIELDS: FieldSpec[] = [
+  { key: "rent", label: "Rent", kind: "amount" },
+  { key: "rates_taxes", label: "Rates, taxes, charges, cess", kind: "amount" },
+  { key: "vehicle", label: "Vehicle running and maintenance", kind: "amount", hint: "Fuel, repairs, token tax" },
+  { key: "travel", label: "Travelling", kind: "amount" },
+  { key: "electricity", label: "Electricity", kind: "amount" },
+  { key: "water", label: "Water", kind: "amount" },
+  { key: "gas", label: "Gas", kind: "amount" },
+  { key: "telephone", label: "Telephone and internet", kind: "amount" },
+  { key: "insurance_security", label: "Asset insurance and security", kind: "amount" },
+  { key: "medical", label: "Medical", kind: "amount" },
+  { key: "education", label: "Education", kind: "amount", hint: "School and university fees" },
+  { key: "club", label: "Club", kind: "amount" },
+  { key: "functions", label: "Functions and gatherings", kind: "amount", hint: "Weddings, Eid, parties" },
+  { key: "annuity_insurance_other", label: "Life insurance, annuity", kind: "amount" },
+  { key: "other", label: "Other household expenses", kind: "amount", hint: "Groceries, clothes, everything else" },
+  {
+    key: "family_contribution",
+    label: "Paid for you by family members",
+    kind: "amount",
+    hint: "If you live with family and they share the costs",
+  },
+];
+
+const RECEIPT_FIELDS = (gift: boolean): FieldSpec[] => [
+  { key: "label", label: gift ? "From whom (for your reference)" : "Lender (for your reference)", kind: "text", optional: true, wide: true },
+  { key: "amount", label: "Amount", kind: "amount" },
+  ...(gift
+    ? [{ key: "from_relative", label: "From a relative?", kind: "yesno", hint: "Parents, grandparents, children, siblings, uncles, aunts, cousins, spouse's family" } as FieldSpec]
+    : []),
+  { key: "through_bank", label: "By bank transfer, cheque or digital payment?", kind: "yesno" },
+  { key: "giver_has_ntn", label: gift ? "Does the giver have an NTN?" : "Does the lender have an NTN? (yes for a bank)", kind: "yesno" },
+];
+
+// ─────────────────────────────── the sections ───────────────────────────────
+export const SECTIONS: SectionSpec[] = [
+  {
+    id: "salary",
+    title: "Salary",
+    intro: "Your annual salary certificate from each employer, for July 2025 to June 2026.",
+    prefixes: ["employers"],
+    docs: [{ name: "Salary certificate", why: "Gross salary, basic, medical allowance and tax deducted", reader: "salary-certificate" }],
+    show: always,
+    blocks: [
+      {
+        type: "list",
+        path: "employers",
+        itemName: "Employer",
+        addLabel: "Add another employer",
+        reader: "salary-certificate",
+        min: (_d, a) => (a.changed_jobs ? 2 : 1),
+        max: (a) => (a.changed_jobs ? 6 : 1),
+        newItem: () => ({}),
+        fields: [
+          { key: "label", label: "Employer name (for your reference)", kind: "text", optional: true, wide: true },
+          { key: "gross_salary", label: "Gross salary for the year", kind: "amount", hint: "Includes bonus and leave encashment" },
+          { key: "basic_salary", label: "Basic salary for the year", kind: "amount" },
+          { key: "medical_allowance", label: "Medical allowance for the year", kind: "amount", hint: "0 if none" },
+          { key: "tax_deducted", label: "Tax deducted by employer", kind: "amount" },
+          {
+            key: "medical_reimbursed",
+            label: "Does the employer also pay your medical bills?",
+            kind: "yesno",
+            hint: "Free treatment or reimbursement, on top of the allowance",
+            when: (e) => typeof e.medical_allowance === "number" ? e.medical_allowance > 0 : !!(e.medical_allowance && (e.medical_allowance as Obj).value),
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "arrears",
+    title: "Bonus and arrears",
+    intro: "A bonus is already in your gross salary. Arrears (salary for an earlier year) can be taxed at that year's rates.",
+    prefixes: ["salary_extras"],
+    docs: [{ name: "Employer's arrears breakdown", why: "Which year each arrear belongs to" }],
+    show: yes("bonus_or_arrears"),
+    blocks: [
+      {
+        type: "group",
+        path: "salary_extras",
+        fields: [{ key: "arrears_received", label: "Was any of this year's salary for an earlier year?", kind: "yesno" }],
+      },
+      {
+        type: "list",
+        path: "salary_extras.arrears",
+        itemName: "Arrear",
+        addLabel: "Add an arrear",
+        when: (d) => (d.salary_extras as Obj | undefined)?.arrears_received === true,
+        min: () => 1,
+        newItem: () => ({}),
+        fields: [
+          {
+            key: "tax_year",
+            label: "Tax year it belongs to",
+            kind: "choice",
+            options: [
+              { value: 2025, label: "2025" },
+              { value: 2024, label: "2024" },
+              { value: 2023, label: "2023" },
+            ],
+          },
+          { key: "amount", label: "Amount", kind: "amount" },
+          { key: "that_year_taxable_income", label: "Your taxable income that year (without the arrears)", kind: "amount", hint: "From that year's return" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "family",
+    title: "Family",
+    intro: "Parents earning under Rs 1.5 million can deduct part of their children's school fees.",
+    prefixes: ["family"],
+    docs: [{ name: "School fee receipts", why: "Tuition fees paid this year (with the school's NTN)" }],
+    show: yes("married_or_children"),
+    blocks: [
+      {
+        type: "group",
+        path: "family",
+        fields: [
+          { key: "children", label: "Number of children", kind: "int" },
+          {
+            key: "school_fees_paid",
+            label: "School tuition fees you paid this year",
+            kind: "amount",
+            hint: "Only one parent can claim them",
+            when: (f) => typeof f.children === "number" && f.children > 0,
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "vehicles",
+    title: "Vehicles",
+    intro: "Each car or motorcycle you owned, bought or sold between July 2025 and June 2026.",
+    prefixes: ["vehicles"],
+    docs: [
+      { name: "Registration book or transfer papers", why: "What you paid" },
+      { name: "Excise challan", why: "Advance tax on registration or transfer (231B)" },
+      { name: "Token tax receipt", why: "Income tax paid with token tax (234)", reader: "token-tax-receipt" },
+    ],
+    show: yes("vehicles"),
+    blocks: [
+      {
+        type: "list",
+        path: "vehicles",
+        itemName: "Vehicle",
+        addLabel: "Add a vehicle",
+        reader: "token-tax-receipt",
+        min: () => 1,
+        newItem: () => ({}),
+        fields: [
+          { key: "label", label: "Make and model (for your reference)", kind: "text", optional: true, wide: true },
+          {
+            key: "kind",
+            label: "Type",
+            kind: "choice",
+            options: [
+              { value: "car", label: "Car" },
+              { value: "motorcycle", label: "Motorcycle" },
+              { value: "other", label: "Other" },
+            ],
+          },
+          { key: "state", label: "During the year", kind: "choice", options: OWNED_BOUGHT_SOLD, wide: true },
+          { key: "cost", label: "What you paid for it", kind: "amount" },
+          { key: "sale_price", label: "What you sold it for", kind: "amount", when: is("state", "sold") },
+          { key: "advance_tax_231b", label: "Advance tax on registration or transfer (231B)", kind: "amount", when: is("state", "bought") },
+          {
+            key: "token_tax_234",
+            label: "Income tax paid with token tax (234)",
+            kind: "amount",
+            hint: "On the token tax receipt; 0 if none",
+            when: (v) => v.kind === "car" && (v.state === "owned" || v.state === "bought"),
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "property",
+    title: "Property",
+    intro: "Each plot, house or flat you owned, bought or sold between July 2025 and June 2026.",
+    prefixes: ["properties"],
+    docs: [
+      { name: "Transfer deed or allotment letter", why: "Cost, including registry and stamp duty" },
+      { name: "Tax challans", why: "Advance tax on purchase (236K) or sale (236C)" },
+    ],
+    show: yes("property"),
+    blocks: [
+      {
+        type: "list",
+        path: "properties",
+        itemName: "Property",
+        addLabel: "Add a property",
+        min: () => 1,
+        newItem: () => ({}),
+        fields: [
+          { key: "label", label: "Location (for your reference)", kind: "text", optional: true, wide: true },
+          {
+            key: "kind",
+            label: "Type",
+            kind: "choice",
+            options: [
+              { value: "plot", label: "Plot" },
+              { value: "house", label: "House" },
+              { value: "flat", label: "Flat" },
+              { value: "other", label: "Other" },
+            ],
+          },
+          { key: "state", label: "During the year", kind: "choice", options: OWNED_BOUGHT_SOLD, wide: true },
+          { key: "cost", label: "What you paid, with registry and stamp duty", kind: "amount" },
+          { key: "advance_tax_236k", label: "Advance tax on purchase (236K)", kind: "amount", when: is("state", "bought") },
+          { key: "sale_price", label: "What you sold it for", kind: "amount", when: is("state", "sold") },
+          { key: "advance_tax_236c", label: "Advance tax on sale (236C)", kind: "amount", when: is("state", "sold") },
+          { key: "bought_this_year", label: "Did you also buy it after 1 July 2025?", kind: "yesno", when: is("state", "sold") },
+        ],
+      },
+    ],
+  },
+  {
+    id: "other_income",
+    title: "Other income",
+    intro: "Tick each kind of income you had besides your salary.",
+    prefixes: ["other_income"],
+    docs: [
+      { name: "Bank annual tax certificate", why: "Profit paid and tax deducted on it", reader: "bank-tax-certificate" },
+      { name: "Tenancy agreement and tenant's tax certificate", why: "Rent received and tax deducted" },
+      { name: "Savings certificate or dividend statements", why: "Profit and tax deducted" },
+    ],
+    show: yes("other_income"),
+    blocks: [
+      { type: "action", id: "bank-tax-certificate" },
+      {
+        type: "group",
+        path: "other_income.rent",
+        toggle: { path: "other_income.rent", label: "Rent from property", empty: {} },
+        fields: [
+          { key: "rent_received", label: "Rent received this year", kind: "amount" },
+          { key: "tax_deducted_by_tenant", label: "Tax deducted by tenant", kind: "amount", hint: "0 if none" },
+          { key: "property_tax", label: "Property tax paid", kind: "amount", optional: true },
+          { key: "insurance", label: "Insurance on the property", kind: "amount", optional: true },
+          { key: "loan_profit", label: "Profit on a loan for the property", kind: "amount", optional: true },
+          { key: "admin_costs", label: "Collection and admin costs", kind: "amount", optional: true },
+          { key: "other_deductions", label: "Other allowed costs", kind: "amount", optional: true },
+        ],
+      },
+      {
+        type: "group",
+        path: "other_income.bank_profit",
+        toggle: { path: "other_income.bank_profit", label: "Profit on bank accounts or deposits", empty: {} },
+        fields: [
+          { key: "amount", label: "Profit received", kind: "amount" },
+          { key: "tax_deducted", label: "Tax deducted by the bank", kind: "amount" },
+        ],
+      },
+      {
+        type: "group",
+        path: "other_income.savings_certificates",
+        toggle: { path: "other_income.savings_certificates", label: "National savings certificates", empty: {} },
+        fields: [
+          { key: "amount", label: "Profit received", kind: "amount" },
+          { key: "tax_deducted", label: "Tax deducted", kind: "amount" },
+        ],
+      },
+      {
+        type: "group",
+        path: "other_income.dividends",
+        toggle: { path: "other_income.dividends", label: "Dividends", empty: {} },
+        fields: [
+          { key: "amount", label: "Dividends received", kind: "amount" },
+          { key: "tax_deducted", label: "Tax deducted", kind: "amount" },
+        ],
+      },
+      {
+        type: "group",
+        path: "other_income",
+        toggle: { path: "other_income.remittances", label: "Money sent by family abroad", empty: null },
+        fields: [{ key: "remittances", label: "Total received from abroad", kind: "amount", hint: "Not taxed; needed for your wealth statement" }],
+      },
+    ],
+  },
+  {
+    id: "contributions",
+    title: "Zakat, donations and pension",
+    intro: "Zakat deducted by your bank lowers your taxable income; donations and pension contributions give a tax credit.",
+    prefixes: ["contributions"],
+    docs: [
+      { name: "Bank Zakat certificate", why: "Zakat deducted (also on the bank tax certificate)" },
+      { name: "Donation receipts", why: "Approved charities, paid by bank or cheque" },
+      { name: "Pension fund certificate", why: "Voluntary pension contributions" },
+    ],
+    show: yes("zakat_donations_pension"),
+    blocks: [
+      {
+        type: "group",
+        path: "contributions",
+        fields: [
+          { key: "zakat_deducted", label: "Zakat deducted by your bank", kind: "amount", hint: "Zakat paid privately doesn't count" },
+          { key: "donations", label: "Donations to approved charities", kind: "amount", hint: "Paid by bank or cheque" },
+          { key: "donations_to_associate", label: "Of which, to an associate", kind: "amount", optional: true },
+          { key: "vps_contribution", label: "Voluntary pension contributions", kind: "amount" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "loans",
+    title: "Loans",
+    intro: "Loans you took this year, and markup on a home loan. Loans you repaid or gave go in your wealth statement.",
+    prefixes: ["loans"],
+    docs: [
+      { name: "Loan agreement or bank statement", why: "Amount and how it was received" },
+      { name: "Bank markup certificate", why: "Markup paid on a home loan" },
+    ],
+    show: yes("loans"),
+    blocks: [
+      {
+        type: "list",
+        path: "loans.loans_taken",
+        itemName: "Loan taken",
+        addLabel: "Add a loan you took",
+        newItem: () => ({}),
+        empty: "No loans taken this year? Leave this empty.",
+        fields: RECEIPT_FIELDS(false),
+      },
+      {
+        type: "group",
+        path: "loans",
+        fields: [
+          { key: "has_home_loan", label: "Did you pay markup on a loan for your house or flat?", kind: "yesno" },
+          { key: "home_loan_markup", label: "Markup paid this year", kind: "amount", when: (l) => l.has_home_loan === true },
+        ],
+      },
+    ],
+  },
+  {
+    id: "gifts",
+    title: "Gifts and inheritance",
+    intro: "A gift from someone who isn't a relative, or not received through a bank, can be taxed as income.",
+    prefixes: ["gifts"],
+    docs: [{ name: "Gift deed and bank transfer proof", why: "Who gave it and how" }],
+    show: yes("gifts"),
+    blocks: [
+      {
+        type: "list",
+        path: "gifts.gifts_received",
+        itemName: "Gift received",
+        addLabel: "Add a gift you received",
+        newItem: () => ({}),
+        empty: "No gifts received? Leave this empty.",
+        fields: RECEIPT_FIELDS(true),
+      },
+      {
+        type: "group",
+        path: "gifts",
+        fields: [
+          { key: "inheritance", label: "Inheritance received", kind: "amount", hint: "0 if none" },
+          { key: "gifts_given", label: "Gifts you gave", kind: "amount", hint: "0 if none" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "bills",
+    title: "Phone and electricity",
+    intro: "Tax taken on your phone, internet and electricity bills counts towards the tax you've already paid.",
+    prefixes: ["bills", "other_tax_paid"],
+    docs: [
+      { name: "Mobile operator tax certificate", why: "Advance tax on calls, internet and top-ups" },
+      { name: "Electricity bills", why: "Only if income tax was charged on them", reader: "electricity-bill" },
+    ],
+    show: always,
+    blocks: [
+      {
+        type: "group",
+        path: "bills",
+        fields: [
+          { key: "telecom_tax_paid", label: "Tax on mobile and internet", kind: "amount", hint: "From your operator's tax certificate; 0 if none" },
+          {
+            key: "electricity_tax_charged",
+            label: "Was income tax charged on your home electricity bills?",
+            kind: "yesno",
+            hint: "Only people not on the Active Taxpayers List are charged",
+          },
+        ],
+      },
+      {
+        type: "list",
+        path: "bills.electricity_bills",
+        itemName: "Electricity bill",
+        addLabel: "Add a month",
+        reader: "electricity-bill",
+        when: (d) => (d.bills as Obj | undefined)?.electricity_tax_charged === true,
+        min: () => 1,
+        max: () => 12,
+        newItem: () => ({}),
+        fields: [
+          { key: "month", label: "Month", kind: "text", wide: true },
+          { key: "bill", label: "Bill amount", kind: "amount" },
+          { key: "tax", label: "Income tax on the bill", kind: "amount" },
+        ],
+      },
+      {
+        type: "group",
+        path: "",
+        title: "Any other tax you paid",
+        fields: [{ key: "other_tax_paid", label: "Other advance tax paid by challan", kind: "amount", optional: true }],
+      },
+    ],
+  },
+  {
+    id: "wealth",
+    title: "Wealth statement",
+    intro: "Everything you owned and owed on 30 June 2025 and 30 June 2026, at what you paid, and your household spending. It has to balance with your income.",
+    prefixes: ["wealth"],
+    docs: [
+      { name: "Your balanced wealth statement from Nisaab", why: "Nisaab balances it from your bank statements and sends it here" },
+      { name: "Bank statements, July 2025 to June 2026", why: "Balances on both dates, for every account", reader: "bank-statement" },
+      { name: "Last year's wealth statement", why: "Your 30 June 2025 figures must match it" },
+    ],
+    show: always,
+    blocks: [
+      { type: "action", id: "nisaab" },
+      { type: "action", id: "bank-statement" },
+      { type: "action", id: "assets-from-answers" },
+      {
+        type: "list",
+        path: "wealth.assets",
+        title: "What you own",
+        itemName: "Asset",
+        addLabel: "Add an asset",
+        min: () => 1,
+        newItem: () => ({}),
+        fields: [
+          { key: "head", label: "Kind", kind: "choice", options: ASSET_HEADS, wide: true },
+          { key: "description", label: "Description", kind: "text", optional: true, wide: true },
+          { key: "opening", label: "On 30 June 2025", kind: "amount", hint: "0 if you got it this year" },
+          { key: "closing", label: "On 30 June 2026", kind: "amount", hint: "0 if sold or given away" },
+        ],
+      },
+      {
+        type: "list",
+        path: "wealth.liabilities",
+        title: "What you owe",
+        itemName: "Liability",
+        addLabel: "Add a loan or amount you owe",
+        newItem: () => ({}),
+        empty: "Nothing owed on either date? Leave this empty.",
+        fields: [
+          { key: "head", label: "Kind", kind: "choice", options: LIABILITY_HEADS, wide: true },
+          { key: "description", label: "Description", kind: "text", optional: true, wide: true },
+          { key: "opening", label: "Owed on 30 June 2025", kind: "amount" },
+          { key: "closing", label: "Owed on 30 June 2026", kind: "amount" },
+        ],
+      },
+      {
+        type: "group",
+        path: "wealth.expenses",
+        title: "Household spending, July 2025 to June 2026",
+        note: "Enter 0 where you spent nothing. Tax, Zakat, donations and pension contributions are added for you.",
+        fields: EXPENSE_FIELDS,
+      },
+    ],
+  },
+];
+
+/** Sections shown for these answers. */
+export function sectionsFor(answers: Answers): SectionSpec[] {
+  return SECTIONS.filter((s) => s.show(answers));
+}
