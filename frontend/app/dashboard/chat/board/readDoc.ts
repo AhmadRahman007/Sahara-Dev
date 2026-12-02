@@ -16,6 +16,7 @@ export const READER_NAMES: Record<Reader, string> = {
   "bank-tax-certificate": "Bank tax certificate",
   "electricity-bill": "Electricity bill",
   "token-tax-receipt": "Token tax receipt",
+  "telecom-certificate": "Mobile / internet tax certificate",
 };
 
 /** The reader's document type for each board reader. */
@@ -25,6 +26,7 @@ const DOC_TYPE: Record<Reader, string> = {
   "bank-tax-certificate": "bank_tax_certificate",
   "electricity-bill": "electricity_bill",
   "token-tax-receipt": "token_tax_receipt",
+  "telecom-certificate": "wht_certificate",
 };
 
 /** reader label -> [form field, name shown in the source quote, text field?] */
@@ -51,6 +53,9 @@ const FIELD_MAP: Record<Reader, Record<string, [string, string, boolean?]>> = {
   },
   "token-tax-receipt": {
     TAX: ["token_tax_234", "Income tax u/s 234"],
+  },
+  "telecom-certificate": {
+    TAX: ["telecom_tax_paid", "Advance tax collected (s.236)"],
   },
 };
 

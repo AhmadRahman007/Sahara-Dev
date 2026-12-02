@@ -4,6 +4,25 @@
 
 const MAX_BODY = 25 * 1024 * 1024; // three page images at reading resolution fit comfortably
 
+/** Wake the reader before the first document: Modal scales the GPU to zero when idle, and loading the model takes
+ *  2-3 minutes. Sahara calls this when the board opens, so the reader is ready by the time a document is added.
+ *  { configured: false } when .env.local has no reader; { ready } once the model answers. */
+export async function GET() {
+  const url = process.env.SAHARA_READER_URL;
+  const token = process.env.SAHARA_READER_TOKEN;
+  if (!url || !token) return Response.json({ configured: false, ready: false });
+  try {
+    const res = await fetch(`${url.replace(/\/$/, '')}/health`, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(600_000),
+    });
+    if (res.status === 401) return Response.json({ configured: true, ready: false, error: 'The reader password in .env.local is wrong.' });
+    return Response.json({ configured: true, ready: res.ok, ...(res.ok ? {} : { error: `The reader answered ${res.status}.` }) });
+  } catch {
+    return Response.json({ configured: true, ready: false, error: 'The document reader did not answer. Check the Modal app is deployed.' });
+  }
+}
+
 export async function POST(request: Request) {
   const url = process.env.SAHARA_READER_URL;
   const token = process.env.SAHARA_READER_TOKEN;

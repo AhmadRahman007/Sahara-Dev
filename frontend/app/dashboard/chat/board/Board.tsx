@@ -12,6 +12,8 @@ import Link from "next/link";
 import DocUpload from "./DocUpload";
 import Field from "./Field";
 import {
+  amountSource,
+  amountValue,
   assetsFromAnswers,
   blockVisible,
   fieldPaths,
@@ -108,6 +110,29 @@ export default function Board({ answers, draft, onDraft, missing, errors, warnin
             }}
           />
           <p className={styles.actionNote}>One statement per account, for 1 July 2025 to 30 June 2026. Its opening and closing balances go in as a bank account below.</p>
+        </div>
+      );
+    }
+    if (block.id === "telecom-certificate") {
+      // One certificate per operator (and per connection): each one read is added to the total.
+      return (
+        <div className={styles.actionRow} key={block.id}>
+          <DocUpload
+            reader="telecom-certificate"
+            onRead={(r) => {
+              const add = r.values.telecom_tax_paid as { value: number; source: { quote: string } } | undefined;
+              if (!add) return;
+              const current = getAt(draft, ["bills", "telecom_tax_paid"]);
+              const before = amountValue(current);
+              const quote = amountSource(current)?.quote;
+              const total = Math.round(((before ?? 0) + add.value) * 100) / 100;
+              const value = before === undefined || !quote
+                ? add
+                : { value: total, source: { kind: "document", document: "Mobile / internet tax certificates", quote: `${quote}; ${add.source.quote}` } };
+              onDraft(setAt(draft, ["bills", "telecom_tax_paid"], value));
+            }}
+          />
+          <p className={styles.actionNote}>Add one certificate per operator; each is added to the total below. A typed total is replaced by the first certificate.</p>
         </div>
       );
     }

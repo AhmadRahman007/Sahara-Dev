@@ -54,6 +54,9 @@ export default function SaharaPage() {
   const [error, setError] = useState<string | null>(null);
   const [law, setLaw] = useState<{ question: string; hits: LawHit[] } | null>(null);
   const loaded = useRef(false);
+  // SAHARA's document reader on Modal sleeps when idle; it is woken once the user starts, so it's ready for the board.
+  const [reader, setReader] = useState<{ state: 'idle' | 'waking' | 'ready' | 'off' | 'error'; error?: string }>({ state: 'idle' });
+  const woken = useRef(false);
 
   const key = userId ? `sahara.filing.${TAX_YEAR}.${userId}` : null;
 
@@ -83,6 +86,17 @@ export default function SaharaPage() {
 
   const question = nextQuestion(intake);
   const stopped = stopReason(intake);
+  const startedQuestions = answered(intake).length > 0;
+
+  useEffect(() => {
+    if (woken.current || !(stage === 'board' || startedQuestions)) return;
+    woken.current = true;
+    setReader({ state: 'waking' });
+    fetch('/api/reader')
+      .then((r) => r.json())
+      .then((d) => setReader(d.ready ? { state: 'ready' } : d.configured ? { state: 'error', error: d.error } : { state: 'off' }))
+      .catch(() => setReader({ state: 'error', error: 'Could not reach the document reader.' }));
+  }, [stage, startedQuestions]);
 
   function answer(value: boolean) {
     if (!question) return;
@@ -219,6 +233,12 @@ export default function SaharaPage() {
         <>
           <p className={styles.note}>Fill each section; SAHARA&apos;s reader can read the documents marked for it.{' '}
             <button className={styles.link} onClick={() => setStage('questions')}>Change my answers</button></p>
+          <p className={reader.state === 'error' || reader.state === 'off' ? styles.error : styles.muted} aria-live="polite">
+            {reader.state === 'waking' && 'Document reader: waking up (about 2–3 minutes the first time). You can type figures meanwhile.'}
+            {reader.state === 'ready' && 'Document reader: ready. PDFs and photos are read by SAHARA’s own model.'}
+            {reader.state === 'off' && 'Document reader: not set up. Add SAHARA_READER_URL and SAHARA_READER_TOKEN to frontend/.env.local, then restart. You can still type every figure.'}
+            {reader.state === 'error' && `Document reader: ${reader.error ?? 'not available'} You can still type every figure.`}
+          </p>
           {result?.status === 'handoff' && result.handoff_reason && (
             <section className={`${styles.card} ${styles.warnCard}`}><p>{result.handoff_reason}</p></section>
           )}

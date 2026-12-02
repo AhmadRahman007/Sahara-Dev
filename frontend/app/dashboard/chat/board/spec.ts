@@ -9,7 +9,7 @@ export type Obj = Record<string, unknown>;
 export type Answers = Record<string, boolean | undefined>;
 
 /** Documents SAHARA's reader can read onto the board (readDoc.ts). */
-export type Reader = "salary-certificate" | "bank-statement" | "bank-tax-certificate" | "electricity-bill" | "token-tax-receipt";
+export type Reader = "salary-certificate" | "bank-statement" | "bank-tax-certificate" | "electricity-bill" | "token-tax-receipt" | "telecom-certificate";
 
 /** Something the return service says is missing or wrong, on a form field ("employers.0.tax_deducted"). */
 export interface Issue {
@@ -68,7 +68,7 @@ export interface ListBlock {
 
 export interface ActionBlock {
   type: "action";
-  id: "assets-from-answers" | "bank-statement" | "bank-tax-certificate" | "nisaab";
+  id: "assets-from-answers" | "bank-statement" | "bank-tax-certificate" | "nisaab" | "telecom-certificate";
 }
 
 export type Block = GroupBlock | ListBlock | ActionBlock;
@@ -493,11 +493,12 @@ export const SECTIONS: SectionSpec[] = [
     intro: "Tax taken on your phone, internet and electricity bills counts towards the tax you've already paid.",
     prefixes: ["bills", "other_tax_paid"],
     docs: [
-      { name: "Mobile operator tax certificate", why: "Advance tax on calls, internet and top-ups" },
+      { name: "Mobile operator tax certificate", why: "Advance tax on calls, internet and top-ups", reader: "telecom-certificate" },
       { name: "Electricity bills", why: "Only if income tax was charged on them", reader: "electricity-bill" },
     ],
     show: always,
     blocks: [
+      { type: "action", id: "telecom-certificate" },
       {
         type: "group",
         path: "bills",
