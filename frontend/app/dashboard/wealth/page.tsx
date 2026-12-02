@@ -8,6 +8,7 @@ import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabaseClient';
 import { ASSET_HEADS, buildHandover, joinRegisters, LIABILITY_HEADS, saveHandover } from '@/lib/sahara/nisaabHandover';
+import { parseStatement, pdfTextItems } from '@/lib/statementPdf';
 import {
   analyseWealth, CATEGORY_NAMES, csvHeaders, guessColumns, importCsv, INFLOWS, money, OUTFLOWS,
   type Analysis, type CsvMapping, type Decision, type OffStatement, type Snapshot, type Statement,
@@ -18,9 +19,10 @@ const DATE_FORMATS = [
   ['%d/%m/%Y', 'DD/MM/YYYY'], ['%d-%m-%Y', 'DD-MM-YYYY'], ['%Y-%m-%d', 'YYYY-MM-DD'],
   ['%d-%b-%Y', 'DD-Mon-YYYY (01-Jul-2026)'], ['%d %b %Y', 'DD Mon YYYY (01 Jul 2026)'], ['%m/%d/%Y', 'MM/DD/YYYY'],
 ];
-// Tax year 2026 (1 July 2025 - 30 June 2026): the return IRIS is taking now, and the year Sahara files.
-const TAX_YEAR = 2026;
-const START = '1 July 2025', END = '30 June 2026';
+// Tax year 2026 (1 July 2025 - 30 June 2026) is the return IRIS is taking now and the year Sahara files, so it is the
+// default and the only year that can be sent to Sahara. Tax year 2027 (the current year) can be balanced to date.
+const SAHARA_YEAR = 2026;
+const yearDates = (y: number) => ({ start: `1 July ${y - 1}`, end: `30 June ${y}`, first: `${y - 1}-07-01`, last: `${y}-06-30` });
 
 const FIELDS = [['date', 'Date'], ['narration', 'Description'], ['debit', 'Debit (money out)'],
   ['credit', 'Credit (money in)'], ['balance', 'Balance (optional)']] as const;
@@ -79,6 +81,47 @@ export default function WealthPage() {
   const [error, setError] = useState<string | null>(null);
   const [showLedger, setShowLedger] = useState(false);
   const [sent, setSent] = useState(false);
+  const [year, setYear] = useState(SAHARA_YEAR);
+  const { start: START, end: END, first: FIRST, last: LAST } = yearDates(year);
+  // a PDF statement read in this browser, waiting for its account name
+  const [pdf, setPdf] = useState<{ name: string; file: File } | null>(null);
+
+  function pickFile(f: File) {
+    if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {
+      setError(null);
+      setCsv(null);
+      setPdf({ name: f.name, file: f });
+      setAlias(f.name.replace(/\.[^.]+$/, '').slice(0, 30));
+      if (file.current) file.current.value = '';
+      return;
+    }
+    pickCsv(f);
+  }
+
+  async function addPdf() {
+    if (!pdf) return;
+    setError(null);
+    const name = alias.trim();
+    if (!name) { setError('Give this account a name.'); return; }
+    if (statements.some((s) => s.account_id === name)) { setError('Give each account a different name.'); return; }
+    setBusy('Reading the statement…');
+    try {
+      const r = parseStatement(await pdfTextItems(pdf.file), name);
+      if (r.problems.length) {
+        setError(`This statement couldn't be read reliably, so it wasn't added. ${r.problems.slice(0, 3).join(' ')}${r.problems.length > 3 ? ` (and ${r.problems.length - 3} more)` : ''} You can add the CSV export instead.`);
+        return;
+      }
+      const opening = openBal.trim() ? Number(openBal.replace(/,/g, '')) : r.opening_balance;
+      if (opening === null || Number.isNaN(opening)) { setError(`Enter the balance on ${START}: the statement doesn't show it.`); return; }
+      const closing = closeBal.trim() ? Number(closeBal.replace(/,/g, '')) : r.closing_balance ?? opening;
+      const outside = r.transactions.filter((t) => t.date < FIRST || t.date > LAST).length;
+      if (outside) { setError(`${outside} of ${r.transactions.length} postings are outside tax year ${year} (${START} – ${END}). Choose the tax year the statement belongs to, or a statement for this year.`); return; }
+      setStatements([...statements, { account_id: name, opening_balance: opening, closing_balance: closing, transactions: r.transactions }]);
+      setPdf(null); setAlias(''); setOpenBal(''); setCloseBal(''); setResult(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not read this PDF.');
+    } finally { setBusy(null); }
+  }
 
   async function pickCsv(f: File) {
     setError(null);
@@ -100,7 +143,7 @@ export default function WealthPage() {
     }
     if (statements.some((s) => s.account_id === alias.trim())) { setError('Give each account a different name.'); return; }
     if (!columns.balance && (!openBal.trim() || !closeBal.trim())) {
-      setError('This CSV has no Balance column, so enter the balance on ${START} and at the closing date.`'); return;
+      setError(`This CSV has no Balance column, so enter the balance on ${START} and at the closing date.`); return;
     }
     setBusy('Reading the statement…');
     try {
@@ -123,7 +166,7 @@ export default function WealthPage() {
     setBusy('Balancing your wealth statement…');
     try {
       setResult(await analyseWealth(statements, snapshot(openCash, openAssets, openDebts),
-        snapshot(closeCash, closeAssets, closeDebts), closingDate, taxpayer, next, spent, TAX_YEAR));
+        snapshot(closeCash, closeAssets, closeDebts), closingDate, taxpayer, next, spent, year));
       setSent(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Nisaab could not balance this.');
@@ -163,7 +206,7 @@ export default function WealthPage() {
         assets: joinRegisters(openAssets, closeAssets),
         liabilities: joinRegisters(openDebts, closeDebts),
         reconciliation: rec,
-      }, TAX_YEAR);
+      }, year);
       saveHandover(data.user.id, handover);
       setSent(true);
     } catch (e) {
@@ -180,6 +223,17 @@ export default function WealthPage() {
         balances. Nothing is saved: your statements stay in this page.
       </p>
 
+      <div className={styles.inline}>
+        <label className={styles.field}>Tax year
+          <select value={year} disabled={statements.length > 0}
+            onChange={(e) => { const y = Number(e.target.value); setYear(y); setClosingDate(yearDates(y).last); setResult(null); }}>
+            <option value={2026}>2026 (1 July 2025 – 30 June 2026): the return Sahara files</option>
+            <option value={2027}>2027 (1 July 2026 – 30 June 2027): this year, to date</option>
+          </select>
+        </label>
+        {statements.length > 0 && <span className={styles.note}>Remove the statements to change the year.</span>}
+      </div>
+
       {/* 1. statements */}
       <section className={styles.card}>
         <h2 className={styles.h2}>1. Bank statements</h2>
@@ -194,13 +248,31 @@ export default function WealthPage() {
             ))}
           </tbody></table>
         )}
-        {!csv && (
+        {!csv && !pdf && (
           <div className={styles.drop} role="button" tabIndex={0} onClick={() => file.current?.click()}
             onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && file.current?.click()}>
-            Add a bank statement (CSV export from your bank&apos;s app or website)
+            Add a bank statement: the PDF from your bank or wallet app, or a CSV export
           </div>
         )}
-        <input ref={file} type="file" hidden accept=".csv,text/csv" onChange={(e) => { const f = e.target.files?.[0]; if (f) pickCsv(f); }} />
+        <input ref={file} type="file" hidden accept=".csv,text/csv,application/pdf,.pdf" onChange={(e) => { const f = e.target.files?.[0]; if (f) pickFile(f); }} />
+        {pdf && (
+          <div className={styles.mapping}>
+            <p className={styles.note}>{pdf.name}: read here in your browser, row by row; every balance is checked against the one before.</p>
+            <label className={styles.field}>Account name
+              <input value={alias} onChange={(e) => setAlias(e.target.value)} placeholder="e.g. NayaPay wallet" />
+            </label>
+            <label className={styles.field}>Balance on {START}
+              <input inputMode="decimal" value={openBal} onChange={(e) => setOpenBal(e.target.value)} placeholder="Blank = worked out from the statement" />
+            </label>
+            <label className={styles.field}>Balance at the closing date
+              <input inputMode="decimal" value={closeBal} onChange={(e) => setCloseBal(e.target.value)} placeholder="Blank = the last balance on the statement" />
+            </label>
+            <div className={styles.actions}>
+              <button className={styles.primary} onClick={addPdf} disabled={!!busy}>Add statement</button>
+              <button className={styles.link} onClick={() => setPdf(null)}>Cancel</button>
+            </div>
+          </div>
+        )}
         {csv && (
           <div className={styles.mapping}>
             <p className={styles.note}>{csv.name}: tell Nisaab which column is which.</p>
@@ -251,7 +323,7 @@ export default function WealthPage() {
             </select>
           </label>
           <label className={styles.field}>Closing date
-            <input type="date" min="2025-07-01" max="2026-06-30" value={closingDate} onChange={(e) => setClosingDate(e.target.value)} />
+            <input type="date" min={FIRST} max={LAST} value={closingDate} onChange={(e) => setClosingDate(e.target.value)} />
           </label>
         </div>
         <div className={styles.columns}>
@@ -291,7 +363,7 @@ export default function WealthPage() {
               <tr><td>Net wealth you declared at closing</td><td>{money(rec.closing_actual)}</td></tr>
             </tbody></table>
             {result.period.interim && <p className={styles.note}>Interim: the tax year isn&apos;t over, so these are figures to date.</p>}
-            {balanced && !result.period.interim && (
+            {balanced && !result.period.interim && year === SAHARA_YEAR && (
               <div className={styles.actions}>
                 <button className={styles.primary} onClick={sendToSahara}>Send to Sahara</button>
                 {sent && <span className={styles.note}>Sent. <Link href="/dashboard/chat">Open Sahara →</Link> and press &ldquo;Use my balanced wealth statement from Nisaab&rdquo; in the Wealth statement section.</span>}
