@@ -131,6 +131,23 @@ expenses. Files: concepts_general_2.csv, glossary_urdu_3.csv, retrieval_question
 keep their scope: concepts_general_2.csv is scope general). Without dense: gate 73/73, test half 21 -> 22/35,
 dev unchanged, outside questions: h03 and h04 now found.
 
+## Batches 2 and 3 of outside questions (2026-12-02)
+
+Measured once each, with dense and the glossary, before any fix (every listed section must be in the top 3):
+- Batch 2 (`checks/eval_holdout_2.csv`, 13 scored, Urdu script, many topics outside the salaried and business
+  scope): 2/13; an expected section first for 5/13.
+- Batch 3 (`checks/eval_holdout_3.csv`, 20 scored, salaried and business topics): 9/20; Roman Urdu 4/5, Urdu
+  script 4/10, mixed 1/5.
+Out-of-scope rows are listed, not scored; Sahara still returns sections for them (the answer step must hedge
+when there is no exact or concept hit).
+
+Fixes from batch 3 (general vocabulary; batch 3 is a dev set from here on): glossary_urdu_4.csv (exemption,
+depreciation spelled in two parts, forms of "deduct", treasury, records and receipts, personal bank account),
+concepts_general_3.csv (exemption -> Second Schedule Part I, treasury and deposit -> s.160, records -> s.174,
+bank account -> s.114A, non filer -> Tenth Schedule), retrieval_questions_general_3.csv (5 gate questions).
+Without dense: batch 3 9/20 -> 16/20 (mixed 1/5 -> 4/5, Urdu script 4/10 -> 8/10); gate 78/78; dev, test and
+batch 1 unchanged.
+
 ## Status: stage 3 done
 
 - **3a/3b done.** FA 2026 s.5 parsed: 48 items, 127 instructions, all resolved, 0 blocking (run 54). The one
