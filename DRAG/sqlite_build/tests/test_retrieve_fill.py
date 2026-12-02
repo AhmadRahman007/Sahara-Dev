@@ -40,7 +40,7 @@ def test_fill_never_moves_what_worked_before(conn):
 def test_fill_adds_bm25_after_concept_hits_without_repeats(conn):
     hits = L.retrieve(conn, "is my bonus taxable", 5)
     assert hits[0].prov_id == "ITO/s12" and hits[0].via == "concept"
-    assert all(h.via == "bm25" for h in hits[1:]) and len(hits) <= 5
+    assert all(h.via in ("bm25", "xref") for h in hits[1:]) and len(hits) <= 5   # xref: provisions s.12's text names
     ids = [h.prov_id for h in hits]
     # no repeats, and no sub-provision of an earlier hit (ITO/s153/ss3 after ITO/s153)
     for i, a in enumerate(ids):

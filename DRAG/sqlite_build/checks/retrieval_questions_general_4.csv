@@ -1,0 +1,7 @@
+question,expect,route,why,checked_by,checked_on
+why was advance tax taken from my salary,ITO/s149,concept,rule salary + advance tax (written for the rules; not from any batch),,
+my employer deducted tax from my salary but fbr does not show it,ITO/s165,concept,rule salary + deducted + fbr,,
+i filed after the last date how do i get on the active taxpayers list,ITO/s182A,concept,rule active taxpayers list + last date,,
+can i claim the purchase of a machine as business expenses,ITO/s22,concept,rule purchase + expenses,,
+capital gain on sale of plot,ITO/s37;ITO/sch1/pI/divVIII,concept,s.37 and the Division VIII it names (cross-reference),,
+is tax on profit on debt final,ITO/s151;ITO/s7B,concept,s.151 and the s.7B it names (cross-reference),,

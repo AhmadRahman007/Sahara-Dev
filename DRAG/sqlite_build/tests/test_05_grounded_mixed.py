@@ -31,7 +31,7 @@ def signed_db(tmp_path, monkeypatch):
         pytest.skip("sahara.db not built on this machine")
     checks = tmp_path / "checks"
     shutil.copytree(BUILD / "checks", checks)
-    for f in list(checks.glob("concepts_*.csv")) + list(checks.glob("glossary_urdu*.csv")) + [checks / "weak_terms.csv"]:
+    for f in list(checks.glob("concepts_*.csv")) + list(checks.glob("glossary_urdu*.csv")) + [checks / "weak_terms.csv", checks / "concept_rules.csv"]:
         rows = list(csv.DictReader(open(f, encoding="utf-8-sig")))
         for r in rows:
             for a, b in (("approved_by", "approved_on"), ("checked_by", "checked_on")):
@@ -74,3 +74,23 @@ def test_mixed_glossary_rows_must_hold_both_alphabets():
     G = load("g05k", "05_load_glossary.py")
     rows = [{"term": "atl se nikal", "english": "not on atl", "kind": "mixed", "checked_by": "x", "checked_on": "2026-12-02"}]
     assert "glossary_kind_bad" in {c for s, c, m in G.check_rows(rows)[1]}
+
+
+def test_cross_references_come_from_the_law_text(signed_db):
+    assert L.cross_references(signed_db, "ITO/s37")[:1] == ["ITO/sch1/pI/divVIII"]       # s.37(1A) names Division VIII
+    assert L.cross_references(signed_db, "ITO/s151")[0] == "ITO/s7B"                     # s.151(3): taxable under s.7B
+    assert L.cross_references(signed_db, "ITO/sch1/pI/divI") == []                       # schedules do not cite onwards
+    hits = L.retrieve(signed_db, "capital gain on sale of plot", dense=False)
+    ids = [h.prov_id for h in hits]
+    assert "ITO/sch1/pI/divVIII" in ids[:3]
+    assert [h.via for h in hits if h.prov_id == "ITO/sch1/pI/divVIII"] == ["xref"]
+
+
+def test_combination_rules_outrank_single_terms_and_need_every_term(signed_db):
+    assert L.retrieve(signed_db, "why was advance tax taken from my salary", dense=False)[0].prov_id == "ITO/s149"
+    assert L.retrieve(signed_db, "how to pay quarterly advance tax", dense=False)[0].prov_id == "ITO/s147"   # no "salary"
+
+
+def test_xref_hits_alone_do_not_ground(signed_db):
+    h = L.Hit("ITO/sch1/pI/divVIII", "", "division", 1, 1, 0, via="xref")
+    assert not L.grounded([h], signed_db)

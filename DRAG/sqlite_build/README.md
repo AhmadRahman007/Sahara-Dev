@@ -170,6 +170,23 @@ batch 1 unchanged.
 Without dense, every new row provisionally signed: gate 86/86; batch 3 16 -> 17/20; dev, test half and batch 1
 unchanged; batch 2 (dev) 3 -> 6/13.
 
+## Cross-references, combination rules and batch 4 vocabulary (2026-12-02, dev work: batch 4 is seen)
+
+- Cross-references (`lookup.cross_references`): when an exact or concept hit is an Ordinance section whose own text
+  says "taxable under section N" or names "Division X of Part Y of the First Schedule", those provisions follow the
+  concept hits, marked via="xref" (s.37 -> Division VIII, s.151 -> s.7B, s.236K -> Division XVIII). All 63 division
+  references in the Ordinance resolve. At most 3 per hit. xref hits never ground an answer on their own.
+- Combination rules (`checks/concept_rules.csv`, signed, table concept_rule): when every term of a rule occurs, its
+  provision comes first. For questions where a short general term won: salary + advance tax -> s.149 (not s.147);
+  salary + deducted + fbr -> s.165; active taxpayers list + penalty / last date / late -> s.182A; purchase +
+  expenses or depreciation -> s.22 (not s.20).
+- `concepts_general_4.csv`, `glossary_urdu_6.csv`: back on the ATL, rented out, property or plot purchase (s.236K),
+  keep accounts; forms of خریدنا. s.165 and s.236K are on the hand-check list (`checks/handcheck_sections_2.csv`).
+- `retrieval_questions_general_4.csv`: 6 regression questions written for these rules, not taken from any batch.
+
+Without dense, rows provisionally signed: regression gate 92/92; batch 3 (dev) 17 -> 19/20; batch 4 (dev now, 12
+answerable incl. seen rows) 5 -> 8/12; dev, test half, batches 1 and 2 unchanged.
+
 ## Status: stage 3 done
 
 - **3a/3b done.** FA 2026 s.5 parsed: 48 items, 127 instructions, all resolved, 0 blocking (run 54). The one

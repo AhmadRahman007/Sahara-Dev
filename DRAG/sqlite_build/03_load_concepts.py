@@ -12,6 +12,8 @@ Checks
   - ERROR concept_duplicate        the same (term, prov_id) twice
   - ERROR concept_lookup_failed    after loading, lookup.retrieve(term) does not return the row's provision
   - WARN  scope_without_concept    a salaried-scope provision no term points at (reachable by exact lookup and BM25 only)
+  - ERROR rule_bad / rule_target_missing   a row of checks/concept_rules.csv with fewer than 2 terms or no such provision
+  - WARN  rule_not_approved        a combination rule without approved_by (not used)
   - WARN  weak_term_not_approved   a row of checks/weak_terms.csv has no approved_by (it is not used)
   - WARN  concept_target_unchecked a row points at a provision outside the signed scopes that has no signed 'ok' row in
                                    checks/handcheck_sections.csv (its parsed text was not compared with the PDF)
@@ -104,13 +106,33 @@ def main() -> int:
         with conn:
             conn.execute("DELETE FROM concept_weak")
             conn.executemany("INSERT OR IGNORE INTO concept_weak (term, added_by) VALUES (?, ?)", weak)
+        # combination rules: all terms present -> the provision comes first (lookup.concept_rules)
+        conn.execute("CREATE TABLE IF NOT EXISTS concept_rule (terms TEXT NOT NULL, prov_id TEXT NOT NULL, "
+                     "added_by TEXT NOT NULL, PRIMARY KEY (terms, prov_id))")
+        rf = checks / "concept_rules.csv"
+        rules = []
+        if rf.exists():
+            for n, r in enumerate(csv.DictReader(open(rf, encoding="utf-8-sig")), start=2):
+                terms = [t.strip() for t in r["terms"].split("+") if t.strip()]
+                pid = r["prov_id"].strip()
+                if len(terms) < 2 or not all(TERM_RE.match(t) for t in terms):
+                    issues.append(("ERROR", "rule_bad", f"concept_rules.csv line {n}: {r['terms']!r} needs 2+ terms"))
+                elif pid not in known:
+                    issues.append(("ERROR", "rule_target_missing", f"concept_rules.csv line {n}: {pid}"))
+                elif not (r.get("approved_by") or "").strip():
+                    issues.append(("WARN", "rule_not_approved", f"concept_rules.csv line {n}: not used until approved"))
+                else:
+                    rules.append((" + ".join(terms), pid, f"approved by {r['approved_by'].strip()} (checks/concept_rules.csv)"))
+        with conn:
+            conn.execute("DELETE FROM concept_rule")
+            conn.executemany("INSERT OR IGNORE INTO concept_rule (terms, prov_id, added_by) VALUES (?, ?, ?)", rules)
+        pointed_rules = {r[1] for r in rules}
         scope = db.scope_ids(checks)
-        pointed = {g[1] for g in good}
+        pointed = {g[1] for g in good} | pointed_rules
         handchecked = set()
-        hc = checks / "handcheck_sections.csv"
-        if hc.exists():
-            handchecked = {r["prov_id"].strip() for r in csv.DictReader(open(hc, encoding="utf-8-sig"))
-                           if (r.get("checked_by") or "").strip() and (r.get("verdict") or "").strip().lower() == "ok"}
+        for hc in sorted(checks.glob("handcheck_sections*.csv")):     # handcheck_sections.csv, _2.csv, ...
+            handchecked |= {r["prov_id"].strip() for r in csv.DictReader(open(hc, encoding="utf-8-sig"))
+                            if (r.get("checked_by") or "").strip() and (r.get("verdict") or "").strip().lower() == "ok"}
         in_scope = set(scope)
         for pid in sorted(pointed):
             covered = any(pid == s_ or pid.startswith(s_ + "/") or s_.startswith(pid + "/") for s_ in in_scope)

@@ -43,7 +43,7 @@ class Hit:
     start_page: int
     end_page: int
     needs_verification: int
-    via: str                 # "exact" | "concept" | "bm25" | "dense" (meaning-based search, see dense.py)
+    via: str                 # "exact" | "concept" | "xref" (cited by an exact or concept hit) | "bm25" | "dense"
     score: float = 0.0
     snippet: str = ""
 
@@ -202,6 +202,65 @@ def concept(conn: sqlite3.Connection, question: str) -> list[Hit]:
     return hits
 
 
+def concept_rules(conn: sqlite3.Connection, text: str) -> list[Hit]:
+    """Signed combination rules (checks/concept_rules.csv, table concept_rule): when every term of a rule occurs in the
+    text, its provision comes first. For a question where a short general term would otherwise win ("salary ... advance
+    tax" -> s.149, not s.147). Rules with more terms come first. [] when no rule table is loaded."""
+    try:
+        rows = conn.execute("SELECT terms, prov_id FROM concept_rule").fetchall()
+    except sqlite3.OperationalError:
+        return []
+    q = " " + re.sub(r"[^a-z0-9]+", " ", text.lower()) + " "
+    rows.sort(key=lambda r: (-len(r[0].split(" + ")), r[0]))
+    hits, seen = [], set()
+    for terms, pid in rows:
+        if pid not in seen and all(f" {t} " in q for t in terms.split(" + ")):
+            r = _row(conn, pid)
+            if r:
+                seen.add(pid)
+                hits.append(Hit(*r, via="concept", snippet=f"concept: {terms}"))
+    return hits
+
+
+_XREF_SECTION = re.compile(r"taxable under section\s+(\d+[A-Z]{0,3})")
+_XREF_DIVISION = re.compile(r"Division\s+([IVXL]+[A-Z]{0,2})\s+of\s+Part\s+([IVX]+)\s+of\s+the\s+First\s+Schedule")
+XREF_PER_HIT = 3
+
+
+def cross_references(conn: sqlite3.Connection, prov_id: str) -> list[str]:
+    """Provisions the law's own text of prov_id points to: "taxable under section 7B" -> ITO/s7B, then "the rates specified
+    in Division VIII of Part I of the First Schedule" -> ITO/sch1/pI/divVIII. Ordinance sections only; at most
+    XREF_PER_HIT, each existing in the database."""
+    if not prov_id.startswith("ITO/s") or prov_id.startswith("ITO/sch"):
+        return []
+    row = conn.execute("SELECT text FROM provision WHERE prov_id = ?", (prov_id,)).fetchone()
+    if not row:
+        return []
+    found: list[str] = []
+    for pid in ([f"ITO/s{m.group(1)}" for m in _XREF_SECTION.finditer(row[0])]
+                + [f"ITO/sch1/p{m.group(2)}/div{m.group(1)}" for m in _XREF_DIVISION.finditer(row[0])]):
+        if pid != prov_id and pid not in found and _row(conn, pid):
+            found.append(pid)
+        if len(found) == XREF_PER_HIT:
+            break
+    return found
+
+
+def with_cross_references(conn: sqlite3.Connection, hits: list[Hit]) -> list[Hit]:
+    """The exact and concept hits, then the provisions their text points to (via="xref"), without repeats."""
+    seen = {h.prov_id for h in hits}
+    out = list(hits)
+    for h in hits:
+        if h.via not in ("exact", "concept"):
+            continue
+        for pid in cross_references(conn, h.prov_id):
+            if pid not in seen and not any(pid.startswith(s + "/") for s in seen):
+                r = _row(conn, pid)
+                seen.add(pid)
+                out.append(Hit(*r, via="xref", snippet=f"referred to by {h.prov_id}"))
+    return out
+
+
 def fts_query(question: str) -> str:
     """FTS5 query from free text: each word quoted (no operators can leak in), joined with OR; BM25 ranks."""
     words = [w for w in re.findall(r"[A-Za-z0-9]+", question) if len(w) > 1]
@@ -257,6 +316,11 @@ def retrieve(conn: sqlite3.Connection, question: str, k: int = 5, fill: bool = T
                 seen.add(h.prov_id)
                 h.snippet += f" (glossary: {terms})"
                 hits.append(h)
+    rules = concept_rules(conn, question + " " + (render_english(conn, question)[0] if found else ""))
+    if rules:                                   # signed combination rules outrank single terms
+        ids = {h.prov_id for h in rules}
+        hits = rules + [h for h in hits if h.prov_id not in ids]
+    hits = with_cross_references(conn, hits)
     if hits and not fill:
         return hits
     if dense is None:
