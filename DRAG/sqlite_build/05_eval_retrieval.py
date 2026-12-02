@@ -14,6 +14,9 @@ This file is not named retrieval_questions_*.csv on purpose: 03_check_retrieval.
 Usage (from DRAG/sqlite_build/):
   python 05_eval_retrieval.py                 # split dev (default: what may be looked at while tuning)
   python 05_eval_retrieval.py --split test    # the final comparison only (used 2026-12-02)
+  python 05_eval_retrieval.py --split outside-small --csv checks/eval_holdout_4.csv   # any outside batch: runs only
+                                              # when every row is signed; kind "seen" rows are kept out of the totals;
+                                              # grounded false alarms and misses are reported; the file's sha256 is printed
   python 05_eval_retrieval.py --split holdout # checks/eval_holdout.csv: questions written outside the team; runs only
                                               # when every row is checked (expect, or OUT_OF_SCOPE); run once
   python 05_eval_retrieval.py --split all --no-fill
@@ -26,6 +29,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import os
 from collections import defaultdict
@@ -71,7 +75,9 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--db", default=str(db.DEFAULT_DB))
     ap.add_argument("--csv", default=str(db.HERE / "checks" / "eval_retrieval.csv"))
-    ap.add_argument("--split", choices=["dev", "test", "holdout", "all"], default="dev")
+    ap.add_argument("--split", default="dev",
+                    help="dev, test, all, or the split of an outside batch (holdout, outside-small, ...): an outside "
+                         "split runs only when every row is signed")
     ap.add_argument("--no-fill", action="store_true", help="old behaviour: concept hits only, no BM25 fill-up")
     on = ap.add_mutually_exclusive_group()
     on.add_argument("--dense", dest="dense", action="store_const", const=True, default=None,
@@ -98,8 +104,8 @@ def main() -> int:
     if args.split == "holdout" and Path(args.csv).name == "eval_retrieval.csv":
         args.csv = str(db.HERE / "checks" / "eval_holdout.csv")
     rows = list(csv.DictReader(open(args.csv, encoding="utf-8-sig")))
-    if args.split == "holdout":                  # measured once, on frozen and signed rows only
-        open_rows = [r["id"] for r in rows if r["split"].strip() == "holdout" and not (r.get("checked_by") or "").strip()]
+    if args.split not in ("dev", "test", "all"):  # an outside batch: measured once, on frozen and signed rows only
+        open_rows = [r["id"] for r in rows if r["split"].strip() == args.split and not (r.get("checked_by") or "").strip()]
         if open_rows:
             raise SystemExit(f"holdout rows not checked yet: {', '.join(open_rows)}. Fill in expect and checked_by, "
                              "commit the file, then run this once.")
@@ -111,6 +117,7 @@ def main() -> int:
         if want == ["OUT_OF_SCOPE"]:             # not scored: shows what Sahara returns for a question it cannot answer
             hits = L.retrieve(conn, r["question"].strip(), k=3, fill=not args.no_fill, dense=args.dense)
             out_of_scope.append({"id": r["id"], "question": r["question"].strip(), "lang": r["lang"].strip(),
+                                 "kind": r["kind"].strip(), "grounded": L.grounded(hits, conn),
                                  "hits": [{"prov_id": h.prov_id, "via": h.via} for h in hits]})
             continue
         unknown = [w for w in want if w not in known]
@@ -122,9 +129,13 @@ def main() -> int:
             "id": r["id"], "question": r["question"].strip(), "expect": want, "lang": r["lang"].strip(),
             "kind": r["kind"].strip(), "split": r["split"].strip(), "checked": bool((r.get("checked_by") or "").strip()),
             "hits": [{"prov_id": h.prov_id, "via": h.via} for h in hits],
-            "rank": first_rank(ids, want), "top3": all_in_top(ids, want),
+            "rank": first_rank(ids, want), "top3": all_in_top(ids, want), "grounded": L.grounded(hits, conn),
         })
 
+    # kind "seen": a row known not to be unseen (e.g. a near-copy of an earlier question): reported, kept out of "all"
+    seen = [r for r in results if r["kind"] == "seen"]
+    results_all = results
+    results = [r for r in results if r["kind"] != "seen"]
     checked = [r for r in results if r["checked"] or args.include_unchecked]
     unchecked = [r for r in results if not r["checked"]]
     label = "all (incl. unchecked: provisional)" if args.include_unchecked else "all (checked)"
@@ -136,6 +147,16 @@ def main() -> int:
     table[label] = summarize(checked)
     if not args.include_unchecked:
         table["unchecked (not results)"] = summarize(unchecked)
+    if seen:
+        table["seen (kept out of all)"] = summarize(seen)
+    answerable = [r for r in checked]
+    ground = {
+        "answerable": len(answerable),
+        "answerable_not_grounded (false alarms)": sum(not r["grounded"] for r in answerable),
+        "out_of_scope": sum(r["kind"] != "seen" for r in out_of_scope),
+        "out_of_scope_grounded (misses)": sum(r["grounded"] for r in out_of_scope if r["kind"] != "seen"),
+    }
+    csv_sha256 = hashlib.sha256(Path(args.csv).read_bytes()).hexdigest()
 
     lines = [f"Retrieval measurement, split={args.split}, fill={'off' if args.no_fill else 'on'}, "
              f"dense={(os.environ.get('SAHARA_DENSE_MODE') or 'plain') if args.dense else 'off'}, K={K}", ""]
@@ -144,10 +165,16 @@ def main() -> int:
         if s["n"]:
             lines.append(f"{key:26} {s['n']:>3} {s['top3']:>3}/{s['n']:<3} {s['hit1']:>3}/{s['n']:<3} {s['mrr']:>6} {s['empty']:>6}")
     lines.append("")
-    for r in results:
+    lines.append(f"grounded: {ground['answerable_not_grounded (false alarms)']} of {ground['answerable']} answerable "
+                 f"questions not grounded (false alarms); {ground['out_of_scope_grounded (misses)']} of "
+                 f"{ground['out_of_scope']} out-of-scope questions grounded (misses)")
+    lines.append(f"file: {args.csv} sha256 {csv_sha256}")
+    lines.append("")
+    for r in results_all:
         mark = "ok  " if r["top3"] else "MISS"
         top = ", ".join(f"{h['prov_id']} ({h['via']})" for h in r["hits"][:TOP]) or "(nothing)"
-        flag = "" if r["checked"] else "  [unchecked]"
+        flag = ("" if r["checked"] else "  [unchecked]") + ("  [seen: not in all]" if r["kind"] == "seen" else "") + \
+            ("" if r["grounded"] else "  [not grounded]")
         lines.append(f"{mark} {r['id']} [{r['lang']}] {r['question']}{flag}")
         lines.append(f"       want {';'.join(r['expect'])}, rank {r['rank'] or '-'}; top 3: {top}")
     if out_of_scope:
@@ -155,15 +182,16 @@ def main() -> int:
         lines.append(f"Out of scope (not scored, {len(out_of_scope)}): what Sahara returns where the law it holds has no answer")
         for r in out_of_scope:
             top = ", ".join(f"{h['prov_id']} ({h['via']})" for h in r["hits"]) or "(nothing)"
-            lines.append(f"     {r['id']} [{r['lang']}] {r['question']}")
+            seen_mark = "  [seen: not counted]" if r["kind"] == "seen" else ""
+            lines.append(f"     {r['id']} [{r['lang']}] {r['question']}  [grounded: {r['grounded']}]{seen_mark}")
             lines.append(f"       top 3: {top}")
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.with_suffix(".txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     out.with_suffix(".json").write_text(json.dumps({"split": args.split, "fill": not args.no_fill, "dense": args.dense,
-                                                    "summary": table,
-                                                    "results": results, "out_of_scope": out_of_scope}, ensure_ascii=False, indent=1), encoding="utf-8")
-    print("\n".join(lines[:len(table) + 4]))
+                                                    "summary": table, "grounded": ground, "csv_sha256": csv_sha256,
+                                                    "results": results_all, "out_of_scope": out_of_scope}, ensure_ascii=False, indent=1), encoding="utf-8")
+    print("\n".join(lines[:len(table) + 7]))
     print(f"\nPer question: {out.with_suffix('.txt')}")
     return 0
 

@@ -92,3 +92,22 @@ def test_holdout_refuses_to_run_before_every_row_is_signed(tmp_path, monkeypatch
                                       "--out", str(tmp_path / "o")])
     with pytest.raises(SystemExit, match="not checked yet"):
         E.main()
+
+
+def test_outside_batch_reports_grounded_and_keeps_seen_rows_out(tmp_path, monkeypatch):
+    if not REAL_DB.exists():
+        pytest.skip("sahara.db not built on this machine")
+    f = tmp_path / "b.csv"
+    f.write_text("id,question,expect,lang,kind,split,note,checked_by,checked_on\n"
+                 "x1,is my bonus taxable,ITO/s12,en,outside,outside-small,made up for the test,T,2026-12-02\n"
+                 "x2,section 149,ITO/s149,en,seen,outside-small,made up for the test,T,2026-12-02\n"
+                 "x3,what is the weather today,OUT_OF_SCOPE,en,outside,outside-small,made up for the test,T,2026-12-02\n",
+                 encoding="utf-8")
+    import json
+    monkeypatch.setattr(sys, "argv", ["05_eval_retrieval.py", "--split", "outside-small", "--csv", str(f),
+                                      "--no-dense", "--out", str(tmp_path / "o")])
+    assert E.main() == 0
+    out = json.loads((tmp_path / "o.json").read_text(encoding="utf-8"))
+    assert out["summary"]["all (checked)"]["n"] == 1                 # the seen row is not in all
+    assert out["summary"]["seen (kept out of all)"]["n"] == 1
+    assert out["grounded"]["out_of_scope"] == 1 and len(out["csv_sha256"]) == 64
