@@ -99,10 +99,17 @@ def test_passages_cover_only_law_in_force():
 
 
 @pytest.fixture()
-def conn_with_index(monkeypatch):
+def conn_with_index(monkeypatch, tmp_path):
+    """A copy of sahara.db without the Urdu glossary: these tests are about the meaning-based search alone, and a
+    loaded glossary (سونا -> gold) would give the keyword search words to match."""
     if not REAL_DB.exists():
         pytest.skip("sahara.db not built on this machine")
-    conn = sqlite3.connect(f"file:{REAL_DB.as_posix()}?mode=ro", uri=True)
+    copy = tmp_path / "sahara.db"
+    shutil.copy(REAL_DB, copy)
+    conn = sqlite3.connect(copy)
+    with conn:
+        conn.execute("DROP TABLE IF EXISTS glossary")
+        conn.execute("DROP TABLE IF EXISTS glossary_meta")
     enc = fake_encoder(synonyms={"سونا": "wealth", "بیوی": "statement", "زکوٰۃ": "zakat"})
     pick = ["ITO/s116", "ITO/s60", "ITO/s12", "ITO/s18"]
     texts = [f"passage: {conn.execute('SELECT heading FROM provision WHERE prov_id=?', (p,)).fetchone()[0]}" for p in pick]
