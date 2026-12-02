@@ -15,6 +15,7 @@
 //   Gemini (free key from aistudio.google.com): SAHARA_LLM_PROVIDER=openai, SAHARA_LLM_API_KEY=<Gemini key>,
 //     SAHARA_LLM_MODEL=<a Flash model, e.g. gemini-3.6-flash>,
 //     SAHARA_LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
+//     SAHARA_LLM_REASONING=minimal      (optional: how long it thinks first; minimal is fastest)
 //
 // Then restart `npm run dev`. /api/vakil/chat (GET) tells you whether the model is on.
 
@@ -83,7 +84,7 @@ export async function answerFromLaw(args: {
   if (!cfg) return null;
   const history = (args.history ?? []).slice(-6).map((t) => ({ role: t.role, content: t.content.slice(0, 2000) }));
   const user = lawBlock(args.question, args.taxYear, args.provisions, args.grounded, args.context);
-  const signal = AbortSignal.timeout(60_000);
+  const signal = AbortSignal.timeout(90_000);
 
   if (cfg.provider === 'anthropic') {
     const res = await fetch(`${cfg.baseUrl}/v1/messages`, {
@@ -99,13 +100,16 @@ export async function answerFromLaw(args: {
   }
 
   const gemini = cfg.baseUrl.includes('generativelanguage.googleapis.com');
+  // How much Gemini thinks first: "minimal" is fastest (Gemini 3 models). Gemini 2.5 models take "none".
+  // If Gemini answers 400 about reasoning_effort, set SAHARA_LLM_REASONING to the value it names.
+  const effort = (process.env.SAHARA_LLM_REASONING || 'minimal').trim();
   const res = await fetch(`${cfg.baseUrl}/chat/completions`, {
     method: 'POST', signal,
     headers: { 'content-type': 'application/json', authorization: `Bearer ${cfg.key}` },
     body: JSON.stringify({ model: cfg.model, temperature: 0,
       // Gemini's models think before answering and the thinking counts against the length limit: keep it low and
       // leave room, so the answer itself is never cut off.
-      ...(gemini ? { reasoning_effort: 'low', max_tokens: 4000 } : { max_tokens: 900 }),
+      ...(gemini ? { reasoning_effort: effort, max_tokens: 4000 } : { max_tokens: 900 }),
       messages: [{ role: 'system', content: SYSTEM }, ...history, { role: 'user', content: user }] }),
   });
   const data = await res.json().catch(() => ({}));

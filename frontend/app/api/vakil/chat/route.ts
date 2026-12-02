@@ -8,8 +8,9 @@
 import { answerFromLaw, llmConfig, type Provision, type Turn } from '@/lib/llm';
 
 const KB = () => (process.env.SAHARA_KB_URL || 'http://127.0.0.1:8010').replace(/\/$/, '');
-const TEXT_LIMIT = 2500; // per provision, shown and sent to the model
-const SEND_TO_MODEL = 4;
+const TEXT_LIMIT = 2500; // per provision, shown on the page
+const MODEL_TEXT_LIMIT = 1800; // per provision, sent to the model (shorter is faster)
+const SEND_TO_MODEL = 3;
 
 interface Amendment { amend_id: string; action: string; old_words: string | null; new_text: string | null;
   status_for_tax_year: string; needs_verification: boolean }
@@ -78,7 +79,7 @@ export async function POST(request: Request) {
 
   const grounded = found.grounded !== false && top.length > 0;
   const provisions: Provision[] = top.map((h) => ({
-    prov_id: h.prov_id, heading: h.heading, text: h.text, pages: h.pages,
+    prov_id: h.prov_id, heading: h.heading, text: h.text.slice(0, MODEL_TEXT_LIMIT), pages: h.pages,
     in_force_changes: (h.amendments ?? []).filter((m) => m.status_for_tax_year !== 'future').map(worded),
   }));
 
