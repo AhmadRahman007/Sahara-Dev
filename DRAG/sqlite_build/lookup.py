@@ -1,4 +1,6 @@
 """Retrieval over the knowledge base, in the order Laiba decided: exact lookup -> concept table -> BM25.
+Urdu-script and Roman Urdu tax words are given their English through the checked glossary (glossary_english),
+so the concept table and BM25 read them too.
 No LLM, no reranker. Optional (dense=True): meaning-based search merged with BM25 after the concept hits (dense.py).
 Every hit carries its provision id, page and needs_verification flag.
 
@@ -15,6 +17,7 @@ import os
 import re
 import sqlite3
 import sys
+import unicodedata
 from dataclasses import dataclass
 
 ORDINALS = ["FIRST", "SECOND", "THIRD", "FOURTH", "FIFTH", "SIXTH", "SEVENTH", "EIGHTH", "NINTH", "TENTH"]
@@ -101,6 +104,43 @@ def exact(conn: sqlite3.Connection, question: str) -> list[Hit]:
     return hits
 
 
+# Urdu-script spelling variants folded before matching: Arabic yeh, kaf and heh to their Urdu letters, hamza-yeh forms,
+# diacritics (zer, zabar, pesh, superscript alef) and tatweel removed. Punctuation (، ؟ ۔) is not a letter.
+_URDU_FOLD = str.maketrans({"\u064a": "\u06cc", "\u0649": "\u06cc", "\u0643": "\u06a9", "\u0647": "\u06c1",
+                            "\u06c2": "\u06c1", "\u06c0": "\u06c1", "\u0629": "\u06c3", "\u06d3": "\u06d2",
+                            "\u0640": None, "\u200d": None, "\u200c": " "})
+_URDU_MARKS = re.compile(r"[\u064b-\u065f\u0670\u06d6-\u06ed]")
+_TOKEN = re.compile(r"[a-z0-9]+|[\u0621-\u063a\u0641-\u064a\u0679-\u06d3]+")
+
+
+def normalize(text: str) -> str:
+    """Lower-case words of a question or glossary term, Urdu spellings folded, joined by single spaces."""
+    text = _URDU_MARKS.sub("", unicodedata.normalize("NFC", text).translate(_URDU_FOLD)).lower()
+    return " ".join(_TOKEN.findall(text))
+
+
+def glossary_english(conn: sqlite3.Connection, question: str) -> list[tuple[str, str]]:
+    """(term, english) for each checked glossary term in the question (checks/glossary_urdu.csv, 05_load_glossary.py):
+    Urdu-script and Roman Urdu tax words -> the English words the concept table and BM25 know. Longest terms first;
+    a word used by a longer term is not matched again. [] when the database has no glossary."""
+    try:
+        rows = conn.execute("SELECT term, english FROM glossary ORDER BY length(term) DESC, term").fetchall()
+    except sqlite3.OperationalError:
+        return []
+    q, found = f" {normalize(question)} ", []
+    for term, english in rows:
+        if f" {term} " in q:
+            found.append((term, english))
+            q = q.replace(f" {term} ", " \x00 ")
+    return found
+
+
+def lexical_query(conn: sqlite3.Connection, question: str) -> tuple[str, list[tuple[str, str]]]:
+    """The question with the glossary's English appended (for the concept table and BM25), and what was matched."""
+    found = glossary_english(conn, question)
+    return (question + " " + " ".join(e for _, e in found)).strip() if found else question, found
+
+
 def concept(conn: sqlite3.Connection, question: str) -> list[Hit]:
     """Provisions listed in the hand-entered concept table for a term that occurs in the question."""
     q = " " + re.sub(r"[^a-z0-9]+", " ", question.lower()) + " "
@@ -161,6 +201,15 @@ def retrieve(conn: sqlite3.Connection, question: str, k: int = 5, fill: bool = T
     if found:
         return found
     hits = concept(conn, question)
+    lexical, found = lexical_query(conn, question)
+    if found:                                   # concept hits from the glossary's English come after the question's own
+        seen = {h.prov_id for h in hits}
+        terms = ", ".join(t for t, _ in found)
+        for h in concept(conn, " ".join(e for _, e in found)):
+            if h.prov_id not in seen:
+                seen.add(h.prov_id)
+                h.snippet += f" (glossary: {terms})"
+                hits.append(h)
     if hits and not fill:
         return hits
     if dense is None:
@@ -170,13 +219,13 @@ def retrieve(conn: sqlite3.Connection, question: str, k: int = 5, fill: bool = T
             import dense as D                   # numpy and the model are needed only when this is switched on
             index = D.index_for(conn)
             if index is not None:
-                return _fill_fused(conn, question, hits, k, index)
+                return _fill_fused(conn, question, hits, k, index, lexical)
         except (ImportError, OSError) as e:     # sentence-transformers missing, or the model not downloaded
             _DENSE_BROKEN = True
             print(f"lookup: meaning-based search unavailable ({type(e).__name__}: {e}); using BM25 only",
                   file=sys.stderr)
     seen = [h.prov_id for h in hits]
-    for h in bm25(conn, question, k + len(hits)):
+    for h in bm25(conn, lexical, k + len(hits)):
         if len(hits) >= k:
             break
         if not any(h.prov_id == s or h.prov_id.startswith(s + "/") for s in seen):
@@ -189,14 +238,16 @@ DENSE_POOL = 30
 _DENSE_BROKEN = False     # set after the first failure, so a broken model is not retried per question
 
 
-def _fill_fused(conn: sqlite3.Connection, question: str, hits: list[Hit], k: int, index) -> list[Hit]:
+def _fill_fused(conn: sqlite3.Connection, question: str, hits: list[Hit], k: int, index,
+                lexical_q: str | None = None) -> list[Hit]:
     """Concept hits first, then BM25 and dense rankings merged at section level (a BM25 hit on ITO/s13/ss12 and a
     dense hit on ITO/s13 are one candidate). For each merged candidate the BM25 hit is kept when there is one (it
-    points at the matching sub-provision); otherwise the provision found by dense search, marked via="dense"."""
+    points at the matching sub-provision); otherwise the provision found by dense search, marked via="dense".
+    BM25 reads `lexical_q` (the question plus the glossary's English); dense search reads the question as asked."""
     import dense as D
     covered = [h.prov_id for h in hits]
     is_covered = lambda pid: any(pid == c or pid.startswith(c + "/") or c.startswith(pid + "/") for c in covered)
-    lexical = bm25(conn, question, DENSE_POOL)
+    lexical = bm25(conn, lexical_q or question, DENSE_POOL)
     first_bm25: dict[str, Hit] = {}
     for h in lexical:
         first_bm25.setdefault(D.family(h.prov_id), h)

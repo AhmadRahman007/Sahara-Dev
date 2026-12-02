@@ -15,6 +15,7 @@ Meaning-based search (dense.py) is on by default, as in the API, so the gate che
   - WARN  dense_stale             vectors built from older text: ignored, checked with BM25 only (rerun 05_build_dense.py)
   - ERROR dense_unavailable       vectors are there but the model cannot be loaded (would silently fall back to BM25)
   With --dense, missing or stale vectors are errors too.
+  - ERROR glossary_provisional    the Urdu glossary was loaded with rows nobody has checked (05_load_glossary.py --provisional)
 Usage (from DRAG/sqlite_build/):
   python 03_check_retrieval.py               # as the API runs (dense on unless SAHARA_DENSE=0)
   python 03_check_retrieval.py --no-dense    # BM25 only, for comparison
@@ -86,6 +87,13 @@ def main() -> int:
     issues: list[tuple[str, str, str]] = []
     known = {r[0] for r in conn.execute("SELECT prov_id FROM provision")}
     use_dense, dense_note = dense_check(conn, args.dense, issues)
+    try:
+        gmeta = dict(conn.execute("SELECT key, value FROM glossary_meta").fetchall())
+    except Exception:                            # sqlite3.OperationalError: no glossary loaded in this database
+        gmeta = {}
+    if gmeta.get("provisional") == "1":
+        issues.append(("ERROR", "glossary_provisional", "the Urdu glossary holds unchecked rows: check them, then "
+                                                        "python 05_load_glossary.py"))
     # every retrieval_questions_<scope>.csv (salaried, business, ...)
     rows = []
     for f in sorted(Path(args.checks_dir).glob("retrieval_questions_*.csv")):
@@ -118,7 +126,9 @@ def main() -> int:
         db.add_issue(conn, run_id, STAGE, sev, code, msg)
     summary = {"status": "failed" if errors else "passed", "run_id": run_id, "questions": len(rows),
                f"found_in_top{TOP}": passed, "issues": [f"{s} [{c}] {m}" for s, c, m in issues],
-               "blocking_errors": len(errors), "dense": dense_note}
+               "blocking_errors": len(errors), "dense": dense_note,
+               "glossary": f"{gmeta.get('rows')} rows{' (provisional)' if gmeta.get('provisional') == '1' else ''}"
+                           if gmeta else "none"}
     db.finish_run(conn, run_id, summary["status"], summary)
     (db.HERE / "reports").mkdir(exist_ok=True)
     (db.HERE / "reports" / "03_retrieval.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")

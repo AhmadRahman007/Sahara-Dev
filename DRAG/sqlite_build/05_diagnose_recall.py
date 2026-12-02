@@ -3,7 +3,7 @@
 For every dev question in checks/eval_retrieval.csv (never the test half: that is kept for a final check on new
 questions), it reports the rank of the first expected provision in:
   final   lookup.retrieve(k=POOL), as the API runs it (exact, concept, then BM25 and dense fused)
-  bm25    BM25 alone, first POOL hits
+  bm25    BM25 alone (the question plus the glossary's English), first POOL hits
   dense   meaning-based search alone, first WIDE families
 and puts the question in one bucket:
   top3         already found in the top 3
@@ -75,7 +75,7 @@ def main() -> int:
         want = [w.strip() for w in r["expect"].split(";") if w.strip()]
         final_hits = L.retrieve(conn, q, k=POOL, dense=True)
         final = rank_of([h.prov_id for h in final_hits], want)
-        bm25 = rank_of([h.prov_id for h in L.bm25(conn, q, POOL)], want)
+        bm25 = rank_of([h.prov_id for h in L.bm25(conn, L.lexical_query(conn, q)[0], POOL)], want)
         dense = rank_of([pid for pid, _ in index.search(q, WIDE)], want)
         b = bucket(final, bm25, dense)
         results.append({"id": r["id"], "lang": r["lang"].strip(), "kind": r["kind"].strip(), "question": q,

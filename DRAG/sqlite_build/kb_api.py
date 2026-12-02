@@ -131,7 +131,18 @@ def version():
             "last_build_run": dict(zip(("run_id", "stage", "finished_at", "git_sha", "status"), last)) if last else None,
             "tax_years": tax_years(conn), "counts": counts,
             "dense": dense_info(conn),
+            "glossary": glossary_info(conn),
         }
+
+
+def glossary_info(conn) -> dict:
+    """The Urdu glossary in use (05_load_glossary.py): rows, whether any are unchecked, and the CSV's hash."""
+    try:
+        meta = dict(conn.execute("SELECT key, value FROM glossary_meta").fetchall())
+    except sqlite3.OperationalError:
+        meta = {}
+    return {"rows": int(meta["rows"]) if meta else 0, "provisional": meta.get("provisional") == "1",
+            "csv_sha256": meta.get("csv_sha256")}
 
 
 def dense_info(conn) -> dict:

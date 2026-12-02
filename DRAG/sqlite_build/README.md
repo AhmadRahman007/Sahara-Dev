@@ -87,6 +87,27 @@ correction (CSLS) 4/11, rejected; e5-base 5/11, a tie at four times the size, so
 65/65 with every variant. Still missed by every variant: mixed Urdu and English questions, Roman Urdu outside the
 concept table, and one in two English paraphrases. These are the reranker's starting point.
 
+## Stage 5b: Urdu glossary (2026-12-02)
+
+The concept table and BM25 read only a-z words, so a question in Urdu script reached neither, even when the same
+question in English was answered by the concept table. `checks/glossary_urdu.csv` maps Urdu-script and Roman Urdu
+tax words to English (بونس -> bonus, کاٹا گیا -> deducted, kat gaya -> deducted). `lookup.retrieve` appends the
+English of every glossary term in the question; concept hits found that way come after the question's own, and
+BM25 reads the question plus the English. Meaning-based search still reads the question as asked.
+
+- Spellings are folded before matching (Arabic yeh, kaf and heh; diacritics; superscript alef), so زکوٰۃ and زکوۃ match.
+- Longer terms win, and a word used by a longer term is not matched again.
+- Rows are general tax vocabulary, not words taken from the measurement questions. Each row needs `checked_by`.
+
+```
+python 05_load_glossary.py                  # refuses to load while any row is unchecked
+python 05_load_glossary.py --provisional    # loads unchecked rows for measuring; the gate fails until they are checked
+```
+
+Dev half, without meaning-based search (2026-12-02, provisional rows): Urdu script 0/11 -> 10/11 in the top 3,
+gate 65/65. Most dev Urdu questions are translations of English questions the concept table already answers, so
+this overstates what new questions will see; the final number comes from new questions written outside the team.
+
 ## Status: stage 3 done
 
 - **3a/3b done.** FA 2026 s.5 parsed: 48 items, 127 instructions, all resolved, 0 blocking (run 54). The one
