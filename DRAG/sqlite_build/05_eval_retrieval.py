@@ -117,7 +117,7 @@ def main() -> int:
         if want == ["OUT_OF_SCOPE"]:             # not scored: shows what Sahara returns for a question it cannot answer
             hits = L.retrieve(conn, r["question"].strip(), k=3, fill=not args.no_fill, dense=args.dense)
             out_of_scope.append({"id": r["id"], "question": r["question"].strip(), "lang": r["lang"].strip(),
-                                 "kind": r["kind"].strip(), "grounded": L.grounded(hits, conn),
+                                 "kind": r["kind"].strip(), "grounded": L.grounded(hits, conn, r["question"].strip()),
                                  "hits": [{"prov_id": h.prov_id, "via": h.via} for h in hits]})
             continue
         unknown = [w for w in want if w not in known]
@@ -129,7 +129,7 @@ def main() -> int:
             "id": r["id"], "question": r["question"].strip(), "expect": want, "lang": r["lang"].strip(),
             "kind": r["kind"].strip(), "split": r["split"].strip(), "checked": bool((r.get("checked_by") or "").strip()),
             "hits": [{"prov_id": h.prov_id, "via": h.via} for h in hits],
-            "rank": first_rank(ids, want), "top3": all_in_top(ids, want), "grounded": L.grounded(hits, conn),
+            "rank": first_rank(ids, want), "top3": all_in_top(ids, want), "grounded": L.grounded(hits, conn, r["question"].strip()),
         })
 
     # kind "seen": a row known not to be unseen (e.g. a near-copy of an earlier question): reported, kept out of "all"

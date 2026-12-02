@@ -140,7 +140,7 @@ def main() -> int:
             want = [w.strip() for w in r["expect"].split(";") if w.strip()]
             hits = L.retrieve(conn, q, k=DEEP, dense=args.dense)
             ids = [h.prov_id for h in hits]
-            grounded = L.grounded(hits, conn)
+            grounded = L.grounded(hits, conn, q)
             row = {"id": r["id"], "question": q, "expect": want, "topic": (r.get("topic") or "").strip() or "-",
                    "signed": signed, "grounded": grounded,
                    "top5": [f"{h.prov_id} ({h.via})" for h in hits[:5]]}

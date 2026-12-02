@@ -166,7 +166,7 @@ def retrieve(q: str = Query(..., min_length=2), k: int = Query(5, ge=1, le=20), 
             "query": q, "tax_year": ty,
             # False: no exact reference and no specific signed concept matched (weak terms do not count); the
             # question may be outside what Sahara covers, so the answer step should hedge instead of citing these
-            "grounded": L.grounded(hits, conn),
+            "grounded": L.grounded(hits, conn, q),
             "hits": [{
                 "prov_id": h.prov_id, "heading": h.heading, "kind": h.kind,
                 "pages": [h.start_page, h.end_page], "needs_verification": bool(h.needs_verification),

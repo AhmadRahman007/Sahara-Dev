@@ -126,6 +126,22 @@ def main() -> int:
             conn.execute("DELETE FROM concept_rule")
             conn.executemany("INSERT OR IGNORE INTO concept_rule (terms, prov_id, added_by) VALUES (?, ?, ?)", rules)
         pointed_rules = {r[1] for r in rules}
+        # terms naming a law Sahara does not hold: such a question is not grounded (lookup.grounded)
+        conn.execute("CREATE TABLE IF NOT EXISTS out_of_law_term (term TEXT PRIMARY KEY, added_by TEXT NOT NULL)")
+        of = checks / "out_of_law_terms.csv"
+        ool = []
+        if of.exists():
+            for n, r in enumerate(csv.DictReader(open(of, encoding="utf-8-sig")), start=2):
+                t = r["term"].strip()
+                if not TERM_RE.match(t):
+                    issues.append(("ERROR", "out_of_law_term_bad", f"out_of_law_terms.csv line {n}: {t!r}"))
+                elif (r.get("approved_by") or "").strip():
+                    ool.append((t, f"approved by {r['approved_by'].strip()} (checks/out_of_law_terms.csv)"))
+                else:
+                    issues.append(("WARN", "out_of_law_term_not_approved", f"{t!r}: not used until approved"))
+        with conn:
+            conn.execute("DELETE FROM out_of_law_term")
+            conn.executemany("INSERT OR IGNORE INTO out_of_law_term (term, added_by) VALUES (?, ?)", ool)
         scope = db.scope_ids(checks)
         pointed = {g[1] for g in good} | pointed_rules
         handchecked = set()

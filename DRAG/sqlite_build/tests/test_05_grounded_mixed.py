@@ -31,7 +31,7 @@ def signed_db(tmp_path, monkeypatch):
         pytest.skip("sahara.db not built on this machine")
     checks = tmp_path / "checks"
     shutil.copytree(BUILD / "checks", checks)
-    for f in list(checks.glob("concepts_*.csv")) + list(checks.glob("glossary_urdu*.csv")) + list(checks.glob("concept_rules*.csv")) + [checks / "weak_terms.csv"]:
+    for f in list(checks.glob("concepts_*.csv")) + list(checks.glob("glossary_urdu*.csv")) + list(checks.glob("concept_rules*.csv")) + [checks / "weak_terms.csv", checks / "out_of_law_terms.csv"]:
         rows = list(csv.DictReader(open(f, encoding="utf-8-sig")))
         for r in rows:
             for a, b in (("approved_by", "approved_on"), ("checked_by", "checked_on")):
@@ -94,3 +94,12 @@ def test_combination_rules_outrank_single_terms_and_need_every_term(signed_db):
 def test_xref_hits_alone_do_not_ground(signed_db):
     h = L.Hit("ITO/sch1/pI/divVIII", "", "division", 1, 1, 0, via="xref")
     assert not L.grounded([h], signed_db)
+
+
+def test_a_question_naming_another_law_is_not_grounded(signed_db):
+    for q in ["how do i register for sales tax as a retailer", "what is the customs duty on a laptop"]:
+        assert not L.grounded(L.retrieve(signed_db, q, dense=False), signed_db, q), q
+    q = "is my bonus taxable"
+    assert L.grounded(L.retrieve(signed_db, q, dense=False), signed_db, q)
+    q = "section 147A sales tax registered person"                   # an exact section reference still grounds
+    assert L.grounded(L.retrieve(signed_db, q, dense=False), signed_db, q)

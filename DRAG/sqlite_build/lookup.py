@@ -400,15 +400,26 @@ def concept_term(hit: Hit) -> str | None:
     return m.group(1) if hit.via == "concept" and m else None
 
 
-def grounded(hits: list[Hit], conn: sqlite3.Connection | None = None) -> bool:
+def grounded(hits: list[Hit], conn: sqlite3.Connection | None = None, question: str | None = None) -> bool:
     """True when at least one hit is an exact reference, or a signed concept row whose term is not on the weak list
     (checks/weak_terms.csv: words like "exemption" or "iris" that off-topic questions also contain). False means the
     question reached no specific signed term: it may be outside what Sahara covers, so the answer step should say it is
-    not sure instead of citing these sections as the answer."""
+    not sure instead of citing these sections as the answer.
+    With the question given: a question naming a law Sahara does not hold (checks/out_of_law_terms.csv: sales tax,
+    customs duty, ...) is not grounded unless it names a section exactly."""
     weak: set[str] = set()
+    out_of_law: list[str] = []
     if conn is not None:
         try:
             weak = {r[0] for r in conn.execute("SELECT term FROM concept_weak")}
         except sqlite3.OperationalError:
             weak = set()
+        try:
+            out_of_law = [r[0] for r in conn.execute("SELECT term FROM out_of_law_term")]
+        except sqlite3.OperationalError:
+            out_of_law = []
+    if question and out_of_law and not any(h.via == "exact" for h in hits):
+        q = " " + re.sub(r"[^a-z0-9]+", " ", question.lower()) + " "
+        if any(f" {t} " in q for t in out_of_law):
+            return False
     return any(h.via == "exact" or (h.via == "concept" and concept_term(h) not in weak) for h in hits)
