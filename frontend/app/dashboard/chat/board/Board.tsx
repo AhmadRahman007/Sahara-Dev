@@ -287,7 +287,7 @@ export default function Board({ answers, draft, onDraft, missing, errors, warnin
         <div>
           <h3 className={styles.boardTitle}>Your filing board</h3>
           <p className={styles.boardSub}>
-            {totals.done} of {totals.total} details filled. Documents go to SAHARA&apos;s own reader for one reading and are never stored.
+            {`${totals.done} of ${totals.total} details filled. Documents go to SAHARA's own reader for one reading and are never stored.`}
           </p>
         </div>
         <div className={styles.meter} role="progressbar" aria-valuemin={0} aria-valuemax={totals.total} aria-valuenow={totals.done}>

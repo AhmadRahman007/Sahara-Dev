@@ -1,6 +1,23 @@
 /* The filing board. Colours come from the chat page's tokens (chat.module.css .page). */
 
 .board {
+  /* The board's colours, from the app theme (app/global.css). The old chat page set these on its wrapper. */
+  --c-bg: var(--paper);
+  --c-panel: var(--paper-2);
+  --c-ink: var(--ink);
+  --c-muted: var(--ink-faint);
+  --c-line: var(--rule);
+  --c-line-strong: color-mix(in srgb, var(--ink) 28%, var(--paper));
+  --c-pine: var(--gold);
+  --c-pine-dark: var(--gold-dim);
+  --c-pine-tint: var(--paper-3);
+  --c-marigold: var(--gold);
+  --c-marigold-bright: var(--gold);
+  --c-marigold-tint: var(--paper-3);
+  --c-marigold-ink: var(--gold);
+  --c-red: #e08a78;
+  color: var(--c-ink);
+  font-family: var(--font-body);
   margin: 8px 0 4px;
   background: var(--c-panel);
   border: 1px solid var(--c-line);
