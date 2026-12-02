@@ -1,0 +1,3371 @@
+{
+ "n": 100,
+ "seed0": 6000000,
+ "tries": 1000,
+ "means": {
+  "do_nothing": {
+   "reward": -3326588.945945799,
+   "tax": 4081974.5209,
+   "shortfall_months": 2.9
+  },
+  "rule_of_thumb": {
+   "reward": -2476254.697657502,
+   "tax": 3170933.4676,
+   "shortfall_months": 0.51
+  },
+  "rule+search": {
+   "reward": -2456750.844506295,
+   "tax": 3156638.4184999997,
+   "shortfall_months": 0.46
+  },
+  "ppo": {
+   "reward": -2474281.896388028,
+   "tax": 3170117.3572000004,
+   "shortfall_months": 0.51
+  },
+  "ppo+search": {
+   "reward": -2456517.4564378695,
+   "tax": 3156451.1022999994,
+   "shortfall_months": 0.46
+  }
+ },
+ "pairs": {
+  "ppo+search vs rule_of_thumb": {
+   "mean": 19737.2412196324,
+   "lo": 11854.508901718942,
+   "hi": 29477.03502788545,
+   "wins": 66,
+   "losses": 0
+  },
+  "ppo+search vs rule+search": {
+   "mean": 233.38806842512886,
+   "lo": -1679.5757646897096,
+   "hi": 2088.537961210169,
+   "wins": 4,
+   "losses": 4
+  },
+  "ppo+search vs ppo": {
+   "mean": 17764.439950158452,
+   "lo": 10256.457760050647,
+   "hi": 26971.495916889875,
+   "wins": 63,
+   "losses": 0
+  },
+  "rule+search vs rule_of_thumb": {
+   "mean": 19503.853151207273,
+   "lo": 11321.068875547531,
+   "hi": 29696.52604605648,
+   "wins": 66,
+   "losses": 0
+  },
+  "ppo vs rule_of_thumb": {
+   "mean": 1972.80126947395,
+   "lo": 359.80210781937905,
+   "hi": 3765.780465110157,
+   "wins": 17,
+   "losses": 8
+  }
+ },
+ "per_profile": {
+  "6000001": {
+   "do_nothing": {
+    "reward": -1804040.8713188972,
+    "tax": 2373360.4699999997,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -1441277.0707535462,
+    "tax": 1843478.15,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -1433904.482446964,
+    "tax": 1835622.02,
+    "shortfall_months": 0,
+    "tried": 166,
+    "accepted": 5,
+    "seconds": 2.9
+   },
+   "ppo": {
+    "reward": -1441277.0707535462,
+    "tax": 1843478.15,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -1433904.482446964,
+    "tax": 1835622.02,
+    "shortfall_months": 0,
+    "tried": 166,
+    "accepted": 5,
+    "seconds": 3.9
+   }
+  },
+  "6000000": {
+   "do_nothing": {
+    "reward": -1652863.4634947316,
+    "tax": 2321913.08,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -1251575.9490984809,
+    "tax": 1595022.3,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -1249162.8333471757,
+    "tax": 1594236.95,
+    "shortfall_months": 0,
+    "tried": 446,
+    "accepted": 5,
+    "seconds": 7.7
+   },
+   "ppo": {
+    "reward": -1251575.9490984809,
+    "tax": 1595022.3,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -1249162.8333471757,
+    "tax": 1594236.95,
+    "shortfall_months": 0,
+    "tried": 446,
+    "accepted": 5,
+    "seconds": 11.4
+   }
+  },
+  "6000003": {
+   "do_nothing": {
+    "reward": -1629292.4701819748,
+    "tax": 2199711.58,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -1307498.7062242576,
+    "tax": 1523406.02,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -1280832.5775124228,
+    "tax": 1510492.48,
+    "shortfall_months": 0,
+    "tried": 242,
+    "accepted": 2,
+    "seconds": 4.9
+   },
+   "ppo": {
+    "reward": -1307498.7062242576,
+    "tax": 1523406.02,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -1280832.5775124228,
+    "tax": 1510492.48,
+    "shortfall_months": 0,
+    "tried": 242,
+    "accepted": 2,
+    "seconds": 4.9
+   }
+  },
+  "6000004": {
+   "do_nothing": {
+    "reward": -6065698.063508978,
+    "tax": 7703037.73,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -4862889.706977289,
+    "tax": 6162430.18,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -4860334.173187818,
+    "tax": 6162430.18,
+    "shortfall_months": 0,
+    "tried": 136,
+    "accepted": 1,
+    "seconds": 3.6
+   },
+   "ppo": {
+    "reward": -4862889.706977289,
+    "tax": 6162430.18,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -4860334.173187818,
+    "tax": 6162430.18,
+    "shortfall_months": 0,
+    "tried": 129,
+    "accepted": 1,
+    "seconds": 3.5
+   }
+  },
+  "6000002": {
+   "do_nothing": {
+    "reward": -1821211.9184401622,
+    "tax": 2419834.54,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -1513777.9909334648,
+    "tax": 1982741.8800000001,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -1464718.9529264455,
+    "tax": 1943740.6,
+    "shortfall_months": 0,
+    "tried": 328,
+    "accepted": 3,
+    "seconds": 8.7
+   },
+   "ppo": {
+    "reward": -1486888.7958166585,
+    "tax": 1968213.1,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -1464718.9529264455,
+    "tax": 1943740.6,
+    "shortfall_months": 0,
+    "tried": 214,
+    "accepted": 1,
+    "seconds": 6.1
+   }
+  },
+  "6000005": {
+   "do_nothing": {
+    "reward": -607573.4354009987,
+    "tax": 876892.67,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -432839.447274597,
+    "tax": 547931.67,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -432839.447274597,
+    "tax": 547931.67,
+    "shortfall_months": 0,
+    "tried": 152,
+    "accepted": 0,
+    "seconds": 3.3
+   },
+   "ppo": {
+    "reward": -432839.447274597,
+    "tax": 547931.67,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -432839.447274597,
+    "tax": 547931.67,
+    "shortfall_months": 0,
+    "tried": 162,
+    "accepted": 0,
+    "seconds": 2.3
+   }
+  },
+  "6000006": {
+   "do_nothing": {
+    "reward": -1288992.3385832785,
+    "tax": 1730681.83,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -1037013.5795946459,
+    "tax": 1382282.0499999998,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -1029143.4261131019,
+    "tax": 1382282.0499999998,
+    "shortfall_months": 0,
+    "tried": 145,
+    "accepted": 2,
+    "seconds": 5.6
+   },
+   "ppo": {
+    "reward": -1037013.5795946459,
+    "tax": 1382282.0499999998,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -1029143.4261131019,
+    "tax": 1382282.0499999998,
+    "shortfall_months": 0,
+    "tried": 145,
+    "accepted": 2,
+    "seconds": 2.8
+   }
+  },
+  "6000007": {
+   "do_nothing": {
+    "reward": -8056807.506011144,
+    "tax": 8801407.87,
+    "shortfall_months": 21
+   },
+   "rule_of_thumb": {
+    "reward": -5086136.0115418695,
+    "tax": 6675596.45,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -5077818.210594159,
+    "tax": 6672566.4,
+    "shortfall_months": 0,
+    "tried": 475,
+    "accepted": 12,
+    "seconds": 7.1
+   },
+   "ppo": {
+    "reward": -5086136.0115418695,
+    "tax": 6675596.45,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -5077818.210594159,
+    "tax": 6672566.4,
+    "shortfall_months": 0,
+    "tried": 475,
+    "accepted": 12,
+    "seconds": 7.5
+   }
+  },
+  "6000008": {
+   "do_nothing": {
+    "reward": -1915793.6111107192,
+    "tax": 2449048.46,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -1574566.1639324462,
+    "tax": 2004280.8199999998,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -1552885.6896617524,
+    "tax": 1985420.83,
+    "shortfall_months": 0,
+    "tried": 147,
+    "accepted": 2,
+    "seconds": 1.8
+   },
+   "ppo": {
+    "reward": -1555508.2923192955,
+    "tax": 1986195.79,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -1531635.1976011733,
+    "tax": 1959238.7599999998,
+    "shortfall_months": 0,
+    "tried": 710,
+    "accepted": 6,
+    "seconds": 9.0
+   }
+  },
+  "6000010": {
+   "do_nothing": {
+    "reward": -1868384.6938762406,
+    "tax": 2496436.88,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -1515978.0904080977,
+    "tax": 2020629.0699999998,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -1494707.7601871833,
+    "tax": 1997149.51,
+    "shortfall_months": 0,
+    "tried": 161,
+    "accepted": 2,
+    "seconds": 2.3
+   },
+   "ppo": {
+    "reward": -1525689.826867959,
+    "tax": 2031349.51,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -1494707.7601871833,
+    "tax": 1997149.51,
+    "shortfall_months": 0,
+    "tried": 140,
+    "accepted": 3,
+    "seconds": 1.9
+   }
+  },
+  "6000011": {
+   "do_nothing": {
+    "reward": -3971976.5897977212,
+    "tax": 4997493.029999999,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -3116338.426145571,
+    "tax": 3836955.34,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -3092297.035074303,
+    "tax": 3842041.51,
+    "shortfall_months": 0,
+    "tried": 157,
+    "accepted": 2,
+    "seconds": 1.8
+   },
+   "ppo": {
+    "reward": -3117351.2519626995,
+    "tax": 3836955.34,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -3092297.035074303,
+    "tax": 3842041.51,
+    "shortfall_months": 0,
+    "tried": 156,
+    "accepted": 2,
+    "seconds": 1.7
+   }
+  },
+  "6000009": {
+   "do_nothing": {
+    "reward": -2623772.240155725,
+    "tax": 3523537.1399999997,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -2119148.1900298707,
+    "tax": 2822658.13,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -2103004.412875984,
+    "tax": 2822658.13,
+    "shortfall_months": 0,
+    "tried": 170,
+    "accepted": 1,
+    "seconds": 3.0
+   },
+   "ppo": {
+    "reward": -2119148.1900298707,
+    "tax": 2822658.13,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -2103004.412875984,
+    "tax": 2822658.13,
+    "shortfall_months": 0,
+    "tried": 170,
+    "accepted": 1,
+    "seconds": 3.1
+   }
+  },
+  "6000012": {
+   "do_nothing": {
+    "reward": -2426479.4315228295,
+    "tax": 3106055.5,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -1941183.5375733753,
+    "tax": 2484844.39,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -1941183.5375733753,
+    "tax": 2484844.39,
+    "shortfall_months": 0,
+    "tried": 96,
+    "accepted": 0,
+    "seconds": 1.1
+   },
+   "ppo": {
+    "reward": -1941183.5375733753,
+    "tax": 2484844.39,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -1941183.5375733753,
+    "tax": 2484844.39,
+    "shortfall_months": 0,
+    "tried": 127,
+    "accepted": 0,
+    "seconds": 1.8
+   }
+  },
+  "6000014": {
+   "do_nothing": {
+    "reward": -6555111.356145159,
+    "tax": 8344577.109999999,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -5201084.4127605725,
+    "tax": 6289406.32,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -5198759.903908544,
+    "tax": 6287160.99,
+    "shortfall_months": 0,
+    "tried": 182,
+    "accepted": 1,
+    "seconds": 1.9
+   },
+   "ppo": {
+    "reward": -5201084.4127605725,
+    "tax": 6289406.32,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -5198759.903908544,
+    "tax": 6287160.99,
+    "shortfall_months": 0,
+    "tried": 182,
+    "accepted": 1,
+    "seconds": 1.8
+   }
+  },
+  "6000013": {
+   "do_nothing": {
+    "reward": -1435239.6247672709,
+    "tax": 1865149.09,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -1155071.984166076,
+    "tax": 1498997.05,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -1155071.984166076,
+    "tax": 1498997.05,
+    "shortfall_months": 0,
+    "tried": 126,
+    "accepted": 0,
+    "seconds": 1.3
+   },
+   "ppo": {
+    "reward": -1155071.984166076,
+    "tax": 1498997.05,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -1155071.984166076,
+    "tax": 1498997.05,
+    "shortfall_months": 0,
+    "tried": 126,
+    "accepted": 0,
+    "seconds": 1.3
+   }
+  },
+  "6000016": {
+   "do_nothing": {
+    "reward": -2338932.610855875,
+    "tax": 2988050.1300000004,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -1867685.937561438,
+    "tax": 2285602.15,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -1856935.349826672,
+    "tax": 2295357.74,
+    "shortfall_months": 0,
+    "tried": 141,
+    "accepted": 1,
+    "seconds": 1.4
+   },
+   "ppo": {
+    "reward": -1867685.937561438,
+    "tax": 2285602.15,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -1856935.349826672,
+    "tax": 2295357.74,
+    "shortfall_months": 0,
+    "tried": 141,
+    "accepted": 1,
+    "seconds": 1.6
+   }
+  },
+  "6000015": {
+   "do_nothing": {
+    "reward": -4048678.6408917867,
+    "tax": 5311479.029999999,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -3149729.9820055435,
+    "tax": 4012766.2699999996,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -3149729.9820055435,
+    "tax": 4012766.2699999996,
+    "shortfall_months": 0,
+    "tried": 124,
+    "accepted": 0,
+    "seconds": 1.4
+   },
+   "ppo": {
+    "reward": -3149729.9820055435,
+    "tax": 4012766.2699999996,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -3149729.9820055435,
+    "tax": 4012766.2699999996,
+    "shortfall_months": 0,
+    "tried": 124,
+    "accepted": 0,
+    "seconds": 1.5
+   }
+  },
+  "6000018": {
+   "do_nothing": {
+    "reward": -3055569.276635362,
+    "tax": 4090025.6100000003,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -2453114.788577645,
+    "tax": 3282435.96,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -2438895.146715066,
+    "tax": 3265882.7,
+    "shortfall_months": 0,
+    "tried": 511,
+    "accepted": 2,
+    "seconds": 6.3
+   },
+   "ppo": {
+    "reward": -2445432.056981298,
+    "tax": 3273205.6500000004,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -2438895.146715066,
+    "tax": 3265882.7,
+    "shortfall_months": 0,
+    "tried": 504,
+    "accepted": 2,
+    "seconds": 5.9
+   }
+  },
+  "6000017": {
+   "do_nothing": {
+    "reward": -2182269.58242375,
+    "tax": 2914585.0200000005,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -1841515.957469943,
+    "tax": 2438300.73,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -1822030.8535028659,
+    "tax": 2409647.02,
+    "shortfall_months": 1,
+    "tried": 1000,
+    "accepted": 17,
+    "seconds": 15.6
+   },
+   "ppo": {
+    "reward": -1836396.6602625353,
+    "tax": 2411917.59,
+    "shortfall_months": 1
+   },
+   "ppo+search": {
+    "reward": -1820945.536647598,
+    "tax": 2409647.02,
+    "shortfall_months": 1,
+    "tried": 1000,
+    "accepted": 19,
+    "seconds": 15.6
+   }
+  },
+  "6000020": {
+   "do_nothing": {
+    "reward": -4084418.0555520277,
+    "tax": 5396939.670000001,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -3196156.0787341218,
+    "tax": 4024208.91,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -3196156.0787341218,
+    "tax": 4024208.91,
+    "shortfall_months": 0,
+    "tried": 146,
+    "accepted": 0,
+    "seconds": 1.6
+   },
+   "ppo": {
+    "reward": -3196156.0787341218,
+    "tax": 4024208.91,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -3196156.0787341218,
+    "tax": 4024208.91,
+    "shortfall_months": 0,
+    "tried": 146,
+    "accepted": 0,
+    "seconds": 1.5
+   }
+  },
+  "6000019": {
+   "do_nothing": {
+    "reward": -7797675.913484271,
+    "tax": 8190119.559999999,
+    "shortfall_months": 31
+   },
+   "rule_of_thumb": {
+    "reward": -4948014.435173473,
+    "tax": 6539820.700000001,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -4924378.653024498,
+    "tax": 6532644.210000001,
+    "shortfall_months": 0,
+    "tried": 1000,
+    "accepted": 13,
+    "seconds": 13.0
+   },
+   "ppo": {
+    "reward": -4948014.435173473,
+    "tax": 6539820.700000001,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -4924378.653024498,
+    "tax": 6532644.210000001,
+    "shortfall_months": 0,
+    "tried": 1000,
+    "accepted": 13,
+    "seconds": 12.7
+   }
+  },
+  "6000022": {
+   "do_nothing": {
+    "reward": -5090576.564737903,
+    "tax": 6827943.68,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -3889976.693472842,
+    "tax": 5037563.51,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -3889976.693472842,
+    "tax": 5037563.51,
+    "shortfall_months": 0,
+    "tried": 103,
+    "accepted": 0,
+    "seconds": 1.1
+   },
+   "ppo": {
+    "reward": -3889976.693472842,
+    "tax": 5037563.51,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -3889976.693472842,
+    "tax": 5037563.51,
+    "shortfall_months": 0,
+    "tried": 103,
+    "accepted": 0,
+    "seconds": 1.1
+   }
+  },
+  "6000023": {
+   "do_nothing": {
+    "reward": -654559.3975056731,
+    "tax": 852977.3300000001,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -521735.730116316,
+    "tax": 679985.61,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -521735.730116316,
+    "tax": 679985.61,
+    "shortfall_months": 0,
+    "tried": 160,
+    "accepted": 0,
+    "seconds": 1.6
+   },
+   "ppo": {
+    "reward": -521735.730116316,
+    "tax": 679985.61,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -521735.730116316,
+    "tax": 679985.61,
+    "shortfall_months": 0,
+    "tried": 160,
+    "accepted": 0,
+    "seconds": 1.7
+   }
+  },
+  "6000021": {
+   "do_nothing": {
+    "reward": -5078794.623283435,
+    "tax": 6765853.7299999995,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -4125976.623141643,
+    "tax": 5478961.57,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -4122606.770621286,
+    "tax": 5477603.01,
+    "shortfall_months": 0,
+    "tried": 513,
+    "accepted": 6,
+    "seconds": 6.3
+   },
+   "ppo": {
+    "reward": -4083707.064677645,
+    "tax": 5434663.01,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -4058921.411333024,
+    "tax": 5407303.01,
+    "shortfall_months": 0,
+    "tried": 401,
+    "accepted": 2,
+    "seconds": 6.2
+   }
+  },
+  "6000024": {
+   "do_nothing": {
+    "reward": -684148.5532484334,
+    "tax": 923286.6400000001,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -547213.4328264324,
+    "tax": 738629.3200000001,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -547213.4328264324,
+    "tax": 738629.3200000001,
+    "shortfall_months": 0,
+    "tried": 188,
+    "accepted": 0,
+    "seconds": 2.1
+   },
+   "ppo": {
+    "reward": -547213.4328264324,
+    "tax": 738629.3200000001,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -547213.4328264324,
+    "tax": 738629.3200000001,
+    "shortfall_months": 0,
+    "tried": 176,
+    "accepted": 0,
+    "seconds": 1.8
+   }
+  },
+  "6000025": {
+   "do_nothing": {
+    "reward": -587215.3297112245,
+    "tax": 762807.65,
+    "shortfall_months": 1
+   },
+   "rule_of_thumb": {
+    "reward": -401795.1508051294,
+    "tax": 492969.55000000005,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -401795.1508051294,
+    "tax": 492969.55000000005,
+    "shortfall_months": 0,
+    "tried": 123,
+    "accepted": 0,
+    "seconds": 1.1
+   },
+   "ppo": {
+    "reward": -401795.1508051294,
+    "tax": 492969.55000000005,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -401795.1508051294,
+    "tax": 492969.55000000005,
+    "shortfall_months": 0,
+    "tried": 123,
+    "accepted": 0,
+    "seconds": 1.1
+   }
+  },
+  "6000027": {
+   "do_nothing": {
+    "reward": -4815424.306460852,
+    "tax": 6305653.74,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -3724352.1938584875,
+    "tax": 4610966.14,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -3724352.1938584875,
+    "tax": 4610966.14,
+    "shortfall_months": 0,
+    "tried": 122,
+    "accepted": 0,
+    "seconds": 1.4
+   },
+   "ppo": {
+    "reward": -3724352.1938584875,
+    "tax": 4610966.14,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -3724352.1938584875,
+    "tax": 4610966.14,
+    "shortfall_months": 0,
+    "tried": 129,
+    "accepted": 0,
+    "seconds": 1.4
+   }
+  },
+  "6000026": {
+   "do_nothing": {
+    "reward": -3081157.581083747,
+    "tax": 4007111.38,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -2461451.6213617465,
+    "tax": 3201630.9899999998,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -2461451.6213617465,
+    "tax": 3201630.9899999998,
+    "shortfall_months": 0,
+    "tried": 140,
+    "accepted": 0,
+    "seconds": 2.1
+   },
+   "ppo": {
+    "reward": -2461451.6213617465,
+    "tax": 3201630.9899999998,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -2461451.6213617465,
+    "tax": 3201630.9899999998,
+    "shortfall_months": 0,
+    "tried": 173,
+    "accepted": 0,
+    "seconds": 2.4
+   }
+  },
+  "6000028": {
+   "do_nothing": {
+    "reward": -3210389.368081745,
+    "tax": 4068365.6300000004,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -2560411.066035535,
+    "tax": 3245721.77,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -2560411.066035535,
+    "tax": 3245721.77,
+    "shortfall_months": 0,
+    "tried": 247,
+    "accepted": 0,
+    "seconds": 3.4
+   },
+   "ppo": {
+    "reward": -2560411.066035535,
+    "tax": 3245721.77,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -2560411.066035535,
+    "tax": 3245721.77,
+    "shortfall_months": 0,
+    "tried": 191,
+    "accepted": 0,
+    "seconds": 2.5
+   }
+  },
+  "6000029": {
+   "do_nothing": {
+    "reward": -6454222.129172414,
+    "tax": 8718356.57,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -4952828.408416666,
+    "tax": 6550325.9,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -4931120.432600239,
+    "tax": 6550325.9,
+    "shortfall_months": 0,
+    "tried": 217,
+    "accepted": 2,
+    "seconds": 3.8
+   },
+   "ppo": {
+    "reward": -4952828.408416666,
+    "tax": 6550325.9,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -4931120.432600239,
+    "tax": 6550325.9,
+    "shortfall_months": 0,
+    "tried": 217,
+    "accepted": 2,
+    "seconds": 3.8
+   }
+  },
+  "6000030": {
+   "do_nothing": {
+    "reward": -271374.5476772492,
+    "tax": 369206.30000000005,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -218101.63763472682,
+    "tax": 295365.04,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -217099.63790346088,
+    "tax": 295365.04,
+    "shortfall_months": 0,
+    "tried": 159,
+    "accepted": 1,
+    "seconds": 2.9
+   },
+   "ppo": {
+    "reward": -217099.63790346088,
+    "tax": 295365.04,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -217099.63790346088,
+    "tax": 295365.04,
+    "shortfall_months": 0,
+    "tried": 164,
+    "accepted": 0,
+    "seconds": 3.1
+   }
+  },
+  "6000031": {
+   "do_nothing": {
+    "reward": -2126989.189893867,
+    "tax": 2849710.62,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -1806684.3840887656,
+    "tax": 2384061.8,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -1734056.504186036,
+    "tax": 2319478.7399999998,
+    "shortfall_months": 0,
+    "tried": 826,
+    "accepted": 4,
+    "seconds": 8.6
+   },
+   "ppo": {
+    "reward": -1773751.653693807,
+    "tax": 2367169.92,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -1734056.504186036,
+    "tax": 2319478.7399999998,
+    "shortfall_months": 0,
+    "tried": 749,
+    "accepted": 2,
+    "seconds": 8.7
+   }
+  },
+  "6000032": {
+   "do_nothing": {
+    "reward": -2963430.492159893,
+    "tax": 3782262.12,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -2366259.3643017174,
+    "tax": 3021512.21,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -2366259.3643017174,
+    "tax": 3021512.21,
+    "shortfall_months": 0,
+    "tried": 140,
+    "accepted": 0,
+    "seconds": 2.0
+   },
+   "ppo": {
+    "reward": -2366259.3643017174,
+    "tax": 3021512.21,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -2366259.3643017174,
+    "tax": 3021512.21,
+    "shortfall_months": 0,
+    "tried": 152,
+    "accepted": 0,
+    "seconds": 2.2
+   }
+  },
+  "6000033": {
+   "do_nothing": {
+    "reward": -772623.0631206254,
+    "tax": 1080487.77,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -584264.1070589478,
+    "tax": 772843.5,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -584264.1070589478,
+    "tax": 772843.5,
+    "shortfall_months": 0,
+    "tried": 139,
+    "accepted": 0,
+    "seconds": 1.5
+   },
+   "ppo": {
+    "reward": -584264.1070589478,
+    "tax": 772843.5,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -584264.1070589478,
+    "tax": 772843.5,
+    "shortfall_months": 0,
+    "tried": 139,
+    "accepted": 0,
+    "seconds": 1.6
+   }
+  },
+  "6000034": {
+   "do_nothing": {
+    "reward": -5934947.163062884,
+    "tax": 7419698.92,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -4769461.861243056,
+    "tax": 5928154.53,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -4759181.967090076,
+    "tax": 5925454.220000001,
+    "shortfall_months": 0,
+    "tried": 112,
+    "accepted": 1,
+    "seconds": 1.2
+   },
+   "ppo": {
+    "reward": -4769461.861243056,
+    "tax": 5928154.53,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -4759181.967090076,
+    "tax": 5925454.220000001,
+    "shortfall_months": 0,
+    "tried": 112,
+    "accepted": 1,
+    "seconds": 1.2
+   }
+  },
+  "6000036": {
+   "do_nothing": {
+    "reward": -10100264.43611759,
+    "tax": 13843914.940000001,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -7692377.113571424,
+    "tax": 9969672.32,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -7637122.465388477,
+    "tax": 9963602.96,
+    "shortfall_months": 0,
+    "tried": 226,
+    "accepted": 2,
+    "seconds": 4.0
+   },
+   "ppo": {
+    "reward": -7721757.96661669,
+    "tax": 9969672.32,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -7637122.465388477,
+    "tax": 9963602.96,
+    "shortfall_months": 0,
+    "tried": 313,
+    "accepted": 8,
+    "seconds": 5.9
+   }
+  },
+  "6000035": {
+   "do_nothing": {
+    "reward": -2243015.4589960193,
+    "tax": 2992176.43,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -1801257.3118559422,
+    "tax": 2393116.07,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -1792362.0382049654,
+    "tax": 2392288.83,
+    "shortfall_months": 0,
+    "tried": 250,
+    "accepted": 2,
+    "seconds": 3.2
+   },
+   "ppo": {
+    "reward": -1800453.2996466926,
+    "tax": 2393116.07,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -1792362.0382049654,
+    "tax": 2392288.83,
+    "shortfall_months": 0,
+    "tried": 759,
+    "accepted": 10,
+    "seconds": 10.1
+   }
+  },
+  "6000037": {
+   "do_nothing": {
+    "reward": -1938919.164951343,
+    "tax": 2514443.34,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -1552396.069897636,
+    "tax": 2011554.6800000002,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -1551688.2256443377,
+    "tax": 2011554.6800000002,
+    "shortfall_months": 0,
+    "tried": 256,
+    "accepted": 3,
+    "seconds": 3.1
+   },
+   "ppo": {
+    "reward": -1552396.069897636,
+    "tax": 2011554.6800000002,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -1551688.2256443377,
+    "tax": 2011554.6800000002,
+    "shortfall_months": 0,
+    "tried": 256,
+    "accepted": 3,
+    "seconds": 3.1
+   }
+  },
+  "6000039": {
+   "do_nothing": {
+    "reward": -619417.9027936939,
+    "tax": 802618.2,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -464001.8908829525,
+    "tax": 570454.67,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -458021.04110803147,
+    "tax": 569715.46,
+    "shortfall_months": 0,
+    "tried": 204,
+    "accepted": 2,
+    "seconds": 2.7
+   },
+   "ppo": {
+    "reward": -464001.8908829525,
+    "tax": 570454.67,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -458021.04110803147,
+    "tax": 569715.46,
+    "shortfall_months": 0,
+    "tried": 204,
+    "accepted": 2,
+    "seconds": 2.7
+   }
+  },
+  "6000038": {
+   "do_nothing": {
+    "reward": -6819452.93898156,
+    "tax": 9018122.530000001,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -6242017.990068419,
+    "tax": 8171329.21,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -6082203.517830571,
+    "tax": 7972519.69,
+    "shortfall_months": 0,
+    "tried": 965,
+    "accepted": 6,
+    "seconds": 11.0
+   },
+   "ppo": {
+    "reward": -6242017.990068419,
+    "tax": 8171329.21,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -6078446.682380415,
+    "tax": 7962179.29,
+    "shortfall_months": 0,
+    "tried": 1000,
+    "accepted": 7,
+    "seconds": 11.7
+   }
+  },
+  "6000040": {
+   "do_nothing": {
+    "reward": -444682.7506590998,
+    "tax": 604283.3600000001,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -362877.75061735616,
+    "tax": 483426.69999999995,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -355746.2091142633,
+    "tax": 483426.69999999995,
+    "shortfall_months": 0,
+    "tried": 308,
+    "accepted": 1,
+    "seconds": 5.1
+   },
+   "ppo": {
+    "reward": -362877.75061735616,
+    "tax": 483426.69999999995,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -355746.2091142633,
+    "tax": 483426.69999999995,
+    "shortfall_months": 0,
+    "tried": 346,
+    "accepted": 1,
+    "seconds": 5.9
+   }
+  },
+  "6000042": {
+   "do_nothing": {
+    "reward": -8078392.071817103,
+    "tax": 10677424.509999998,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -6408005.241145349,
+    "tax": 8244698.2700000005,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -6408005.241145349,
+    "tax": 8244698.2700000005,
+    "shortfall_months": 0,
+    "tried": 118,
+    "accepted": 0,
+    "seconds": 1.6
+   },
+   "ppo": {
+    "reward": -6408005.241145349,
+    "tax": 8244698.2700000005,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -6408005.241145349,
+    "tax": 8244698.2700000005,
+    "shortfall_months": 0,
+    "tried": 128,
+    "accepted": 0,
+    "seconds": 1.7
+   }
+  },
+  "6000043": {
+   "do_nothing": {
+    "reward": -9374328.038065314,
+    "tax": 11895471.31,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -7011563.797847561,
+    "tax": 8743539.34,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -7011563.797847561,
+    "tax": 8743539.34,
+    "shortfall_months": 0,
+    "tried": 117,
+    "accepted": 0,
+    "seconds": 1.8
+   },
+   "ppo": {
+    "reward": -7011563.797847561,
+    "tax": 8743539.34,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -7011563.797847561,
+    "tax": 8743539.34,
+    "shortfall_months": 0,
+    "tried": 117,
+    "accepted": 0,
+    "seconds": 1.9
+   }
+  },
+  "6000044": {
+   "do_nothing": {
+    "reward": -483751.6499863535,
+    "tax": 640917.9800000001,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -384668.4081442002,
+    "tax": 512734.38999999996,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -384668.4081442002,
+    "tax": 512734.38999999996,
+    "shortfall_months": 0,
+    "tried": 199,
+    "accepted": 0,
+    "seconds": 2.3
+   },
+   "ppo": {
+    "reward": -384668.4081442002,
+    "tax": 512734.38999999996,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -384668.4081442002,
+    "tax": 512734.38999999996,
+    "shortfall_months": 0,
+    "tried": 199,
+    "accepted": 0,
+    "seconds": 2.2
+   }
+  },
+  "6000041": {
+   "do_nothing": {
+    "reward": -8371226.944008552,
+    "tax": 11148132.04,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -6935482.820779514,
+    "tax": 9188379.56,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -6755401.5916992305,
+    "tax": 8994897.540000001,
+    "shortfall_months": 0,
+    "tried": 1000,
+    "accepted": 10,
+    "seconds": 13.7
+   },
+   "ppo": {
+    "reward": -6912728.937195524,
+    "tax": 9188631.32,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -6818569.311524606,
+    "tax": 9077497.67,
+    "shortfall_months": 0,
+    "tried": 1000,
+    "accepted": 11,
+    "seconds": 13.5
+   }
+  },
+  "6000045": {
+   "do_nothing": {
+    "reward": -4033456.777727427,
+    "tax": 4351615.89,
+    "shortfall_months": 15
+   },
+   "rule_of_thumb": {
+    "reward": -3632963.0087784636,
+    "tax": 3773906.77,
+    "shortfall_months": 15
+   },
+   "rule+search": {
+    "reward": -3605532.6378589016,
+    "tax": 3738037.94,
+    "shortfall_months": 15,
+    "tried": 551,
+    "accepted": 4,
+    "seconds": 6.8
+   },
+   "ppo": {
+    "reward": -3629915.194035963,
+    "tax": 3769921.3499999996,
+    "shortfall_months": 15
+   },
+   "ppo+search": {
+    "reward": -3605532.6378589016,
+    "tax": 3738037.94,
+    "shortfall_months": 15,
+    "tried": 369,
+    "accepted": 2,
+    "seconds": 4.5
+   }
+  },
+  "6000046": {
+   "do_nothing": {
+    "reward": -2498048.104262163,
+    "tax": 3153017.7,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -1998438.4755586348,
+    "tax": 2522414.1500000004,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -1998438.4755586348,
+    "tax": 2522414.1500000004,
+    "shortfall_months": 0,
+    "tried": 158,
+    "accepted": 0,
+    "seconds": 1.6
+   },
+   "ppo": {
+    "reward": -1998438.4755586348,
+    "tax": 2522414.1500000004,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -1998438.4755586348,
+    "tax": 2522414.1500000004,
+    "shortfall_months": 0,
+    "tried": 129,
+    "accepted": 0,
+    "seconds": 1.2
+   }
+  },
+  "6000047": {
+   "do_nothing": {
+    "reward": -153397.9957201914,
+    "tax": 205366.95,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -127548.39118116509,
+    "tax": 163928.55,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -122401.44274248507,
+    "tax": 163928.55,
+    "shortfall_months": 0,
+    "tried": 232,
+    "accepted": 6,
+    "seconds": 3.3
+   },
+   "ppo": {
+    "reward": -127548.39118116509,
+    "tax": 163928.55,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -122401.44274248507,
+    "tax": 163928.55,
+    "shortfall_months": 0,
+    "tried": 232,
+    "accepted": 6,
+    "seconds": 3.1
+   }
+  },
+  "6000048": {
+   "do_nothing": {
+    "reward": -6564498.724766458,
+    "tax": 8798502.26,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -5122062.577782747,
+    "tax": 6808782.94,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -5122062.577782747,
+    "tax": 6808782.94,
+    "shortfall_months": 0,
+    "tried": 106,
+    "accepted": 0,
+    "seconds": 1.6
+   },
+   "ppo": {
+    "reward": -5122062.577782747,
+    "tax": 6808782.94,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -5122062.577782747,
+    "tax": 6808782.94,
+    "shortfall_months": 0,
+    "tried": 106,
+    "accepted": 0,
+    "seconds": 1.6
+   }
+  },
+  "6000049": {
+   "do_nothing": {
+    "reward": -2508923.575659149,
+    "tax": 3251187.96,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -2053516.3174029374,
+    "tax": 2645200.36,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -2053516.3174029374,
+    "tax": 2645200.36,
+    "shortfall_months": 0,
+    "tried": 124,
+    "accepted": 0,
+    "seconds": 1.4
+   },
+   "ppo": {
+    "reward": -2053516.3174029374,
+    "tax": 2645200.36,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -2053516.3174029374,
+    "tax": 2645200.36,
+    "shortfall_months": 0,
+    "tried": 124,
+    "accepted": 0,
+    "seconds": 1.4
+   }
+  },
+  "6000051": {
+   "do_nothing": {
+    "reward": -3997655.2882399084,
+    "tax": 4934649.36,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -3306395.1310196454,
+    "tax": 4052779.4700000007,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -3203536.3980334317,
+    "tax": 3947719.4700000007,
+    "shortfall_months": 0,
+    "tried": 205,
+    "accepted": 2,
+    "seconds": 2.0
+   },
+   "ppo": {
+    "reward": -3306395.1310196454,
+    "tax": 4052779.4700000007,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -3203536.3980334317,
+    "tax": 3947719.4700000007,
+    "shortfall_months": 0,
+    "tried": 205,
+    "accepted": 2,
+    "seconds": 2.0
+   }
+  },
+  "6000050": {
+   "do_nothing": {
+    "reward": -442755.5743948111,
+    "tax": 590279.5700000001,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -352013.90188848355,
+    "tax": 472223.66,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -352013.90188848355,
+    "tax": 472223.66,
+    "shortfall_months": 0,
+    "tried": 113,
+    "accepted": 0,
+    "seconds": 1.3
+   },
+   "ppo": {
+    "reward": -352013.90188848355,
+    "tax": 472223.66,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -352013.90188848355,
+    "tax": 472223.66,
+    "shortfall_months": 0,
+    "tried": 113,
+    "accepted": 0,
+    "seconds": 1.4
+   }
+  },
+  "6000052": {
+   "do_nothing": {
+    "reward": -352959.5328741204,
+    "tax": 443460.57000000007,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -291727.3149616116,
+    "tax": 364328.44999999995,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -289387.3913766406,
+    "tax": 361938.44999999995,
+    "shortfall_months": 0,
+    "tried": 596,
+    "accepted": 1,
+    "seconds": 4.9
+   },
+   "ppo": {
+    "reward": -291727.3149616116,
+    "tax": 364328.44999999995,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -289387.3913766406,
+    "tax": 361938.44999999995,
+    "shortfall_months": 0,
+    "tried": 592,
+    "accepted": 1,
+    "seconds": 4.8
+   }
+  },
+  "6000053": {
+   "do_nothing": {
+    "reward": -5833830.819029644,
+    "tax": 7501847.17,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -4665738.591948657,
+    "tax": 6001477.739999999,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -4664026.696768456,
+    "tax": 6001477.739999999,
+    "shortfall_months": 0,
+    "tried": 140,
+    "accepted": 1,
+    "seconds": 2.5
+   },
+   "ppo": {
+    "reward": -4665738.591948657,
+    "tax": 6001477.739999999,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -4664026.696768456,
+    "tax": 6001477.739999999,
+    "shortfall_months": 0,
+    "tried": 149,
+    "accepted": 1,
+    "seconds": 2.6
+   }
+  },
+  "6000054": {
+   "do_nothing": {
+    "reward": -5517024.622469272,
+    "tax": 7215335.84,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -4430646.612097036,
+    "tax": 5780853.26,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -4430646.612097036,
+    "tax": 5780853.26,
+    "shortfall_months": 0,
+    "tried": 137,
+    "accepted": 0,
+    "seconds": 2.2
+   },
+   "ppo": {
+    "reward": -4430646.612097036,
+    "tax": 5780853.26,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -4430646.612097036,
+    "tax": 5780853.26,
+    "shortfall_months": 0,
+    "tried": 137,
+    "accepted": 0,
+    "seconds": 2.2
+   }
+  },
+  "6000056": {
+   "do_nothing": {
+    "reward": -287780.7104507686,
+    "tax": 372465.01,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -233123.74611579266,
+    "tax": 297972.0,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -232406.60595567967,
+    "tax": 297972.0,
+    "shortfall_months": 0,
+    "tried": 122,
+    "accepted": 1,
+    "seconds": 1.2
+   },
+   "ppo": {
+    "reward": -233123.74611579266,
+    "tax": 297972.0,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -232406.60595567967,
+    "tax": 297972.0,
+    "shortfall_months": 0,
+    "tried": 122,
+    "accepted": 1,
+    "seconds": 1.2
+   }
+  },
+  "6000055": {
+   "do_nothing": {
+    "reward": -5372786.810387248,
+    "tax": 7014583.3999999985,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -4168733.6227419106,
+    "tax": 5220731.369999999,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -4151324.253223992,
+    "tax": 5220731.369999999,
+    "shortfall_months": 0,
+    "tried": 593,
+    "accepted": 9,
+    "seconds": 10.2
+   },
+   "ppo": {
+    "reward": -4168733.6227419106,
+    "tax": 5220731.369999999,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -4151324.253223992,
+    "tax": 5220731.369999999,
+    "shortfall_months": 0,
+    "tried": 593,
+    "accepted": 9,
+    "seconds": 10.1
+   }
+  },
+  "6000057": {
+   "do_nothing": {
+    "reward": -962121.4169228983,
+    "tax": 687775.36,
+    "shortfall_months": 15
+   },
+   "rule_of_thumb": {
+    "reward": -410338.162872024,
+    "tax": 550220.28,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -410338.162872024,
+    "tax": 550220.28,
+    "shortfall_months": 0,
+    "tried": 133,
+    "accepted": 0,
+    "seconds": 1.5
+   },
+   "ppo": {
+    "reward": -410338.162872024,
+    "tax": 550220.28,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -410338.162872024,
+    "tax": 550220.28,
+    "shortfall_months": 0,
+    "tried": 133,
+    "accepted": 0,
+    "seconds": 1.5
+   }
+  },
+  "6000059": {
+   "do_nothing": {
+    "reward": -593492.2126496348,
+    "tax": 843004.24,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -420210.9844217367,
+    "tax": 537319.46,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -419176.71787911316,
+    "tax": 537319.46,
+    "shortfall_months": 0,
+    "tried": 139,
+    "accepted": 1,
+    "seconds": 2.0
+   },
+   "ppo": {
+    "reward": -420210.9844217367,
+    "tax": 537319.46,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -419176.71787911316,
+    "tax": 537319.46,
+    "shortfall_months": 0,
+    "tried": 139,
+    "accepted": 1,
+    "seconds": 2.1
+   }
+  },
+  "6000058": {
+   "do_nothing": {
+    "reward": -1540775.3030978441,
+    "tax": 394703.16000000003,
+    "shortfall_months": 37
+   },
+   "rule_of_thumb": {
+    "reward": -220822.3432941593,
+    "tax": 274478.86,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -218014.43880229577,
+    "tax": 271390.88,
+    "shortfall_months": 0,
+    "tried": 603,
+    "accepted": 3,
+    "seconds": 5.8
+   },
+   "ppo": {
+    "reward": -219548.0448130857,
+    "tax": 272898.77,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -218197.13988497076,
+    "tax": 271730.80000000005,
+    "shortfall_months": 0,
+    "tried": 404,
+    "accepted": 2,
+    "seconds": 3.7
+   }
+  },
+  "6000061": {
+   "do_nothing": {
+    "reward": -1621634.7561603244,
+    "tax": 2082293.91,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -1210037.2390151701,
+    "tax": 1476858.86,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -1203269.1064545077,
+    "tax": 1486169.47,
+    "shortfall_months": 0,
+    "tried": 137,
+    "accepted": 2,
+    "seconds": 2.0
+   },
+   "ppo": {
+    "reward": -1210037.2390151701,
+    "tax": 1476858.86,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -1203269.1064545077,
+    "tax": 1486169.47,
+    "shortfall_months": 0,
+    "tried": 137,
+    "accepted": 2,
+    "seconds": 1.8
+   }
+  },
+  "6000062": {
+   "do_nothing": {
+    "reward": -1231310.9188027554,
+    "tax": 1767544.71,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -927420.5443918337,
+    "tax": 1161799.63,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -927420.5443918337,
+    "tax": 1161799.63,
+    "shortfall_months": 0,
+    "tried": 133,
+    "accepted": 0,
+    "seconds": 1.6
+   },
+   "ppo": {
+    "reward": -927420.5443918337,
+    "tax": 1161799.63,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -927420.5443918337,
+    "tax": 1161799.63,
+    "shortfall_months": 0,
+    "tried": 143,
+    "accepted": 0,
+    "seconds": 1.6
+   }
+  },
+  "6000060": {
+   "do_nothing": {
+    "reward": -18303545.78526042,
+    "tax": 12081563.350000001,
+    "shortfall_months": 55
+   },
+   "rule_of_thumb": {
+    "reward": -7225756.241795687,
+    "tax": 9509242.94,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -7031320.812563509,
+    "tax": 9232519.57,
+    "shortfall_months": 0,
+    "tried": 666,
+    "accepted": 5,
+    "seconds": 9.9
+   },
+   "ppo": {
+    "reward": -7225756.241795687,
+    "tax": 9509242.94,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -7031320.812563509,
+    "tax": 9232519.57,
+    "shortfall_months": 0,
+    "tried": 666,
+    "accepted": 4,
+    "seconds": 9.5
+   }
+  },
+  "6000063": {
+   "do_nothing": {
+    "reward": -1520728.4484660225,
+    "tax": 1192796.68,
+    "shortfall_months": 15
+   },
+   "rule_of_thumb": {
+    "reward": -1377080.9159533656,
+    "tax": 990699.36,
+    "shortfall_months": 15
+   },
+   "rule+search": {
+    "reward": -1365750.3994137698,
+    "tax": 977086.47,
+    "shortfall_months": 15,
+    "tried": 369,
+    "accepted": 2,
+    "seconds": 4.0
+   },
+   "ppo": {
+    "reward": -1378497.2294803935,
+    "tax": 992400.97,
+    "shortfall_months": 15
+   },
+   "ppo+search": {
+    "reward": -1365750.3994137698,
+    "tax": 977086.47,
+    "shortfall_months": 15,
+    "tried": 541,
+    "accepted": 4,
+    "seconds": 6.2
+   }
+  },
+  "6000064": {
+   "do_nothing": {
+    "reward": -1800347.9892367409,
+    "tax": 2361889.3899999997,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -1411100.4926869608,
+    "tax": 1886896.77,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -1410679.2926429666,
+    "tax": 1886896.77,
+    "shortfall_months": 0,
+    "tried": 289,
+    "accepted": 2,
+    "seconds": 3.9
+   },
+   "ppo": {
+    "reward": -1410999.5536171766,
+    "tax": 1886896.77,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -1410679.2926429666,
+    "tax": 1886896.77,
+    "shortfall_months": 0,
+    "tried": 265,
+    "accepted": 1,
+    "seconds": 3.6
+   }
+  },
+  "6000065": {
+   "do_nothing": {
+    "reward": -1377118.2814169638,
+    "tax": 1872016.74,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -1033410.5098675733,
+    "tax": 1383334.42,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -1033410.5098675733,
+    "tax": 1383334.42,
+    "shortfall_months": 0,
+    "tried": 121,
+    "accepted": 0,
+    "seconds": 1.4
+   },
+   "ppo": {
+    "reward": -1033410.5098675733,
+    "tax": 1383334.42,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -1033410.5098675733,
+    "tax": 1383334.42,
+    "shortfall_months": 0,
+    "tried": 121,
+    "accepted": 0,
+    "seconds": 1.4
+   }
+  },
+  "6000066": {
+   "do_nothing": {
+    "reward": -257333.07748614415,
+    "tax": 343677.37,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -219833.0173641673,
+    "tax": 290826.97,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -214209.55103922583,
+    "tax": 284354.03,
+    "shortfall_months": 0,
+    "tried": 515,
+    "accepted": 3,
+    "seconds": 6.1
+   },
+   "ppo": {
+    "reward": -219833.0173641673,
+    "tax": 290826.97,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -214209.55103922583,
+    "tax": 284354.03,
+    "shortfall_months": 0,
+    "tried": 479,
+    "accepted": 3,
+    "seconds": 6.0
+   }
+  },
+  "6000067": {
+   "do_nothing": {
+    "reward": -4096197.859741777,
+    "tax": 5441542.26,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -3286659.4951229957,
+    "tax": 4351824.16,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -3268857.314598487,
+    "tax": 4349147.94,
+    "shortfall_months": 0,
+    "tried": 229,
+    "accepted": 2,
+    "seconds": 3.6
+   },
+   "ppo": {
+    "reward": -3268857.314598487,
+    "tax": 4349147.94,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -3268857.314598487,
+    "tax": 4349147.94,
+    "shortfall_months": 0,
+    "tried": 212,
+    "accepted": 0,
+    "seconds": 3.4
+   }
+  },
+  "6000068": {
+   "do_nothing": {
+    "reward": -8540683.96987692,
+    "tax": 11382219.169999998,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -6819668.252910819,
+    "tax": 9091558.75,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -6819668.252910819,
+    "tax": 9091558.75,
+    "shortfall_months": 0,
+    "tried": 231,
+    "accepted": 0,
+    "seconds": 3.1
+   },
+   "ppo": {
+    "reward": -6819668.252910819,
+    "tax": 9091558.75,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -6819668.252910819,
+    "tax": 9091558.75,
+    "shortfall_months": 0,
+    "tried": 240,
+    "accepted": 0,
+    "seconds": 3.1
+   }
+  },
+  "6000069": {
+   "do_nothing": {
+    "reward": -1260994.944476607,
+    "tax": 1694234.08,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -1024038.5498436913,
+    "tax": 1356501.15,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -1007884.7852200507,
+    "tax": 1354472.5999999999,
+    "shortfall_months": 0,
+    "tried": 212,
+    "accepted": 1,
+    "seconds": 2.3
+   },
+   "ppo": {
+    "reward": -1021120.1904967502,
+    "tax": 1370586.23,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -1007884.7852200507,
+    "tax": 1354472.5999999999,
+    "shortfall_months": 0,
+    "tried": 249,
+    "accepted": 6,
+    "seconds": 2.7
+   }
+  },
+  "6000070": {
+   "do_nothing": {
+    "reward": -2050726.4104919676,
+    "tax": 2633612.94,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -1622058.6300817085,
+    "tax": 2106185.0700000003,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -1618676.2678016373,
+    "tax": 2105766.44,
+    "shortfall_months": 0,
+    "tried": 137,
+    "accepted": 1,
+    "seconds": 1.9
+   },
+   "ppo": {
+    "reward": -1622058.6300817085,
+    "tax": 2106185.0700000003,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -1618676.2678016373,
+    "tax": 2105766.44,
+    "shortfall_months": 0,
+    "tried": 137,
+    "accepted": 1,
+    "seconds": 1.8
+   }
+  },
+  "6000071": {
+   "do_nothing": {
+    "reward": -1962501.3081766092,
+    "tax": 2676125.0300000003,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -1489954.346689136,
+    "tax": 1954705.27,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -1451978.7393223976,
+    "tax": 1949459.02,
+    "shortfall_months": 0,
+    "tried": 217,
+    "accepted": 2,
+    "seconds": 3.7
+   },
+   "ppo": {
+    "reward": -1489954.346689136,
+    "tax": 1954705.27,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -1451978.7393223976,
+    "tax": 1949459.02,
+    "shortfall_months": 0,
+    "tried": 217,
+    "accepted": 2,
+    "seconds": 3.6
+   }
+  },
+  "6000072": {
+   "do_nothing": {
+    "reward": -1285786.0003401972,
+    "tax": 1620908.7600000002,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -1026515.8099258724,
+    "tax": 1294344.64,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -1026515.8099258724,
+    "tax": 1294344.64,
+    "shortfall_months": 0,
+    "tried": 233,
+    "accepted": 0,
+    "seconds": 2.7
+   },
+   "ppo": {
+    "reward": -1026515.8099258724,
+    "tax": 1294344.64,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -1026515.8099258724,
+    "tax": 1294344.64,
+    "shortfall_months": 0,
+    "tried": 245,
+    "accepted": 0,
+    "seconds": 2.9
+   }
+  },
+  "6000073": {
+   "do_nothing": {
+    "reward": -885113.2907983847,
+    "tax": 1241336.31,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -692537.6162662625,
+    "tax": 899115.52,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -689338.016204319,
+    "tax": 899115.52,
+    "shortfall_months": 0,
+    "tried": 159,
+    "accepted": 1,
+    "seconds": 2.4
+   },
+   "ppo": {
+    "reward": -692537.6162662625,
+    "tax": 899115.52,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -689338.016204319,
+    "tax": 899115.52,
+    "shortfall_months": 0,
+    "tried": 159,
+    "accepted": 1,
+    "seconds": 2.4
+   }
+  },
+  "6000074": {
+   "do_nothing": {
+    "reward": -2323517.647087302,
+    "tax": 3312647.01,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -1806661.9881447086,
+    "tax": 2255089.17,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -1806661.9881447086,
+    "tax": 2255089.17,
+    "shortfall_months": 0,
+    "tried": 134,
+    "accepted": 0,
+    "seconds": 1.5
+   },
+   "ppo": {
+    "reward": -1806661.9881447086,
+    "tax": 2255089.17,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -1806661.9881447086,
+    "tax": 2255089.17,
+    "shortfall_months": 0,
+    "tried": 134,
+    "accepted": 0,
+    "seconds": 1.6
+   }
+  },
+  "6000076": {
+   "do_nothing": {
+    "reward": -1283992.7147419057,
+    "tax": 1760287.9100000001,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -1009638.0057404939,
+    "tax": 1269676.9500000002,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -983960.9368042744,
+    "tax": 1268111.02,
+    "shortfall_months": 0,
+    "tried": 208,
+    "accepted": 2,
+    "seconds": 3.3
+   },
+   "ppo": {
+    "reward": -1009638.0057404939,
+    "tax": 1269676.9500000002,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -983960.9368042744,
+    "tax": 1268111.02,
+    "shortfall_months": 0,
+    "tried": 208,
+    "accepted": 2,
+    "seconds": 3.2
+   }
+  },
+  "6000075": {
+   "do_nothing": {
+    "reward": -7735267.769339889,
+    "tax": 10384535.31,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -6004799.826360367,
+    "tax": 7589757.4399999995,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -5982022.580498334,
+    "tax": 7586243.039999999,
+    "shortfall_months": 0,
+    "tried": 569,
+    "accepted": 13,
+    "seconds": 9.5
+   },
+   "ppo": {
+    "reward": -5991965.702142876,
+    "tax": 7589757.4399999995,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -5982022.580498334,
+    "tax": 7586243.039999999,
+    "shortfall_months": 0,
+    "tried": 543,
+    "accepted": 12,
+    "seconds": 8.5
+   }
+  },
+  "6000077": {
+   "do_nothing": {
+    "reward": -238766.51657686633,
+    "tax": 326018.18,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -192675.1172474618,
+    "tax": 262649.06,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -191013.2102016367,
+    "tax": 260814.53999999998,
+    "shortfall_months": 0,
+    "tried": 404,
+    "accepted": 3,
+    "seconds": 4.0
+   },
+   "ppo": {
+    "reward": -192675.1172474618,
+    "tax": 262649.06,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -191013.2102016367,
+    "tax": 260814.53999999998,
+    "shortfall_months": 0,
+    "tried": 444,
+    "accepted": 3,
+    "seconds": 4.4
+   }
+  },
+  "6000078": {
+   "do_nothing": {
+    "reward": -3196662.201012956,
+    "tax": 4147271.6399999997,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -2530876.704291383,
+    "tax": 3183022.92,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -2527247.7697551595,
+    "tax": 3200551.0399999996,
+    "shortfall_months": 0,
+    "tried": 120,
+    "accepted": 2,
+    "seconds": 1.4
+   },
+   "ppo": {
+    "reward": -2530876.704291383,
+    "tax": 3183022.92,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -2527247.7697551595,
+    "tax": 3200551.0399999996,
+    "shortfall_months": 0,
+    "tried": 120,
+    "accepted": 2,
+    "seconds": 1.5
+   }
+  },
+  "6000080": {
+   "do_nothing": {
+    "reward": -668111.448151856,
+    "tax": 857631.1299999999,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -534489.1631034596,
+    "tax": 686104.91,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -534489.1631034596,
+    "tax": 686104.91,
+    "shortfall_months": 0,
+    "tried": 149,
+    "accepted": 0,
+    "seconds": 1.3
+   },
+   "ppo": {
+    "reward": -534489.1631034596,
+    "tax": 686104.91,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -534489.1631034596,
+    "tax": 686104.91,
+    "shortfall_months": 0,
+    "tried": 149,
+    "accepted": 0,
+    "seconds": 1.3
+   }
+  },
+  "6000079": {
+   "do_nothing": {
+    "reward": -5099717.408118406,
+    "tax": 6966299.91,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -3957008.4107304695,
+    "tax": 5188054.47,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -3954793.524607993,
+    "tax": 5188054.47,
+    "shortfall_months": 0,
+    "tried": 153,
+    "accepted": 1,
+    "seconds": 2.8
+   },
+   "ppo": {
+    "reward": -3957008.4107304695,
+    "tax": 5188054.47,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -3954793.524607993,
+    "tax": 5188054.47,
+    "shortfall_months": 0,
+    "tried": 153,
+    "accepted": 1,
+    "seconds": 2.8
+   }
+  },
+  "6000081": {
+   "do_nothing": {
+    "reward": -1017371.3476009356,
+    "tax": 1244930.6600000001,
+    "shortfall_months": 5
+   },
+   "rule_of_thumb": {
+    "reward": -926163.4540347623,
+    "tax": 1111904.59,
+    "shortfall_months": 5
+   },
+   "rule+search": {
+    "reward": -916794.6187674095,
+    "tax": 1099910.29,
+    "shortfall_months": 5,
+    "tried": 424,
+    "accepted": 1,
+    "seconds": 4.1
+   },
+   "ppo": {
+    "reward": -926163.4540347623,
+    "tax": 1111904.59,
+    "shortfall_months": 5
+   },
+   "ppo+search": {
+    "reward": -916794.6187674095,
+    "tax": 1099910.29,
+    "shortfall_months": 5,
+    "tried": 424,
+    "accepted": 1,
+    "seconds": 4.2
+   }
+  },
+  "6000082": {
+   "do_nothing": {
+    "reward": -3070432.2493053316,
+    "tax": 3734300.19,
+    "shortfall_months": 8
+   },
+   "rule_of_thumb": {
+    "reward": -2210297.3576647798,
+    "tax": 2855852.98,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -2156362.895334128,
+    "tax": 2848534.88,
+    "shortfall_months": 0,
+    "tried": 169,
+    "accepted": 1,
+    "seconds": 2.5
+   },
+   "ppo": {
+    "reward": -2210297.3576647798,
+    "tax": 2855852.98,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -2156362.895334128,
+    "tax": 2848534.88,
+    "shortfall_months": 0,
+    "tried": 169,
+    "accepted": 1,
+    "seconds": 2.3
+   }
+  },
+  "6000084": {
+   "do_nothing": {
+    "reward": -7950236.705970457,
+    "tax": 10998302.59,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -6066755.81377849,
+    "tax": 7820171.16,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -6062553.63779222,
+    "tax": 7820171.16,
+    "shortfall_months": 0,
+    "tried": 150,
+    "accepted": 1,
+    "seconds": 2.7
+   },
+   "ppo": {
+    "reward": -6078841.406288432,
+    "tax": 7820171.16,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -6062553.63779222,
+    "tax": 7820171.16,
+    "shortfall_months": 0,
+    "tried": 276,
+    "accepted": 10,
+    "seconds": 4.7
+   }
+  },
+  "6000083": {
+   "do_nothing": {
+    "reward": -10155406.855631044,
+    "tax": 10459644.209999999,
+    "shortfall_months": 16
+   },
+   "rule_of_thumb": {
+    "reward": -5996764.174930377,
+    "tax": 7847588.34,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -5992031.904405776,
+    "tax": 7843997.28,
+    "shortfall_months": 0,
+    "tried": 306,
+    "accepted": 3,
+    "seconds": 4.1
+   },
+   "ppo": {
+    "reward": -5996764.174930377,
+    "tax": 7847588.34,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -5992031.904405776,
+    "tax": 7843997.28,
+    "shortfall_months": 0,
+    "tried": 306,
+    "accepted": 3,
+    "seconds": 4.1
+   }
+  },
+  "6000086": {
+   "do_nothing": {
+    "reward": -2742664.6233039703,
+    "tax": 3331482.25,
+    "shortfall_months": 5
+   },
+   "rule_of_thumb": {
+    "reward": -2480193.284600257,
+    "tax": 2963915.4000000004,
+    "shortfall_months": 5
+   },
+   "rule+search": {
+    "reward": -2454630.9948516884,
+    "tax": 2932100.7300000004,
+    "shortfall_months": 5,
+    "tried": 292,
+    "accepted": 1,
+    "seconds": 3.0
+   },
+   "ppo": {
+    "reward": -2480193.284600257,
+    "tax": 2963915.4000000004,
+    "shortfall_months": 5
+   },
+   "ppo+search": {
+    "reward": -2454630.9948516884,
+    "tax": 2932100.7300000004,
+    "shortfall_months": 5,
+    "tried": 281,
+    "accepted": 1,
+    "seconds": 2.9
+   }
+  },
+  "6000085": {
+   "do_nothing": {
+    "reward": -11199942.197295219,
+    "tax": 10065181.530000001,
+    "shortfall_months": 28
+   },
+   "rule_of_thumb": {
+    "reward": -6057678.562088488,
+    "tax": 8052145.220000001,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -6053211.538260417,
+    "tax": 8052145.220000001,
+    "shortfall_months": 0,
+    "tried": 119,
+    "accepted": 1,
+    "seconds": 2.2
+   },
+   "ppo": {
+    "reward": -6057678.562088488,
+    "tax": 8052145.220000001,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -6053211.538260417,
+    "tax": 8052145.220000001,
+    "shortfall_months": 0,
+    "tried": 119,
+    "accepted": 1,
+    "seconds": 2.2
+   }
+  },
+  "6000088": {
+   "do_nothing": {
+    "reward": -1915418.9734614422,
+    "tax": 2561310.96,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -1603660.7996777224,
+    "tax": 2116622.5,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -1595478.5387928628,
+    "tax": 2080842.5,
+    "shortfall_months": 1,
+    "tried": 765,
+    "accepted": 12,
+    "seconds": 9.6
+   },
+   "ppo": {
+    "reward": -1603660.7996777224,
+    "tax": 2116622.5,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -1595478.5387928628,
+    "tax": 2080842.5,
+    "shortfall_months": 1,
+    "tried": 765,
+    "accepted": 12,
+    "seconds": 9.5
+   }
+  },
+  "6000087": {
+   "do_nothing": {
+    "reward": -7055327.825137673,
+    "tax": 9105181.72,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -5813797.694737799,
+    "tax": 7423036.31,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -5627399.446711928,
+    "tax": 7259108.18,
+    "shortfall_months": 0,
+    "tried": 417,
+    "accepted": 4,
+    "seconds": 5.8
+   },
+   "ppo": {
+    "reward": -5817797.037752509,
+    "tax": 7442954.77,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -5627399.446711928,
+    "tax": 7259108.18,
+    "shortfall_months": 0,
+    "tried": 1000,
+    "accepted": 14,
+    "seconds": 14.9
+   }
+  },
+  "6000090": {
+   "do_nothing": {
+    "reward": -3359039.155019553,
+    "tax": 4458981.13,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -2490818.470048514,
+    "tax": 3117049.62,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -2490818.470048514,
+    "tax": 3117049.62,
+    "shortfall_months": 0,
+    "tried": 93,
+    "accepted": 0,
+    "seconds": 1.2
+   },
+   "ppo": {
+    "reward": -2490818.470048514,
+    "tax": 3117049.62,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -2490818.470048514,
+    "tax": 3117049.62,
+    "shortfall_months": 0,
+    "tried": 93,
+    "accepted": 0,
+    "seconds": 1.2
+   }
+  },
+  "6000089": {
+   "do_nothing": {
+    "reward": -4498103.693334889,
+    "tax": 6409370.23,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -3510493.9834095063,
+    "tax": 4359313.84,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -3480018.4887759625,
+    "tax": 4357573.88,
+    "shortfall_months": 0,
+    "tried": 208,
+    "accepted": 2,
+    "seconds": 3.5
+   },
+   "ppo": {
+    "reward": -3480018.4887759625,
+    "tax": 4357573.88,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -3480018.4887759625,
+    "tax": 4357573.88,
+    "shortfall_months": 0,
+    "tried": 123,
+    "accepted": 0,
+    "seconds": 2.2
+   }
+  },
+  "6000091": {
+   "do_nothing": {
+    "reward": -1607637.2604653991,
+    "tax": 2279035.04,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -1233400.460514011,
+    "tax": 1565192.51,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -1233400.460514011,
+    "tax": 1565192.51,
+    "shortfall_months": 0,
+    "tried": 134,
+    "accepted": 0,
+    "seconds": 1.4
+   },
+   "ppo": {
+    "reward": -1233400.460514011,
+    "tax": 1565192.51,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -1233400.460514011,
+    "tax": 1565192.51,
+    "shortfall_months": 0,
+    "tried": 134,
+    "accepted": 0,
+    "seconds": 1.5
+   }
+  },
+  "6000093": {
+   "do_nothing": {
+    "reward": -1252228.1403161823,
+    "tax": 1682167.46,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -1056867.8037208458,
+    "tax": 1409991.7,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -1034966.426223027,
+    "tax": 1388708.51,
+    "shortfall_months": 0,
+    "tried": 448,
+    "accepted": 2,
+    "seconds": 4.8
+   },
+   "ppo": {
+    "reward": -1057553.9394983242,
+    "tax": 1412980.52,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -1036695.9130356894,
+    "tax": 1392410.87,
+    "shortfall_months": 0,
+    "tried": 523,
+    "accepted": 3,
+    "seconds": 5.6
+   }
+  },
+  "6000092": {
+   "do_nothing": {
+    "reward": -2830601.7145187026,
+    "tax": 3603420.1900000004,
+    "shortfall_months": 4
+   },
+   "rule_of_thumb": {
+    "reward": -2849124.3044250766,
+    "tax": 3305942.0800000005,
+    "shortfall_months": 11
+   },
+   "rule+search": {
+    "reward": -2555242.0567997177,
+    "tax": 3204003.23,
+    "shortfall_months": 4,
+    "tried": 706,
+    "accepted": 7,
+    "seconds": 7.3
+   },
+   "ppo": {
+    "reward": -2818610.3000651672,
+    "tax": 3313754.5800000005,
+    "shortfall_months": 10
+   },
+   "ppo+search": {
+    "reward": -2555242.0567997177,
+    "tax": 3204003.23,
+    "shortfall_months": 4,
+    "tried": 603,
+    "accepted": 4,
+    "seconds": 6.6
+   }
+  },
+  "6000095": {
+   "do_nothing": {
+    "reward": -619886.7024340504,
+    "tax": 802807.45,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -495909.3616746962,
+    "tax": 642245.96,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -495909.3616746962,
+    "tax": 642245.96,
+    "shortfall_months": 0,
+    "tried": 163,
+    "accepted": 0,
+    "seconds": 1.6
+   },
+   "ppo": {
+    "reward": -495909.3616746962,
+    "tax": 642245.96,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -495909.3616746962,
+    "tax": 642245.96,
+    "shortfall_months": 0,
+    "tried": 175,
+    "accepted": 0,
+    "seconds": 1.7
+   }
+  },
+  "6000094": {
+   "do_nothing": {
+    "reward": -319216.5578893343,
+    "tax": 406745.22,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -255373.24153199166,
+    "tax": 325396.17,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -255373.24153199166,
+    "tax": 325396.17,
+    "shortfall_months": 0,
+    "tried": 163,
+    "accepted": 0,
+    "seconds": 1.6
+   },
+   "ppo": {
+    "reward": -255373.24153199166,
+    "tax": 325396.17,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -255373.24153199166,
+    "tax": 325396.17,
+    "shortfall_months": 0,
+    "tried": 168,
+    "accepted": 0,
+    "seconds": 1.7
+   }
+  },
+  "6000097": {
+   "do_nothing": {
+    "reward": -1986493.0025893953,
+    "tax": 2644006.58,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -1593418.0950646843,
+    "tax": 2115205.27,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -1590792.3054000088,
+    "tax": 2115205.27,
+    "shortfall_months": 0,
+    "tried": 140,
+    "accepted": 1,
+    "seconds": 2.1
+   },
+   "ppo": {
+    "reward": -1593418.0950646843,
+    "tax": 2115205.27,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -1590792.3054000088,
+    "tax": 2115205.27,
+    "shortfall_months": 0,
+    "tried": 164,
+    "accepted": 1,
+    "seconds": 2.5
+   }
+  },
+  "6000098": {
+   "do_nothing": {
+    "reward": -2591071.0659628045,
+    "tax": 3461455.1800000006,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -2076302.4835768878,
+    "tax": 2769164.1399999997,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -2072856.8490783423,
+    "tax": 2769164.1399999997,
+    "shortfall_months": 0,
+    "tried": 148,
+    "accepted": 1,
+    "seconds": 2.1
+   },
+   "ppo": {
+    "reward": -2076302.4835768878,
+    "tax": 2769164.1399999997,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -2072856.8490783423,
+    "tax": 2769164.1399999997,
+    "shortfall_months": 0,
+    "tried": 148,
+    "accepted": 1,
+    "seconds": 2.1
+   }
+  },
+  "6000096": {
+   "do_nothing": {
+    "reward": -619184.3401910954,
+    "tax": 804907.49,
+    "shortfall_months": 0
+   },
+   "rule_of_thumb": {
+    "reward": -496638.94204690855,
+    "tax": 645071.74,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -494600.0084103496,
+    "tax": 642899.08,
+    "shortfall_months": 0,
+    "tried": 431,
+    "accepted": 3,
+    "seconds": 4.1
+   },
+   "ppo": {
+    "reward": -498544.5102410259,
+    "tax": 645381.42,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -495959.2975013889,
+    "tax": 644347.52,
+    "shortfall_months": 0,
+    "tried": 1000,
+    "accepted": 15,
+    "seconds": 10.0
+   }
+  },
+  "6000099": {
+   "do_nothing": {
+    "reward": -3038980.61000437,
+    "tax": 1268413.06,
+    "shortfall_months": 34
+   },
+   "rule_of_thumb": {
+    "reward": -777554.3025171171,
+    "tax": 1011280.29,
+    "shortfall_months": 0
+   },
+   "rule+search": {
+    "reward": -777554.3025171171,
+    "tax": 1011280.29,
+    "shortfall_months": 0,
+    "tried": 133,
+    "accepted": 0,
+    "seconds": 1.6
+   },
+   "ppo": {
+    "reward": -777554.3025171171,
+    "tax": 1011280.29,
+    "shortfall_months": 0
+   },
+   "ppo+search": {
+    "reward": -777554.3025171171,
+    "tax": 1011280.29,
+    "shortfall_months": 0,
+    "tried": 133,
+    "accepted": 0,
+    "seconds": 1.7
+   }
+  }
+ }
+}

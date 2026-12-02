@@ -1,0 +1,14 @@
+Fresh test set: 100 profiles, seeds 6,000,000+, expected versions; search budget 1000 plans
+policy            objective         tax short mo
+do_nothing       -3,326,589   4,081,975     2.90
+rule_of_thumb    -2,476,255   3,170,933     0.51
+rule+search      -2,456,751   3,156,638     0.46
+ppo              -2,474,282   3,170,117     0.51
+ppo+search       -2,456,517   3,156,451     0.46
+
+Paired differences in the objective (Rs per profile, higher is better), 95% bootstrap CI:
+  ppo+search   vs rule_of_thumb      19,737  [   11,855,    29,477]   better on 66, worse on 0
+  ppo+search   vs rule+search           233  [   -1,680,     2,089]   better on 4, worse on 4
+  ppo+search   vs ppo                17,764  [   10,256,    26,971]   better on 63, worse on 0
+  rule+search  vs rule_of_thumb      19,504  [   11,321,    29,697]   better on 66, worse on 0
+  ppo          vs rule_of_thumb       1,973  [      360,     3,766]   better on 17, worse on 8
