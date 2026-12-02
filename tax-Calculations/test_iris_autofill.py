@@ -79,3 +79,17 @@ def test_every_picker_item_exists_on_captured_iris_screens():
     items |= set(EXPENSE_ITEMS.values()) | set(FINAL_TAX_ITEMS.values())
     for item in items:
         assert item in html, item
+
+
+def test_gift_taxed_as_income_is_never_dropped_silently():
+    # A gift from a giver with no NTN is income under s.39(3): it ticks Other Sources, so the amount must reach the
+    # user as an instruction (the + Other Income row isn't filled automatically).
+    answers = {**GOLDEN["answers"], "gifts": True}
+    gifts = {"gifts_received": [{"label": "Uncle", "amount": 30000, "from_relative": True, "through_bank": True,
+                                 "giver_has_ntn": False}], "inheritance": 0, "gifts_given": 0}
+    wealth = copy.deepcopy(GOLDEN["wealth"])
+    wealth["assets"][0]["closing"] = wealth["assets"][0]["closing"] + 30000
+    p, r = plan({"answers": answers, "gifts": gifts, "wealth": wealth, "confirmed": True})
+    assert r["tax"]["other_sources_income"] == 30000
+    assert "Income from Other Sources" in p["sources"]
+    assert any("+ Other Income" in m and "30,000" in m for m in p["manual"])

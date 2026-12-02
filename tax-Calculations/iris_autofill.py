@@ -116,6 +116,13 @@ def autofill_plan(form: TaxForm, result: dict) -> dict:
             _cell("64080001", 1, tax["rent_tax_deducted"], "Rent of immovable property u/s 155: tax deducted"),
         ])
 
+    # ── Other sources: gifts / loans taxed as income (s.39) ──
+    # The row is added through + Other Income; its filled-in layout was never captured, so the user enters it.
+    if tax["other_sources_income"]:
+        manual.append(f"Other Sources → + Other Income → 'Loan, Advance, Deposit or Gift received in Cash' "
+                      f"(or 'Other Receipts' if it came by bank): {_n(tax['other_sources_income']):,}, "
+                      f"taxed as income under s.39")
+
     # ── Other sources: final taxes on bank profit / certificates ──
     for ft in tax["final_taxes"]:
         item = FINAL_TAX_ITEMS.get(ft["label"])
