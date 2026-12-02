@@ -4,14 +4,15 @@ The concept table and BM25 read only a-z words, so a question in Urdu script rea
 appends the glossary's English for every glossary term in the question before the concept table and BM25 run
 (dense search still reads the question as asked). "کیا میرے بونس پر ٹیکس لگتا ہے" -> + "bonus tax" -> concept bonus -> s.12.
 
-Reads   checks/glossary_urdu*.csv (term, english, kind script|roman, why, checked_by, checked_on), every file
+Reads   checks/glossary_urdu*.csv (term, english, kind script|roman|mixed, why, checked_by, checked_on), every file
 Writes  glossary, glossary_meta (rows, provisional, csv sha256, build run), build_run / build_issue,
         reports/05_glossary.json
 
 Checks
   - ERROR glossary_not_checked     a row has no checked_by: nothing is loaded (with --provisional: loaded, and
                                    03_check_retrieval.py fails with glossary_provisional until every row is checked)
-  - ERROR glossary_kind_bad        kind is not script or roman, or the term is not written in that alphabet
+  - ERROR glossary_kind_bad        kind is not script, roman or mixed (both alphabets, e.g. "atl سے نکل"), or the term
+                                   is not written that way
   - ERROR glossary_english_bad     english is not lower-case words separated by single spaces
   - ERROR glossary_duplicate       the same term (after folding spellings) twice
   - ERROR glossary_date_bad        checked_on is not YYYY-MM-DD
@@ -60,8 +61,8 @@ def check_rows(rows: list[dict]) -> tuple[list[tuple], list[tuple[str, str, str]
         term = L.normalize(raw)
         latin = bool(re.search(r"[a-z]", term))
         urdu = bool(re.search(r"[؀-ۿ]", term))
-        if kind not in ("script", "roman") or not term or (kind == "script" and (latin or not urdu)) \
-                or (kind == "roman" and (urdu or not latin)):
+        if kind not in ("script", "roman", "mixed") or not term or (kind == "script" and (latin or not urdu)) \
+                or (kind == "roman" and (urdu or not latin)) or (kind == "mixed" and not (latin and urdu)):
             issues.append(("ERROR", "glossary_kind_bad", f"line {n}: {raw!r} kind {kind!r}"))
             continue
         if not ENGLISH_RE.match(english):

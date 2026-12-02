@@ -148,6 +148,28 @@ bank account -> s.114A, non filer -> Tenth Schedule), retrieval_questions_genera
 Without dense: batch 3 9/20 -> 16/20 (mixed 1/5 -> 4/5, Urdu script 4/10 -> 8/10); gate 78/78; dev, test and
 batch 1 unchanged.
 
+## Hand-check, coverage, the grounded signal and mixed scripts (2026-12-02)
+
+- `checks/handcheck_sections.csv`: sections that concept rows point at outside the signed scopes, with PDF pages and
+  the start of the parsed text. Laiba compares each with the PDF and writes verdict ok (or fix) and her name.
+  03_load_concepts warns `concept_target_unchecked` for every concept target outside the scopes without a signed ok.
+- `concepts_coverage.csv`, `glossary_urdu_5.csv`, `retrieval_questions_coverage.csv`: rental income (s.15, s.155),
+  capital gains (s.37, s.37A, s.236C), profit on debt (s.151, s.7B), agricultural income (s.41), remittances
+  (s.111), not on the ATL (Tenth Schedule). Sign them only after their sections are hand-checked. The gate questions
+  were written for these rows, not taken from any holdout batch.
+- Grounded signal: `lookup.grounded(hits, conn)` and `/retrieve` -> `"grounded"`. True when a hit is an exact
+  reference or a concept row whose term is not on the weak list (`checks/weak_terms.csv`, signed). False: the
+  answer step should say it is not sure. Without the weak list, the school-fee question (via "exemption") and the
+  IRIS-password question (via "iris") were grounded; with it, neither is, and 5 of 133 in-scope questions that
+  matched only a weak word also hedge.
+- Mixed scripts: `lookup.render_english` reads the question left to right; a glossary term becomes its English, a
+  Latin word stays, so a phrase split across scripts reads as one ("کمرشل electricity bill" -> "commercial
+  electricity bill"). Glossary rows may be kind `mixed` ("atl سے نکل" -> "not on atl").
+- Batch 2 is a dev set now: its misses chose these topics. The next held-out number needs a new batch on them.
+
+Without dense, every new row provisionally signed: gate 86/86; batch 3 16 -> 17/20; dev, test half and batch 1
+unchanged; batch 2 (dev) 3 -> 6/13.
+
 ## Status: stage 3 done
 
 - **3a/3b done.** FA 2026 s.5 parsed: 48 items, 127 instructions, all resolved, 0 blocking (run 54). The one

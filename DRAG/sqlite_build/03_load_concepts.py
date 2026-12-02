@@ -12,6 +12,9 @@ Checks
   - ERROR concept_duplicate        the same (term, prov_id) twice
   - ERROR concept_lookup_failed    after loading, lookup.retrieve(term) does not return the row's provision
   - WARN  scope_without_concept    a salaried-scope provision no term points at (reachable by exact lookup and BM25 only)
+  - WARN  weak_term_not_approved   a row of checks/weak_terms.csv has no approved_by (it is not used)
+  - WARN  concept_target_unchecked a row points at a provision outside the signed scopes that has no signed 'ok' row in
+                                   checks/handcheck_sections.csv (its parsed text was not compared with the PDF)
 Usage (from DRAG/sqlite_build/):
   python 03_load_concepts.py
 """
@@ -88,8 +91,32 @@ def main() -> int:
             got = [h.prov_id for h in L.retrieve(conn, term)]
             if pid not in got:
                 issues.append(("ERROR", "concept_lookup_failed", f"{term!r}: expected {pid}, got {got[:5]}"))
+        # weak terms: concept words too generic to ground an answer on their own (lookup.grounded)
+        conn.execute("CREATE TABLE IF NOT EXISTS concept_weak (term TEXT PRIMARY KEY, added_by TEXT NOT NULL)")
+        wf = checks / "weak_terms.csv"
+        weak = []
+        if wf.exists():
+            for r in csv.DictReader(open(wf, encoding="utf-8-sig")):
+                if (r.get("approved_by") or "").strip():
+                    weak.append((r["term"].strip(), f"approved by {r['approved_by'].strip()} (checks/weak_terms.csv)"))
+                else:
+                    issues.append(("WARN", "weak_term_not_approved", f"{r['term']!r}: not used until approved"))
+        with conn:
+            conn.execute("DELETE FROM concept_weak")
+            conn.executemany("INSERT OR IGNORE INTO concept_weak (term, added_by) VALUES (?, ?)", weak)
         scope = db.scope_ids(checks)
         pointed = {g[1] for g in good}
+        handchecked = set()
+        hc = checks / "handcheck_sections.csv"
+        if hc.exists():
+            handchecked = {r["prov_id"].strip() for r in csv.DictReader(open(hc, encoding="utf-8-sig"))
+                           if (r.get("checked_by") or "").strip() and (r.get("verdict") or "").strip().lower() == "ok"}
+        in_scope = set(scope)
+        for pid in sorted(pointed):
+            covered = any(pid == s_ or pid.startswith(s_ + "/") or s_.startswith(pid + "/") for s_ in in_scope)
+            if not covered and pid not in handchecked:
+                issues.append(("WARN", "concept_target_unchecked",
+                               f"{pid}: outside the signed scopes and not hand-checked (checks/handcheck_sections.csv)"))
         for pid in scope:
             if pid not in pointed:
                 issues.append(("WARN", "scope_without_concept", f"{pid}: no term (exact lookup and BM25 only)"))

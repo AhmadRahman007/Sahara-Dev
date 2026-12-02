@@ -138,25 +138,48 @@ def urdu_forms(term: str) -> list[str]:
     return [term] + [" ".join(words[:-1] + [e]) for e in ends]
 
 
-def glossary_english(conn: sqlite3.Connection, question: str) -> list[tuple[str, str]]:
-    """(term, english) for each checked glossary term in the question (checks/glossary_urdu*.csv, 05_load_glossary.py):
-    Urdu-script and Roman Urdu tax words -> the English words the concept table and BM25 know. An Urdu-script term
-    also matches its sentence forms (urdu_forms). Longest first; a word used by a longer match is not matched again.
-    [] when the database has no glossary."""
+def _is_latin(token: str) -> bool:
+    return bool(re.match(r"^[a-z0-9]+$", token))
+
+
+def render_english(conn: sqlite3.Connection, question: str) -> tuple[str, list[tuple[str, str]]]:
+    """The question read left to right as English: a glossary term (checked rows, checks/glossary_urdu*.csv; Urdu-script
+    terms also in their sentence forms, urdu_forms) becomes its English, a Latin word stays as it is, any other Urdu word
+    is dropped. The longest term starting at each word wins. So a phrase split across scripts ("کمرشل electricity bill")
+    reads as one English phrase ("commercial electricity bill"), and a term may itself mix scripts ("atl سے نکل").
+    Returns (rendering, [(term, english), ...] in question order); ("", []) without a glossary."""
     try:
         rows = conn.execute("SELECT term, english FROM glossary").fetchall()
     except sqlite3.OperationalError:
-        return []
+        return "", []
     terms = {t for t, _ in rows}
-    forms = sorted(((f, t, e) for t, e in rows for f in urdu_forms(t) if f == t or f not in terms),
-                   key=lambda x: (-len(x[0]), x[0]))
-    q, found = f" {normalize(question)} ", []
-    for form, term, english in forms:
-        if f" {form} " in q:
-            if (term, english) not in found:
-                found.append((term, english))
-            q = q.replace(f" {form} ", " \x00 ")
-    return found
+    by_first: dict[str, list[tuple[list[str], str, str]]] = {}
+    for t, e in rows:
+        for f in urdu_forms(t):
+            if f == t or f not in terms:
+                toks = f.split(" ")
+                by_first.setdefault(toks[0], []).append((toks, t, e))
+    for cands in by_first.values():
+        cands.sort(key=lambda x: (-len(x[0]), x[0]))
+    words, out, found, i = normalize(question).split(" ") if question.strip() else [], [], [], 0
+    while i < len(words):
+        for toks, term, english in by_first.get(words[i], []):
+            if words[i:i + len(toks)] == toks:
+                out.append(english)
+                if (term, english) not in found:
+                    found.append((term, english))
+                i += len(toks)
+                break
+        else:
+            if _is_latin(words[i]):
+                out.append(words[i])
+            i += 1
+    return " ".join(out), found
+
+
+def glossary_english(conn: sqlite3.Connection, question: str) -> list[tuple[str, str]]:
+    """(term, english) for each checked glossary term in the question, in question order (see render_english)."""
+    return render_english(conn, question)[1]
 
 
 def lexical_query(conn: sqlite3.Connection, question: str) -> tuple[str, list[tuple[str, str]]]:
@@ -226,10 +249,10 @@ def retrieve(conn: sqlite3.Connection, question: str, k: int = 5, fill: bool = T
         return found
     hits = concept(conn, question)
     lexical, found = lexical_query(conn, question)
-    if found:                                   # concept hits from the glossary's English come after the question's own
+    if found:                                   # concept hits from the English reading come after the question's own
         seen = {h.prov_id for h in hits}
         terms = ", ".join(t for t, _ in found)
-        for h in concept(conn, " ".join(e for _, e in found)):
+        for h in concept(conn, render_english(conn, question)[0]):
             if h.prov_id not in seen:
                 seen.add(h.prov_id)
                 h.snippet += f" (glossary: {terms})"
@@ -305,3 +328,23 @@ def candidates(conn: sqlite3.Connection, question: str, k: int = 30) -> list[Hit
             seen.add(h.prov_id)
             out.append(h)
     return out
+
+
+def concept_term(hit: Hit) -> str | None:
+    """The concept-table term a concept hit matched ("concept: bonus (glossary: بونس)" -> "bonus")."""
+    m = re.match(r"concept: (.+?)( \(glossary:.*)?$", hit.snippet or "")
+    return m.group(1) if hit.via == "concept" and m else None
+
+
+def grounded(hits: list[Hit], conn: sqlite3.Connection | None = None) -> bool:
+    """True when at least one hit is an exact reference, or a signed concept row whose term is not on the weak list
+    (checks/weak_terms.csv: words like "exemption" or "iris" that off-topic questions also contain). False means the
+    question reached no specific signed term: it may be outside what Sahara covers, so the answer step should say it is
+    not sure instead of citing these sections as the answer."""
+    weak: set[str] = set()
+    if conn is not None:
+        try:
+            weak = {r[0] for r in conn.execute("SELECT term FROM concept_weak")}
+        except sqlite3.OperationalError:
+            weak = set()
+    return any(h.via == "exact" or (h.via == "concept" and concept_term(h) not in weak) for h in hits)

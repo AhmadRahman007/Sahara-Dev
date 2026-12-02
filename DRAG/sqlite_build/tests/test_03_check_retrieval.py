@@ -93,6 +93,8 @@ def test_concept_questions_hit_approved_terms():
         for r in csv.DictReader(open(qf, encoding="utf-8-sig")):
             if r["route"] != "concept":
                 continue
+            if re.search(r"[\u0600-\u06ff]", r["question"]):     # reaches its concept through the glossary: the gate
+                continue                                          # checks it against the real database
             q = " " + re.sub(r"[^a-z0-9]+", " ", r["question"].lower()) + " "
             hits = []
             for term, pid in terms:
