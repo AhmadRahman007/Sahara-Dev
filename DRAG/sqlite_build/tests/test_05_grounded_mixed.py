@@ -31,7 +31,7 @@ def signed_db(tmp_path, monkeypatch):
         pytest.skip("sahara.db not built on this machine")
     checks = tmp_path / "checks"
     shutil.copytree(BUILD / "checks", checks)
-    for f in list(checks.glob("concepts_*.csv")) + list(checks.glob("glossary_urdu*.csv")) + [checks / "weak_terms.csv", checks / "concept_rules.csv"]:
+    for f in list(checks.glob("concepts_*.csv")) + list(checks.glob("glossary_urdu*.csv")) + list(checks.glob("concept_rules*.csv")) + [checks / "weak_terms.csv"]:
         rows = list(csv.DictReader(open(f, encoding="utf-8-sig")))
         for r in rows:
             for a, b in (("approved_by", "approved_on"), ("checked_by", "checked_on")):

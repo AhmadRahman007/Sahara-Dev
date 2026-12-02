@@ -1,0 +1,13 @@
+terms,prov_id,why,approved_by,approved_on
+due date + penalty,ITO/s118,pair: the filing date (s.118) with its default penalty (s.182),,
+due date + penalty,ITO/s182,pair: see above,,
+deadline + penalty,ITO/s118,pair,,
+deadline + penalty,ITO/s182,pair,,
+last date + penalty,ITO/s118,pair,,
+last date + penalty,ITO/s182,pair,,
+deadline + fine,ITO/s118,pair: fine as a synonym of penalty,,
+deadline + fine,ITO/s182,pair,,
+last date + fine,ITO/s118,pair,,
+last date + fine,ITO/s182,pair,,
+deadline + late,ITO/s118,pair: filing late,,
+deadline + late,ITO/s182,pair,,

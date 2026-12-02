@@ -1,0 +1,6 @@
+id,question,expect,topic,split,note,checked_by,checked_on
+f1a,if i file my income tax return after the deadline what penalty applies,ITO/s118;ITO/s182,pairs,dev-en,"fix 1 (pairs); written by Claude from scratch, not from the failing question",,
+f1b,penalty for missing the due date of my return,ITO/s118;ITO/s182,pairs,dev-en,fix 1 (pairs); written by Claude from scratch,,
+f1c,what fine is charged when a return is submitted after the last date,ITO/s118;ITO/s182,pairs,dev-en,fix 1 (pairs); written by Claude from scratch,,
+f1d,what is the deadline for individuals and what happens if they file late,ITO/s118;ITO/s182,pairs,dev-en,fix 1 (pairs); written by Claude from scratch,,
+f1e,is there a fine if i miss the deadline for my tax return,ITO/s118;ITO/s182,pairs,dev-en,fix 1 (pairs); written by Claude from scratch,,

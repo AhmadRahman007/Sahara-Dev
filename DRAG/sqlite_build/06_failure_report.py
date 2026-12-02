@@ -14,7 +14,7 @@ Regression guard for the gate (checks/retrieval_questions_*.csv):
   python 06_failure_report.py --compare  reports/06_gate_before.json     # after: every gate question that got worse
 
 Usage (from DRAG/sqlite_build/, production setup = dense on, the default):
-  python 06_failure_report.py                                   # checks/dev_english.csv, signed rows only
+  python 06_failure_report.py                                   # every checks/dev_english*.csv, signed rows only
   python 06_failure_report.py --allow-unchecked                 # include rows nobody has signed yet (provisional)
 Writes reports/06_failure_report.{txt,json} (or --out), with the commit hash and the setup.
 """
@@ -128,7 +128,7 @@ def main() -> int:
         print("\n".join(worse) if worse else "no gate question got worse")
         return 1 if worse else 0
 
-    files = [Path(f) for f in args.csv] if args.csv else [checks / "dev_english.csv"]
+    files = [Path(f) for f in args.csv] if args.csv else sorted(checks.glob("dev_english*.csv"))
     known = {r[0] for r in conn.execute("SELECT prov_id FROM provision")}
     results = []
     for f in files:

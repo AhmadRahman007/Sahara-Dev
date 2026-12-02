@@ -89,9 +89,8 @@ def test_concept_questions_hit_approved_terms():
         terms += [(r["term"], r["prov_id"]) for r in csv.DictReader(open(f, encoding="utf-8-sig"))]
     terms = list(dict.fromkeys(terms))
     rules = []
-    rf = BUILD / "checks" / "concept_rules.csv"
-    if rf.exists():
-        rules = [([t.strip() for t in r["terms"].split("+")], r["prov_id"]) for r in csv.DictReader(open(rf, encoding="utf-8-sig"))]
+    for rf in sorted((BUILD / "checks").glob("concept_rules*.csv")):
+        rules += [([t.strip() for t in r["terms"].split("+")], r["prov_id"]) for r in csv.DictReader(open(rf, encoding="utf-8-sig"))]
         rules.sort(key=lambda x: -len(x[0]))
     terms.sort(key=lambda t: -len(t[0]))
     for qf in sorted((BUILD / "checks").glob("retrieval_questions_*.csv")):
