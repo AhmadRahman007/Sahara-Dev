@@ -1,0 +1,10 @@
+# Pinned: a different PyMuPDF version can return page text in a different order.
+pymupdf==2.1
+pytest
+# kb_api.py (read-only API for the backend)
+fastapi
+uvicorn
+httpx
+# meaning-based search (dense.py, on by default since 2026-12-02). Brings torch, so it is listed here rather than
+# installed by default: without it every search falls back to BM25, and the gate reports dense_unavailable.
+# pip install sentence-transformers

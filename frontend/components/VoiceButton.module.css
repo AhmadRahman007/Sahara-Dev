@@ -1,0 +1,85 @@
+/* FILE: frontend/components/VoiceButton.module.css | MIC BUTTON STYLES (app theme tokens only, from app/global.css) */
+
+.wrap { position: relative; display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+/* status line sits just above the input bar, right-aligned, so it never pushes the text box around */
+.status {
+  position: absolute; right: 0; bottom: calc(100% + 8px);
+  width: max-content; max-width: min(360px, 80vw);
+  font-size: 12px; line-height: 1.4; color: var(--ink-faint); text-align: right; pointer-events: none;
+}
+.status:empty { display: none; }
+.note { color: var(--ink-faint); }
+.error { color: var(--stamp); }
+
+/* EN / اردو */
+.lang { display: inline-flex; border: 1px solid var(--rule); }
+.langBtn, .langOn {
+  font: inherit; font-size: 12px; line-height: 1; padding: 7px 8px; min-width: 34px;
+  border: none; cursor: pointer; background: transparent; color: var(--ink-faint);
+}
+.langOn { background: var(--ink); color: var(--paper-3); }
+.langBtn + .langOn, .langOn + .langBtn { border-left: 1px solid var(--rule); }
+.langBtn:hover:not(:disabled) { color: var(--ink); }
+.langBtn:disabled, .langOn:disabled { cursor: not-allowed; opacity: 0.6; }
+
+/* the mic itself */
+.mic, .micOn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 38px; height: 38px; padding: 0; cursor: pointer;
+  border: 1px solid var(--rule); background: var(--paper-3); color: var(--ink);
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+.mic:hover:not(:disabled) { border-color: var(--ink); }
+.micOn { background: var(--stamp); border-color: var(--stamp); color: var(--paper-3); position: relative; }
+.micOn::after {
+  content: ""; position: absolute; inset: -4px; border: 1px solid var(--stamp);
+  animation: pulse 1.4s ease-out infinite;
+}
+.mic:disabled { cursor: not-allowed; opacity: 0.55; }
+.mic:focus-visible, .micOn:focus-visible, .langBtn:focus-visible, .langOn:focus-visible {
+  outline: 2px solid var(--gold); outline-offset: 2px;
+}
+
+.spinner {
+  width: 14px; height: 14px; border: 2px solid var(--rule); border-top-color: var(--ink);
+  border-radius: 50%; animation: spin 0.8s linear infinite;
+}
+
+@keyframes pulse { from { opacity: 0.9; transform: scale(1); } to { opacity: 0; transform: scale(1.25); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .micOn::after, .spinner { animation: none; }
+}
+
+/* confirmation card: shown above the input bar before anything is filled in */
+.card {
+  position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 20;
+  width: min(380px, 90vw); padding: 14px 16px;
+  border: 1px solid var(--rule); background: var(--paper-3); color: var(--ink);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+  font-size: 14px; line-height: 1.5;
+}
+.cardLabel { font-size: 12px; color: var(--ink-faint); margin-bottom: 4px; }
+.answer { font-family: var(--font-display); font-size: 20px; line-height: 1.35; margin-bottom: 6px; }
+.answerUr { font-family: inherit; font-size: 19px; line-height: 1.7; }
+.heard { font-size: 12px; color: var(--ink-faint); margin-bottom: 10px; word-break: break-word; }
+.choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.primary, .secondary {
+  font: inherit; font-size: 13px; padding: 7px 12px; cursor: pointer; border: 1px solid var(--ink);
+}
+.primary { background: var(--ink); color: var(--paper-3); }
+.secondary { background: transparent; color: var(--ink); }
+.secondary:hover { background: var(--paper-2); }
+.primary:focus-visible, .secondary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* the words heard, editable before they are used */
+.heard { display: block; }
+.heard > span { display: block; margin-bottom: 4px; }
+.words {
+  display: block; width: 100%; box-sizing: border-box; resize: vertical; margin: 0;
+  font: inherit; font-size: 14px; line-height: 1.5; color: var(--ink);
+  padding: 6px 8px; border: 1px solid var(--rule); background: var(--paper-3);
+}
+.words:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; border-color: var(--ink); }
+.primary:disabled, .secondary:disabled { cursor: not-allowed; opacity: 0.5; }

@@ -1,0 +1,16 @@
+  bc epoch 5: policy loss 0.0817, value loss 0.0024, exact-match 97.7%
+  bc epoch 10: policy loss 0.0617, value loss 0.0020, exact-match 98.1%
+  bc epoch 15: policy loss 0.0526, value loss 0.0019, exact-match 98.3%
+  bc epoch 20: policy loss 0.0464, value loss 0.0017, exact-match 98.5%
+seed 2: bc done, teacher exact, 300 demos (824s)
+[after bc] PPO - rule: 7,594 [-30,504, 39,060] (835s)  <- best, saved
+[ppo 100,000] PPO - rule: 29,738 [6,471, 53,630] (933s)  <- best, saved
+[ppo 200,000] PPO - rule: 25,693 [3,523, 49,292] (1,038s)
+[ppo 300,000] PPO - rule: 28,520 [5,138, 52,484] (1,143s)
+[ppo 400,000] PPO - rule: 30,782 [7,962, 54,596] (1,250s)  <- best, saved
+[ppo 500,000] PPO - rule: 25,479 [-11,327, 55,263] (1,351s)
+[ppo 600,000] PPO - rule: 42,958 [22,642, 64,865] (1,464s)  <- best, saved
+[ppo 700,000] PPO - rule: 27,289 [-8,885, 56,903] (1,578s)
+[ppo 800,000] PPO - rule: 29,925 [-7,263, 60,259] (1,681s)
+[ppo 900,000] PPO - rule: 34,683 [-2,236, 64,350] (1,787s)
+[ppo 1,000,000] PPO - rule: 30,627 [-5,587, 59,757] (1,890s)

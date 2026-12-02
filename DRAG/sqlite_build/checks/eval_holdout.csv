@@ -1,0 +1,15 @@
+id,question,expect,lang,kind,split,note,checked_by,checked_on
+h01,"meri salary 1 lakh 20 hazar hai mahina, mujhe kitna tax dena parega?",ITO/sch1/pI/divI,roman,outside,holdout,"batch 1, written outside the team (2026-12-02), wording unchanged",Laiba,2026-12-02
+h02,bhai mera NTN kaise banega aur kya iske liye FBR office jana parta hai?,ITO/s181,roman,outside,holdout,"batch 1, written outside the team (2026-12-02), wording unchanged",Laiba,2026-12-02
+h03,bank se paise nikalne pe jo tax kat raha hai usko return mein wapas kaise lein?,ITO/s231AB;ITO/s168,roman,outside,holdout,"batch 1, written outside the team (2026-12-02), wording unchanged",Laiba,2026-12-02
+h04,میرا کپڑوں کا چھوٹا سا کاروبار ہے، دکان کا کرایہ اور بجلی کا بل خرچے میں ڈال سکتے ہیں؟,ITO/s20,ur,outside,holdout,"batch 1, written outside the team (2026-12-02), wording unchanged",Laiba,2026-12-02
+h05,filer banne ke baad har saal return file karna zaroori hai agar income kam ho jaye?,ITO/s114,roman,outside,holdout,"batch 1, written outside the team (2026-12-02), wording unchanged",Laiba,2026-12-02
+h06,mobile load aur internet bill pe jo withholding tax katta hai uska kya hisab hota hai?,ITO/s236,roman,outside,holdout,"batch 1, written outside the team (2026-12-02), wording unchanged",Laiba,2026-12-02
+h07,agar main shaukat khanum ya edhi ko zakat dun to kya mera tax kam hoga?,ITO/s60;ITO/s61,roman,outside,holdout,"batch 1, written outside the team (2026-12-02), wording unchanged",Laiba,2026-12-02
+h08,tax return jama karwane ki last date kya hai aur late hone pe kitna jurmana lagta hai?,ITO/s118;ITO/s182,roman,outside,holdout,"batch 1, written outside the team (2026-12-02), wording unchanged",Laiba,2026-12-02
+h09,"freelance kaam karta hun bahar ke clients ke liye, dollar account pe tax lagta hai ya maafi hai?",ITO/s154A,roman,outside,holdout,"batch 1, written outside the team (2026-12-02), wording unchanged",Laiba,2026-12-02
+h10,میری تنخواہ سے کمپنی ہر مہینے ٹیکس کاٹ لیتی ہے، پھر بھی مجھے خود ریٹرن فائل کرنا ہوگا؟,ITO/s114,ur,outside,holdout,"batch 1, written outside the team (2026-12-02), wording unchanged",Laiba,2026-12-02
+h11,gaari kharidne ke liye filer hona kyun zaroori hai aur non-filer pe kitna extra tax hai?,ITO/s231B,roman,outside,holdout,"batch 1, written outside the team (2026-12-02), wording unchanged",Laiba,2026-12-02
+h12,agar meri koi aamdani nahi hai sirf plot ya ghar mere naam pe hai to kya mujhe bhi return bharna hai?,ITO/s114,roman,outside,holdout,"batch 1, written outside the team (2026-12-02), wording unchanged",Laiba,2026-12-02
+h13,bijli ke bill mein jo advance tax aa raha hai wo business walon ko kaise adjust hota hai?,ITO/s235,roman,outside,holdout,"batch 1, written outside the team (2026-12-02), wording unchanged",Laiba,2026-12-02
+h14,active taxpayer list mein naam aane mein kitne din lagte hain return submit karne ke baad?,ITR/s81B,roman,outside,holdout,"batch 1, written outside the team (2026-12-02), wording unchanged",Laiba,2026-12-02

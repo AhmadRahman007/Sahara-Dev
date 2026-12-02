@@ -1,0 +1,8 @@
+terms,prov_id,why,approved_by,approved_on
+salary + advance tax,ITO/s149,tax taken from a salary in advance is the employer's deduction under s.149 (s.147 is the taxpayer's own quarterly advance tax),Laiba,2026-12-02
+salary + deducted + fbr,ITO/s165,the employer reports salary deductions to FBR in the statement under s.165,Laiba,2026-12-02
+active taxpayers list + penalty,ITO/s182A,s.182A: back on the ATL after filing late by paying the surcharge,Laiba,2026-12-02
+active taxpayers list + last date,ITO/s182A,s.182A: return not filed by the due date,Laiba,2026-12-02
+active taxpayers list + late,ITO/s182A,s.182A,Laiba,2026-12-02
+purchase + expenses,ITO/s22,an asset bought for the business is depreciated under s.22 rather than claimed as an expense,Laiba,2026-12-02
+purchase + depreciation,ITO/s22,s.22,Laiba,2026-12-02

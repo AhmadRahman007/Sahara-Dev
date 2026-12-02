@@ -1,0 +1,28 @@
+id,question,expect,topic,split,note,checked_by,checked_on
+f01,My company deducts tax from my salary every month. Do they have to give me any paper showing how much was deducted?,ITO/s149;ITO/s164,salaried,holdout-en,questions: salaried outside writer; labels: team draft; pair; label changed from s165 to s164 before freezing,Laiba,2026-12-02
+f02,what is the last date to file my return as a salaried person and what happens if i miss it,ITO/s118;ITO/s182,filing,holdout-en,questions: salaried outside writer; labels: team draft; pair,Laiba,2026-12-02
+f03,I rent out a shop I own. How is that rent taxed and does my tenant cut anything before paying me?,ITO/s15;ITO/s155,rental,holdout-en,questions: salaried outside writer; labels: team draft; pair,Laiba,2026-12-02
+f04,sold some gold jewellery last year for a good profit. is that taxable,ITO/s37,capital gains,holdout-en,questions: salaried outside writer; labels: team draft,Laiba,2026-12-02
+f05,Do I pay tax on dividends I get from a company I own shares in?,ITO/s5;ITO/s150,dividends,holdout-en,questions: salaried outside writer; labels: team draft; pair,Laiba,2026-12-02
+f06,bank cuts tax on my savings profit. is that the end of it or do i add it to my return,ITO/s151;ITO/s7B,profit on debt,holdout-en,questions: salaried outside writer; labels: team draft; pair,Laiba,2026-12-02
+f07,I do freelance web work for clients in Germany and get paid into my bank. what tax applies,ITO/s154A,withholding,holdout-en,questions: salaried outside writer; labels: team draft,Laiba,2026-12-02
+f08,I just bought a new car. will I be charged advance tax and does it depend on engine size,ITO/s231B,withholding,holdout-en,questions: salaried outside writer; labels: team draft,Laiba,2026-12-02
+f09,Why did the bank deduct extra tax when I withdrew cash and what decides the rate,ITO/s231AB,withholding,holdout-en,questions: salaried outside writer; labels: team draft,Laiba,2026-12-02
+f10,Do I have to submit a wealth statement along with my return?,ITO/s116,filing,holdout-en,questions: salaried outside writer; labels: team draft,Laiba,2026-12-02
+f11,if i donate to a registered charity can i reduce my tax,ITO/s61,salaried,holdout-en,questions: salaried outside writer; labels: team draft,Laiba,2026-12-02
+f13,Which business costs can I deduct when working out my taxable profit?,ITO/s20,business,holdout-en,questions: salaried outside writer; labels: team draft,Laiba,2026-12-02
+f14,I bought machinery for my workshop. Can I write off the full price this year?,ITO/s22,business,holdout-en,questions: salaried outside writer; labels: team draft,Laiba,2026-12-02
+f15,How long do I need to keep my business records and invoices?,ITO/s174,records,holdout-en,questions: salaried outside writer; labels: team draft,Laiba,2026-12-02
+f16,My income is under the taxable limit. Do I still have to file?,ITO/s114,filing,holdout-en,questions: salaried outside writer; labels: team draft,Laiba,2026-12-02
+f17,Is income from my family farm taxable at the federal level?,ITO/s41,agricultural,holdout-en,questions: salaried outside writer; labels: team draft,Laiba,2026-12-02
+f18,FBR sent me a notice saying they are reassessing my old return. Can they do that?,ITO/s122,assessment,holdout-en,questions: salaried outside writer; labels: team draft,Laiba,2026-12-02
+f19,I disagree with my tax assessment. How do I appeal it?,ITO/s127,assessment,holdout-en,questions: salaried outside writer; labels: team draft,Laiba,2026-12-02
+f20,My name dropped off the active taxpayer list. How do I get back on it?,ITR/s81B;ITO/s182A,filing,holdout-en,questions: salaried outside writer; labels: team draft; pair,Laiba,2026-12-02
+u01,How much general sales tax do I charge on selling clothes in my shop?,OUT_OF_SCOPE,unanswerable,holdout-en,questions: salaried outside writer; labels: team draft; other tax,Laiba,2026-12-02
+u02,What is the stamp duty when I register a house in Punjab?,OUT_OF_SCOPE,unanswerable,holdout-en,questions: salaried outside writer; labels: team draft; provincial,Laiba,2026-12-02
+u04,What customs duty will I pay on a car imported from Japan?,OUT_OF_SCOPE,unanswerable,holdout-en,questions: salaried outside writer; labels: team draft; customs,Laiba,2026-12-02
+u05,How do I reset my FBR portal password?,OUT_OF_SCOPE,unanswerable,holdout-en,questions: salaried outside writer; labels: team draft; support,Laiba,2026-12-02
+u06,Does EOBI take a share of my salary and how much?,OUT_OF_SCOPE,unanswerable,holdout-en,questions: salaried outside writer; labels: team draft; tax-adjacent,Laiba,2026-12-02
+u08,How much federal excise duty applies on cement?,OUT_OF_SCOPE,unanswerable,holdout-en,questions: salaried outside writer; labels: team draft; other tax,Laiba,2026-12-02
+u09,Is cryptocurrency legal to trade in Pakistan?,OUT_OF_SCOPE,unanswerable,holdout-en,questions: salaried outside writer; labels: team draft; non-tax,Laiba,2026-12-02
+u10,Do I pay income tax in the UAE on money I earn there?,OUT_OF_SCOPE,unanswerable,holdout-en,questions: salaried outside writer; labels: team draft; foreign law,Laiba,2026-12-02

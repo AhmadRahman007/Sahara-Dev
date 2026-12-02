@@ -1,0 +1,20 @@
+term,prov_id,why,approved_by,approved_on
+cash withdrawal,ITO/s231AB,s.231AB advance tax on cash withdrawal (outside the signed parse scopes: text not hand-checked),Laiba,2026-12-02
+withdrawal,ITO/s231AB,s.231AB,Laiba,2026-12-02
+freelance,ITO/s154A,s.154A export of services: tax deducted from foreign-exchange proceeds (not hand-checked),Laiba,2026-12-02
+freelancer,ITO/s154A,s.154A,Laiba,2026-12-02
+freelancing,ITO/s154A,s.154A,Laiba,2026-12-02
+export of services,ITO/s154A,s.154A heading,Laiba,2026-12-02
+foreign clients,ITO/s154A,s.154A: services rendered for clients abroad,Laiba,2026-12-02
+penalty,ITO/s182,s.182 offences and penalties (table row: failure to furnish a return),Laiba,2026-12-02
+late return,ITO/s182,s.182,Laiba,2026-12-02
+late filing,ITO/s182,s.182,Laiba,2026-12-02
+how much tax,ITO/sch1/pI/divI,rates of tax for individuals and AOPs (salaried and business slabs),Laiba,2026-12-02
+kitna tax,ITO/sch1/pI/divI,Roman Urdu: how much tax,Laiba,2026-12-02
+car purchase,ITO/s231B,s.231B advance tax on motor vehicles (decision 2026-12-02: added to the concept table; text not hand-checked),Laiba,2026-12-02
+purchase car,ITO/s231B,s.231B,Laiba,2026-12-02
+buy car,ITO/s231B,s.231B,Laiba,2026-12-02
+car registration,ITO/s231B,s.231B: collected at registration,Laiba,2026-12-02
+vehicle registration,ITO/s231B,s.231B,Laiba,2026-12-02
+motor vehicle,ITO/s231B,s.231B heading,Laiba,2026-12-02
+vehicle tax,ITO/s231B,s.231B,Laiba,2026-12-02

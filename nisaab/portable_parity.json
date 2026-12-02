@@ -1,0 +1,12 @@
+{
+  "runtime": "1.21.0",
+  "backend": "NumPy vs ONNX Runtime",
+  "examples": 100,
+  "max_abs_logit_difference": 3.814697265625e-06,
+  "batch_errors": {
+    "1": 2.384185791015625e-06,
+    "7": 2.86102294921875e-06,
+    "100": 3.814697265625e-06
+  },
+  "onnx_bytes": 24075
+}

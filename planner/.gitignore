@@ -1,0 +1,5 @@
+results/*/model_*.zip
+results/small*/*.zip
+results/small_s0/
+results/small_ent01_s0/
+results/run_v3test_s0/*.zip

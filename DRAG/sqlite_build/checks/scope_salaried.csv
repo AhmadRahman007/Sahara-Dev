@@ -1,0 +1,27 @@
+prov_id,why
+ITO/s4,tax on taxable income
+ITO/s4AB,"surcharge on individuals and AOPs above Rs 10 million; proviso: 9% for salaried individuals (FA 2025); FA 2026 (2)(b): no surcharge (scope decision: Laiba, 2026-11-25)"
+ITO/s9,taxable income
+ITO/s10,total income
+ITO/s11,heads of income
+ITO/s12,salary
+ITO/s13,value of perquisites
+ITO/s14,employee share schemes
+ITO/s60,Zakat deduction
+ITO/s61,charitable donations credit
+ITO/s63,approved pension fund credit
+ITO/s101,geographical source of salary
+ITO/s110,salary paid by private companies
+ITO/s114,return of income
+ITO/s115,persons not required to file a return
+ITO/s116,wealth statement
+ITO/s118,method of furnishing returns
+ITO/s149,salary withholding
+ITO/s168,credit for tax deducted
+ITO/s169,tax deducted as final tax
+ITO/sch1/pI/divI,"First Schedule Part I Division I: clause (1) individuals and AOPs, clause (2) salaried individuals (the salaried slab table)"
+ITR/s3,"Rules: valuation of perquisites, allowances and benefits (Part I Salary)"
+ITR/s4,Rules: valuation of accommodation
+ITR/s5,Rules: valuation of conveyance
+ITR/s6,Rules: 'employee' includes a director of a company (Part I)
+ITR/s7,Rules: Part I applies to salary received after 30 June 2006

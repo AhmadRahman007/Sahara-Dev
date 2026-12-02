@@ -1,0 +1,12 @@
+strongest baseline: rule_of_thumb
+
+do_nothing     reward   -3,084,421  tax   3,696,290  shortfall months 4.47
+greedy         reward   -3,192,311  tax   3,165,921  shortfall months 13.95
+rule_of_thumb  reward   -2,416,825  tax   2,987,913  shortfall months 1.37
+ppo_s0         reward   -2,401,322  tax   2,957,575  shortfall months 1.63  vs rule_of_thumb: 15,503 [-5, 33,251]  bars: gain>=5k PASS, shortfalls FAIL
+ppo_s1         reward   -2,393,990  tax   2,961,652  shortfall months 1.45  vs rule_of_thumb: 22,835 [8,152, 40,210]  bars: gain>=5k PASS, shortfalls FAIL
+ppo_s2         reward   -2,396,513  tax   2,955,914  shortfall months 1.63  vs rule_of_thumb: 20,312 [5,116, 37,988]  bars: gain>=5k PASS, shortfalls FAIL
+ppo_s3         reward   -2,401,359  tax   2,954,559  shortfall months 1.71  vs rule_of_thumb: 15,466 [-453, 33,638]  bars: gain>=5k PASS, shortfalls FAIL
+ppo_s4         reward   -2,390,077  tax   2,963,075  shortfall months 1.35  vs rule_of_thumb: 26,748 [13,286, 43,456]  bars: gain>=5k PASS, shortfalls PASS
+
+PPO gain over rule_of_thumb across 5 seeds: 20,173 +- 4,856 (mean +- SD)

@@ -1,0 +1,8 @@
+term,prov_id,why,approved_by,approved_on
+expense,ITO/s20,s.20 deductions in computing business income (the plain word; compounds like business expenses already point here),Laiba,2026-12-02
+expenses,ITO/s20,s.20,Laiba,2026-12-02
+claim back,ITO/s168,s.168 credit for tax collected or deducted: tax withheld is claimed against the year's tax in the return,Laiba,2026-12-02
+credit for tax deducted,ITO/s168,s.168 heading,Laiba,2026-12-02
+adjustable tax,ITO/s168,s.168: adjustable (not final) withholding is credited under s.168,Laiba,2026-12-02
+refund,ITO/s170,s.170 refunds (outside the signed parse scopes: text not hand-checked),Laiba,2026-12-02
+refunds,ITO/s170,s.170,Laiba,2026-12-02

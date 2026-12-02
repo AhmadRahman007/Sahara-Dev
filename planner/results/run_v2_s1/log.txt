@@ -1,0 +1,20 @@
+seed 1: 3000 demos, 3,000,000 PPO steps, 6 envs
+  bc epoch 5: policy loss 0.0634, value loss 0.0026, exact-match 97.5%
+  bc epoch 10: policy loss 0.0445, value loss 0.0023, exact-match 98.3%
+  bc epoch 15: policy loss 0.0374, value loss 0.0021, exact-match 98.5%
+  bc epoch 20: policy loss 0.0302, value loss 0.0018, exact-match 98.8%
+bc done (302s)
+[after bc] PPO - rule: -878 [-3,171, 1,564], tax 119, shortfall months 1.27 vs 1.25 (402s)  <- best so far, saved
+[ppo 250,000] PPO - rule: 1,944 [-715, 5,038], tax -2,931, shortfall months 1.28 vs 1.25 (779s)  <- best so far, saved
+[ppo 500,000] PPO - rule: 1,296 [-1,094, 3,976], tax -2,898, shortfall months 1.28 vs 1.25 (1,169s)
+[ppo 750,000] PPO - rule: 2,491 [-456, 5,852], tax -6,032, shortfall months 1.32 vs 1.25 (1,558s)  <- best so far, saved
+[ppo 1,000,000] PPO - rule: 5,414 [2,332, 8,893], tax -7,681, shortfall months 1.32 vs 1.25 (1,947s)  <- best so far, saved
+[ppo 1,250,000] PPO - rule: 7,351 [2,742, 12,841], tax -8,087, shortfall months 1.30 vs 1.25 (2,320s)  <- best so far, saved
+[ppo 1,500,000] PPO - rule: 7,884 [3,247, 13,375], tax -9,268, shortfall months 1.31 vs 1.25 (2,695s)  <- best so far, saved
+[ppo 1,750,000] PPO - rule: 7,997 [3,468, 13,443], tax -9,568, shortfall months 1.32 vs 1.25 (3,076s)  <- best so far, saved
+[ppo 2,000,000] PPO - rule: 7,967 [3,531, 13,372], tax -9,539, shortfall months 1.32 vs 1.25 (3,379s)
+[ppo 2,250,000] PPO - rule: 8,764 [4,085, 14,298], tax -9,872, shortfall months 1.30 vs 1.25 (3,750s)  <- best so far, saved
+[ppo 2,500,000] PPO - rule: 9,918 [4,989, 15,593], tax -11,161, shortfall months 1.30 vs 1.25 (4,040s)  <- best so far, saved
+[ppo 2,750,000] PPO - rule: 10,379 [5,659, 16,037], tax -10,948, shortfall months 1.28 vs 1.25 (4,350s)  <- best so far, saved
+[ppo 3,000,000] PPO - rule: 6,626 [-4,693, 15,276], tax -11,741, shortfall months 1.34 vs 1.25 (4,684s)
+finished (4,685s). best validation gain 10,379

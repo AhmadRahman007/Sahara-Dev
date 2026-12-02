@@ -1,0 +1,105 @@
+/* FILE: frontend/app/dashboard/dashboard.module.css | STYLES FOR THE DASHBOARD HOME PAGE */
+.page { min-height: calc(100vh - var(--shell-h, 64px));}
+
+.centered {
+  min-height: calc(100dvh - var(--shell-h, 64px)); background: var(--paper);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+  color: var(--ink-faint); font-size: 15px;
+}
+.centeredBtn { padding: 10px 20px; background: transparent; border: 1px solid var(--ink); color: var(--ink); font-size: 14px; cursor: pointer; }
+
+.profileLink { color: var(--paper); font-size: 13px; text-decoration: underline; }
+/* Top bar */
+.topbar {
+  background: var(--charcoal, #2e2e2e);
+  border-bottom: 1px solid var(--gold-dim);
+  padding: 0 clamp(20px, 4vw, 40px);
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+a.brand { text-decoration: none; }
+a.logoutBtn { text-decoration: none; display: inline-block; }
+.topbarUser { font-size: 14px; color: #c8c8c8; }
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  letter-spacing: 0.22em;
+  color: #f5f5f5;
+}
+.topbarRight { display: flex; align-items: center; gap: 18px; }
+.topbarUser { font-size: 14px; color: #cfd3da; }
+.logoutBtn {
+  background: transparent;
+  border: 1px solid #f5f5f5;
+  color: #f5f5f5;
+  font-size: 13px;
+  padding: 8px 16px;
+  cursor: pointer;
+}
+.logoutBtn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+.main { max-width: 1000px; margin: 0 auto; padding: 48px 24px 80px; }
+
+/* Greeting */
+.greeting { margin-bottom: 40px; padding-bottom: 18px; border-bottom: 1px solid var(--ink); }
+.greetingTitle { font-family: var(--font-display); font-size: clamp(32px, 4vw, 44px); font-weight: 500; margin-bottom: 6px; }
+.greetingSubtitle { color: var(--ink-faint); font-size: 15px; }
+
+.sectionHeading { font-family: var(--font-display); font-size: 28px; font-weight: 500; margin-bottom: 16px; }
+
+/* Assistants: ruled rows */
+.actions { list-style: none; border-top: 1px solid var(--ink); margin-bottom: 48px; }
+.actionRow {
+  display: grid; grid-template-columns: 200px 1fr auto; gap: 24px; align-items: baseline;
+  padding: 24px 0; border-bottom: 1px solid var(--rule);
+  color: var(--ink); text-decoration: none;
+}
+.actionRow:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+.actionWho { display: flex; flex-direction: column; gap: 2px; }
+.actionWho strong {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 500;
+  color: var(--gold);
+}
+.actionWho span { font-size: 13px; color: var(--ink-faint); }
+.actionBody { display: flex; flex-direction: column; gap: 6px; }
+.actionTitle { font-family: var(--font-display); font-size: 24px; font-weight: 500; }
+.actionText { font-size: 15px; line-height: 1.6; color: var(--ink-faint); max-width: 60ch; }
+.actionGo {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--gold-dim);
+  text-decoration: underline;
+  white-space: nowrap;
+}
+
+/* Profile */
+.card { background: var(--paper-2); border: 1px solid var(--rule); padding: 28px; }
+.sectionTitle { font-family: var(--font-display); font-size: 26px; font-weight: 500; }
+.sectionSubtitle { font-size: 14px; color: var(--ink-faint); margin-bottom: 20px; }
+.profileGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 36px; }
+.profileField { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.profileFieldLabel { font-size: 13px; color: var(--ink-faint); }
+.profileFieldValue { font-family: var(--font-mono); font-size: 13px; text-align: right; overflow-wrap: anywhere; }
+
+/* Skeleton loader */
+.skel { background: var(--paper-3); border: 1px solid var(--rule); animation: skelPulse 1.6s ease-in-out infinite; }
+.skelTitle { height: 44px; width: 60%; margin-bottom: 12px; }
+.skelLine { height: 16px; width: 35%; margin-bottom: 40px; }
+.skelRows { display: flex; flex-direction: column; gap: 12px; margin-bottom: 48px; }
+.skelRow { height: 84px; }
+.skelBlock { height: 220px; }
+@keyframes skelPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+@media (max-width: 768px) {
+  .main { padding: 28px 16px 56px; }
+  .actionRow { grid-template-columns: 1fr; gap: 8px; }
+  .profileGrid { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .skel { animation: none; } }

@@ -1,0 +1,1763 @@
+pdf_page,span_no,x0,y0,x1,y1,size,flags,font,text
+1,0,291.3,25.5,555.8,43.6,18.0,16,Calibri-Bold,Withholding Income Tax Rate Card 
+1,1,299.5,55.7,545.7,65.5,9.8,16,Calibri-Bold,"UPDATED UP TO JUNE 30, 2026 AS PER FINANCE ACT, 2026 "
+1,2,421.1,67.8,423.3,77.5,9.8,16,Calibri-Bold, 
+1,3,51.0,98.4,80.1,107.4,9.0,16,Calibri-Bold,Section 
+1,4,120.8,98.4,209.2,107.4,9.0,16,Calibri-Bold,Ancillary Information-A 
+1,5,320.5,98.4,408.9,107.4,9.0,16,Calibri-Bold,Ancillary Information-B 
+1,6,463.9,98.4,502.7,107.4,9.0,16,Calibri-Bold,ATL Rates 
+1,7,553.2,98.4,610.1,107.4,9.0,16,Calibri-Bold,Non-ATL Rates 
+1,8,638.0,98.4,713.7,107.4,9.0,16,Calibri-Bold,Reference for Rates 
+1,9,36.0,128.2,38.6,139.5,11.3,0,Calibri, 
+1,10,41.3,142.1,92.3,151.9,9.8,0,Calibri,148 Imports 
+1,11,117.8,142.1,283.0,151.9,9.8,0,Calibri,"Goods falling in Part-I, Twelfth Schedule "
+1,12,439.9,142.1,466.9,151.9,9.8,0,Calibri,1.00% 
+1,13,536.7,142.1,563.7,151.9,9.8,0,Calibri,2.00% 
+1,14,622.3,142.1,760.1,151.9,9.8,0,Calibri,Part-II of First Schedule read with 
+1,15,622.3,154.1,713.8,163.9,9.8,0,Calibri,R.1 of Tenth Schedule 
+1,16,310.0,162.4,312.2,172.2,9.8,0,Calibri, 
+1,17,41.3,172.1,43.5,181.9,9.8,0,Calibri, 
+1,18,117.8,172.1,286.0,181.9,9.8,0,Calibri,"Goods falling in Part-II, Twelfth Schedule "
+1,19,439.9,172.1,466.9,181.9,9.8,0,Calibri,2.00% 
+1,20,536.7,172.1,563.7,181.9,9.8,0,Calibri,4.00% 
+1,21,622.3,172.1,760.1,181.9,9.8,0,Calibri,Part-II of First Schedule read with 
+1,22,622.3,184.2,713.8,193.9,9.8,0,Calibri,R.1 of Tenth Schedule 
+1,23,41.3,202.2,43.5,212.0,9.8,0,Calibri, 
+1,24,117.8,202.2,288.0,212.0,9.8,0,Calibri,"Goods falling in Part-II, Twelfth Schedule, "
+1,25,117.8,214.2,209.4,224.0,9.8,0,Calibri,commercial importers 
+1,26,439.9,202.2,466.9,212.0,9.8,0,Calibri,3.50% 
+1,27,536.7,202.2,563.7,212.0,9.8,0,Calibri,7.00% 
+1,28,622.3,202.2,760.1,212.0,9.8,0,Calibri,Part-II of First Schedule read with 
+1,29,622.3,214.2,713.8,224.0,9.8,0,Calibri,R.1 of Tenth Schedule 
+1,30,41.3,232.2,43.5,242.0,9.8,0,Calibri, 
+1,31,117.8,232.2,288.2,242.0,9.8,0,Calibri,"Goods falling in Part-III, Twelfth Schedule "
+1,32,439.9,232.2,466.9,242.0,9.8,0,Calibri,5.50% 
+1,33,536.7,232.2,569.0,242.0,9.8,0,Calibri,11.00% 
+1,34,622.3,232.2,760.1,242.0,9.8,0,Calibri,Part-II of First Schedule read with 
+1,35,622.3,244.2,713.8,254.0,9.8,0,Calibri,R.1 of Tenth Schedule 
+1,36,41.3,262.3,43.5,272.0,9.8,0,Calibri, 
+1,37,117.8,262.3,290.3,272.0,9.8,0,Calibri,"Goods falling in Part-III, Twelfth Schedule, "
+1,38,117.8,274.3,209.4,284.0,9.8,0,Calibri,commercial importers 
+1,39,439.9,262.3,466.9,272.0,9.8,0,Calibri,6.00% 
+1,40,536.7,262.3,569.0,272.0,9.8,0,Calibri,12.00% 
+1,41,622.3,262.3,760.1,272.0,9.8,0,Calibri,Part-II of First Schedule read with 
+1,42,622.3,274.3,713.8,284.0,9.8,0,Calibri,R.1 of Tenth Schedule 
+1,43,41.3,292.3,43.5,302.1,9.8,0,Calibri, 
+1,44,117.8,292.3,287.8,302.1,9.8,0,Calibri,Proviso 1 (a) manufacturers falling in SRO 
+1,45,117.8,304.3,222.9,314.1,9.8,0,Calibri,1125(I)/2011 of 31.12.11 
+1,46,439.9,292.3,466.9,302.1,9.8,0,Calibri,1.00% 
+1,47,536.7,292.3,563.7,302.1,9.8,0,Calibri,2.00% 
+1,48,622.3,292.3,760.1,302.1,9.8,0,Calibri,Part-II of First Schedule read with 
+1,49,622.3,304.3,713.8,314.1,9.8,0,Calibri,R.1 of Tenth Schedule 
+1,50,41.3,322.3,43.5,332.1,9.8,0,Calibri, 
+1,51,117.8,322.3,243.2,332.1,9.8,0,Calibri,Proviso 1 (b) pharma products 
+1,52,439.9,322.3,466.9,332.1,9.8,0,Calibri,4.00% 
+1,53,536.7,322.3,563.7,332.1,9.8,0,Calibri,8.00% 
+1,54,622.3,322.3,760.1,332.1,9.8,0,Calibri,Part-II of First Schedule read with 
+1,55,622.3,334.3,713.8,344.1,9.8,0,Calibri,R.1 of Tenth Schedule 
+1,56,41.3,352.4,43.5,362.1,9.8,0,Calibri, 
+1,57,117.8,352.4,235.7,362.1,9.8,0,Calibri,Proviso 1 (c) CKD kits for EVs 
+1,58,439.9,352.4,466.9,362.1,9.8,0,Calibri,1.00% 
+1,59,536.7,352.4,563.7,362.1,9.8,0,Calibri,2.00% 
+1,60,622.3,352.4,760.1,362.1,9.8,0,Calibri,Part-II of First Schedule read with 
+1,61,622.3,364.4,713.8,374.2,9.8,0,Calibri,R.1 of Tenth Schedule 
+1,62,310.0,372.6,312.2,382.4,9.8,0,Calibri, 
+1,63,41.3,382.4,43.5,392.2,9.8,0,Calibri, 
+1,64,117.8,382.4,273.5,392.2,9.8,0,Calibri,Proviso 2 rates for mobile phones PCT 
+1,65,117.8,394.4,164.4,404.2,9.8,0,Calibri,8517.1219 
+1,66,439.9,382.4,522.4,392.2,9.8,0,Calibri,"Rs. 70 to Rs. 11,500 "
+1,67,536.7,382.4,592.9,392.2,9.8,0,Calibri,Rs. 140 to Rs. 
+1,68,536.7,394.4,567.5,404.2,9.8,0,Calibri,"23,000 "
+1,69,622.3,382.4,760.1,392.2,9.8,0,Calibri,Part-II of First Schedule read with 
+1,70,622.3,394.4,713.8,404.2,9.8,0,Calibri,R.1 of Tenth Schedule 
+1,71,41.3,412.4,43.5,422.2,9.8,0,Calibri, 
+1,72,117.8,412.4,273.5,422.2,9.8,0,Calibri,Proviso 2 rates for mobile phones PCT 
+1,73,117.8,424.5,164.4,434.2,9.8,0,Calibri,8517.1211 
+1,74,310.0,412.4,314.5,422.2,9.8,0,Calibri,  
+1,75,439.9,412.4,511.9,422.2,9.8,0,Calibri,"Rs. 0 to Rs. 5,200 "
+1,76,536.7,412.4,587.0,422.2,9.8,0,Calibri,Rs. 0 to   Rs. 
+1,77,536.7,424.5,567.5,434.2,9.8,0,Calibri,"10,400 "
+1,78,622.3,412.4,760.1,422.2,9.8,0,Calibri,Part-II of First Schedule read with 
+1,79,622.3,424.5,713.8,434.2,9.8,0,Calibri,R.1 of Tenth Schedule 
+1,80,41.3,442.5,85.5,452.3,9.8,0,Calibri,149 Salary 
+1,81,117.8,442.5,295.2,452.3,9.8,0,Calibri,Where taxable income does not exceed Rs. 
+1,82,117.8,455.2,153.8,465.0,9.8,0,Calibri,"600,000 "
+1,83,439.9,442.5,468.4,452.3,9.8,0,Calibri,Rs. 0% 
+1,84,622.3,442.5,759.4,452.3,9.8,0,Calibri,"Division-I, Part-I of First Schedule "
+1,85,622.3,455.2,730.8,465.0,9.8,0,Calibri,read with R.10(a) of Tenth 
+1,86,622.3,467.3,662.0,477.0,9.8,0,Calibri,Schedule 
+1,87,41.3,479.3,43.5,489.1,9.8,0,Calibri, 
+1,88,117.8,479.3,297.5,489.1,9.8,0,Calibri,"Where taxable income exceeds Rs. 600,000 "
+1,89,117.8,492.0,261.2,501.8,9.8,0,Calibri,"but does not exceed Rs. 1,200,000 "
+1,90,439.9,479.3,514.0,489.1,9.8,0,Calibri,1% of the amount 
+1,91,439.9,492.0,497.5,501.8,9.8,0,Calibri,exceeding Rs. 
+1,92,439.9,504.1,475.9,513.8,9.8,0,Calibri,"600,000 "
+1,93,622.3,479.3,759.4,489.1,9.8,0,Calibri,"Division-I, Part-I of First Schedule "
+1,94,622.3,492.0,730.8,501.8,9.8,0,Calibri,read with R.10(a) of Tenth 
+1,95,622.3,504.1,662.0,513.8,9.8,0,Calibri,Schedule 
+1,96,36.0,533.2,94.3,545.2,12.0,18,Calibri-BoldItalic,Disclaimer: 
+1,97,94.6,536.0,808.1,544.2,8.3,18,Calibri-BoldItalic,"This Withholding Tax Rates Card is an effort to facilitate taxpayers, withholding agents and other stakeholders. The original statute (Income Tax Ordinance, 2001, as amended) shall always prevail in case of any "
+1,98,36.0,546.5,626.4,554.8,8.3,18,Calibri-BoldItalic,contradiction/error herein. The Card may not be produced as a legal document before any court of law / legal forum nor can it be used for any statutory proceedings. 
+1,99,801.7,557.0,809.5,568.3,11.3,0,Calibri,1 
+1,100,36.0,570.5,38.6,581.8,11.3,0,Calibri, 
+2,0,291.3,25.5,555.8,43.6,18.0,16,Calibri-Bold,Withholding Income Tax Rate Card 
+2,1,299.5,55.7,545.7,65.5,9.8,16,Calibri-Bold,"UPDATED UP TO JUNE 30, 2026 AS PER FINANCE ACT, 2026 "
+2,2,421.1,67.8,423.3,77.5,9.8,16,Calibri-Bold, 
+2,3,51.0,98.4,80.1,107.4,9.0,16,Calibri-Bold,Section 
+2,4,120.8,98.4,209.2,107.4,9.0,16,Calibri-Bold,Ancillary Information-A 
+2,5,320.5,98.4,408.9,107.4,9.0,16,Calibri-Bold,Ancillary Information-B 
+2,6,463.9,98.4,502.7,107.4,9.0,16,Calibri-Bold,ATL Rates 
+2,7,553.2,98.4,610.1,107.4,9.0,16,Calibri-Bold,Non-ATL Rates 
+2,8,638.0,98.4,713.7,107.4,9.0,16,Calibri-Bold,Reference for Rates 
+2,9,36.0,128.2,38.6,139.5,11.3,0,Calibri, 
+2,10,117.8,142.1,261.6,151.9,9.8,0,Calibri,Where taxable income exceeds Rs. 
+2,11,117.8,154.1,260.0,163.9,9.8,0,Calibri,"1,200,000 but does not exceed Rs. "
+2,12,117.8,166.1,161.4,175.9,9.8,0,Calibri,"2,200,000 "
+2,13,622.3,142.1,759.4,151.9,9.8,0,Calibri,"Division-I, Part-I of First Schedule "
+2,14,622.3,154.1,730.8,163.9,9.8,0,Calibri,read with R.10(a) of Tenth 
+2,15,622.3,166.1,662.0,175.9,9.8,0,Calibri,Schedule 
+2,16,439.9,142.1,524.4,151.9,9.8,0,Calibri,Rs 6000 + 11.00% of 
+2,17,439.9,154.1,488.5,163.9,9.8,0,Calibri,the amount 
+2,18,439.9,166.1,497.5,175.9,9.8,0,Calibri,exceeding Rs. 
+2,19,439.9,178.9,483.4,188.7,9.8,0,Calibri,"1,200,000 "
+2,20,117.8,190.9,261.6,200.7,9.8,0,Calibri,Where taxable income exceeds Rs. 
+2,21,117.8,202.9,260.0,212.7,9.8,0,Calibri,"2,200,000 but does not exceed Rs. "
+2,22,117.8,214.9,161.4,224.7,9.8,0,Calibri,"3,200,000 "
+2,23,622.3,190.9,759.4,200.7,9.8,0,Calibri,"Division-I, Part-I of First Schedule "
+2,24,622.3,202.9,730.8,212.7,9.8,0,Calibri,read with R.10(a) of Tenth 
+2,25,622.3,214.9,662.0,224.7,9.8,0,Calibri,Schedule 
+2,26,439.9,190.9,497.5,200.7,9.8,0,Calibri,"Rs. 116,000 + "
+2,27,439.9,202.9,498.2,212.7,9.8,0,Calibri,20.00% of the 
+2,28,439.9,214.9,518.5,224.7,9.8,0,Calibri,amount exceeding 
+2,29,439.9,227.7,497.6,237.5,9.8,0,Calibri,"Rs. 2,200,000 "
+2,30,117.8,239.7,261.6,249.5,9.8,0,Calibri,Where taxable income exceeds Rs. 
+2,31,117.8,251.7,260.0,261.5,9.8,0,Calibri,"3,200,000 but does not exceed Rs. "
+2,32,117.8,263.8,161.4,273.5,9.8,0,Calibri,"4,100,000 "
+2,33,622.3,239.7,759.4,249.5,9.8,0,Calibri,"Division-I, Part-I of First Schedule "
+2,34,622.3,251.7,730.8,261.5,9.8,0,Calibri,read with R.10(a) of Tenth 
+2,35,622.3,263.8,662.0,273.5,9.8,0,Calibri,Schedule 
+2,36,439.9,239.7,497.5,249.5,9.8,0,Calibri,"Rs. 316,000 + "
+2,37,439.9,251.7,498.2,261.5,9.8,0,Calibri,25.00% of the 
+2,38,439.9,263.8,518.5,273.5,9.8,0,Calibri,amount exceeding 
+2,39,439.9,276.5,497.6,286.3,9.8,0,Calibri,"Rs. 3,200,000 "
+2,40,117.8,288.5,261.6,298.3,9.8,0,Calibri,Where taxable income exceeds Rs. 
+2,41,117.8,300.6,260.0,310.3,9.8,0,Calibri,"4,100,000 but does not exceed Rs. "
+2,42,117.8,313.3,161.4,323.1,9.8,0,Calibri,"5,600,000 "
+2,43,622.3,288.5,759.4,298.3,9.8,0,Calibri,"Division-I, Part-I of First Schedule "
+2,44,622.3,300.6,730.8,310.3,9.8,0,Calibri,read with R.10(a) of Tenth 
+2,45,622.3,313.3,662.0,323.1,9.8,0,Calibri,Schedule 
+2,46,439.9,288.5,497.5,298.3,9.8,0,Calibri,"Rs. 541,000 + "
+2,47,439.9,300.6,498.2,310.3,9.8,0,Calibri,29.00% of the 
+2,48,439.9,313.3,518.5,323.1,9.8,0,Calibri,amount exceeding 
+2,49,439.9,325.3,497.6,335.1,9.8,0,Calibri,"Rs. 4,100,000 "
+2,50,117.8,337.3,261.6,347.1,9.8,0,Calibri,Where taxable income exceeds Rs. 
+2,51,117.8,349.4,260.0,359.1,9.8,0,Calibri,"5,600,000 but does not exceed Rs. "
+2,52,117.8,362.1,161.4,371.9,9.8,0,Calibri,"7,000,000 "
+2,53,536.7,337.3,541.2,347.1,9.8,0,Calibri,  
+2,54,622.3,337.3,759.4,347.1,9.8,0,Calibri,"Division-I, Part-I of First Schedule "
+2,55,622.3,349.4,730.8,359.1,9.8,0,Calibri,read with R.10(a) of Tenth 
+2,56,622.3,362.1,662.0,371.9,9.8,0,Calibri,Schedule 
+2,57,310.0,337.3,314.5,347.1,9.8,0,Calibri,  
+2,58,439.9,337.3,527.4,347.1,9.8,0,Calibri,"Rs. 976,000 + 32% of "
+2,59,439.9,349.4,488.5,359.1,9.8,0,Calibri,the amount 
+2,60,439.9,362.1,497.5,371.9,9.8,0,Calibri,exceeding Rs. 
+2,61,439.9,374.1,483.4,383.9,9.8,0,Calibri,"5,600,000 "
+2,62,536.7,386.9,538.9,396.7,9.8,0,Calibri, 
+2,63,622.3,386.9,759.4,396.7,9.8,0,Calibri,"Division-I, Part-I of First Schedule "
+2,64,622.3,398.9,730.8,408.7,9.8,0,Calibri,read with R.10(a) of Tenth 
+2,65,622.3,410.9,662.0,420.7,9.8,0,Calibri,Schedule 
+2,66,117.8,386.9,261.6,396.7,9.8,0,Calibri,Where taxable income exceeds Rs. 
+2,67,117.8,398.9,161.4,408.7,9.8,0,Calibri,"7,000,000 "
+2,68,310.0,386.9,312.2,396.7,9.8,0,Calibri, 
+2,69,439.9,386.9,524.5,396.7,9.8,0,Calibri,"Rs. 1,424,000 + 35% "
+2,70,439.9,398.9,499.0,408.7,9.8,0,Calibri,of the amount 
+2,71,439.9,410.9,497.5,420.7,9.8,0,Calibri,exceeding Rs. 
+2,72,439.9,423.7,483.4,433.5,9.8,0,Calibri,"7,000,000 "
+2,73,41.3,436.5,108.1,446.2,9.8,0,Calibri,149(IA) Pension 
+2,74,117.8,436.5,301.3,446.2,9.8,0,Calibri,Where the amount of pension received does 
+2,75,117.8,448.5,222.2,458.3,9.8,0,Calibri,not exceed Rs. 10 million 
+2,76,439.9,436.5,514.2,446.2,9.8,0,Calibri,0% of the amount 
+2,77,622.3,436.5,727.3,446.2,9.8,0,Calibri,Division-I of Part-I of First 
+2,78,622.3,448.5,662.0,458.3,9.8,0,Calibri,Schedule 
+2,79,536.7,456.7,538.9,466.5,9.8,0,Calibri, 
+2,80,41.3,466.5,43.5,476.3,9.8,0,Calibri, 
+2,81,117.8,466.5,281.0,476.3,9.8,0,Calibri,Where the amount of pension received 
+2,82,117.8,478.5,209.4,488.3,9.8,0,Calibri,exceeds Rs. 10 million 
+2,83,622.3,466.5,727.3,476.3,9.8,0,Calibri,Division-I of Part-I of First 
+2,84,622.3,478.5,729.6,488.3,9.8,0,Calibri,Schedule and section 4AB 
+2,85,310.0,466.5,391.8,476.3,9.8,0,Calibri,Age below 70 years 
+2,86,439.9,466.5,526.0,476.3,9.8,0,Calibri,5.00% of the amount 
+2,87,439.9,478.5,510.3,488.3,9.8,0,Calibri,exceeding Rs. 10 
+2,88,439.9,490.5,488.6,500.3,9.8,0,Calibri,million plus 
+2,89,439.9,503.3,526.2,513.1,9.8,0,Calibri,surcharge @ 10.00% 
+2,90,36.0,533.2,94.3,545.2,12.0,18,Calibri-BoldItalic,Disclaimer: 
+2,91,94.6,536.0,808.1,544.2,8.3,18,Calibri-BoldItalic,"This Withholding Tax Rates Card is an effort to facilitate taxpayers, withholding agents and other stakeholders. The original statute (Income Tax Ordinance, 2001, as amended) shall always prevail in case of any "
+2,92,36.0,546.5,626.4,554.8,8.3,18,Calibri-BoldItalic,contradiction/error herein. The Card may not be produced as a legal document before any court of law / legal forum nor can it be used for any statutory proceedings. 
+2,93,801.7,557.0,809.5,568.3,11.3,0,Calibri,2 
+2,94,36.0,570.5,38.6,581.8,11.3,0,Calibri, 
+3,0,291.3,25.5,555.8,43.6,18.0,16,Calibri-Bold,Withholding Income Tax Rate Card 
+3,1,299.5,55.7,545.7,65.5,9.8,16,Calibri-Bold,"UPDATED UP TO JUNE 30, 2026 AS PER FINANCE ACT, 2026 "
+3,2,421.1,67.8,423.3,77.5,9.8,16,Calibri-Bold, 
+3,3,51.0,98.4,80.1,107.4,9.0,16,Calibri-Bold,Section 
+3,4,120.8,98.4,209.2,107.4,9.0,16,Calibri-Bold,Ancillary Information-A 
+3,5,320.5,98.4,408.9,107.4,9.0,16,Calibri-Bold,Ancillary Information-B 
+3,6,463.9,98.4,502.7,107.4,9.0,16,Calibri-Bold,ATL Rates 
+3,7,553.2,98.4,610.1,107.4,9.0,16,Calibri-Bold,Non-ATL Rates 
+3,8,638.0,98.4,713.7,107.4,9.0,16,Calibri-Bold,Reference for Rates 
+3,9,36.0,128.2,38.6,139.5,11.3,0,Calibri, 
+3,10,41.3,142.1,43.5,151.9,9.8,0,Calibri, 
+3,11,117.8,142.1,291.5,151.9,9.8,0,Calibri,Where an individual continues to work for 
+3,12,117.8,154.1,251.4,163.9,9.8,0,Calibri,former employer or its associate 
+3,13,536.7,142.1,541.2,151.9,9.8,0,Calibri,  
+3,14,622.3,142.1,752.1,151.9,9.8,0,Calibri,C.1 or 2 of Division-I of Part-I of 
+3,15,622.3,154.1,729.4,163.9,9.8,0,Calibri,"Frist Schedule, whichever "
+3,16,622.3,166.1,665.8,175.9,9.8,0,Calibri,applicable 
+3,17,310.0,142.1,314.5,151.9,9.8,0,Calibri,  
+3,18,439.9,142.1,525.2,151.9,9.8,0,Calibri,Same as section 149 
+3,19,439.9,154.1,510.2,163.9,9.8,0,Calibri,subject to Cl.1 of 
+3,20,439.9,166.1,525.4,175.9,9.8,0,Calibri,Division-I of Part-I of 
+3,21,439.9,178.9,499.9,188.7,9.8,0,Calibri,First Schedule 
+3,22,41.3,191.7,97.5,201.4,9.8,0,Calibri,150 Dividend 
+3,23,117.8,191.7,279.5,201.4,9.8,0,Calibri,Paid by Independent Power Purchasers 
+3,24,117.8,203.7,144.8,213.5,9.8,0,Calibri,(IPPs)  
+3,25,439.9,227.7,472.1,237.5,9.8,0,Calibri,15.00% 
+3,26,536.7,227.7,569.0,237.5,9.8,0,Calibri,30.00% 
+3,27,622.3,227.7,724.3,237.5,9.8,0,Calibri,"Division-I, Part-III of First "
+3,28,622.3,240.5,753.3,250.3,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+3,29,622.3,252.5,662.0,262.3,9.8,0,Calibri,Schedule 
+3,30,439.9,191.7,466.9,201.4,9.8,0,Calibri,7.50% 
+3,31,536.7,191.7,569.0,201.4,9.8,0,Calibri,15.00% 
+3,32,622.3,191.7,724.3,201.4,9.8,0,Calibri,"Division-I, Part-III of First "
+3,33,622.3,203.7,753.3,213.5,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+3,34,622.3,215.7,662.0,225.5,9.8,0,Calibri,Schedule 
+3,35,41.3,227.7,43.5,237.5,9.8,0,Calibri, 
+3,36,117.8,227.7,279.6,237.5,9.8,0,Calibri,Real Estate Investment Trust (REIT) and 
+3,37,117.8,240.5,300.5,250.3,9.8,0,Calibri,cases other than those mentioned in clauses 
+3,38,117.8,252.5,291.2,262.3,9.8,0,Calibri,"(a), (ba), (c) and (d) of Division-I, Part-III of "
+3,39,117.8,264.5,177.9,274.3,9.8,0,Calibri,First Schedule 
+3,40,439.9,276.5,496.1,286.3,9.8,0,Calibri,25% and 15% 
+3,41,536.7,276.5,593.0,286.3,9.8,0,Calibri,50% and 30% 
+3,42,622.3,276.5,724.3,286.3,9.8,0,Calibri,"Division-I, Part-III of First "
+3,43,622.3,289.3,753.3,299.1,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+3,44,622.3,301.3,662.0,311.1,9.8,0,Calibri,Schedule 
+3,45,41.3,276.5,43.5,286.3,9.8,0,Calibri, 
+3,46,117.8,276.5,299.8,286.3,9.8,0,Calibri,"Mutual funds, contingent upon proportional "
+3,47,117.8,289.3,269.0,299.1,9.8,0,Calibri,income derived from average annual 
+3,48,117.8,301.3,289.3,311.1,9.8,0,Calibri,investment in debt securities and equities 
+3,49,117.8,313.3,169.6,323.1,9.8,0,Calibri,respectively 
+3,50,41.3,326.1,43.5,335.9,9.8,0,Calibri, 
+3,51,117.8,326.1,297.5,335.9,9.8,0,Calibri,Mutual funds deriving fifty percent or more 
+3,52,117.8,338.1,231.2,347.9,9.8,0,Calibri,income from profit on debt 
+3,53,439.9,326.1,472.1,335.9,9.8,0,Calibri,25.00% 
+3,54,536.7,326.1,569.0,335.9,9.8,0,Calibri,50.00% 
+3,55,622.3,326.1,724.3,335.9,9.8,0,Calibri,"Division-I, Part-III of First "
+3,56,622.3,338.1,753.3,347.9,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+3,57,622.3,350.1,662.0,359.9,9.8,0,Calibri,Schedule 
+3,58,41.3,362.1,43.5,371.9,9.8,0,Calibri, 
+3,59,117.8,362.1,287.0,371.9,9.8,0,Calibri,Dividend received by a REIT scheme from 
+3,60,117.8,374.9,216.9,384.7,9.8,0,Calibri,Special Purpose Vehicle 
+3,61,439.9,362.1,466.9,371.9,9.8,0,Calibri,0.00% 
+3,62,536.7,362.1,563.7,371.9,9.8,0,Calibri,0.00% 
+3,63,622.3,362.1,724.3,371.9,9.8,0,Calibri,"Division-I, Part-III of First "
+3,64,622.3,374.9,753.3,384.7,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+3,65,622.3,386.9,662.0,396.7,9.8,0,Calibri,Schedule 
+3,66,41.3,398.9,43.5,408.7,9.8,0,Calibri, 
+3,67,117.8,398.9,287.0,408.7,9.8,0,Calibri,Dividend received by others from Special 
+3,68,117.8,410.9,292.3,420.7,9.8,0,Calibri,Purpose Vehicle as defined under the Real 
+3,69,117.8,423.7,292.7,433.5,9.8,0,Calibri,"Estate Investment Trust Regulations, 2015 "
+3,70,310.0,435.7,314.5,445.5,9.8,0,Calibri,  
+3,71,439.9,435.7,472.1,445.5,9.8,0,Calibri,25.00% 
+3,72,536.7,435.7,569.0,445.5,9.8,0,Calibri,50.00% 
+3,73,622.3,435.7,724.3,445.5,9.8,0,Calibri,"Division-I, Part-III of First "
+3,74,622.3,447.7,753.3,457.5,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+3,75,622.3,460.5,662.0,470.3,9.8,0,Calibri,Schedule 
+3,76,439.9,398.9,472.1,408.7,9.8,0,Calibri,35.00% 
+3,77,536.7,398.9,569.0,408.7,9.8,0,Calibri,70.00% 
+3,78,622.3,398.9,724.3,408.7,9.8,0,Calibri,"Division-I, Part-III of First "
+3,79,622.3,410.9,753.3,420.7,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+3,80,622.3,423.7,662.0,433.5,9.8,0,Calibri,Schedule 
+3,81,117.8,435.7,296.7,445.5,9.8,0,Calibri,A company where no tax is payable by such 
+3,82,117.8,447.7,285.5,457.5,9.8,0,Calibri,company due to exemption of income or 
+3,83,117.8,460.5,295.3,470.3,9.8,0,Calibri,carry forward of business losses under Part 
+3,84,117.8,472.5,297.6,482.3,9.8,0,Calibri,"VIII, Chapter III or claim of tax credits under "
+3,85,117.8,484.5,198.9,494.3,9.8,0,Calibri,Part X of Chapter III 
+3,86,36.0,533.2,94.3,545.2,12.0,18,Calibri-BoldItalic,Disclaimer: 
+3,87,94.6,536.0,808.1,544.2,8.3,18,Calibri-BoldItalic,"This Withholding Tax Rates Card is an effort to facilitate taxpayers, withholding agents and other stakeholders. The original statute (Income Tax Ordinance, 2001, as amended) shall always prevail in case of any "
+3,88,36.0,546.5,626.4,554.8,8.3,18,Calibri-BoldItalic,contradiction/error herein. The Card may not be produced as a legal document before any court of law / legal forum nor can it be used for any statutory proceedings. 
+3,89,801.7,557.0,809.5,568.3,11.3,0,Calibri,3 
+3,90,36.0,570.5,38.6,581.8,11.3,0,Calibri, 
+4,0,291.3,25.5,555.8,43.6,18.0,16,Calibri-Bold,Withholding Income Tax Rate Card 
+4,1,299.5,55.7,545.7,65.5,9.8,16,Calibri-Bold,"UPDATED UP TO JUNE 30, 2026 AS PER FINANCE ACT, 2026 "
+4,2,421.1,67.8,423.3,77.5,9.8,16,Calibri-Bold, 
+4,3,51.0,98.4,80.1,107.4,9.0,16,Calibri-Bold,Section 
+4,4,120.8,98.4,209.2,107.4,9.0,16,Calibri-Bold,Ancillary Information-A 
+4,5,320.5,98.4,408.9,107.4,9.0,16,Calibri-Bold,Ancillary Information-B 
+4,6,463.9,98.4,502.7,107.4,9.0,16,Calibri-Bold,ATL Rates 
+4,7,553.2,98.4,610.1,107.4,9.0,16,Calibri-Bold,Non-ATL Rates 
+4,8,638.0,98.4,713.7,107.4,9.0,16,Calibri-Bold,Reference for Rates 
+4,9,36.0,128.2,38.6,139.5,11.3,0,Calibri, 
+4,10,41.3,142.1,96.6,151.9,9.8,0,Calibri,151 Profit on 
+4,11,41.3,154.1,63.0,163.9,9.8,0,Calibri,Debt 
+4,12,439.9,142.1,472.1,151.9,9.8,0,Calibri,20.00% 
+4,13,536.7,142.1,569.0,151.9,9.8,0,Calibri,40.00% 
+4,14,622.3,142.1,730.3,151.9,9.8,0,Calibri,"Division-IA, Part-III of First "
+4,15,622.3,154.1,753.3,163.9,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+4,16,622.3,166.1,664.3,175.9,9.8,0,Calibri,Schedule  
+4,17,117.8,142.1,262.3,151.9,9.8,0,Calibri,On yield or profit paid by a banking 
+4,18,117.8,154.1,273.6,163.9,9.8,0,Calibri,company or financial institution on an 
+4,19,117.8,166.1,285.5,175.9,9.8,0,Calibri,account or deposit maintained with such 
+4,20,117.8,178.9,211.6,188.7,9.8,0,Calibri,company or institution 
+4,21,439.9,190.9,472.1,200.7,9.8,0,Calibri,20.00% 
+4,22,536.7,190.9,569.0,200.7,9.8,0,Calibri,40.00% 
+4,23,622.3,190.9,730.3,200.7,9.8,0,Calibri,"Division-IA, Part-III of First "
+4,24,622.3,202.9,753.3,212.7,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+4,25,622.3,214.9,664.3,224.7,9.8,0,Calibri,Schedule  
+4,26,41.3,190.9,43.5,200.7,9.8,0,Calibri, 
+4,27,117.8,190.9,296.8,200.7,9.8,0,Calibri,On yield or profit on Government securities 
+4,28,117.8,202.9,300.0,212.7,9.8,0,Calibri,under clause (c) of sub-section (1) of section 
+4,29,117.8,214.9,270.5,224.7,9.8,0,Calibri,151 paid to any person other than an 
+4,30,117.8,227.7,159.1,237.5,9.8,0,Calibri,individual 
+4,31,41.3,239.7,43.5,249.5,9.8,0,Calibri, 
+4,32,117.8,239.7,268.3,249.5,9.8,0,Calibri,On yield or profit in cases other than 
+4,33,117.8,251.7,295.7,261.5,9.8,0,Calibri,mentioned in clauses (a) and (b) of Division-
+4,34,117.8,263.8,231.2,273.5,9.8,0,Calibri,"IA, Part-III of First Schedule "
+4,35,439.9,239.7,472.1,249.5,9.8,0,Calibri,15.00% 
+4,36,536.7,239.7,569.0,249.5,9.8,0,Calibri,30.00% 
+4,37,622.3,239.7,730.3,249.5,9.8,0,Calibri,"Division-IA, Part-III of First "
+4,38,622.3,251.7,753.3,261.5,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+4,39,622.3,263.8,664.3,273.5,9.8,0,Calibri,Schedule  
+4,40,41.3,276.5,43.5,286.3,9.8,0,Calibri, 
+4,41,117.8,276.5,262.3,286.3,9.8,0,Calibri,Profit on debt on sukuk by SPV or a 
+4,42,117.8,288.5,252.9,298.3,9.8,0,Calibri,company under sub-section (1A) 
+4,43,310.0,276.5,407.5,286.3,9.8,0,Calibri,When sukuk-holder is a 
+4,44,310.0,288.5,349.0,298.3,9.8,0,Calibri,company 
+4,45,439.9,276.5,472.1,286.3,9.8,0,Calibri,25.00% 
+4,46,536.7,276.5,569.0,286.3,9.8,0,Calibri,50.00% 
+4,47,622.3,276.5,729.5,286.3,9.8,0,Calibri,"Division-IB, Part-III of First "
+4,48,622.3,288.5,753.5,298.3,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+4,49,622.3,300.6,662.0,310.3,9.8,0,Calibri,Schedule 
+4,50,41.3,313.3,43.5,323.1,9.8,0,Calibri, 
+4,51,117.8,313.3,262.3,323.1,9.8,0,Calibri,Profit on debt on sukuk by SPV or a 
+4,52,117.8,325.3,252.9,335.1,9.8,0,Calibri,company under sub-section (1A) 
+4,53,439.9,313.3,472.1,323.1,9.8,0,Calibri,12.50% 
+4,54,536.7,313.3,569.0,323.1,9.8,0,Calibri,25.00% 
+4,55,622.3,313.3,729.5,323.1,9.8,0,Calibri,"Division-IB, Part-III of First "
+4,56,622.3,325.3,753.5,335.1,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+4,57,622.3,337.3,662.0,347.1,9.8,0,Calibri,Schedule 
+4,58,310.0,313.3,412.7,323.1,9.8,0,Calibri,When sukuk-holder is an 
+4,59,310.0,325.3,402.9,335.1,9.8,0,Calibri,individual or AOP with 
+4,60,310.0,337.3,398.3,347.1,9.8,0,Calibri,return on investment 
+4,61,310.0,349.4,413.6,359.1,9.8,0,Calibri,greater than Rs. 1 million 
+4,62,41.3,362.1,43.5,371.9,9.8,0,Calibri, 
+4,63,117.8,362.1,262.3,371.9,9.8,0,Calibri,Profit on debt on sukuk by SPV or a 
+4,64,117.8,374.1,252.9,383.9,9.8,0,Calibri,company under sub-section (1A) 
+4,65,439.9,362.1,472.1,371.9,9.8,0,Calibri,10.00% 
+4,66,536.7,362.1,569.0,371.9,9.8,0,Calibri,20.00% 
+4,67,622.3,362.1,729.5,371.9,9.8,0,Calibri,"Division-IB, Part-III of First "
+4,68,622.3,374.1,753.5,383.9,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+4,69,622.3,386.2,662.0,395.9,9.8,0,Calibri,Schedule 
+4,70,310.0,362.1,412.7,371.9,9.8,0,Calibri,When sukuk-holder is an 
+4,71,310.0,374.1,402.9,383.9,9.8,0,Calibri,individual or AOP with 
+4,72,310.0,386.2,416.3,395.9,9.8,0,Calibri,return on investment less 
+4,73,310.0,398.9,382.0,408.7,9.8,0,Calibri,than Rs. 1 million 
+4,74,41.3,410.9,98.1,420.7,9.8,0,Calibri,151A Gain on 
+4,75,41.3,423.7,83.3,433.5,9.8,0,Calibri,Securities 
+4,76,117.8,410.9,278.1,420.7,9.8,0,Calibri,Gain arising on disposal of certain debt 
+4,77,117.8,423.7,159.1,433.5,9.8,0,Calibri,securities 
+4,78,310.0,410.9,314.5,420.7,9.8,0,Calibri,  
+4,79,439.9,410.9,521.5,420.7,9.8,0,Calibri,20.00% of the gross 
+4,80,439.9,423.7,513.2,433.5,9.8,0,Calibri,amount of capital 
+4,81,439.9,435.7,458.6,445.5,9.8,0,Calibri,gain 
+4,82,536.7,410.9,595.1,420.7,9.8,0,Calibri,40.00% of the 
+4,83,536.7,423.7,604.8,433.5,9.8,0,Calibri,gross amount of 
+4,84,536.7,435.7,584.7,445.5,9.8,0,Calibri,capital gain 
+4,85,439.9,448.5,472.1,458.3,9.8,0,Calibri,15.00% 
+4,86,536.7,448.5,586.1,458.3,9.8,0,Calibri,30.00% (for 
+4,87,536.7,460.5,608.0,470.3,9.8,0,Calibri,Resident Person) 
+4,88,117.8,448.5,254.4,458.3,9.8,0,Calibri,Where payout or benefit is made 
+4,89,310.0,448.5,413.3,458.3,9.8,0,Calibri,within one year from the 
+4,90,310.0,460.5,419.3,470.3,9.8,0,Calibri,date of issuance of the life 
+4,91,310.0,473.3,406.6,483.0,9.8,0,Calibri,"insurance policy, family "
+4,92,310.0,485.3,414.3,495.1,9.8,0,Calibri,takaful certificate or plan 
+4,93,622.3,448.5,751.8,458.3,9.8,0,Calibri,Division IC of Part III of the First 
+4,94,622.3,460.5,753.3,470.3,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+4,95,622.3,473.3,662.0,483.0,9.8,0,Calibri,Schedule 
+4,96,536.7,485.3,610.3,495.1,9.8,0,Calibri, 15.00%  (for Non-
+4,97,536.7,498.1,610.2,507.8,9.8,0,Calibri,Resident Person)  
+4,98,622.3,410.9,749.0,420.7,9.8,0,Calibri,Division-IIIAA of Part-III of First 
+4,99,622.3,423.7,753.4,433.5,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+4,100,622.3,435.7,662.0,445.5,9.8,0,Calibri,Schedule 
+4,101,41.3,448.5,98.1,458.3,9.8,0,Calibri,151B. Certain 
+4,102,41.3,460.5,95.2,470.3,9.8,0,Calibri,payments by 
+4,103,41.3,473.3,98.1,483.0,9.8,0,Calibri,life insurance 
+4,104,41.3,485.3,104.9,495.1,9.8,0,Calibri,companies and 
+4,105,41.3,497.3,70.5,507.1,9.8,0,Calibri,takaful 
+4,106,41.3,509.3,83.3,519.1,9.8,0,Calibri,operators 
+4,107,622.3,485.3,751.8,495.1,9.8,0,Calibri,Division IC of Part III of the First 
+4,108,622.3,498.1,748.8,507.8,9.8,0,Calibri,Schedule read with R.10(aa) of 
+4,109,622.3,510.1,688.3,519.8,9.8,0,Calibri,Tenth Schedule 
+4,110,36.0,533.2,94.3,545.2,12.0,18,Calibri-BoldItalic,Disclaimer: 
+4,111,94.6,536.0,808.1,544.2,8.3,18,Calibri-BoldItalic,"This Withholding Tax Rates Card is an effort to facilitate taxpayers, withholding agents and other stakeholders. The original statute (Income Tax Ordinance, 2001, as amended) shall always prevail in case of any "
+4,112,36.0,546.5,626.4,554.8,8.3,18,Calibri-BoldItalic,contradiction/error herein. The Card may not be produced as a legal document before any court of law / legal forum nor can it be used for any statutory proceedings. 
+4,113,801.7,557.0,809.5,568.3,11.3,0,Calibri,4 
+4,114,36.0,570.5,38.6,581.8,11.3,0,Calibri, 
+5,0,291.3,25.5,555.8,43.6,18.0,16,Calibri-Bold,Withholding Income Tax Rate Card 
+5,1,299.5,55.7,545.7,65.5,9.8,16,Calibri-Bold,"UPDATED UP TO JUNE 30, 2026 AS PER FINANCE ACT, 2026 "
+5,2,421.1,67.8,423.3,77.5,9.8,16,Calibri-Bold, 
+5,3,51.0,98.4,80.1,107.4,9.0,16,Calibri-Bold,Section 
+5,4,120.8,98.4,209.2,107.4,9.0,16,Calibri-Bold,Ancillary Information-A 
+5,5,320.5,98.4,408.9,107.4,9.0,16,Calibri-Bold,Ancillary Information-B 
+5,6,463.9,98.4,502.7,107.4,9.0,16,Calibri-Bold,ATL Rates 
+5,7,553.2,98.4,610.1,107.4,9.0,16,Calibri-Bold,Non-ATL Rates 
+5,8,638.0,98.4,713.7,107.4,9.0,16,Calibri-Bold,Reference for Rates 
+5,9,36.0,128.2,38.6,139.5,11.3,0,Calibri, 
+5,10,439.9,142.1,472.1,151.9,9.8,0,Calibri,10.00% 
+5,11,536.7,142.1,586.1,151.9,9.8,0,Calibri,20.00% (for 
+5,12,536.7,154.9,608.0,164.6,9.8,0,Calibri,Resident Person) 
+5,13,622.3,142.1,751.8,151.9,9.8,0,Calibri,Division IC of Part III of the First 
+5,14,622.3,154.9,753.3,164.6,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+5,15,622.3,166.9,662.0,176.7,9.8,0,Calibri,Schedule 
+5,16,536.7,179.6,610.3,189.4,9.8,0,Calibri, 10.00%  (for Non-
+5,17,536.7,191.7,610.2,201.4,9.8,0,Calibri,Resident Person)  
+5,18,310.0,142.1,417.0,151.9,9.8,0,Calibri,After one year but before 
+5,19,310.0,154.9,412.6,164.6,9.8,0,Calibri,completion of four years 
+5,20,310.0,166.9,426.0,176.7,9.8,0,Calibri,from the date of issuance of 
+5,21,310.0,178.9,411.1,188.7,9.8,0,Calibri,"the life insurance policy, "
+5,22,310.0,191.7,422.4,201.4,9.8,0,Calibri,family takaful certificate or 
+5,23,310.0,203.7,331.8,213.5,9.8,0,Calibri,plan. 
+5,24,622.3,179.6,751.8,189.4,9.8,0,Calibri,Division IC of Part III of the First 
+5,25,622.3,191.7,748.8,201.4,9.8,0,Calibri,Schedule read with R.10(aa) of 
+5,26,622.3,203.7,688.3,213.5,9.8,0,Calibri,Tenth Schedule 
+5,27,41.3,217.2,107.1,227.0,9.8,0,Calibri,152 Payment to 
+5,28,41.3,229.2,102.1,239.0,9.8,0,Calibri,Non-Residents 
+5,29,117.8,217.2,180.9,227.0,9.8,0,Calibri,Sub-section (1) 
+5,30,310.0,217.2,314.5,227.0,9.8,0,Calibri,  
+5,31,439.9,217.2,472.1,227.0,9.8,0,Calibri,15.00% 
+5,32,536.7,217.2,541.2,227.0,9.8,0,Calibri,  
+5,33,622.3,217.2,733.3,227.0,9.8,0,Calibri,Division-IV of Part-I of First 
+5,34,622.3,229.2,662.0,239.0,9.8,0,Calibri,Schedule 
+5,35,41.3,247.2,43.5,257.0,9.8,0,Calibri, 
+5,36,117.8,247.2,186.9,257.0,9.8,0,Calibri,Sub-section (1A) 
+5,37,439.9,247.2,466.9,257.0,9.8,0,Calibri,7.00% 
+5,38,622.3,247.2,734.8,257.0,9.8,0,Calibri,Division-II of Part-III of First 
+5,39,622.3,259.2,740.7,269.0,9.8,0,Calibri,"Schedule, read with R.10 (b), "
+5,40,622.3,271.3,738.6,281.0,9.8,0,Calibri,"(ba), (bb) of Tenth Schedule "
+5,41,41.3,283.3,43.5,293.1,9.8,0,Calibri, 
+5,42,117.8,283.3,192.9,293.1,9.8,0,Calibri,Sub-section (1AA) 
+5,43,439.9,283.3,466.9,293.1,9.8,0,Calibri,5.00% 
+5,44,622.3,283.3,734.8,293.1,9.8,0,Calibri,Division-II of Part-III of First 
+5,45,622.3,296.0,740.7,305.8,9.8,0,Calibri,"Schedule, read with R.10 (b), "
+5,46,622.3,308.1,738.6,317.8,9.8,0,Calibri,"(ba), (bb) of Tenth Schedule "
+5,47,41.3,320.1,43.5,329.9,9.8,0,Calibri, 
+5,48,117.8,320.1,198.9,329.9,9.8,0,Calibri,Sub-section (1AAA) 
+5,49,439.9,320.1,472.1,329.9,9.8,0,Calibri,10.00% 
+5,50,622.3,320.1,734.8,329.9,9.8,0,Calibri,Division-II of Part-III of First 
+5,51,622.3,332.1,740.7,341.9,9.8,0,Calibri,"Schedule, read with R.10 (b), "
+5,52,622.3,344.9,738.6,354.6,9.8,0,Calibri,"(ba), (bb) of Tenth Schedule "
+5,53,41.3,356.9,43.5,366.6,9.8,0,Calibri, 
+5,54,117.8,356.9,192.1,366.6,9.8,0,Calibri,Sub-section (1BA) 
+5,55,439.9,356.9,472.1,366.6,9.8,0,Calibri,20.00% 
+5,56,622.3,356.9,695.1,366.6,9.8,0,Calibri,Section 152(1BA) 
+5,57,310.0,377.1,312.2,386.9,9.8,0,Calibri, 
+5,58,41.3,386.9,43.5,396.7,9.8,0,Calibri, 
+5,59,117.8,386.9,186.1,396.7,9.8,0,Calibri,Sub-section (1C) 
+5,60,439.9,386.9,472.1,396.7,9.8,0,Calibri,10.00% 
+5,61,536.7,377.1,538.9,386.9,9.8,0,Calibri, 
+5,62,622.3,386.9,733.3,396.7,9.8,0,Calibri,Division-IV of Part-I of First 
+5,63,622.3,398.9,662.0,408.7,9.8,0,Calibri,Schedule 
+5,64,41.3,416.9,43.5,426.7,9.8,0,Calibri, 
+5,65,117.8,416.9,186.9,426.7,9.8,0,Calibri,Sub-section (1D) 
+5,66,310.0,416.9,425.3,426.7,9.8,0,Calibri,Holding period greater than 
+5,67,310.0,429.0,355.0,438.7,9.8,0,Calibri,12 months 
+5,68,439.9,416.9,472.1,426.7,9.8,0,Calibri,10.00% 
+5,69,536.7,407.2,538.9,417.0,9.8,0,Calibri, 
+5,70,622.3,416.9,734.8,426.7,9.8,0,Calibri,Division-II of Part-III of First 
+5,71,622.3,429.0,662.0,438.7,9.8,0,Calibri,Schedule 
+5,72,41.3,447.0,43.5,456.8,9.8,0,Calibri, 
+5,73,117.8,447.0,186.9,456.8,9.8,0,Calibri,Sub-section (1D) 
+5,74,310.0,447.0,423.1,456.8,9.8,0,Calibri,Holding period less than 12 
+5,75,310.0,459.0,342.3,468.8,9.8,0,Calibri,months 
+5,76,439.9,447.0,472.1,456.8,9.8,0,Calibri,10.00% 
+5,77,622.3,447.0,734.8,456.8,9.8,0,Calibri,Division-II of Part-III of First 
+5,78,622.3,459.0,662.0,468.8,9.8,0,Calibri,Schedule 
+5,79,439.9,477.0,472.1,486.8,9.8,0,Calibri,10.00% 
+5,80,622.3,477.0,734.8,486.8,9.8,0,Calibri,Division-II of Part-III of First 
+5,81,622.3,489.0,662.0,498.8,9.8,0,Calibri,Schedule 
+5,82,41.3,477.0,43.5,486.8,9.8,0,Calibri, 
+5,83,117.8,477.0,192.9,486.8,9.8,0,Calibri,Sub-section (1DA) 
+5,84,310.0,477.0,401.4,486.8,9.8,0,Calibri,Capital gain arising on 
+5,85,310.0,489.0,429.1,498.8,9.8,0,Calibri,"disposal of debt instruments, "
+5,86,310.0,501.8,422.3,511.6,9.8,0,Calibri,Government securities and 
+5,87,310.0,513.8,399.1,523.6,9.8,0,Calibri,certificates (including 
+5,88,36.0,533.2,94.3,545.2,12.0,18,Calibri-BoldItalic,Disclaimer: 
+5,89,94.6,536.0,808.1,544.2,8.3,18,Calibri-BoldItalic,"This Withholding Tax Rates Card is an effort to facilitate taxpayers, withholding agents and other stakeholders. The original statute (Income Tax Ordinance, 2001, as amended) shall always prevail in case of any "
+5,90,36.0,546.5,626.4,554.8,8.3,18,Calibri-BoldItalic,contradiction/error herein. The Card may not be produced as a legal document before any court of law / legal forum nor can it be used for any statutory proceedings. 
+5,91,801.7,557.0,809.5,568.3,11.3,0,Calibri,5 
+5,92,36.0,570.5,38.6,581.8,11.3,0,Calibri, 
+6,0,291.3,25.5,555.8,43.6,18.0,16,Calibri-Bold,Withholding Income Tax Rate Card 
+6,1,299.5,55.7,545.7,65.5,9.8,16,Calibri-Bold,"UPDATED UP TO JUNE 30, 2026 AS PER FINANCE ACT, 2026 "
+6,2,421.1,67.8,423.3,77.5,9.8,16,Calibri-Bold, 
+6,3,51.0,98.4,80.1,107.4,9.0,16,Calibri-Bold,Section 
+6,4,120.8,98.4,209.2,107.4,9.0,16,Calibri-Bold,Ancillary Information-A 
+6,5,320.5,98.4,408.9,107.4,9.0,16,Calibri-Bold,Ancillary Information-B 
+6,6,463.9,98.4,502.7,107.4,9.0,16,Calibri-Bold,ATL Rates 
+6,7,553.2,98.4,610.1,107.4,9.0,16,Calibri-Bold,Non-ATL Rates 
+6,8,638.0,98.4,713.7,107.4,9.0,16,Calibri-Bold,Reference for Rates 
+6,9,36.0,128.2,38.6,139.5,11.3,0,Calibri, 
+6,10,439.9,178.9,472.1,188.7,9.8,0,Calibri,25.00% 
+6,11,536.7,169.1,538.9,178.9,9.8,0,Calibri, 
+6,12,310.0,142.1,423.2,151.9,9.8,0,Calibri,Shariah-compliant variants) 
+6,13,310.0,154.1,381.1,163.9,9.8,0,Calibri,invested through 
+6,14,382.1,154.1,408.3,163.9,9.8,16,Calibri-Bold,"FCVA, "
+6,15,310.0,166.1,408.8,175.9,9.8,16,Calibri-Bold,"FCBVA, NRVA or NRBVA"
+6,16,409.1,166.1,411.3,175.9,9.8,0,Calibri, 
+6,17,41.3,178.9,43.5,188.7,9.8,0,Calibri, 
+6,18,117.8,178.9,192.1,188.7,9.8,0,Calibri,Sub-section (1DB) 
+6,19,310.0,178.9,429.0,188.7,9.8,0,Calibri,a. In case the sukuk holder is 
+6,20,310.0,190.9,355.8,200.7,9.8,0,Calibri,a company 
+6,21,622.3,178.9,737.8,188.7,9.8,0,Calibri,Division-IB of Part-III of First 
+6,22,622.3,190.9,662.0,200.7,9.8,0,Calibri,Schedule 
+6,23,439.9,208.9,472.1,218.7,9.8,0,Calibri,12.50% 
+6,24,622.3,208.9,737.8,218.7,9.8,0,Calibri,Division-IB of Part-III of First 
+6,25,622.3,221.0,662.0,230.7,9.8,0,Calibri,Schedule 
+6,26,41.3,208.9,43.5,218.7,9.8,0,Calibri, 
+6,27,117.8,208.9,192.1,218.7,9.8,0,Calibri,Sub-section (1DB) 
+6,28,310.0,208.9,429.0,218.7,9.8,0,Calibri,b. In case the sukuk holder is 
+6,29,310.0,221.0,387.1,230.7,9.8,0,Calibri,an individual or an 
+6,30,310.0,233.0,428.5,242.7,9.8,0,Calibri,"association of persons, if the "
+6,31,310.0,245.0,407.3,254.8,9.8,0,Calibri,return on investment is 
+6,32,310.0,257.7,416.6,267.5,9.8,0,Calibri,more than Rs. one million 
+6,33,439.9,270.5,472.1,280.3,9.8,0,Calibri,10.00% 
+6,34,622.3,270.5,737.8,280.3,9.8,0,Calibri,Division-IB of Part-III of First 
+6,35,622.3,282.5,662.0,292.3,9.8,0,Calibri,Schedule 
+6,36,41.3,270.5,43.5,282.5,9.8,0,Calibri,  
+6,37,117.8,270.5,192.1,280.3,9.8,0,Calibri,Sub-section (1DB) 
+6,38,310.0,270.5,428.3,280.3,9.8,0,Calibri,c. In case the sukuk holder is 
+6,39,310.0,282.5,393.9,292.3,9.8,0,Calibri,an individual and an 
+6,40,310.0,294.5,428.5,304.3,9.8,0,Calibri,"association of persons, if the "
+6,41,310.0,306.6,424.6,316.3,9.8,0,Calibri,return on investment is less 
+6,42,310.0,319.3,392.6,329.1,9.8,0,Calibri,than Rs. one million 
+6,43,439.9,404.9,466.9,414.7,9.8,0,Calibri,4.00% 
+6,44,536.7,404.9,563.7,414.7,9.8,0,Calibri,8.00% 
+6,45,622.3,404.9,734.8,414.7,9.8,0,Calibri,Division-II of Part-III of First 
+6,46,622.3,416.9,745.8,426.7,9.8,0,Calibri,"Schedule read with R.1, Tenth "
+6,47,622.3,429.0,662.0,438.7,9.8,0,Calibri,Schedule 
+6,48,41.3,331.3,43.5,341.1,9.8,0,Calibri, 
+6,49,117.8,331.3,165.9,341.1,9.8,0,Calibri,152(2A) (a) 
+6,50,310.0,331.3,349.8,341.1,9.8,0,Calibri,Company 
+6,51,439.9,331.3,466.9,341.1,9.8,0,Calibri,5.00% 
+6,52,536.7,331.3,569.0,341.1,9.8,0,Calibri,10.00% 
+6,53,622.3,331.3,734.8,341.1,9.8,0,Calibri,Division-II of Part-III of First 
+6,54,622.3,343.4,745.8,353.1,9.8,0,Calibri,"Schedule read with R.1, Tenth "
+6,55,622.3,356.1,662.0,365.9,9.8,0,Calibri,Schedule 
+6,56,41.3,368.1,43.5,377.9,9.8,0,Calibri, 
+6,57,117.8,368.1,165.9,377.9,9.8,0,Calibri,152(2A) (a) 
+6,58,310.0,368.1,396.3,377.9,9.8,0,Calibri,Other than company 
+6,59,439.9,368.1,466.9,377.9,9.8,0,Calibri,5.50% 
+6,60,536.7,368.1,569.0,377.9,9.8,0,Calibri,11.00% 
+6,61,622.3,368.1,734.8,377.9,9.8,0,Calibri,Division-II of Part-III of First 
+6,62,622.3,380.2,745.8,389.9,9.8,0,Calibri,"Schedule read with R.1, Tenth "
+6,63,622.3,392.2,662.0,401.9,9.8,0,Calibri,Schedule 
+6,64,41.3,404.9,43.5,414.7,9.8,0,Calibri, 
+6,65,117.8,404.9,168.9,414.7,9.8,0,Calibri,152(2A) (b)  
+6,66,310.0,404.9,426.8,414.7,9.8,0,Calibri,Rendering of or providing of 
+6,67,310.0,416.9,411.8,426.7,9.8,0,Calibri,certain IT services and IT 
+6,68,310.0,429.0,424.6,438.7,9.8,0,Calibri,enabled services as defined 
+6,69,310.0,441.0,358.8,450.8,9.8,0,Calibri,in section 2 
+6,70,439.9,453.7,466.9,463.5,9.8,0,Calibri,8.00% 
+6,71,536.7,453.7,569.0,463.5,9.8,0,Calibri,16.00% 
+6,72,622.3,453.7,734.8,463.5,9.8,0,Calibri,Division-II of Part-III of First 
+6,73,622.3,465.8,745.8,475.5,9.8,0,Calibri,"Schedule read with R.1, Tenth "
+6,74,622.3,477.8,662.0,487.6,9.8,0,Calibri,Schedule 
+6,75,41.3,453.7,43.5,463.5,9.8,0,Calibri, 
+6,76,117.8,453.7,166.6,463.5,9.8,0,Calibri,152(2A) (b) 
+6,77,310.0,453.7,426.8,463.5,9.8,0,Calibri,Rendering of or providing of 
+6,78,310.0,465.8,399.1,475.5,9.8,0,Calibri,services other than IT 
+6,79,310.0,477.8,406.6,487.6,9.8,0,Calibri,services and IT enabled 
+6,80,310.0,490.5,430.8,500.3,9.8,0,Calibri,services as defined in section 
+6,81,310.0,502.6,317.5,512.3,9.8,0,Calibri,2 
+6,82,36.0,533.2,94.3,545.2,12.0,18,Calibri-BoldItalic,Disclaimer: 
+6,83,94.6,536.0,808.1,544.2,8.3,18,Calibri-BoldItalic,"This Withholding Tax Rates Card is an effort to facilitate taxpayers, withholding agents and other stakeholders. The original statute (Income Tax Ordinance, 2001, as amended) shall always prevail in case of any "
+6,84,36.0,546.5,626.4,554.8,8.3,18,Calibri-BoldItalic,contradiction/error herein. The Card may not be produced as a legal document before any court of law / legal forum nor can it be used for any statutory proceedings. 
+6,85,801.7,557.0,809.5,568.3,11.3,0,Calibri,6 
+6,86,36.0,570.5,38.6,581.8,11.3,0,Calibri, 
+7,0,291.3,25.5,555.8,43.6,18.0,16,Calibri-Bold,Withholding Income Tax Rate Card 
+7,1,299.5,55.7,545.7,65.5,9.8,16,Calibri-Bold,"UPDATED UP TO JUNE 30, 2026 AS PER FINANCE ACT, 2026 "
+7,2,421.1,67.8,423.3,77.5,9.8,16,Calibri-Bold, 
+7,3,51.0,98.4,80.1,107.4,9.0,16,Calibri-Bold,Section 
+7,4,120.8,98.4,209.2,107.4,9.0,16,Calibri-Bold,Ancillary Information-A 
+7,5,320.5,98.4,408.9,107.4,9.0,16,Calibri-Bold,Ancillary Information-B 
+7,6,463.9,98.4,502.7,107.4,9.0,16,Calibri-Bold,ATL Rates 
+7,7,553.2,98.4,610.1,107.4,9.0,16,Calibri-Bold,Non-ATL Rates 
+7,8,638.0,98.4,713.7,107.4,9.0,16,Calibri-Bold,Reference for Rates 
+7,9,36.0,128.2,38.6,139.5,11.3,0,Calibri, 
+7,10,439.9,142.1,521.5,151.9,9.8,0,Calibri,15.00% of the gross 
+7,11,439.9,154.1,508.2,163.9,9.8,0,Calibri,amount payable 
+7,12,536.7,142.1,595.1,151.9,9.8,0,Calibri,30.00% of the 
+7,13,536.7,154.1,592.9,163.9,9.8,0,Calibri,gross amount 
+7,14,536.7,166.1,570.5,175.9,9.8,0,Calibri,payable 
+7,15,622.3,142.1,734.8,151.9,9.8,0,Calibri,Division-II of Part-III of First 
+7,16,622.3,154.1,745.8,163.9,9.8,0,Calibri,"Schedule read with R.1, Tenth "
+7,17,622.3,166.1,662.0,175.9,9.8,0,Calibri,Schedule 
+7,18,41.3,142.1,43.5,151.9,9.8,0,Calibri, 
+7,19,117.8,142.1,166.6,151.9,9.8,0,Calibri,152(2A) (b) 
+7,20,310.0,142.1,426.8,151.9,9.8,0,Calibri,Rendering of or providing of 
+7,21,310.0,154.1,407.6,163.9,9.8,0,Calibri,services other than sub-
+7,22,310.0,166.1,426.8,175.9,9.8,0,Calibri,paragraph (i) of paragraph 5 
+7,23,310.0,178.9,425.5,188.7,9.8,0,Calibri,"of Division-II, Part-III of First "
+7,24,310.0,190.9,349.8,200.7,9.8,0,Calibri,Schedule 
+7,25,310.0,202.9,373.0,212.7,9.8,0,Calibri,Sports persons 
+7,26,439.9,202.9,521.5,212.7,9.8,0,Calibri,15.00% of the gross 
+7,27,439.9,214.9,508.2,224.7,9.8,0,Calibri,amount payable 
+7,28,41.3,202.9,43.5,212.7,9.8,0,Calibri, 
+7,29,117.8,202.9,301.2,212.7,9.8,0,Calibri,"152(2A) (c) on execution of a contract, other "
+7,30,117.8,214.9,262.3,224.7,9.8,0,Calibri,than a contract for sale of goods or 
+7,31,117.8,227.7,258.2,237.5,9.8,0,Calibri,rendering of or providing services 
+7,32,536.7,202.9,595.1,212.7,9.8,0,Calibri,30.00% of the 
+7,33,536.7,214.9,592.9,224.7,9.8,0,Calibri,gross amount 
+7,34,536.7,227.7,570.5,237.5,9.8,0,Calibri,payable 
+7,35,310.0,239.7,418.8,249.5,9.8,0,Calibri,Other than sports persons 
+7,36,439.9,239.7,516.2,249.5,9.8,0,Calibri,8.00% of the gross 
+7,37,439.9,251.7,508.2,261.5,9.8,0,Calibri,amount payable 
+7,38,622.3,202.9,734.8,212.7,9.8,0,Calibri,Division-II of Part-III of First 
+7,39,622.3,214.9,745.8,224.7,9.8,0,Calibri,"Schedule read with R.1, Tenth "
+7,40,622.3,227.7,662.0,237.5,9.8,0,Calibri,Schedule 
+7,41,41.3,239.7,43.5,249.5,9.8,0,Calibri, 
+7,42,117.8,239.7,301.2,249.5,9.8,0,Calibri,"152(2A) (c) on execution of a contract, other "
+7,43,117.8,251.7,262.3,261.5,9.8,0,Calibri,than a contract for sale of goods or 
+7,44,117.8,263.8,258.2,273.5,9.8,0,Calibri,rendering of or providing services 
+7,45,536.7,239.7,595.1,249.5,9.8,0,Calibri,16.00% of the 
+7,46,536.7,251.7,592.9,261.5,9.8,0,Calibri,gross amount 
+7,47,536.7,263.8,570.5,273.5,9.8,0,Calibri,payable 
+7,48,117.8,276.5,193.6,286.3,9.8,0,Calibri,153(1)(a) Supplies 
+7,49,310.0,276.5,428.3,286.3,9.8,0,Calibri,"In case of sale of rice, cotton "
+7,50,310.0,289.3,386.6,299.1,9.8,0,Calibri,seed or edible oils 
+7,51,439.9,276.5,466.9,286.3,9.8,0,Calibri,1.50% 
+7,52,536.7,276.5,563.7,286.3,9.8,0,Calibri,3.00% 
+7,53,622.3,276.5,737.8,286.3,9.8,0,Calibri,Division-III of Part-III of First 
+7,54,622.3,289.3,753.3,299.1,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+7,55,622.3,301.3,662.0,311.1,9.8,0,Calibri,Schedule 
+7,56,622.3,239.7,734.8,249.5,9.8,0,Calibri,Division-II of Part-III of First 
+7,57,622.3,251.7,745.8,261.5,9.8,0,Calibri,"Schedule read with R.1, Tenth "
+7,58,622.3,263.8,662.0,273.5,9.8,0,Calibri,Schedule 
+7,59,41.3,276.5,96.6,286.3,9.8,0,Calibri,153 Payment 
+7,60,41.3,289.3,85.4,299.1,9.8,0,Calibri,"for Goods, "
+7,61,41.3,301.3,96.7,311.1,9.8,0,Calibri,"Services, and "
+7,62,41.3,313.3,81.8,323.1,9.8,0,Calibri,Contracts 
+7,63,117.8,326.1,193.6,335.9,9.8,0,Calibri,153(1)(a) Supplies 
+7,64,310.0,326.1,416.3,335.9,9.8,0,Calibri,For companies in cases of 
+7,65,310.0,338.1,386.6,347.9,9.8,0,Calibri,toll manufacturing 
+7,66,439.9,326.1,466.9,335.9,9.8,0,Calibri,9.00% 
+7,67,536.7,326.1,569.0,335.9,9.8,0,Calibri,18.00% 
+7,68,622.3,326.1,737.8,335.9,9.8,0,Calibri,Division-III of Part-III of First 
+7,69,622.3,338.1,753.3,347.9,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+7,70,622.3,350.1,662.0,359.9,9.8,0,Calibri,Schedule 
+7,71,117.8,362.1,193.6,371.9,9.8,0,Calibri,153(1)(a) Supplies 
+7,72,310.0,362.1,417.1,371.9,9.8,0,Calibri,For companies other than 
+7,73,310.0,374.9,421.1,384.7,9.8,0,Calibri,cases of toll manufacturing 
+7,74,439.9,362.1,466.9,371.9,9.8,0,Calibri,5.00% 
+7,75,536.7,362.1,569.0,371.9,9.8,0,Calibri,10.00% 
+7,76,622.3,362.1,737.8,371.9,9.8,0,Calibri,Division-III of Part-III of First 
+7,77,622.3,374.9,753.3,384.7,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+7,78,622.3,386.9,662.0,396.7,9.8,0,Calibri,Schedule 
+7,79,41.3,398.9,43.5,408.7,9.8,0,Calibri, 
+7,80,117.8,398.9,193.6,408.7,9.8,0,Calibri,153(1)(a) Supplies 
+7,81,310.0,398.9,389.4,408.7,9.8,0,Calibri,In cases other than 
+7,82,310.0,410.9,387.9,420.7,9.8,0,Calibri,"companies, for toll "
+7,83,310.0,423.7,370.8,433.5,9.8,0,Calibri,manufacturing 
+7,84,439.9,398.9,472.1,408.7,9.8,0,Calibri,11.00% 
+7,85,536.7,398.9,569.0,408.7,9.8,0,Calibri,22.00% 
+7,86,622.3,398.9,737.8,408.7,9.8,0,Calibri,Division-III of Part-III of First 
+7,87,622.3,410.9,753.3,420.7,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+7,88,622.3,423.7,662.0,433.5,9.8,0,Calibri,Schedule 
+7,89,41.3,435.7,43.5,445.5,9.8,0,Calibri, 
+7,90,117.8,435.7,193.6,445.5,9.8,0,Calibri,153(1)(a) Supplies 
+7,91,310.0,435.7,389.4,445.5,9.8,0,Calibri,In cases other than 
+7,92,310.0,447.7,419.3,457.5,9.8,0,Calibri,"companies, other than toll "
+7,93,310.0,460.5,370.8,470.3,9.8,0,Calibri,manufacturing 
+7,94,439.9,435.7,466.9,445.5,9.8,0,Calibri,5.50% 
+7,95,536.7,435.7,569.0,445.5,9.8,0,Calibri,11.00% 
+7,96,622.3,435.7,737.8,445.5,9.8,0,Calibri,Division-III of Part-III of First 
+7,97,622.3,447.7,753.3,457.5,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+7,98,622.3,460.5,662.0,470.3,9.8,0,Calibri,Schedule 
+7,99,41.3,472.5,43.5,482.3,9.8,0,Calibri, 
+7,100,117.8,472.5,194.4,482.3,9.8,0,Calibri,153(1)(b) Services 
+7,101,310.0,472.5,416.6,482.3,9.8,0,Calibri,In case of certain services 
+7,102,439.9,472.5,466.9,482.3,9.8,0,Calibri,7.00% 
+7,103,536.7,472.5,569.0,482.3,9.8,0,Calibri,14.00% 
+7,104,622.3,472.5,737.8,482.3,9.8,0,Calibri,Division-III of Part-III of First 
+7,105,622.3,484.5,753.3,494.3,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+7,106,622.3,496.5,662.0,506.3,9.8,0,Calibri,Schedule 
+7,107,36.0,533.2,94.3,545.2,12.0,18,Calibri-BoldItalic,Disclaimer: 
+7,108,94.6,536.0,808.1,544.2,8.3,18,Calibri-BoldItalic,"This Withholding Tax Rates Card is an effort to facilitate taxpayers, withholding agents and other stakeholders. The original statute (Income Tax Ordinance, 2001, as amended) shall always prevail in case of any "
+7,109,36.0,546.5,626.4,554.8,8.3,18,Calibri-BoldItalic,contradiction/error herein. The Card may not be produced as a legal document before any court of law / legal forum nor can it be used for any statutory proceedings. 
+7,110,801.7,557.0,809.5,568.3,11.3,0,Calibri,7 
+7,111,36.0,570.5,38.6,581.8,11.3,0,Calibri, 
+8,0,291.3,25.5,555.8,43.6,18.0,16,Calibri-Bold,Withholding Income Tax Rate Card 
+8,1,299.5,55.7,545.7,65.5,9.8,16,Calibri-Bold,"UPDATED UP TO JUNE 30, 2026 AS PER FINANCE ACT, 2026 "
+8,2,421.1,67.8,423.3,77.5,9.8,16,Calibri-Bold, 
+8,3,51.0,98.4,80.1,107.4,9.0,16,Calibri-Bold,Section 
+8,4,120.8,98.4,209.2,107.4,9.0,16,Calibri-Bold,Ancillary Information-A 
+8,5,320.5,98.4,408.9,107.4,9.0,16,Calibri-Bold,Ancillary Information-B 
+8,6,463.9,98.4,502.7,107.4,9.0,16,Calibri-Bold,ATL Rates 
+8,7,553.2,98.4,610.1,107.4,9.0,16,Calibri-Bold,Non-ATL Rates 
+8,8,638.0,98.4,713.7,107.4,9.0,16,Calibri-Bold,Reference for Rates 
+8,9,36.0,128.2,38.6,139.5,11.3,0,Calibri, 
+8,10,41.3,142.1,43.5,151.9,9.8,0,Calibri, 
+8,11,117.8,142.1,194.4,151.9,9.8,0,Calibri,153(1)(b) Services 
+8,12,310.0,142.1,414.1,151.9,9.8,0,Calibri,In case of IT & IT enabled 
+8,13,310.0,154.1,430.5,163.9,9.8,0,Calibri,services as defined in section 
+8,14,310.0,166.1,317.5,175.9,9.8,0,Calibri,2 
+8,15,439.9,178.9,521.5,188.7,9.8,0,Calibri,15.00% of the gross 
+8,16,439.9,190.9,508.2,200.7,9.8,0,Calibri,amount payable 
+8,17,536.7,178.9,595.1,188.7,9.8,0,Calibri,30.00% of the 
+8,18,536.7,190.9,592.9,200.7,9.8,0,Calibri,gross amount 
+8,19,536.7,202.9,570.5,212.7,9.8,0,Calibri,payable 
+8,20,622.3,178.9,737.8,188.7,9.8,0,Calibri,Division-III of Part-III of First 
+8,21,622.3,190.9,753.3,200.7,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+8,22,622.3,202.9,662.0,212.7,9.8,0,Calibri,Schedule 
+8,23,439.9,142.1,466.9,151.9,9.8,0,Calibri,4.00% 
+8,24,536.7,142.1,563.7,151.9,9.8,0,Calibri,8.00% 
+8,25,622.3,142.1,737.8,151.9,9.8,0,Calibri,Division-III of Part-III of First 
+8,26,622.3,154.1,753.3,163.9,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+8,27,622.3,166.1,662.0,175.9,9.8,0,Calibri,Schedule 
+8,28,41.3,178.9,43.5,188.7,9.8,0,Calibri, 
+8,29,117.8,178.9,194.4,188.7,9.8,0,Calibri,153(1)(b) Services 
+8,30,310.0,178.9,421.5,188.7,9.8,0,Calibri,In the case of independent 
+8,31,310.0,190.9,428.3,200.7,9.8,0,Calibri,professional services such as 
+8,32,310.0,202.9,343.2,212.7,9.8,0,Calibri,"doctors,"
+8,33,343.0,201.8,345.6,213.1,11.3,0,Calibri, 
+8,34,346.0,202.9,426.2,212.7,9.8,0,Calibri,"lawyers, architects, "
+8,35,310.0,214.9,402.1,224.7,9.8,0,Calibri,"accountants, software "
+8,36,310.0,227.7,414.1,237.5,9.8,0,Calibri,"engineers or developers, "
+8,37,310.0,239.7,406.8,249.5,9.8,0,Calibri,working independently 
+8,38,117.8,251.7,120.1,261.5,9.8,0,Calibri, 
+8,39,310.0,251.7,312.2,261.5,9.8,0,Calibri, 
+8,40,439.9,251.7,442.1,261.5,9.8,0,Calibri, 
+8,41,536.7,251.7,538.9,261.5,9.8,0,Calibri, 
+8,42,622.3,251.7,624.5,261.5,9.8,0,Calibri, 
+8,43,439.9,293.8,516.2,303.6,9.8,0,Calibri,1.50% of the gross 
+8,44,439.9,305.8,508.2,315.6,9.8,0,Calibri,amount payable 
+8,45,536.7,293.8,613.1,303.6,9.8,0,Calibri,3.00% of the gross 
+8,46,536.7,305.8,605.0,315.6,9.8,0,Calibri,amount payable 
+8,47,622.3,293.8,737.8,303.6,9.8,0,Calibri,Division-III of Part-III of First 
+8,48,622.3,305.8,753.3,315.6,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+8,49,622.3,317.8,662.0,327.6,9.8,0,Calibri,Schedule 
+8,50,117.8,281.0,120.1,290.8,9.8,0,Calibri, 
+8,51,310.0,281.0,312.2,290.8,9.8,0,Calibri, 
+8,52,439.9,281.0,442.1,290.8,9.8,0,Calibri, 
+8,53,536.7,281.0,538.9,290.8,9.8,0,Calibri, 
+8,54,622.3,281.0,624.5,290.8,9.8,0,Calibri, 
+8,55,117.8,293.8,194.4,303.6,9.8,0,Calibri,153(1)(b) Services 
+8,56,310.0,293.8,428.3,303.6,9.8,0,Calibri,In respect of persons making 
+8,57,310.0,305.8,423.8,315.6,9.8,0,Calibri,payments to electronic and 
+8,58,310.0,317.8,420.1,327.6,9.8,0,Calibri,print media for advertising 
+8,59,310.0,330.6,345.3,340.4,9.8,0,Calibri,services 
+8,60,439.9,342.6,521.5,352.4,9.8,0,Calibri,12.00% of the gross 
+8,61,439.9,354.6,508.2,364.4,9.8,0,Calibri,amount payable 
+8,62,117.8,342.6,194.4,352.4,9.8,0,Calibri,153(1)(b) Services 
+8,63,310.0,342.6,424.5,352.4,9.8,0,Calibri,companies for rendering or 
+8,64,310.0,354.6,424.6,364.4,9.8,0,Calibri,providing terminal and port 
+8,65,310.0,366.6,387.3,376.4,9.8,0,Calibri,operating services 
+8,66,536.7,342.6,595.1,352.4,9.8,0,Calibri,24.00% of the 
+8,67,536.7,354.6,592.9,364.4,9.8,0,Calibri,gross amount 
+8,68,536.7,366.6,570.5,376.4,9.8,0,Calibri,payable 
+8,69,439.9,379.4,521.5,389.2,9.8,0,Calibri,14.00% of the gross 
+8,70,439.9,391.4,508.2,401.2,9.8,0,Calibri,amount payable 
+8,71,536.7,379.4,595.1,389.2,9.8,0,Calibri,28.00% of the 
+8,72,536.7,391.4,592.9,401.2,9.8,0,Calibri,gross amount 
+8,73,536.7,403.4,570.5,413.2,9.8,0,Calibri,payable 
+8,74,622.3,379.4,737.8,389.2,9.8,0,Calibri,Division-III of Part-III of First 
+8,75,622.3,391.4,753.3,401.2,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+8,76,622.3,403.4,662.0,413.2,9.8,0,Calibri,Schedule 
+8,77,622.3,342.6,737.8,352.4,9.8,0,Calibri,Division-III of Part-III of First 
+8,78,622.3,354.6,753.3,364.4,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+8,79,622.3,366.6,662.0,376.4,9.8,0,Calibri,Schedule 
+8,80,117.8,379.4,194.4,389.2,9.8,0,Calibri,153(1)(b) Services 
+8,81,310.0,379.4,405.8,389.2,9.8,0,Calibri,For services other than 
+8,82,310.0,391.4,404.5,401.2,9.8,0,Calibri,mentioned in sub-para 
+8,83,310.0,403.4,426.0,413.2,9.8,0,Calibri,(i)(ii)(iii) & (iv)  of para (2) of 
+8,84,310.0,416.2,425.5,426.0,9.8,0,Calibri,Division-III of Part-III of First 
+8,85,310.0,428.2,349.8,438.0,9.8,0,Calibri,Schedule 
+8,86,117.8,440.2,198.1,450.0,9.8,0,Calibri,153(1)(c) Contracts 
+8,87,310.0,440.2,409.8,450.0,9.8,0,Calibri,In case of sportspersons 
+8,88,439.9,440.2,474.4,450.0,9.8,0,Calibri,15.00%  
+8,89,536.7,440.2,571.2,450.0,9.8,0,Calibri,30.00%  
+8,90,622.3,440.2,737.8,450.0,9.8,0,Calibri,Division-III of Part-III of First 
+8,91,622.3,452.2,753.3,462.0,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+8,92,622.3,465.0,662.0,474.8,9.8,0,Calibri,Schedule 
+8,93,117.8,477.0,198.1,486.8,9.8,0,Calibri,153(1)(c) Contracts 
+8,94,310.0,477.0,349.8,486.8,9.8,0,Calibri,Company 
+8,95,439.9,477.0,466.9,486.8,9.8,0,Calibri,7.50% 
+8,96,536.7,477.0,569.0,486.8,9.8,0,Calibri,15.00% 
+8,97,622.3,477.0,737.8,486.8,9.8,0,Calibri,Division-III of Part-III of First 
+8,98,622.3,489.0,753.3,498.8,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+8,99,622.3,501.1,662.0,510.8,9.8,0,Calibri,Schedule 
+8,100,36.0,533.2,94.3,545.2,12.0,18,Calibri-BoldItalic,Disclaimer: 
+8,101,94.6,536.0,808.1,544.2,8.3,18,Calibri-BoldItalic,"This Withholding Tax Rates Card is an effort to facilitate taxpayers, withholding agents and other stakeholders. The original statute (Income Tax Ordinance, 2001, as amended) shall always prevail in case of any "
+8,102,36.0,546.5,626.4,554.8,8.3,18,Calibri-BoldItalic,contradiction/error herein. The Card may not be produced as a legal document before any court of law / legal forum nor can it be used for any statutory proceedings. 
+8,103,801.7,557.0,809.5,568.3,11.3,0,Calibri,8 
+8,104,36.0,570.5,38.6,581.8,11.3,0,Calibri, 
+9,0,291.3,25.5,555.8,43.6,18.0,16,Calibri-Bold,Withholding Income Tax Rate Card 
+9,1,299.5,55.7,545.7,65.5,9.8,16,Calibri-Bold,"UPDATED UP TO JUNE 30, 2026 AS PER FINANCE ACT, 2026 "
+9,2,421.1,67.8,423.3,77.5,9.8,16,Calibri-Bold, 
+9,3,51.0,98.4,80.1,107.4,9.0,16,Calibri-Bold,Section 
+9,4,120.8,98.4,209.2,107.4,9.0,16,Calibri-Bold,Ancillary Information-A 
+9,5,320.5,98.4,408.9,107.4,9.0,16,Calibri-Bold,Ancillary Information-B 
+9,6,463.9,98.4,502.7,107.4,9.0,16,Calibri-Bold,ATL Rates 
+9,7,553.2,98.4,610.1,107.4,9.0,16,Calibri-Bold,Non-ATL Rates 
+9,8,638.0,98.4,713.7,107.4,9.0,16,Calibri-Bold,Reference for Rates 
+9,9,36.0,128.2,38.6,139.5,11.3,0,Calibri, 
+9,10,117.8,142.1,198.1,151.9,9.8,0,Calibri,153(1)(c) Contracts 
+9,11,310.0,142.1,373.0,151.9,9.8,0,Calibri,Any other case 
+9,12,439.9,142.1,466.9,151.9,9.8,0,Calibri,8.00% 
+9,13,536.7,142.1,569.0,151.9,9.8,0,Calibri,16.00% 
+9,14,622.3,142.1,737.8,151.9,9.8,0,Calibri,Division-III of Part-III of First 
+9,15,622.3,154.1,753.3,163.9,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+9,16,622.3,166.1,662.0,175.9,9.8,0,Calibri,Schedule 
+9,17,117.8,178.9,298.7,188.7,9.8,0,Calibri,153(2) For rendering of or providing certain 
+9,18,117.8,190.9,277.0,200.7,9.8,0,Calibri,services to exporters or export houses 
+9,19,439.9,214.9,516.3,224.7,9.8,0,Calibri,1.00% of the gross 
+9,20,439.9,227.7,508.2,237.5,9.8,0,Calibri,amount payable 
+9,21,536.7,214.9,613.1,224.7,9.8,0,Calibri,2.00% of the gross 
+9,22,536.7,227.7,605.0,237.5,9.8,0,Calibri,amount payable 
+9,23,310.0,178.9,312.2,188.7,9.8,0,Calibri, 
+9,24,439.9,178.9,466.9,188.7,9.8,0,Calibri,1.00% 
+9,25,536.7,178.9,563.7,188.7,9.8,0,Calibri,2.00% 
+9,26,622.3,178.9,738.5,188.7,9.8,0,Calibri,Division-IV of Part-III of First 
+9,27,622.3,190.9,753.3,200.7,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+9,28,622.3,202.9,662.0,212.7,9.8,0,Calibri,Schedule 
+9,29,117.8,214.9,301.0,224.7,9.8,0,Calibri,153(2A) Payment for digitally ordered goods 
+9,30,117.8,227.7,277.0,237.5,9.8,0,Calibri,or digitally ordered services through e-
+9,31,117.8,239.7,281.5,249.5,9.8,0,Calibri,commerce platforms including websites 
+9,32,310.0,214.9,414.1,224.7,9.8,0,Calibri,Through digital means or 
+9,33,310.0,227.7,394.6,237.5,9.8,0,Calibri,banking channels by 
+9,34,310.0,239.7,403.1,249.5,9.8,0,Calibri,payment intermediary 
+9,35,622.3,214.9,737.8,224.7,9.8,0,Calibri,Division-III of Part-III of First 
+9,36,622.3,227.7,753.3,237.5,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+9,37,622.3,239.7,662.0,249.5,9.8,0,Calibri,Schedule 
+9,38,41.3,242.0,43.5,251.8,9.8,0,Calibri, 
+9,39,310.0,251.7,423.8,261.5,9.8,0,Calibri,Cash on delivery by courier 
+9,40,310.0,263.8,343.8,273.5,9.8,0,Calibri,service  
+9,41,439.9,251.7,516.3,261.5,9.8,0,Calibri,2.00% of the gross 
+9,42,439.9,263.8,508.2,273.5,9.8,0,Calibri,amount payable 
+9,43,536.7,251.7,613.1,261.5,9.8,0,Calibri,4.00% of the gross 
+9,44,536.7,263.8,605.0,273.5,9.8,0,Calibri,amount payable 
+9,45,117.8,251.7,301.0,261.5,9.8,0,Calibri,153(2A) Payment for digitally ordered goods 
+9,46,117.8,263.8,277.0,273.5,9.8,0,Calibri,or digitally ordered services through e-
+9,47,117.8,276.5,281.5,286.3,9.8,0,Calibri,commerce platforms including websites 
+9,48,439.9,362.9,466.9,372.7,9.8,0,Calibri,0.25% 
+9,49,536.7,353.1,538.9,362.9,9.8,0,Calibri, 
+9,50,622.3,251.7,737.8,261.5,9.8,0,Calibri,Division-III of Part-III of First 
+9,51,622.3,263.8,753.3,273.5,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+9,52,622.3,276.5,662.0,286.3,9.8,0,Calibri,Schedule 
+9,53,41.3,289.3,91.5,299.1,9.8,0,Calibri,154 Exports 
+9,54,117.8,289.3,180.9,299.1,9.8,0,Calibri,Sub-section (1) 
+9,55,310.0,289.3,314.5,299.1,9.8,0,Calibri,  
+9,56,439.9,289.3,466.9,299.1,9.8,0,Calibri,1.25% 
+9,57,536.7,289.3,541.2,299.1,9.8,0,Calibri,  
+9,58,622.3,289.3,738.5,299.1,9.8,0,Calibri,Division-IV of Part-III of First 
+9,59,622.3,301.3,743.5,311.1,9.8,0,Calibri,Schedule read with R.10(c) of 
+9,60,622.3,313.3,688.3,323.1,9.8,0,Calibri,Tenth Schedule 
+9,61,117.8,326.1,267.2,335.9,9.8,0,Calibri,"Sub-sections (3), (3A), (3B), and (3C) "
+9,62,310.0,326.1,314.5,335.9,9.8,0,Calibri,  
+9,63,439.9,326.1,466.9,335.9,9.8,0,Calibri,1.25% 
+9,64,622.3,326.1,738.5,335.9,9.8,0,Calibri,Division-IV of Part-III of First 
+9,65,622.3,338.1,743.5,347.9,9.8,0,Calibri,Schedule read with R.10(c) of 
+9,66,622.3,350.1,688.3,359.9,9.8,0,Calibri,Tenth Schedule 
+9,67,41.3,362.9,104.1,372.7,9.8,0,Calibri,154A Export of 
+9,68,41.3,374.9,77.3,384.7,9.8,0,Calibri,Services 
+9,69,117.8,362.9,300.1,372.7,9.8,0,Calibri,Export proceeds for tax years 2024 up to tax 
+9,70,117.8,374.9,161.4,384.7,9.8,0,Calibri,year 2029 
+9,71,622.3,362.9,743.8,372.7,9.8,0,Calibri,Division-IVA of Part-III of First 
+9,72,622.3,374.9,748.3,384.7,9.8,0,Calibri,Schedule read with R.10(ca) of 
+9,73,622.3,387.7,688.3,397.4,9.8,0,Calibri,Tenth Schedule 
+9,74,310.0,362.9,411.9,372.7,9.8,0,Calibri,Computer software or IT 
+9,75,310.0,374.9,400.6,384.7,9.8,0,Calibri,services or IT enabled 
+9,76,310.0,387.7,391.6,397.4,9.8,0,Calibri,services by persons 
+9,77,310.0,399.7,424.6,409.5,9.8,0,Calibri,registered with the Pakistan 
+9,78,310.0,411.7,403.8,421.5,9.8,0,Calibri,Software Export Board 
+9,79,117.8,423.7,180.9,433.5,9.8,0,Calibri,Any other case 
+9,80,310.0,423.7,314.5,433.5,9.8,0,Calibri,  
+9,81,439.9,423.7,466.9,433.5,9.8,0,Calibri,1.00% 
+9,82,622.3,423.7,743.8,433.5,9.8,0,Calibri,Division-IVA of Part-III of First 
+9,83,622.3,436.5,748.3,446.2,9.8,0,Calibri,Schedule read with R.10(ca) of 
+9,84,622.3,448.5,688.3,458.3,9.8,0,Calibri,Tenth Schedule 
+9,85,41.3,461.3,89.9,471.0,9.8,0,Calibri,154B Social 
+9,86,41.3,473.3,68.2,483.0,9.8,0,Calibri,media 
+9,87,41.3,485.3,81.8,495.1,9.8,0,Calibri,platforms 
+9,88,117.8,461.3,271.3,471.0,9.8,0,Calibri,Revenues received from social media 
+9,89,117.8,473.3,294.6,483.0,9.8,0,Calibri,platforms by digital content creators/social 
+9,90,117.8,485.3,193.6,495.1,9.8,0,Calibri,media influencers 
+9,91,310.0,461.3,312.2,471.0,9.8,0,Calibri, 
+9,92,439.9,461.3,466.9,471.0,9.8,0,Calibri,5.00% 
+9,93,536.7,461.3,569.0,471.0,9.8,0,Calibri,10.00% 
+9,94,622.3,461.3,743.6,471.0,9.8,0,Calibri,Division IIIAB of Part III of the 
+9,95,622.3,473.3,748.1,483.0,9.8,0,Calibri,First Schedule read with R.1 of 
+9,96,622.3,485.3,688.3,495.1,9.8,0,Calibri,Tenth Schedule 
+9,97,36.0,533.2,94.3,545.2,12.0,18,Calibri-BoldItalic,Disclaimer: 
+9,98,94.6,536.0,808.1,544.2,8.3,18,Calibri-BoldItalic,"This Withholding Tax Rates Card is an effort to facilitate taxpayers, withholding agents and other stakeholders. The original statute (Income Tax Ordinance, 2001, as amended) shall always prevail in case of any "
+9,99,36.0,546.5,626.4,554.8,8.3,18,Calibri-BoldItalic,contradiction/error herein. The Card may not be produced as a legal document before any court of law / legal forum nor can it be used for any statutory proceedings. 
+9,100,801.7,557.0,809.5,568.3,11.3,0,Calibri,9 
+9,101,36.0,570.5,38.6,581.8,11.3,0,Calibri, 
+10,0,291.3,25.5,555.8,43.6,18.0,16,Calibri-Bold,Withholding Income Tax Rate Card 
+10,1,299.5,55.7,545.7,65.5,9.8,16,Calibri-Bold,"UPDATED UP TO JUNE 30, 2026 AS PER FINANCE ACT, 2026 "
+10,2,421.1,67.8,423.3,77.5,9.8,16,Calibri-Bold, 
+10,3,51.0,98.4,80.1,107.4,9.0,16,Calibri-Bold,Section 
+10,4,120.8,98.4,209.2,107.4,9.0,16,Calibri-Bold,Ancillary Information-A 
+10,5,320.5,98.4,408.9,107.4,9.0,16,Calibri-Bold,Ancillary Information-B 
+10,6,463.9,98.4,502.7,107.4,9.0,16,Calibri-Bold,ATL Rates 
+10,7,553.2,98.4,610.1,107.4,9.0,16,Calibri-Bold,Non-ATL Rates 
+10,8,638.0,98.4,713.7,107.4,9.0,16,Calibri-Bold,Reference for Rates 
+10,9,36.0,128.2,38.6,139.5,11.3,0,Calibri, 
+10,10,41.3,142.1,90.6,151.9,9.8,0,Calibri,155 Rent of 
+10,11,41.3,154.9,87.7,164.6,9.8,0,Calibri,Immovable 
+10,12,41.3,166.9,79.5,176.7,9.8,0,Calibri,Property 
+10,13,117.8,142.1,197.4,151.9,9.8,0,Calibri,Individual and AOP 
+10,14,310.0,142.1,423.8,151.9,9.8,0,Calibri,Where the gross amount of 
+10,15,310.0,154.9,412.8,164.6,9.8,0,Calibri,rent does not exceed Rs. 
+10,16,310.0,166.9,346.0,176.7,9.8,0,Calibri,"300,000 "
+10,17,439.9,142.1,452.6,151.9,9.8,0,Calibri,Nil 
+10,18,536.7,142.1,541.2,151.9,9.8,0,Calibri,  
+10,19,622.3,142.1,735.5,151.9,9.8,0,Calibri,Division-V of Part-III of First 
+10,20,622.3,154.9,753.3,164.6,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+10,21,622.3,166.9,662.0,176.7,9.8,0,Calibri,Schedule 
+10,22,41.3,178.9,43.5,188.7,9.8,0,Calibri, 
+10,23,117.8,178.9,197.4,188.7,9.8,0,Calibri,Individual and AOP 
+10,24,310.0,178.9,423.8,188.7,9.8,0,Calibri,Where the gross amount of 
+10,25,310.0,191.7,430.7,201.4,9.8,0,Calibri,"rent exceeds Rs. 300,000 but "
+10,26,310.0,203.7,429.3,213.5,9.8,0,Calibri,"does not exceed Rs. 600,000 "
+10,27,439.9,178.9,516.3,188.7,9.8,0,Calibri,5.00% of the gross 
+10,28,439.9,191.7,518.5,201.4,9.8,0,Calibri,amount exceeding 
+10,29,439.9,203.7,490.1,213.5,9.8,0,Calibri,"Rs. 300,000 "
+10,30,622.3,215.7,735.5,225.5,9.8,0,Calibri,Division-V of Part-III of First 
+10,31,622.3,227.7,753.3,237.5,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+10,32,622.3,240.5,662.0,250.3,9.8,0,Calibri,Schedule 
+10,33,622.3,178.9,735.5,188.7,9.8,0,Calibri,Division-V of Part-III of First 
+10,34,622.3,191.7,753.3,201.4,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+10,35,622.3,203.7,662.0,213.5,9.8,0,Calibri,Schedule 
+10,36,41.3,215.7,43.5,225.5,9.8,0,Calibri, 
+10,37,117.8,215.7,197.4,225.5,9.8,0,Calibri,Individual and AOP 
+10,38,310.0,215.7,423.8,225.5,9.8,0,Calibri,Where the gross amount of 
+10,39,310.0,227.7,430.7,237.5,9.8,0,Calibri,"rent exceeds Rs. 600,000 but "
+10,40,310.0,240.5,393.3,250.3,9.8,0,Calibri,does not exceed Rs. 
+10,41,310.0,252.5,353.5,262.3,9.8,0,Calibri,"2,000,000 "
+10,42,439.9,215.7,503.5,225.5,9.8,0,Calibri,"Rs. 15,000 plus "
+10,43,439.9,227.7,521.6,237.5,9.8,0,Calibri,10.00% of the gross 
+10,44,439.9,240.5,518.5,250.3,9.8,0,Calibri,amount exceeding 
+10,45,439.9,252.5,490.1,262.3,9.8,0,Calibri,"Rs. 600,000 "
+10,46,41.3,264.5,43.5,274.3,9.8,0,Calibri, 
+10,47,117.8,264.5,197.4,274.3,9.8,0,Calibri,Individual and AOP 
+10,48,310.0,264.5,423.8,274.3,9.8,0,Calibri,Where the gross amount of 
+10,49,310.0,276.5,422.6,286.3,9.8,0,Calibri,"rent exceeds Rs. 2,000,000 "
+10,50,622.3,264.5,735.5,274.3,9.8,0,Calibri,Division-V of Part-III of First 
+10,51,622.3,276.5,753.3,286.3,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+10,52,622.3,289.3,662.0,299.1,9.8,0,Calibri,Schedule 
+10,53,439.9,264.5,508.8,274.3,9.8,0,Calibri,"Rs. 155,000 plus "
+10,54,439.9,276.5,521.6,286.3,9.8,0,Calibri,25.00% of the gross 
+10,55,439.9,289.3,518.5,299.1,9.8,0,Calibri,amount exceeding 
+10,56,439.9,301.3,497.6,311.1,9.8,0,Calibri,"Rs. 2,000,000 "
+10,57,41.3,313.3,43.5,323.1,9.8,0,Calibri, 
+10,58,117.8,313.3,157.6,323.1,9.8,0,Calibri,Company 
+10,59,310.0,313.3,314.5,323.1,9.8,0,Calibri,  
+10,60,439.9,313.3,472.1,323.1,9.8,0,Calibri,15.00% 
+10,61,536.7,313.3,569.0,323.1,9.8,0,Calibri,30.00% 
+10,62,622.3,313.3,735.5,323.1,9.8,0,Calibri,Division-V of Part-III of First 
+10,63,622.3,326.1,753.3,335.9,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+10,64,622.3,338.1,662.0,347.9,9.8,0,Calibri,Schedule 
+10,65,41.3,350.9,94.4,360.6,9.8,0,Calibri,156 Prizes & 
+10,66,41.3,362.9,81.0,372.7,9.8,0,Calibri,Winnings 
+10,67,117.8,350.9,249.9,360.6,9.8,0,Calibri,Prize bond or cross-word puzzle 
+10,68,310.0,350.9,314.5,360.6,9.8,0,Calibri,  
+10,69,439.9,350.9,472.1,360.6,9.8,0,Calibri,15.00% 
+10,70,536.7,350.9,569.0,360.6,9.8,0,Calibri,30.00% 
+10,71,622.3,350.9,738.6,360.6,9.8,0,Calibri,Division-VI of Part-III of First 
+10,72,622.3,362.9,753.3,372.7,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+10,73,622.3,374.9,662.0,384.7,9.8,0,Calibri,Schedule 
+10,74,117.8,387.7,297.5,397.4,9.8,0,Calibri,"Raffle, lottery, quiz, prize on sale promotion "
+10,75,117.8,399.7,175.6,409.5,9.8,0,Calibri,by a company 
+10,76,310.0,387.7,314.5,397.4,9.8,0,Calibri,  
+10,77,439.9,387.7,472.1,397.4,9.8,0,Calibri,20.00% 
+10,78,536.7,387.7,569.0,397.4,9.8,0,Calibri,40.00% 
+10,79,622.3,387.7,738.6,397.4,9.8,0,Calibri,Division-VI of Part-III of First 
+10,80,622.3,399.7,753.3,409.5,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+10,81,622.3,411.7,662.0,421.5,9.8,0,Calibri,Schedule 
+10,82,41.3,424.5,94.4,434.2,9.8,0,Calibri,156A Sale of 
+10,83,41.3,436.5,86.2,446.2,9.8,0,Calibri,Petroleum 
+10,84,41.3,449.2,79.5,459.0,9.8,0,Calibri,Products 
+10,85,310.0,462.0,315.2,471.8,9.8,0,Calibri,- 
+10,86,439.9,462.0,444.4,471.8,9.8,0,Calibri,  
+10,87,536.7,462.0,563.7,471.8,9.8,0,Calibri,0.80% 
+10,88,622.3,462.0,683.8,471.8,9.8,0,Calibri,Section 231AB 
+10,89,117.8,462.0,299.1,471.8,9.8,0,Calibri,Cash withdrawal by a person whose name is 
+10,90,117.8,474.0,292.0,483.8,9.8,0,Calibri,not appearing in the Active Taxpayers’ List 
+10,91,117.8,424.5,122.3,434.2,9.8,0,Calibri,  
+10,92,310.0,424.5,314.5,434.2,9.8,0,Calibri,  
+10,93,439.9,424.5,472.1,434.2,9.8,0,Calibri,12.00% 
+10,94,536.7,424.5,569.0,434.2,9.8,0,Calibri,24.00% 
+10,95,622.3,424.5,743.8,434.2,9.8,0,Calibri,Division-VIA of Part-III of First 
+10,96,622.3,436.5,753.3,446.2,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+10,97,622.3,449.2,662.0,459.0,9.8,0,Calibri,Schedule 
+10,98,41.3,462.0,107.9,471.8,9.8,0,Calibri,231AB Advance 
+10,99,41.3,474.0,91.4,483.8,9.8,0,Calibri,Tax on Cash 
+10,100,41.3,486.0,90.0,495.8,9.8,0,Calibri,Withdrawal 
+10,101,36.0,533.2,94.3,545.2,12.0,18,Calibri-BoldItalic,Disclaimer: 
+10,102,94.6,536.0,808.1,544.2,8.3,18,Calibri-BoldItalic,"This Withholding Tax Rates Card is an effort to facilitate taxpayers, withholding agents and other stakeholders. The original statute (Income Tax Ordinance, 2001, as amended) shall always prevail in case of any "
+10,103,36.0,546.5,626.4,554.8,8.3,18,Calibri-BoldItalic,contradiction/error herein. The Card may not be produced as a legal document before any court of law / legal forum nor can it be used for any statutory proceedings. 
+10,104,796.5,557.0,809.5,568.3,11.3,0,Calibri,10 
+10,105,36.0,570.5,38.6,581.8,11.3,0,Calibri, 
+11,0,291.3,25.5,555.8,43.6,18.0,16,Calibri-Bold,Withholding Income Tax Rate Card 
+11,1,299.5,55.7,545.7,65.5,9.8,16,Calibri-Bold,"UPDATED UP TO JUNE 30, 2026 AS PER FINANCE ACT, 2026 "
+11,2,421.1,67.8,423.3,77.5,9.8,16,Calibri-Bold, 
+11,3,51.0,98.4,80.1,107.4,9.0,16,Calibri-Bold,Section 
+11,4,120.8,98.4,209.2,107.4,9.0,16,Calibri-Bold,Ancillary Information-A 
+11,5,320.5,98.4,408.9,107.4,9.0,16,Calibri-Bold,Ancillary Information-B 
+11,6,463.9,98.4,502.7,107.4,9.0,16,Calibri-Bold,ATL Rates 
+11,7,553.2,98.4,610.1,107.4,9.0,16,Calibri-Bold,Non-ATL Rates 
+11,8,638.0,98.4,713.7,107.4,9.0,16,Calibri-Bold,Reference for Rates 
+11,9,36.0,128.2,38.6,139.5,11.3,0,Calibri, 
+11,10,41.3,142.1,92.2,151.9,9.8,0,Calibri,231B Motor 
+11,11,41.3,154.1,77.3,163.9,9.8,0,Calibri,Vehicles 
+11,12,117.8,142.1,242.9,151.9,9.8,0,Calibri,Sub-section 231B(1) & 231B(3)
+11,13,243.2,141.4,248.2,148.1,6.8,17,Calibri-Bold, 1
+11,14,248.5,142.1,250.7,151.9,9.8,16,Calibri-Bold, 
+11,15,250.7,142.1,268.7,151.9,9.8,18,Calibri-BoldItalic,(see 
+11,16,117.8,154.1,154.6,163.9,9.8,18,Calibri-BoldItalic,endnote)
+11,17,154.6,154.1,156.8,163.9,9.8,0,Calibri, 
+11,18,310.0,142.1,364.0,151.9,9.8,0,Calibri,Up to 850 cc 
+11,19,439.9,142.1,517.2,151.9,9.8,0,Calibri,0.50% of the value 
+11,20,536.7,142.1,589.9,151.9,9.8,0,Calibri,1.50% of the 
+11,21,536.7,154.1,560.7,163.9,9.8,0,Calibri,value 
+11,22,622.3,142.1,741.6,151.9,9.8,0,Calibri,Division-VII of Part-IV of First 
+11,23,622.3,154.1,753.3,163.9,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+11,24,622.3,166.1,662.0,175.9,9.8,0,Calibri,Schedule 
+11,25,41.3,178.9,43.5,188.7,9.8,0,Calibri, 
+11,26,117.8,178.9,245.4,188.7,9.8,0,Calibri,Sub-section 231B(1) & 231B(3) 
+11,27,310.0,178.9,379.8,188.7,9.8,0,Calibri,851cc to 1000cc 
+11,28,439.9,178.9,517.2,188.7,9.8,0,Calibri,1.00% of the value 
+11,29,536.7,178.9,589.9,188.7,9.8,0,Calibri,3.00% of the 
+11,30,536.7,190.9,560.7,200.7,9.8,0,Calibri,value 
+11,31,622.3,178.9,741.6,188.7,9.8,0,Calibri,Division-VII of Part-IV of First 
+11,32,622.3,190.9,753.3,200.7,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+11,33,622.3,202.9,662.0,212.7,9.8,0,Calibri,Schedule 
+11,34,41.3,214.9,43.5,224.7,9.8,0,Calibri, 
+11,35,117.8,214.9,245.4,224.7,9.8,0,Calibri,Sub-section 231B(1) & 231B(3) 
+11,36,310.0,214.9,385.0,224.7,9.8,0,Calibri,1001cc to 1300cc 
+11,37,439.9,214.9,517.2,224.7,9.8,0,Calibri,1.50% of the value 
+11,38,536.7,214.9,589.9,224.7,9.8,0,Calibri,4.50% of the 
+11,39,536.7,227.7,560.7,237.5,9.8,0,Calibri,value 
+11,40,622.3,214.9,741.6,224.7,9.8,0,Calibri,Division-VII of Part-IV of First 
+11,41,622.3,227.7,753.3,237.5,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+11,42,622.3,239.7,662.0,249.5,9.8,0,Calibri,Schedule 
+11,43,41.3,251.7,43.5,261.5,9.8,0,Calibri, 
+11,44,117.8,251.7,245.4,261.5,9.8,0,Calibri,Sub-section 231B(1) & 231B(3) 
+11,45,310.0,251.7,385.0,261.5,9.8,0,Calibri,1301cc to 1600cc 
+11,46,439.9,251.7,517.2,261.5,9.8,0,Calibri,2.00% of the value 
+11,47,536.7,251.7,589.9,261.5,9.8,0,Calibri,6.00% of the 
+11,48,536.7,263.8,560.7,273.5,9.8,0,Calibri,value 
+11,49,622.3,251.7,741.6,261.5,9.8,0,Calibri,Division-VII of Part-IV of First 
+11,50,622.3,263.8,753.3,273.5,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+11,51,622.3,276.5,662.0,286.3,9.8,0,Calibri,Schedule 
+11,52,41.3,288.5,43.5,298.3,9.8,0,Calibri, 
+11,53,117.8,288.5,245.4,298.3,9.8,0,Calibri,Sub-section 231B(1) & 231B(3) 
+11,54,310.0,288.5,385.0,298.3,9.8,0,Calibri,1601cc to 1800cc 
+11,55,439.9,288.5,517.2,298.3,9.8,0,Calibri,3.00% of the value 
+11,56,536.7,288.5,589.9,298.3,9.8,0,Calibri,9.00% of the 
+11,57,536.7,300.6,560.7,310.3,9.8,0,Calibri,value 
+11,58,622.3,288.5,741.6,298.3,9.8,0,Calibri,Division-VII of Part-IV of First 
+11,59,622.3,300.6,753.3,310.3,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+11,60,622.3,313.3,662.0,323.1,9.8,0,Calibri,Schedule 
+11,61,41.3,325.3,43.5,335.1,9.8,0,Calibri, 
+11,62,117.8,325.3,245.4,335.1,9.8,0,Calibri,Sub-section 231B(1) & 231B(3) 
+11,63,310.0,325.3,385.0,335.1,9.8,0,Calibri,1801cc to 2000cc 
+11,64,439.9,325.3,517.2,335.1,9.8,0,Calibri,5.00% of the value 
+11,65,536.7,325.3,595.1,335.1,9.8,0,Calibri,15.00% of the 
+11,66,536.7,337.3,560.7,347.1,9.8,0,Calibri,value 
+11,67,622.3,325.3,741.6,335.1,9.8,0,Calibri,Division-VII of Part-IV of First 
+11,68,622.3,337.3,753.3,347.1,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+11,69,622.3,349.4,662.0,359.1,9.8,0,Calibri,Schedule 
+11,70,41.3,362.1,43.5,371.9,9.8,0,Calibri, 
+11,71,117.8,362.1,245.4,371.9,9.8,0,Calibri,Sub-section 231B(1) & 231B(3) 
+11,72,310.0,362.1,385.0,371.9,9.8,0,Calibri,2001cc to 2500cc 
+11,73,439.9,362.1,517.2,371.9,9.8,0,Calibri,7.00% of the value 
+11,74,536.7,362.1,595.1,371.9,9.8,0,Calibri,21.00% of the 
+11,75,536.7,374.1,560.7,383.9,9.8,0,Calibri,value 
+11,76,622.3,362.1,741.6,371.9,9.8,0,Calibri,Division-VII of Part-IV of First 
+11,77,622.3,374.1,753.3,383.9,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+11,78,622.3,386.2,662.0,395.9,9.8,0,Calibri,Schedule 
+11,79,41.3,398.9,43.5,408.7,9.8,0,Calibri, 
+11,80,117.8,398.9,245.4,408.7,9.8,0,Calibri,Sub-section 231B(1) & 231B(3) 
+11,81,310.0,398.9,385.0,408.7,9.8,0,Calibri,2501cc to 3000cc 
+11,82,439.9,398.9,517.2,408.7,9.8,0,Calibri,9.00% of the value 
+11,83,536.7,398.9,595.1,408.7,9.8,0,Calibri,27.00% of the 
+11,84,536.7,410.9,560.7,420.7,9.8,0,Calibri,value 
+11,85,622.3,398.9,741.6,408.7,9.8,0,Calibri,Division-VII of Part-IV of First 
+11,86,622.3,410.9,753.3,420.7,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+11,87,622.3,423.0,662.0,432.7,9.8,0,Calibri,Schedule 
+11,88,41.3,435.0,43.5,444.7,9.8,0,Calibri, 
+11,89,117.8,435.0,245.4,444.7,9.8,0,Calibri,Sub-section 231B(1) & 231B(3) 
+11,90,310.0,435.0,370.8,444.7,9.8,0,Calibri,Above 3000cc 
+11,91,439.9,435.0,522.4,444.7,9.8,0,Calibri,12.00% of the value 
+11,92,536.7,435.0,595.1,444.7,9.8,0,Calibri,36.00% of the 
+11,93,536.7,447.7,560.7,457.5,9.8,0,Calibri,value 
+11,94,622.3,435.0,741.6,444.7,9.8,0,Calibri,Division-VII of Part-IV of First 
+11,95,622.3,447.7,753.3,457.5,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+11,96,622.3,459.8,662.0,469.5,9.8,0,Calibri,Schedule 
+11,97,41.3,471.8,43.5,481.5,9.8,0,Calibri, 
+11,98,117.8,471.8,201.9,481.5,9.8,0,Calibri,Sub-section 231B(2) 
+11,99,201.9,471.0,205.4,477.8,6.8,1,Calibri,2
+11,100,205.7,471.8,207.9,481.5,9.8,0,Calibri, 
+11,101,207.9,471.8,263.4,481.5,9.8,18,Calibri-BoldItalic,(see endnote)
+11,102,263.5,471.8,265.7,481.5,9.8,0,Calibri, 
+11,103,310.0,471.8,364.0,481.5,9.8,0,Calibri,Up to 850 cc 
+11,104,439.9,471.8,452.6,481.5,9.8,0,Calibri,Nil 
+11,105,536.7,471.8,549.4,481.5,9.8,0,Calibri,Nil 
+11,106,622.3,471.8,741.6,481.5,9.8,0,Calibri,Division-VII of Part-IV of First 
+11,107,622.3,483.8,753.3,493.6,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+11,108,622.3,496.5,664.3,506.3,9.8,0,Calibri,Schedule  
+11,109,36.0,533.2,94.3,545.2,12.0,18,Calibri-BoldItalic,Disclaimer: 
+11,110,94.6,536.0,808.1,544.2,8.3,18,Calibri-BoldItalic,"This Withholding Tax Rates Card is an effort to facilitate taxpayers, withholding agents and other stakeholders. The original statute (Income Tax Ordinance, 2001, as amended) shall always prevail in case of any "
+11,111,36.0,546.5,626.4,554.8,8.3,18,Calibri-BoldItalic,contradiction/error herein. The Card may not be produced as a legal document before any court of law / legal forum nor can it be used for any statutory proceedings. 
+11,112,796.5,557.0,809.5,568.3,11.3,0,Calibri,11 
+11,113,36.0,570.5,38.6,581.8,11.3,0,Calibri, 
+12,0,291.3,25.5,555.8,43.6,18.0,16,Calibri-Bold,Withholding Income Tax Rate Card 
+12,1,299.5,55.7,545.7,65.5,9.8,16,Calibri-Bold,"UPDATED UP TO JUNE 30, 2026 AS PER FINANCE ACT, 2026 "
+12,2,421.1,67.8,423.3,77.5,9.8,16,Calibri-Bold, 
+12,3,51.0,98.4,80.1,107.4,9.0,16,Calibri-Bold,Section 
+12,4,120.8,98.4,209.2,107.4,9.0,16,Calibri-Bold,Ancillary Information-A 
+12,5,320.5,98.4,408.9,107.4,9.0,16,Calibri-Bold,Ancillary Information-B 
+12,6,463.9,98.4,502.7,107.4,9.0,16,Calibri-Bold,ATL Rates 
+12,7,553.2,98.4,610.1,107.4,9.0,16,Calibri-Bold,Non-ATL Rates 
+12,8,638.0,98.4,713.7,107.4,9.0,16,Calibri-Bold,Reference for Rates 
+12,9,36.0,128.2,38.6,139.5,11.3,0,Calibri, 
+12,10,41.3,142.1,43.5,151.9,9.8,0,Calibri, 
+12,11,117.8,142.1,201.9,151.9,9.8,0,Calibri,Sub-section 231B(2) 
+12,12,310.0,142.1,379.8,151.9,9.8,0,Calibri,851cc to 1000cc 
+12,13,439.9,142.1,479.6,151.9,9.8,0,Calibri,"Rs. 5,000 "
+12,14,536.7,142.1,581.7,151.9,9.8,0,Calibri,"Rs. 15,000 "
+12,15,622.3,142.1,741.6,151.9,9.8,0,Calibri,Division-VII of Part-IV of First 
+12,16,622.3,154.1,753.3,163.9,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+12,17,622.3,166.1,662.0,175.9,9.8,0,Calibri,Schedule 
+12,18,41.3,178.9,43.5,188.7,9.8,0,Calibri, 
+12,19,117.8,178.9,201.9,188.7,9.8,0,Calibri,Sub-section 231B(2) 
+12,20,310.0,178.9,385.0,188.7,9.8,0,Calibri,1001cc to 1300cc 
+12,21,439.9,178.9,479.6,188.7,9.8,0,Calibri,"Rs. 7,500 "
+12,22,536.7,178.9,581.7,188.7,9.8,0,Calibri,"Rs. 22,500 "
+12,23,622.3,178.9,741.6,188.7,9.8,0,Calibri,Division-VII of Part-IV of First 
+12,24,622.3,190.9,753.3,200.7,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+12,25,622.3,202.9,662.0,212.7,9.8,0,Calibri,Schedule 
+12,26,41.3,214.9,43.5,224.7,9.8,0,Calibri, 
+12,27,117.8,214.9,201.9,224.7,9.8,0,Calibri,Sub-section 231B(2) 
+12,28,310.0,214.9,385.0,224.7,9.8,0,Calibri,1301cc to 1600cc 
+12,29,439.9,214.9,484.9,224.7,9.8,0,Calibri,"Rs. 12,500 "
+12,30,536.7,214.9,581.7,224.7,9.8,0,Calibri,"Rs. 37,500 "
+12,31,622.3,214.9,741.6,224.7,9.8,0,Calibri,Division-VII of Part-IV of First 
+12,32,622.3,227.7,753.3,237.5,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+12,33,622.3,239.7,662.0,249.5,9.8,0,Calibri,Schedule 
+12,34,41.3,251.7,43.5,261.5,9.8,0,Calibri, 
+12,35,117.8,251.7,201.9,261.5,9.8,0,Calibri,Sub-section 231B(2) 
+12,36,310.0,251.7,385.0,261.5,9.8,0,Calibri,1601cc to 1800cc 
+12,37,439.9,251.7,484.9,261.5,9.8,0,Calibri,"Rs. 18,750 "
+12,38,536.7,251.7,581.7,261.5,9.8,0,Calibri,"Rs. 56,250 "
+12,39,622.3,251.7,741.6,261.5,9.8,0,Calibri,Division-VII of Part-IV of First 
+12,40,622.3,263.8,753.3,273.5,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+12,41,622.3,276.5,662.0,286.3,9.8,0,Calibri,Schedule 
+12,42,41.3,288.5,43.5,298.3,9.8,0,Calibri, 
+12,43,117.8,288.5,201.9,298.3,9.8,0,Calibri,Sub-section 231B(2) 
+12,44,310.0,288.5,385.0,298.3,9.8,0,Calibri,1801cc to 2000cc 
+12,45,439.9,288.5,484.9,298.3,9.8,0,Calibri,"Rs. 25,000 "
+12,46,536.7,288.5,581.7,298.3,9.8,0,Calibri,"Rs. 75,000 "
+12,47,622.3,288.5,741.6,298.3,9.8,0,Calibri,Division-VII of Part-IV of First 
+12,48,622.3,300.6,753.3,310.3,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+12,49,622.3,313.3,662.0,323.1,9.8,0,Calibri,Schedule 
+12,50,41.3,325.3,43.5,335.1,9.8,0,Calibri, 
+12,51,117.8,325.3,201.9,335.1,9.8,0,Calibri,Sub-section 231B(2) 
+12,52,310.0,325.3,385.0,335.1,9.8,0,Calibri,2001cc to 2500cc 
+12,53,439.9,325.3,484.9,335.1,9.8,0,Calibri,"Rs. 37,500 "
+12,54,536.7,325.3,587.0,335.1,9.8,0,Calibri,"Rs. 112,500 "
+12,55,622.3,325.3,741.6,335.1,9.8,0,Calibri,Division-VII of Part-IV of First 
+12,56,622.3,337.3,753.3,347.1,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+12,57,622.3,349.4,662.0,359.1,9.8,0,Calibri,Schedule 
+12,58,41.3,362.1,43.5,371.9,9.8,0,Calibri, 
+12,59,117.8,362.1,201.9,371.9,9.8,0,Calibri,Sub-section 231B(2) 
+12,60,310.0,362.1,385.0,371.9,9.8,0,Calibri,2501cc to 3000cc 
+12,61,439.9,362.1,484.9,371.9,9.8,0,Calibri,"Rs. 50,000 "
+12,62,536.7,362.1,587.0,371.9,9.8,0,Calibri,"Rs. 150,000 "
+12,63,622.3,362.1,741.6,371.9,9.8,0,Calibri,Division-VII of Part-IV of First 
+12,64,622.3,374.1,753.3,383.9,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+12,65,622.3,386.2,662.0,395.9,9.8,0,Calibri,Schedule 
+12,66,41.3,398.9,43.5,408.7,9.8,0,Calibri, 
+12,67,117.8,398.9,201.9,408.7,9.8,0,Calibri,Sub-section 231B(2) 
+12,68,310.0,398.9,370.8,408.7,9.8,0,Calibri,Above 3000cc 
+12,69,439.9,398.9,484.9,408.7,9.8,0,Calibri,"Rs. 62,500 "
+12,70,536.7,398.9,587.0,408.7,9.8,0,Calibri,"Rs. 187,500 "
+12,71,622.3,398.9,741.6,408.7,9.8,0,Calibri,Division-VII of Part-IV of First 
+12,72,622.3,410.9,753.3,420.7,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+12,73,622.3,423.0,662.0,432.7,9.8,0,Calibri,Schedule 
+12,74,41.3,435.0,43.5,444.7,9.8,0,Calibri, 
+12,75,117.8,435.0,207.9,444.7,9.8,0,Calibri,Sub-section 231B(2A) 
+12,76,310.0,435.0,371.5,444.7,9.8,0,Calibri,"Up to 1,000 cc "
+12,77,439.9,435.0,490.1,444.7,9.8,0,Calibri,"Rs. 100,000 "
+12,78,536.7,435.0,587.0,444.7,9.8,0,Calibri,"Rs. 300,000 "
+12,79,622.3,435.0,741.6,444.7,9.8,0,Calibri,Division-VII of Part-IV of First 
+12,80,622.3,447.7,753.3,457.5,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+12,81,622.3,459.8,662.0,469.5,9.8,0,Calibri,Schedule 
+12,82,41.3,471.8,43.5,481.5,9.8,0,Calibri, 
+12,83,117.8,471.8,207.9,481.5,9.8,0,Calibri,Sub-section 231B(2A) 
+12,84,310.0,471.8,389.6,481.5,9.8,0,Calibri,"1,001cc to 2,000cc "
+12,85,439.9,471.8,490.1,481.5,9.8,0,Calibri,"Rs. 200,000 "
+12,86,536.7,471.8,587.0,481.5,9.8,0,Calibri,"Rs. 600,000 "
+12,87,622.3,471.8,741.6,481.5,9.8,0,Calibri,Division-VII of Part-IV of First 
+12,88,622.3,483.8,753.3,493.6,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+12,89,622.3,496.5,662.0,506.3,9.8,0,Calibri,Schedule 
+12,90,36.0,533.2,94.3,545.2,12.0,18,Calibri-BoldItalic,Disclaimer: 
+12,91,94.6,536.0,808.1,544.2,8.3,18,Calibri-BoldItalic,"This Withholding Tax Rates Card is an effort to facilitate taxpayers, withholding agents and other stakeholders. The original statute (Income Tax Ordinance, 2001, as amended) shall always prevail in case of any "
+12,92,36.0,546.5,626.4,554.8,8.3,18,Calibri-BoldItalic,contradiction/error herein. The Card may not be produced as a legal document before any court of law / legal forum nor can it be used for any statutory proceedings. 
+12,93,796.5,557.0,809.5,568.3,11.3,0,Calibri,12 
+12,94,36.0,570.5,38.6,581.8,11.3,0,Calibri, 
+13,0,291.3,25.5,555.8,43.6,18.0,16,Calibri-Bold,Withholding Income Tax Rate Card 
+13,1,299.5,55.7,545.7,65.5,9.8,16,Calibri-Bold,"UPDATED UP TO JUNE 30, 2026 AS PER FINANCE ACT, 2026 "
+13,2,421.1,67.8,423.3,77.5,9.8,16,Calibri-Bold, 
+13,3,51.0,98.4,80.1,107.4,9.0,16,Calibri-Bold,Section 
+13,4,120.8,98.4,209.2,107.4,9.0,16,Calibri-Bold,Ancillary Information-A 
+13,5,320.5,98.4,408.9,107.4,9.0,16,Calibri-Bold,Ancillary Information-B 
+13,6,463.9,98.4,502.7,107.4,9.0,16,Calibri-Bold,ATL Rates 
+13,7,553.2,98.4,610.1,107.4,9.0,16,Calibri-Bold,Non-ATL Rates 
+13,8,638.0,98.4,713.7,107.4,9.0,16,Calibri-Bold,Reference for Rates 
+13,9,36.0,128.2,38.6,139.5,11.3,0,Calibri, 
+13,10,117.8,178.9,289.0,188.7,9.8,0,Calibri,Advance tax on foreign domestic workers 
+13,11,439.9,178.9,496.9,188.7,9.8,0,Calibri,"Rs. 200,000/- "
+13,12,536.7,178.9,593.7,188.7,9.8,0,Calibri,"Rs. 400,000/- "
+13,13,622.3,178.9,677.8,188.7,9.8,0,Calibri,Section 231C 
+13,14,41.3,142.1,43.5,151.9,9.8,0,Calibri, 
+13,15,117.8,142.1,207.9,151.9,9.8,0,Calibri,Sub-section 231B(2A) 
+13,16,310.0,142.1,391.1,151.9,9.8,0,Calibri,"2,001cc and above  "
+13,17,439.9,142.1,490.1,151.9,9.8,0,Calibri,"Rs. 400,000 "
+13,18,536.7,142.1,594.5,151.9,9.8,0,Calibri,"Rs. 1,200,000 "
+13,19,622.3,142.1,741.6,151.9,9.8,0,Calibri,Division-VII of Part-IV of First 
+13,20,622.3,154.1,753.3,163.9,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+13,21,622.3,166.1,662.0,175.9,9.8,0,Calibri,Schedule 
+13,22,41.3,178.9,101.9,188.7,9.8,0,Calibri,231C Advance 
+13,23,41.3,191.7,103.4,201.4,9.8,0,Calibri,Tax on Foreign 
+13,24,41.3,203.7,81.0,213.5,9.8,0,Calibri,Domestic 
+13,25,41.3,215.7,78.8,225.5,9.8,0,Calibri,Workers 
+13,26,41.3,228.5,103.4,238.2,9.8,0,Calibri,233 Brokerage 
+13,27,41.3,240.5,58.5,250.3,9.8,0,Calibri,and 
+13,28,41.3,253.2,91.5,263.0,9.8,0,Calibri,Commission 
+13,29,117.8,228.5,194.4,238.2,9.8,0,Calibri,Advertising agents 
+13,30,439.9,228.5,472.1,238.2,9.8,0,Calibri,10.00% 
+13,31,536.7,228.5,569.0,238.2,9.8,0,Calibri,20.00% 
+13,32,622.3,228.5,735.5,238.2,9.8,0,Calibri,Division-II of Part-IV of First 
+13,33,622.3,240.5,753.3,250.3,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+13,34,622.3,253.2,662.0,263.0,9.8,0,Calibri,Schedule 
+13,35,41.3,255.5,43.5,265.3,9.8,0,Calibri, 
+13,36,310.0,255.5,312.2,265.3,9.8,0,Calibri, 
+13,37,117.8,265.3,296.5,275.0,9.8,0,Calibri,Life insurance agents receiving less than Rs. 
+13,38,117.8,277.3,209.4,287.0,9.8,0,Calibri,0.5 million per annum 
+13,39,439.9,265.3,466.9,275.0,9.8,0,Calibri,8.00% 
+13,40,536.7,265.3,569.0,275.0,9.8,0,Calibri,16.00% 
+13,41,622.3,265.3,735.5,275.0,9.8,0,Calibri,Division-II of Part-IV of First 
+13,42,622.3,277.3,753.3,287.0,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+13,43,622.3,289.3,662.0,299.1,9.8,0,Calibri,Schedule 
+13,44,41.3,302.1,43.5,311.8,9.8,0,Calibri, 
+13,45,117.8,302.1,285.2,311.8,9.8,0,Calibri,Persons not covered in (1) and (2) above 
+13,46,310.0,302.1,314.5,311.8,9.8,0,Calibri,  
+13,47,439.9,302.1,472.1,311.8,9.8,0,Calibri,12.00% 
+13,48,536.7,302.1,569.0,311.8,9.8,0,Calibri,24.00% 
+13,49,622.3,302.1,735.5,311.8,9.8,0,Calibri,Division-II of Part-IV of First 
+13,50,622.3,314.1,753.3,323.8,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+13,51,622.3,326.1,662.0,335.9,9.8,0,Calibri,Schedule 
+13,52,41.3,338.9,87.6,348.6,9.8,0,Calibri,234 Tax on 
+13,53,41.3,350.9,105.8,360.6,9.8,0,Calibri,Motor Vehicles 
+13,54,117.8,338.9,222.2,348.6,9.8,0,Calibri,Goods transport vehicles 
+13,55,222.2,338.1,225.6,344.9,6.8,1,Calibri,3
+13,56,225.9,338.9,230.4,348.6,9.8,0,Calibri,  
+13,57,230.4,338.9,285.9,348.6,9.8,18,Calibri-BoldItalic,(see endnote)
+13,58,286.0,338.9,288.2,348.6,9.8,0,Calibri, 
+13,59,439.9,338.9,512.4,348.6,9.8,0,Calibri,Rs. 2.50 per kg of 
+13,60,439.9,350.9,493.9,360.6,9.8,0,Calibri,laden weight 
+13,61,310.0,365.9,312.2,375.7,9.8,0,Calibri, 
+13,62,536.7,365.9,538.9,375.7,9.8,0,Calibri, 
+13,63,622.3,338.9,738.5,348.6,9.8,0,Calibri,Division-III of Part-IV of First 
+13,64,622.3,350.9,749.7,360.6,9.8,0,Calibri,Schedule read with R.10(ha) of 
+13,65,622.3,363.6,688.3,373.4,9.8,0,Calibri,Tenth Schedule 
+13,66,41.3,375.6,43.5,385.4,9.8,0,Calibri, 
+13,67,117.8,375.6,282.2,385.4,9.8,0,Calibri,"Vehicles above 8,120 kg of laden weight "
+13,68,439.9,375.6,526.2,385.4,9.8,0,Calibri,"Rs. 1,200 per annum "
+13,69,622.3,375.6,738.5,385.4,9.8,0,Calibri,Division-III of Part-IV of First 
+13,70,622.3,387.7,749.7,397.4,9.8,0,Calibri,Schedule read with R.10(ha) of 
+13,71,622.3,400.4,688.3,410.2,9.8,0,Calibri,Tenth Schedule 
+13,72,41.3,412.4,43.5,422.2,9.8,0,Calibri, 
+13,73,117.8,412.4,272.5,422.2,9.8,0,Calibri,Passenger transport vehicles per seat 
+13,74,310.0,412.4,420.1,422.2,9.8,0,Calibri,4 or more persons but less 
+13,75,310.0,424.5,378.3,434.2,9.8,0,Calibri,than 10 persons 
+13,76,439.9,412.4,472.1,422.2,9.8,0,Calibri,Rs. 200 
+13,77,536.7,412.4,569.0,422.2,9.8,0,Calibri,Rs. 375 
+13,78,622.3,412.4,738.5,422.2,9.8,0,Calibri,Division-III of Part-IV of First 
+13,79,622.3,424.5,749.7,434.2,9.8,0,Calibri,Schedule read with R.10(ha) of 
+13,80,622.3,436.5,688.3,446.2,9.8,0,Calibri,Tenth Schedule 
+13,81,41.3,449.2,43.5,459.0,9.8,0,Calibri, 
+13,82,117.8,449.2,272.5,459.0,9.8,0,Calibri,Passenger transport vehicles per seat 
+13,83,310.0,449.2,425.3,459.0,9.8,0,Calibri,10 or more persons but less 
+13,84,310.0,461.3,378.3,471.0,9.8,0,Calibri,than 20 persons 
+13,85,439.9,449.2,472.1,459.0,9.8,0,Calibri,Rs. 500 
+13,86,536.7,449.2,569.0,459.0,9.8,0,Calibri,Rs. 750 
+13,87,622.3,449.2,738.5,459.0,9.8,0,Calibri,Division-III of Part-IV of First 
+13,88,622.3,461.3,749.7,471.0,9.8,0,Calibri,Schedule read with R.10(ha) of 
+13,89,622.3,473.3,688.3,483.0,9.8,0,Calibri,Tenth Schedule 
+13,90,41.3,485.3,43.5,495.1,9.8,0,Calibri, 
+13,91,117.8,485.3,272.5,495.1,9.8,0,Calibri,Passenger transport vehicles per seat 
+13,92,310.0,485.3,392.6,495.1,9.8,0,Calibri,20 persons or more 
+13,93,439.9,485.3,479.6,495.1,9.8,0,Calibri,"Rs. 1,000 "
+13,94,536.7,485.3,576.5,495.1,9.8,0,Calibri,"Rs. 1,500 "
+13,95,622.3,485.3,738.5,495.1,9.8,0,Calibri,Division-III of Part-IV of First 
+13,96,622.3,498.1,749.7,507.8,9.8,0,Calibri,Schedule read with R.10(ha) of 
+13,97,622.3,510.1,688.3,519.8,9.8,0,Calibri,Tenth Schedule 
+13,98,36.0,533.2,94.3,545.2,12.0,18,Calibri-BoldItalic,Disclaimer: 
+13,99,94.6,536.0,808.1,544.2,8.3,18,Calibri-BoldItalic,"This Withholding Tax Rates Card is an effort to facilitate taxpayers, withholding agents and other stakeholders. The original statute (Income Tax Ordinance, 2001, as amended) shall always prevail in case of any "
+13,100,36.0,546.5,626.4,554.8,8.3,18,Calibri-BoldItalic,contradiction/error herein. The Card may not be produced as a legal document before any court of law / legal forum nor can it be used for any statutory proceedings. 
+13,101,796.5,557.0,809.5,568.3,11.3,0,Calibri,13 
+13,102,36.0,570.5,38.6,581.8,11.3,0,Calibri, 
+14,0,291.3,25.5,555.8,43.6,18.0,16,Calibri-Bold,Withholding Income Tax Rate Card 
+14,1,299.5,55.7,545.7,65.5,9.8,16,Calibri-Bold,"UPDATED UP TO JUNE 30, 2026 AS PER FINANCE ACT, 2026 "
+14,2,421.1,67.8,423.3,77.5,9.8,16,Calibri-Bold, 
+14,3,51.0,98.4,80.1,107.4,9.0,16,Calibri-Bold,Section 
+14,4,120.8,98.4,209.2,107.4,9.0,16,Calibri-Bold,Ancillary Information-A 
+14,5,320.5,98.4,408.9,107.4,9.0,16,Calibri-Bold,Ancillary Information-B 
+14,6,463.9,98.4,502.7,107.4,9.0,16,Calibri-Bold,ATL Rates 
+14,7,553.2,98.4,610.1,107.4,9.0,16,Calibri-Bold,Non-ATL Rates 
+14,8,638.0,98.4,713.7,107.4,9.0,16,Calibri-Bold,Reference for Rates 
+14,9,36.0,128.2,38.6,139.5,11.3,0,Calibri, 
+14,10,41.3,142.1,43.5,151.9,9.8,0,Calibri, 
+14,11,117.8,142.1,246.9,151.9,9.8,0,Calibri,Motor vehicles engine capacity 
+14,12,310.0,142.1,367.0,151.9,9.8,0,Calibri,Up to 1000cc 
+14,13,439.9,142.1,472.1,151.9,9.8,0,Calibri,Rs. 800 
+14,14,536.7,142.1,576.5,151.9,9.8,0,Calibri,"Rs. 1,600 "
+14,15,622.3,142.1,738.5,151.9,9.8,0,Calibri,Division-III of Part-IV of First 
+14,16,622.3,154.1,749.7,163.9,9.8,0,Calibri,Schedule read with R.10(ha) of 
+14,17,622.3,166.1,688.3,175.9,9.8,0,Calibri,Tenth Schedule 
+14,18,41.3,178.9,43.5,188.7,9.8,0,Calibri, 
+14,19,117.8,178.9,246.9,188.7,9.8,0,Calibri,Motor vehicles engine capacity 
+14,20,310.0,178.9,375.3,188.7,9.8,0,Calibri,1001cc-1199cc 
+14,21,439.9,178.9,479.6,188.7,9.8,0,Calibri,"Rs. 1,500 "
+14,22,536.7,178.9,576.5,188.7,9.8,0,Calibri,"Rs. 3,000 "
+14,23,622.3,178.9,738.5,188.7,9.8,0,Calibri,Division-III of Part-IV of First 
+14,24,622.3,190.9,749.7,200.7,9.8,0,Calibri,Schedule read with R.10(ha) of 
+14,25,622.3,202.9,688.3,212.7,9.8,0,Calibri,Tenth Schedule 
+14,26,41.3,214.9,43.5,224.7,9.8,0,Calibri, 
+14,27,117.8,214.9,246.9,224.7,9.8,0,Calibri,Motor vehicles engine capacity 
+14,28,310.0,214.9,375.3,224.7,9.8,0,Calibri,1200cc-1299cc 
+14,29,439.9,214.9,479.6,224.7,9.8,0,Calibri,"Rs. 1,750 "
+14,30,536.7,214.9,576.5,224.7,9.8,0,Calibri,"Rs. 3,500 "
+14,31,622.3,214.9,738.5,224.7,9.8,0,Calibri,Division-III of Part-IV of First 
+14,32,622.3,227.7,749.7,237.5,9.8,0,Calibri,Schedule read with R.10(ha) of 
+14,33,622.3,239.7,688.3,249.5,9.8,0,Calibri,Tenth Schedule 
+14,34,41.3,251.7,43.5,261.5,9.8,0,Calibri, 
+14,35,117.8,251.7,246.9,261.5,9.8,0,Calibri,Motor vehicles engine capacity 
+14,36,310.0,251.7,375.3,261.5,9.8,0,Calibri,1300cc-1499cc 
+14,37,439.9,251.7,479.6,261.5,9.8,0,Calibri,"Rs. 2,500 "
+14,38,536.7,251.7,576.5,261.5,9.8,0,Calibri,"Rs. 5,000 "
+14,39,622.3,251.7,738.5,261.5,9.8,0,Calibri,Division-III of Part-IV of First 
+14,40,622.3,263.8,749.7,273.5,9.8,0,Calibri,Schedule read with R.10(ha) of 
+14,41,622.3,276.5,688.3,286.3,9.8,0,Calibri,Tenth Schedule 
+14,42,41.3,288.5,43.5,298.3,9.8,0,Calibri, 
+14,43,117.8,288.5,246.9,298.3,9.8,0,Calibri,Motor vehicles engine capacity 
+14,44,310.0,288.5,375.3,298.3,9.8,0,Calibri,1500cc-1599cc 
+14,45,439.9,288.5,479.6,298.3,9.8,0,Calibri,"Rs. 3,750 "
+14,46,536.7,288.5,576.5,298.3,9.8,0,Calibri,"Rs. 7,500 "
+14,47,622.3,288.5,738.5,298.3,9.8,0,Calibri,Division-III of Part-IV of First 
+14,48,622.3,300.6,749.7,310.3,9.8,0,Calibri,Schedule read with R.10(ha) of 
+14,49,622.3,313.3,688.3,323.1,9.8,0,Calibri,Tenth Schedule 
+14,50,41.3,325.3,43.5,335.1,9.8,0,Calibri, 
+14,51,117.8,325.3,246.9,335.1,9.8,0,Calibri,Motor vehicles engine capacity 
+14,52,310.0,325.3,375.3,335.1,9.8,0,Calibri,1600cc-1999cc 
+14,53,439.9,325.3,479.6,335.1,9.8,0,Calibri,"Rs. 4,500 "
+14,54,536.7,325.3,576.5,335.1,9.8,0,Calibri,"Rs. 9,000 "
+14,55,622.3,325.3,738.5,335.1,9.8,0,Calibri,Division-III of Part-IV of First 
+14,56,622.3,337.3,749.7,347.1,9.8,0,Calibri,Schedule read with R.10(ha) of 
+14,57,622.3,349.4,688.3,359.1,9.8,0,Calibri,Tenth Schedule 
+14,58,41.3,362.1,43.5,371.9,9.8,0,Calibri, 
+14,59,117.8,362.1,246.9,371.9,9.8,0,Calibri,Motor vehicles engine capacity 
+14,60,310.0,362.1,378.3,371.9,9.8,0,Calibri,2000cc & above 
+14,61,439.9,362.1,484.9,371.9,9.8,0,Calibri,"Rs. 10,000 "
+14,62,536.7,362.1,581.7,371.9,9.8,0,Calibri,"Rs. 20,000 "
+14,63,622.3,362.1,738.5,371.9,9.8,0,Calibri,Division-III of Part-IV of First 
+14,64,622.3,374.1,749.7,383.9,9.8,0,Calibri,Schedule read with R.10(ha) of 
+14,65,622.3,386.2,688.3,395.9,9.8,0,Calibri,Tenth Schedule 
+14,66,41.3,398.9,43.5,408.7,9.8,0,Calibri, 
+14,67,117.8,398.9,275.1,408.7,9.8,0,Calibri,Motor vehicles engine capacity where 
+14,68,117.8,410.9,290.5,420.7,9.8,0,Calibri,motor vehicle tax is collected in lump sum 
+14,69,310.0,398.9,367.0,408.7,9.8,0,Calibri,Up to 1000cc 
+14,70,439.9,398.9,484.9,408.7,9.8,0,Calibri,"Rs. 10,000 "
+14,71,536.7,398.9,581.7,408.7,9.8,0,Calibri,"Rs. 20,000 "
+14,72,622.3,398.9,738.5,408.7,9.8,0,Calibri,Division-III of Part-IV of First 
+14,73,622.3,410.9,749.7,420.7,9.8,0,Calibri,Schedule read with R.10(ha) of 
+14,74,622.3,423.0,688.3,432.7,9.8,0,Calibri,Tenth Schedule 
+14,75,41.3,435.0,43.5,444.7,9.8,0,Calibri, 
+14,76,117.8,435.0,275.1,444.7,9.8,0,Calibri,Motor vehicles engine capacity where 
+14,77,117.8,447.7,290.5,457.5,9.8,0,Calibri,motor vehicle tax is collected in lump sum 
+14,78,310.0,435.0,366.3,444.7,9.8,0,Calibri,1001-1199cc 
+14,79,439.9,435.0,484.9,444.7,9.8,0,Calibri,"Rs. 18,000 "
+14,80,536.7,435.0,581.7,444.7,9.8,0,Calibri,"Rs. 36,000 "
+14,81,622.3,435.0,738.5,444.7,9.8,0,Calibri,Division-III of Part-IV of First 
+14,82,622.3,447.7,749.7,457.5,9.8,0,Calibri,Schedule read with R.10(ha) of 
+14,83,622.3,459.8,688.3,469.5,9.8,0,Calibri,Tenth Schedule 
+14,84,41.3,471.8,43.5,481.5,9.8,0,Calibri, 
+14,85,117.8,471.8,275.1,481.5,9.8,0,Calibri,Motor vehicles engine capacity where 
+14,86,117.8,483.8,290.5,493.6,9.8,0,Calibri,motor vehicle tax is collected in lump sum 
+14,87,310.0,471.8,366.3,481.5,9.8,0,Calibri,1200-1299cc 
+14,88,439.9,471.8,484.9,481.5,9.8,0,Calibri,"Rs. 20,000 "
+14,89,536.7,471.8,581.7,481.5,9.8,0,Calibri,"Rs. 40,000 "
+14,90,622.3,471.8,738.5,481.5,9.8,0,Calibri,Division-III of Part-IV of First 
+14,91,622.3,483.8,749.7,493.6,9.8,0,Calibri,Schedule read with R.10(ha) of 
+14,92,622.3,496.5,688.3,506.3,9.8,0,Calibri,Tenth Schedule 
+14,93,36.0,533.2,94.3,545.2,12.0,18,Calibri-BoldItalic,Disclaimer: 
+14,94,94.6,536.0,808.1,544.2,8.3,18,Calibri-BoldItalic,"This Withholding Tax Rates Card is an effort to facilitate taxpayers, withholding agents and other stakeholders. The original statute (Income Tax Ordinance, 2001, as amended) shall always prevail in case of any "
+14,95,36.0,546.5,626.4,554.8,8.3,18,Calibri-BoldItalic,contradiction/error herein. The Card may not be produced as a legal document before any court of law / legal forum nor can it be used for any statutory proceedings. 
+14,96,796.5,557.0,809.5,568.3,11.3,0,Calibri,14 
+14,97,36.0,570.5,38.6,581.8,11.3,0,Calibri, 
+15,0,291.3,25.5,555.8,43.6,18.0,16,Calibri-Bold,Withholding Income Tax Rate Card 
+15,1,299.5,55.7,545.7,65.5,9.8,16,Calibri-Bold,"UPDATED UP TO JUNE 30, 2026 AS PER FINANCE ACT, 2026 "
+15,2,421.1,67.8,423.3,77.5,9.8,16,Calibri-Bold, 
+15,3,51.0,98.4,80.1,107.4,9.0,16,Calibri-Bold,Section 
+15,4,120.8,98.4,209.2,107.4,9.0,16,Calibri-Bold,Ancillary Information-A 
+15,5,320.5,98.4,408.9,107.4,9.0,16,Calibri-Bold,Ancillary Information-B 
+15,6,463.9,98.4,502.7,107.4,9.0,16,Calibri-Bold,ATL Rates 
+15,7,553.2,98.4,610.1,107.4,9.0,16,Calibri-Bold,Non-ATL Rates 
+15,8,638.0,98.4,713.7,107.4,9.0,16,Calibri-Bold,Reference for Rates 
+15,9,36.0,128.2,38.6,139.5,11.3,0,Calibri, 
+15,10,41.3,142.1,43.5,151.9,9.8,0,Calibri, 
+15,11,117.8,142.1,275.1,151.9,9.8,0,Calibri,Motor vehicles engine capacity where 
+15,12,117.8,154.1,290.5,163.9,9.8,0,Calibri,motor vehicle tax is collected in lump sum 
+15,13,310.0,142.1,366.3,151.9,9.8,0,Calibri,1300-1499cc 
+15,14,439.9,142.1,484.9,151.9,9.8,0,Calibri,"Rs. 30,000 "
+15,15,536.7,142.1,581.7,151.9,9.8,0,Calibri,"Rs. 60,000 "
+15,16,622.3,142.1,738.5,151.9,9.8,0,Calibri,Division-III of Part-IV of First 
+15,17,622.3,154.1,749.7,163.9,9.8,0,Calibri,Schedule read with R.10(ha) of 
+15,18,622.3,166.1,688.3,175.9,9.8,0,Calibri,Tenth Schedule 
+15,19,41.3,178.9,43.5,188.7,9.8,0,Calibri, 
+15,20,117.8,178.9,275.1,188.7,9.8,0,Calibri,Motor vehicles engine capacity where 
+15,21,117.8,190.9,290.5,200.7,9.8,0,Calibri,motor vehicle tax is collected in lump sum 
+15,22,310.0,178.9,366.3,188.7,9.8,0,Calibri,1500-1599cc 
+15,23,439.9,178.9,484.9,188.7,9.8,0,Calibri,"Rs. 45,000 "
+15,24,536.7,178.9,581.7,188.7,9.8,0,Calibri,"Rs. 90,000 "
+15,25,622.3,178.9,738.5,188.7,9.8,0,Calibri,Division-III of Part-IV of First 
+15,26,622.3,190.9,749.7,200.7,9.8,0,Calibri,Schedule read with R.10(ha) of 
+15,27,622.3,202.9,688.3,212.7,9.8,0,Calibri,Tenth Schedule 
+15,28,41.3,214.9,43.5,224.7,9.8,0,Calibri, 
+15,29,117.8,214.9,275.1,224.7,9.8,0,Calibri,Motor vehicles engine capacity where 
+15,30,117.8,227.7,290.5,237.5,9.8,0,Calibri,motor vehicle tax is collected in lump sum 
+15,31,310.0,214.9,366.3,224.7,9.8,0,Calibri,1600-1999cc 
+15,32,439.9,214.9,484.9,224.7,9.8,0,Calibri,"Rs. 60,000 "
+15,33,536.7,214.9,587.0,224.7,9.8,0,Calibri,"Rs. 120,000 "
+15,34,622.3,214.9,738.5,224.7,9.8,0,Calibri,Division-III of Part-IV of First 
+15,35,622.3,227.7,749.7,237.5,9.8,0,Calibri,Schedule read with R.10(ha) of 
+15,36,622.3,239.7,688.3,249.5,9.8,0,Calibri,Tenth Schedule 
+15,37,41.3,251.7,43.5,261.5,9.8,0,Calibri, 
+15,38,117.8,251.7,275.1,261.5,9.8,0,Calibri,Motor vehicles engine capacity where 
+15,39,117.8,263.8,290.5,273.5,9.8,0,Calibri,motor vehicle tax is collected in lump sum 
+15,40,310.0,251.7,378.3,261.5,9.8,0,Calibri,2000cc & above 
+15,41,439.9,251.7,490.1,261.5,9.8,0,Calibri,"Rs. 120,000 "
+15,42,536.7,251.7,587.0,261.5,9.8,0,Calibri,"Rs. 240,000 "
+15,43,622.3,251.7,738.5,261.5,9.8,0,Calibri,Division-III of Part-IV of First 
+15,44,622.3,263.8,749.7,273.5,9.8,0,Calibri,Schedule read with R.10(ha) of 
+15,45,622.3,276.5,688.3,286.3,9.8,0,Calibri,Tenth Schedule 
+15,46,41.3,289.3,101.1,299.1,9.8,0,Calibri,235 Electricity 
+15,47,41.3,301.3,96.8,311.1,9.8,0,Calibri,Consumption 
+15,48,117.8,289.3,283.4,299.1,9.8,0,Calibri,Sub-section (1): Commercial & industrial 
+15,49,117.8,301.3,164.4,311.1,9.8,0,Calibri,consumers 
+15,50,310.0,289.3,417.3,299.1,9.8,0,Calibri,Gross amount of bill up to 
+15,51,310.0,301.3,342.3,311.1,9.8,0,Calibri,Rs. 500 
+15,52,439.9,289.3,461.6,299.1,9.8,0,Calibri,Rs. 0 
+15,53,622.3,289.3,738.5,299.1,9.8,0,Calibri,Division-IV of Part-IV of First 
+15,54,622.3,301.3,741.5,311.1,9.8,0,Calibri,Schedule read with R.10(i) of 
+15,55,622.3,313.3,688.3,323.1,9.8,0,Calibri,Tenth Schedule 
+15,56,41.3,326.1,43.5,335.9,9.8,0,Calibri, 
+15,57,117.8,326.1,283.4,335.9,9.8,0,Calibri,Sub-section (1): Commercial & industrial 
+15,58,117.8,338.1,164.4,347.9,9.8,0,Calibri,consumers 
+15,59,439.9,326.1,498.4,335.9,9.8,0,Calibri,10.00% of the 
+15,60,439.9,338.1,472.9,347.9,9.8,0,Calibri,amount 
+15,61,310.0,326.1,429.8,335.9,9.8,0,Calibri,Gross amount of bill exceeds 
+15,62,310.0,338.1,427.5,347.9,9.8,0,Calibri,Rs. 500 but does not exceed 
+15,63,310.0,350.1,355.0,359.9,9.8,0,Calibri,"Rs. 20,000 "
+15,64,622.3,326.1,738.5,335.9,9.8,0,Calibri,Division-IV of Part-IV of First 
+15,65,622.3,338.1,741.5,347.9,9.8,0,Calibri,Schedule read with R.10(i) of 
+15,66,622.3,350.1,688.3,359.9,9.8,0,Calibri,Tenth Schedule 
+15,67,41.3,362.1,43.5,371.9,9.8,0,Calibri, 
+15,68,117.8,362.1,283.4,371.9,9.8,0,Calibri,Sub-section (1): Commercial & industrial 
+15,69,117.8,374.9,164.4,384.7,9.8,0,Calibri,consumers 
+15,70,310.0,362.1,429.8,371.9,9.8,0,Calibri,Gross amount of bill exceeds 
+15,71,310.0,374.9,355.0,384.7,9.8,0,Calibri,"Rs. 20,000 "
+15,72,622.3,362.1,738.5,371.9,9.8,0,Calibri,Division-IV of Part-IV of First 
+15,73,622.3,374.9,741.5,384.7,9.8,0,Calibri,Schedule read with R.10(i) of 
+15,74,622.3,386.9,688.3,396.7,9.8,0,Calibri,Tenth Schedule 
+15,75,439.9,362.1,498.3,371.9,9.8,0,Calibri,"Rs. 1,950 plus "
+15,76,439.9,374.9,498.4,384.7,9.8,0,Calibri,12.00% of the 
+15,77,439.9,386.9,518.5,396.7,9.8,0,Calibri,amount exceeding 
+15,78,439.9,398.9,499.0,408.7,9.8,0,Calibri,"Rs. 20,000 for "
+15,79,439.9,410.9,512.7,420.7,9.8,0,Calibri,commercial & Rs. 
+15,80,439.9,423.7,524.5,433.5,9.8,0,Calibri,"1,950 plus 5% of the "
+15,81,439.9,435.7,518.5,445.5,9.8,0,Calibri,amount exceeding 
+15,82,439.9,447.7,496.1,457.5,9.8,0,Calibri,"Rs.20,000 for "
+15,83,439.9,460.5,526.9,470.3,9.8,0,Calibri,industrial consumers 
+15,84,41.3,472.5,43.5,482.3,9.8,0,Calibri, 
+15,85,117.8,472.5,259.6,482.3,9.8,0,Calibri,Sub-section (1): Non-ATL domestic 
+15,86,117.8,484.5,164.4,494.3,9.8,0,Calibri,consumers 
+15,87,310.0,472.5,421.6,482.3,9.8,0,Calibri,Monthly bill is less than Rs. 
+15,88,310.0,484.5,340.8,494.3,9.8,0,Calibri,"25,000 "
+15,89,439.9,472.5,461.6,482.3,9.8,0,Calibri,Rs. 0 
+15,90,622.3,472.5,738.5,482.3,9.8,0,Calibri,Division-IV of Part-IV of First 
+15,91,622.3,484.5,741.5,494.3,9.8,0,Calibri,Schedule read with R.10(i) of 
+15,92,622.3,496.5,688.3,506.3,9.8,0,Calibri,Tenth Schedule 
+15,93,36.0,533.2,94.3,545.2,12.0,18,Calibri-BoldItalic,Disclaimer: 
+15,94,94.6,536.0,808.1,544.2,8.3,18,Calibri-BoldItalic,"This Withholding Tax Rates Card is an effort to facilitate taxpayers, withholding agents and other stakeholders. The original statute (Income Tax Ordinance, 2001, as amended) shall always prevail in case of any "
+15,95,36.0,546.5,626.4,554.8,8.3,18,Calibri-BoldItalic,contradiction/error herein. The Card may not be produced as a legal document before any court of law / legal forum nor can it be used for any statutory proceedings. 
+15,96,796.5,557.0,809.5,568.3,11.3,0,Calibri,15 
+15,97,36.0,570.5,38.6,581.8,11.3,0,Calibri, 
+16,0,291.3,25.5,555.8,43.6,18.0,16,Calibri-Bold,Withholding Income Tax Rate Card 
+16,1,299.5,55.7,545.7,65.5,9.8,16,Calibri-Bold,"UPDATED UP TO JUNE 30, 2026 AS PER FINANCE ACT, 2026 "
+16,2,421.1,67.8,423.3,77.5,9.8,16,Calibri-Bold, 
+16,3,51.0,98.4,80.1,107.4,9.0,16,Calibri-Bold,Section 
+16,4,120.8,98.4,209.2,107.4,9.0,16,Calibri-Bold,Ancillary Information-A 
+16,5,320.5,98.4,408.9,107.4,9.0,16,Calibri-Bold,Ancillary Information-B 
+16,6,463.9,98.4,502.7,107.4,9.0,16,Calibri-Bold,ATL Rates 
+16,7,553.2,98.4,610.1,107.4,9.0,16,Calibri-Bold,Non-ATL Rates 
+16,8,638.0,98.4,713.7,107.4,9.0,16,Calibri-Bold,Reference for Rates 
+16,9,36.0,128.2,38.6,139.5,11.3,0,Calibri, 
+16,10,41.3,142.1,43.5,151.9,9.8,0,Calibri, 
+16,11,117.8,142.1,259.6,151.9,9.8,0,Calibri,Sub-section (1): Non-ATL domestic 
+16,12,117.8,154.1,164.4,163.9,9.8,0,Calibri,consumers 
+16,13,310.0,142.1,425.3,151.9,9.8,0,Calibri,"Monthly bill is Rs. 25,000 or "
+16,14,310.0,154.1,334.0,163.9,9.8,0,Calibri,more 
+16,15,439.9,142.1,466.9,151.9,9.8,0,Calibri,7.50% 
+16,16,536.7,142.1,541.2,151.9,9.8,0,Calibri,  
+16,17,622.3,142.1,738.5,151.9,9.8,0,Calibri,Division-IV of Part-IV of First 
+16,18,622.3,154.1,741.5,163.9,9.8,0,Calibri,Schedule read with R.10(i) of 
+16,19,622.3,166.1,688.3,175.9,9.8,0,Calibri,Tenth Schedule 
+16,20,41.3,178.9,104.9,188.7,9.8,0,Calibri,236 Telephone 
+16,21,41.3,191.7,93.8,201.4,9.8,0,Calibri,and Internet 
+16,22,117.8,178.9,298.2,188.7,9.8,0,Calibri,In the case of a telephone subscriber (other 
+16,23,117.8,191.7,289.3,201.4,9.8,0,Calibri,than mobile phone subscriber) where the 
+16,24,117.8,203.7,288.2,213.5,9.8,0,Calibri,"amount of monthly bill exceeds Rs. 1,000 "
+16,25,439.9,178.9,498.2,188.7,9.8,0,Calibri,10.00% of the 
+16,26,439.9,191.7,499.0,201.4,9.8,0,Calibri,amount of bill 
+16,27,439.9,203.7,520.9,213.5,9.8,0,Calibri,"exceeding Rs 1,000 "
+16,28,622.3,178.9,725.8,188.7,9.8,0,Calibri,Division-V Part-IV of First 
+16,29,622.3,191.7,741.5,201.4,9.8,0,Calibri,Schedule read with R.10(l) of 
+16,30,622.3,203.7,688.3,213.5,9.8,0,Calibri,Tenth Schedule 
+16,31,117.8,215.7,301.5,225.5,9.8,0,Calibri,"In the case of subscribers of internet, mobile "
+16,32,117.8,227.7,262.5,237.5,9.8,0,Calibri,telephone and pre-paid internet or 
+16,33,117.8,240.5,182.4,250.3,9.8,0,Calibri,telephone card 
+16,34,439.9,215.7,498.2,225.5,9.8,0,Calibri,15.00% of the 
+16,35,439.9,227.7,510.2,237.5,9.8,0,Calibri,amount of bill or 
+16,36,439.9,240.5,485.6,250.3,9.8,0,Calibri,sales price 
+16,37,536.7,215.7,541.2,225.5,9.8,0,Calibri,  
+16,38,622.3,215.7,725.8,225.5,9.8,0,Calibri,Division-V Part-IV of First 
+16,39,622.3,227.7,741.5,237.5,9.8,0,Calibri,Schedule read with R.10(l) of 
+16,40,622.3,240.5,688.3,250.3,9.8,0,Calibri,Tenth Schedule 
+16,41,310.0,215.7,422.3,225.5,9.8,0,Calibri,Amount of bill or sale price 
+16,42,310.0,227.7,400.6,237.5,9.8,0,Calibri,of prepaid internet or 
+16,43,310.0,240.5,414.0,250.3,9.8,0,Calibri,telephone card or sale of 
+16,44,310.0,252.5,427.5,262.3,9.8,0,Calibri,units through any electronic 
+16,45,310.0,264.5,419.6,274.3,9.8,0,Calibri,medium or whatever form 
+16,46,41.3,277.3,95.9,287.0,9.8,0,Calibri,236A Sale by 
+16,47,41.3,289.3,102.1,299.1,9.8,0,Calibri,Public Auction 
+16,48,117.8,277.3,299.0,287.0,9.8,0,Calibri,Any property or good other than immovable 
+16,49,117.8,289.3,158.4,299.1,9.8,0,Calibri,property  
+16,50,439.9,277.3,524.5,287.0,9.8,0,Calibri,10.00% of gross sale 
+16,51,439.9,289.3,463.1,299.1,9.8,0,Calibri,price 
+16,52,536.7,277.3,602.7,287.0,9.8,0,Calibri,20.00% of gross 
+16,53,536.7,289.3,578.0,299.1,9.8,0,Calibri,sale price 
+16,54,310.0,314.1,314.5,323.8,9.8,0,Calibri,  
+16,55,439.9,314.1,519.2,323.8,9.8,0,Calibri,5.00% of gross sale 
+16,56,439.9,326.1,463.1,335.9,9.8,0,Calibri,price 
+16,57,536.7,314.1,602.7,323.8,9.8,0,Calibri,10.00% of gross 
+16,58,536.7,326.1,578.0,335.9,9.8,0,Calibri,sale price 
+16,59,622.3,277.3,743.8,287.0,9.8,0,Calibri,Division-VIII of Part-IV of First 
+16,60,622.3,289.3,753.5,299.1,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+16,61,622.3,302.1,662.0,311.8,9.8,0,Calibri,Schedule 
+16,62,117.8,314.1,275.0,323.8,9.8,0,Calibri,In case of immovable property sold by 
+16,63,117.8,326.1,262.3,335.9,9.8,0,Calibri,auction and sale by auction of train 
+16,64,117.8,338.1,293.5,347.9,9.8,0,Calibri,management services by Pakistan Railways 
+16,65,117.8,350.9,289.3,360.6,9.8,0,Calibri,Where the gross amount of consideration 
+16,66,117.8,363.6,281.5,373.4,9.8,0,Calibri,received does not exceed Rs. 50 million 
+16,67,622.3,314.1,743.8,323.8,9.8,0,Calibri,Division-VIII of Part-IV of First 
+16,68,622.3,326.1,753.5,335.9,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+16,69,622.3,338.1,662.0,347.9,9.8,0,Calibri,Schedule 
+16,70,41.3,350.9,100.4,360.6,9.8,0,Calibri,236C Transfer 
+16,71,41.3,363.6,98.2,373.4,9.8,0,Calibri,of Immovable 
+16,72,41.3,375.6,81.8,385.4,9.8,0,Calibri,Property  
+16,73,439.9,350.9,466.9,360.6,9.8,0,Calibri,2.75% 
+16,74,536.7,350.9,569.0,360.6,9.8,0,Calibri,11.50% 
+16,75,622.3,350.9,735.5,360.6,9.8,0,Calibri,Division-X of Part-IV of First 
+16,76,622.3,363.6,753.3,373.4,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+16,77,622.3,375.6,662.0,385.4,9.8,0,Calibri,Schedule 
+16,78,117.8,388.4,289.3,398.2,9.8,0,Calibri,Where the gross amount of consideration 
+16,79,117.8,400.4,300.5,410.2,9.8,0,Calibri,received exceeds Rs. 50 million but does not 
+16,80,117.8,412.4,208.6,422.2,9.8,0,Calibri,exceed Rs 100 million 
+16,81,310.0,388.4,312.2,398.2,9.8,0,Calibri, 
+16,82,439.9,388.4,466.9,398.2,9.8,0,Calibri,2.75% 
+16,83,536.7,388.4,569.0,398.2,9.8,0,Calibri,11.50% 
+16,84,622.3,388.4,735.5,398.2,9.8,0,Calibri,Division-X of Part-IV of First 
+16,85,622.3,400.4,753.3,410.2,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+16,86,622.3,412.4,662.0,422.2,9.8,0,Calibri,Schedule 
+16,87,117.8,425.2,289.3,435.0,9.8,0,Calibri,Where the gross amount of consideration 
+16,88,117.8,438.0,252.9,447.8,9.8,0,Calibri,received exceeds Rs. 100 million 
+16,89,117.8,462.8,299.8,472.5,9.8,0,Calibri,Total amount of bill from a person arranging 
+16,90,117.8,474.8,204.9,484.5,9.8,0,Calibri,or holding a function 
+16,91,310.0,462.8,314.5,472.5,9.8,0,Calibri,  
+16,92,439.9,462.8,472.1,472.5,9.8,0,Calibri,10.00% 
+16,93,536.7,462.8,569.0,472.5,9.8,0,Calibri,20.00% 
+16,94,622.3,462.8,737.8,472.5,9.8,0,Calibri,Division-Xl of Part-IV of First 
+16,95,622.3,474.8,753.3,484.5,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+16,96,622.3,486.8,662.0,496.6,9.8,0,Calibri,Schedule 
+16,97,310.0,425.2,312.2,435.0,9.8,0,Calibri, 
+16,98,439.9,425.2,466.9,435.0,9.8,0,Calibri,2.75% 
+16,99,536.7,425.2,569.0,435.0,9.8,0,Calibri,11.50% 
+16,100,622.3,425.2,735.5,435.0,9.8,0,Calibri,Division-X of Part-IV of First 
+16,101,622.3,438.0,753.3,447.8,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+16,102,622.3,450.0,662.0,459.8,9.8,0,Calibri,Schedule 
+16,103,41.3,462.8,107.1,472.5,9.8,0,Calibri,236CB Advance 
+16,104,41.3,474.8,70.4,484.5,9.8,0,Calibri,Tax on 
+16,105,41.3,486.8,92.2,496.6,9.8,0,Calibri,Functions & 
+16,106,41.3,499.6,87.0,509.3,9.8,0,Calibri,Gatherings 
+16,107,36.0,533.2,94.3,545.2,12.0,18,Calibri-BoldItalic,Disclaimer: 
+16,108,94.6,536.0,808.1,544.2,8.3,18,Calibri-BoldItalic,"This Withholding Tax Rates Card is an effort to facilitate taxpayers, withholding agents and other stakeholders. The original statute (Income Tax Ordinance, 2001, as amended) shall always prevail in case of any "
+16,109,36.0,546.5,626.4,554.8,8.3,18,Calibri-BoldItalic,contradiction/error herein. The Card may not be produced as a legal document before any court of law / legal forum nor can it be used for any statutory proceedings. 
+16,110,796.5,557.0,809.5,568.3,11.3,0,Calibri,16 
+16,111,36.0,570.5,38.6,581.8,11.3,0,Calibri, 
+17,0,291.3,25.5,555.8,43.6,18.0,16,Calibri-Bold,Withholding Income Tax Rate Card 
+17,1,299.5,55.7,545.7,65.5,9.8,16,Calibri-Bold,"UPDATED UP TO JUNE 30, 2026 AS PER FINANCE ACT, 2026 "
+17,2,421.1,67.8,423.3,77.5,9.8,16,Calibri-Bold, 
+17,3,51.0,98.4,80.1,107.4,9.0,16,Calibri-Bold,Section 
+17,4,120.8,98.4,209.2,107.4,9.0,16,Calibri-Bold,Ancillary Information-A 
+17,5,320.5,98.4,408.9,107.4,9.0,16,Calibri-Bold,Ancillary Information-B 
+17,6,463.9,98.4,502.7,107.4,9.0,16,Calibri-Bold,ATL Rates 
+17,7,553.2,98.4,610.1,107.4,9.0,16,Calibri-Bold,Non-ATL Rates 
+17,8,638.0,98.4,713.7,107.4,9.0,16,Calibri-Bold,Reference for Rates 
+17,9,36.0,128.2,38.6,139.5,11.3,0,Calibri, 
+17,10,41.3,142.1,98.2,151.9,9.8,0,Calibri,236G Sales to 
+17,11,41.3,154.1,89.2,163.9,9.8,0,Calibri,"Distributor, "
+17,12,41.3,166.1,79.4,175.9,9.8,0,Calibri,Dealer & 
+17,13,41.3,178.9,90.0,188.7,9.8,0,Calibri,Wholesaler 
+17,14,117.8,142.1,159.9,151.9,9.8,0,Calibri,Fertilizers 
+17,15,439.9,142.1,466.9,151.9,9.8,0,Calibri,0.25% 
+17,16,536.7,142.1,563.7,151.9,9.8,0,Calibri,0.70% 
+17,17,622.3,142.1,743.8,151.9,9.8,0,Calibri,Division-XIV of Part-IV of First 
+17,18,622.3,154.1,746.0,163.9,9.8,0,Calibri,"Schedule read with R.1, Tenth "
+17,19,622.3,166.1,662.0,175.9,9.8,0,Calibri,Schedule 
+17,20,117.8,178.9,205.6,188.7,9.8,0,Calibri,Other than fertilizers 
+17,21,310.0,178.9,314.5,188.7,9.8,0,Calibri,  
+17,22,439.9,178.9,466.9,188.7,9.8,0,Calibri,0.10% 
+17,23,536.7,178.9,563.7,188.7,9.8,0,Calibri,2.00% 
+17,24,622.3,178.9,743.8,188.7,9.8,0,Calibri,Division-XIV of Part-IV of First 
+17,25,622.3,190.9,745.8,200.7,9.8,0,Calibri,"Schedule read with R.1, Tenth "
+17,26,622.3,202.9,662.0,212.7,9.8,0,Calibri,Schedule 
+17,27,41.3,215.7,98.2,225.5,9.8,0,Calibri,236H Sales to 
+17,28,41.3,227.7,78.8,237.5,9.8,0,Calibri,Retailers 
+17,29,310.0,243.5,312.2,253.3,9.8,0,Calibri, 
+17,30,117.8,253.2,272.0,263.0,9.8,0,Calibri,Where the fair market value does not 
+17,31,117.8,265.3,205.6,275.0,9.8,0,Calibri,exceed Rs. 50 million 
+17,32,117.8,215.7,122.3,225.5,9.8,0,Calibri,  
+17,33,310.0,215.7,314.5,225.5,9.8,0,Calibri,  
+17,34,439.9,215.7,466.9,225.5,9.8,0,Calibri,0.50% 
+17,35,536.7,215.7,563.7,225.5,9.8,0,Calibri,2.50% 
+17,36,622.3,215.7,741.6,225.5,9.8,0,Calibri,Division-XV of Part-IV of First 
+17,37,622.3,227.7,753.5,237.5,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+17,38,622.3,240.5,662.0,250.3,9.8,0,Calibri,Schedule 
+17,39,41.3,253.2,104.1,263.0,9.8,0,Calibri,236K Purchase 
+17,40,41.3,265.3,98.2,275.0,9.8,0,Calibri,of Immovable 
+17,41,41.3,277.3,79.5,287.0,9.8,0,Calibri,Property 
+17,42,439.9,253.2,466.9,263.0,9.8,0,Calibri,1.25% 
+17,43,536.7,253.2,569.0,263.0,9.8,0,Calibri,10.50% 
+17,44,622.3,253.2,749.1,263.0,9.8,0,Calibri,Division-XVIII of Part-IV of First 
+17,45,622.3,265.3,753.3,275.0,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+17,46,622.3,277.3,662.0,287.0,9.8,0,Calibri,Schedule 
+17,47,117.8,290.0,296.7,299.8,9.8,0,Calibri,Where the fair market value exceeds Rs. 50 
+17,48,117.8,302.1,292.7,311.8,9.8,0,Calibri,million but does not exceed Rs 100 million 
+17,49,310.0,290.0,312.2,299.8,9.8,0,Calibri, 
+17,50,439.9,290.0,466.9,299.8,9.8,0,Calibri,1.25% 
+17,51,536.7,290.0,569.0,299.8,9.8,0,Calibri,14.50% 
+17,52,622.3,290.0,749.1,299.8,9.8,0,Calibri,Division-XVIII of Part-IV of First 
+17,53,622.3,302.1,753.3,311.8,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+17,54,622.3,314.8,662.0,324.6,9.8,0,Calibri,Schedule 
+17,55,117.8,327.6,301.3,337.4,9.8,0,Calibri,Where the fair market value exceeds Rs. 100 
+17,56,117.8,339.6,147.1,349.4,9.8,0,Calibri,million 
+17,57,117.8,364.4,284.8,374.2,9.8,0,Calibri,"Amount remitted abroad through credit, "
+17,58,117.8,376.4,210.1,386.2,9.8,0,Calibri,debit or prepaid cards 
+17,59,310.0,327.6,312.2,337.4,9.8,0,Calibri, 
+17,60,439.9,327.6,466.9,337.4,9.8,0,Calibri,1.25% 
+17,61,536.7,327.6,569.0,337.4,9.8,0,Calibri,18.50% 
+17,62,622.3,327.6,749.1,337.4,9.8,0,Calibri,Division-XVIII of Part-IV of First 
+17,63,622.3,339.6,753.3,349.4,9.8,0,Calibri,Schedule read with R.1 of Tenth 
+17,64,622.3,351.6,662.0,361.4,9.8,0,Calibri,Schedule 
+17,65,41.3,364.4,98.1,374.2,9.8,0,Calibri,236Y Amount 
+17,66,41.3,376.4,80.2,386.2,9.8,0,Calibri,Remitted 
+17,67,41.3,389.2,73.5,398.9,9.8,0,Calibri,Abroad 
+17,68,117.8,401.9,259.7,411.7,9.8,0,Calibri,Bonus shares issued by companies 
+17,69,439.9,401.9,472.1,411.7,9.8,0,Calibri,10.00% 
+17,70,536.7,401.9,569.0,411.7,9.8,0,Calibri,20.00% 
+17,71,622.3,401.9,760.8,411.7,9.8,0,Calibri,"Section 236Z read with R.1, Tenth "
+17,72,622.3,413.9,662.0,423.7,9.8,0,Calibri,Schedule 
+17,73,310.0,364.4,314.5,374.2,9.8,0,Calibri,  
+17,74,439.9,364.4,466.9,374.2,9.8,0,Calibri,0.50% 
+17,75,536.7,364.4,563.7,374.2,9.8,0,Calibri,1.00% 
+17,76,622.3,364.4,752.1,374.2,9.8,0,Calibri,Division-XXVII of Part-IV of First 
+17,77,622.3,376.4,758.6,386.2,9.8,0,Calibri,Schedule read with read with R.1 
+17,78,622.3,389.2,698.8,398.9,9.8,0,Calibri,of Tenth Schedule 
+17,79,41.3,401.9,90.7,411.7,9.8,0,Calibri,236Z Bonus 
+17,80,41.3,413.9,98.2,423.7,9.8,0,Calibri,Shares Issued 
+17,81,41.3,426.0,99.8,435.7,9.8,0,Calibri,by Companies 
+17,82,41.3,438.0,43.5,447.8,9.8,0,Calibri, 
+17,83,117.8,438.0,120.1,447.8,9.8,0,Calibri, 
+17,84,310.0,438.0,312.2,447.8,9.8,0,Calibri, 
+17,85,439.9,438.0,442.1,447.8,9.8,0,Calibri, 
+17,86,536.7,438.0,538.9,447.8,9.8,0,Calibri, 
+17,87,622.3,438.0,624.5,447.8,9.8,0,Calibri, 
+17,88,36.0,450.4,38.6,461.6,11.3,0,Calibri, 
+17,89,36.0,472.9,38.6,484.2,11.3,0,Calibri, 
+17,90,36.0,495.6,95.0,507.7,12.0,16,Calibri-Bold,ENDNOTES 
+17,91,36.0,533.2,94.3,545.2,12.0,18,Calibri-BoldItalic,Disclaimer: 
+17,92,94.6,536.0,808.1,544.2,8.3,18,Calibri-BoldItalic,"This Withholding Tax Rates Card is an effort to facilitate taxpayers, withholding agents and other stakeholders. The original statute (Income Tax Ordinance, 2001, as amended) shall always prevail in case of any "
+17,93,36.0,546.5,626.4,554.8,8.3,18,Calibri-BoldItalic,contradiction/error herein. The Card may not be produced as a legal document before any court of law / legal forum nor can it be used for any statutory proceedings. 
+17,94,796.5,557.0,809.5,568.3,11.3,0,Calibri,17 
+17,95,36.0,570.5,38.6,581.8,11.3,0,Calibri, 
+18,0,291.3,25.5,555.8,43.6,18.0,16,Calibri-Bold,Withholding Income Tax Rate Card 
+18,1,299.5,55.7,545.7,65.5,9.8,16,Calibri-Bold,"UPDATED UP TO JUNE 30, 2026 AS PER FINANCE ACT, 2026 "
+18,2,421.1,67.8,423.3,77.5,9.8,16,Calibri-Bold, 
+18,3,51.0,98.4,80.1,107.4,9.0,16,Calibri-Bold,Section 
+18,4,120.8,98.4,209.2,107.4,9.0,16,Calibri-Bold,Ancillary Information-A 
+18,5,320.5,98.4,408.9,107.4,9.0,16,Calibri-Bold,Ancillary Information-B 
+18,6,463.9,98.4,502.7,107.4,9.0,16,Calibri-Bold,ATL Rates 
+18,7,553.2,98.4,610.1,107.4,9.0,16,Calibri-Bold,Non-ATL Rates 
+18,8,638.0,98.4,713.7,107.4,9.0,16,Calibri-Bold,Reference for Rates 
+18,9,36.0,128.2,38.6,139.5,11.3,0,Calibri, 
+18,10,180.1,141.7,182.7,153.0,11.3,0,Calibri, 
+18,11,36.0,154.9,39.4,161.6,6.8,0,Calibri,1
+18,12,39.8,155.6,42.0,165.4,9.8,0,Calibri, 
+18,13,42.0,155.6,517.5,165.4,9.8,16,Calibri-Bold,"Special provisions in the First Schedule, Part-IV, Division-VII (clause 1) for rates against sections 231B(1) & 231B(3):"
+18,14,518.0,155.6,520.2,165.4,9.8,0,Calibri, 
+18,15,36.0,167.6,444.4,177.4,9.8,0,Calibri,Provided that the value for the purpose of 2[ ] of the above Table shall be in case of motor vehicle – 
+18,16,36.0,179.6,713.1,189.4,9.8,0,Calibri,"(i) imported in Pakistan, the import value assessed by the Customs authorities as increased by customs duty, federal excise duty and sales tax payable at import stage; "
+18,17,36.0,191.7,455.6,201.4,9.8,0,Calibri,"(ii) manufactured or assembled locally in Pakistan, the invoice value inclusive of all duties and taxes; or "
+18,18,36.0,204.4,300.2,214.2,9.8,0,Calibri,"(iii) auctioned, the auction value inclusive of all duties and taxes: "
+18,19,36.0,216.4,786.8,226.2,9.8,0,Calibri,"Provided further that in cases where engine capacity is not applicable and the value of vehicle is Rupees five million or mor e, the rate of tax collectible shall be 3% of the import value as "
+18,20,36.0,228.5,686.8,238.2,9.8,0,Calibri,"increased by customs duty, sales tax and federal excise duty in case of imported vehicles or invoice value in case of locally manufactured or assembled vehicles. "
+18,21,36.0,241.2,38.2,251.0,9.8,0,Calibri, 
+18,22,36.0,252.5,39.4,259.3,6.8,0,Calibri,2
+18,23,39.8,253.2,42.0,263.0,9.8,0,Calibri, 
+18,24,42.0,253.2,469.5,263.0,9.8,16,Calibri-Bold,"Special provisions in the First Schedule, Part-IV, Division-VII (clause 2) for rates against section 231B(2):"
+18,25,469.9,253.2,472.1,263.0,9.8,0,Calibri, 
+18,26,36.0,265.3,722.8,275.0,9.8,0,Calibri,"Provided that where the engine capacity is not applicable and value of vehicle is Rupees five million or more, the rate of tax collectible shall be Rupees twenty thousand; "
+18,27,36.0,277.3,676.3,287.0,9.8,0,Calibri,Provided further that the rate of tax to be collected under this clause shall be reduced by ten percent each year from the date of first registration in Pakistan. 
+18,28,36.0,290.0,38.2,299.8,9.8,0,Calibri, 
+18,29,36.0,301.3,39.4,308.1,6.8,0,Calibri,3
+18,30,39.8,302.1,42.0,311.8,9.8,0,Calibri, 
+18,31,42.0,302.1,241.7,311.8,9.8,16,Calibri-Bold,Special provisions for rates against section 234: 
+18,32,36.0,314.1,798.1,323.8,9.8,0,Calibri,"As per sub-rule (ha) of Tenth Schedule, tax collected under section 234 during the period starting from the date of commencement of Tax Laws (Second Amendment) Ordinance, 2022 and "
+18,33,36.0,326.8,617.8,336.6,9.8,0,Calibri,ending on the 30th day of June 2023 in respect of goods transport and passenger transport vehicle shall not be increased by hundred percent. 
+18,34,36.0,533.2,94.3,545.2,12.0,18,Calibri-BoldItalic,Disclaimer: 
+18,35,94.6,536.0,808.1,544.2,8.3,18,Calibri-BoldItalic,"This Withholding Tax Rates Card is an effort to facilitate taxpayers, withholding agents and other stakeholders. The original statute (Income Tax Ordinance, 2001, as amended) shall always prevail in case of any "
+18,36,36.0,546.5,626.4,554.8,8.3,18,Calibri-BoldItalic,contradiction/error herein. The Card may not be produced as a legal document before any court of law / legal forum nor can it be used for any statutory proceedings. 
+18,37,796.5,557.0,809.5,568.3,11.3,0,Calibri,18 
+18,38,36.0,570.5,38.6,581.8,11.3,0,Calibri, 

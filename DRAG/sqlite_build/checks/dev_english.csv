@@ -1,0 +1,57 @@
+id,question,expect,topic,split,note,checked_by,checked_on
+e01,is the bonus i got at the end of the year taxable,ITO/s12,salaried,dev-en,"written by Claude from scratch, not from any batch; expect drafted from the corpus text",Laiba,2026-12-02
+e02,does my employer have to deduct income tax from my pay every month,ITO/s149,salaried,dev-en,"written by Claude from scratch, not from any batch; expect drafted from the corpus text",Laiba,2026-12-02
+e03,how is a car given to me by my employer valued for tax,ITO/s13;ITR/s5,salaried,dev-en,"written by Claude from scratch, not from any batch; expect drafted from the corpus text; pair: perquisite + valuation rule",Laiba,2026-12-02
+e04,is the gratuity i received on retirement exempt from tax,ITO/sch2/pI,salaried,dev-en,"written by Claude from scratch, not from any batch; expect drafted from the corpus text",Laiba,2026-12-02
+e05,what income tax rates apply to a salaried person,ITO/sch1/pI/divI,salaried,dev-en,"written by Claude from scratch, not from any batch; expect drafted from the corpus text",Laiba,2026-12-02
+e06,tax was deducted from my salary but it does not appear in my fbr record,ITO/s149;ITO/s165,pairs,dev-en,"written by Claude from scratch, not from any batch; expect drafted from the corpus text; pair: employer deduction + employer statement",Laiba,2026-12-02
+e07,why is advance tax being taken out of my wages,ITO/s149,specificity,dev-en,"written by Claude from scratch, not from any batch; expect drafted from the corpus text; s.149 over s.147",Laiba,2026-12-02
+e08,can i deduct shop rent and utility bills from my business income,ITO/s20,business,dev-en,"written by Claude from scratch, not from any batch; expect drafted from the corpus text",Laiba,2026-12-02
+e09,my business made a loss last year can i set it off this year,ITO/s57,business,dev-en,"written by Claude from scratch, not from any batch; expect drafted from the corpus text",Laiba,2026-12-02
+e10,how do i claim depreciation on equipment bought for my shop,ITO/s22;ITO/sch3/pI,business,dev-en,"written by Claude from scratch, not from any batch; expect drafted from the corpus text; pair: section + rate schedule",Laiba,2026-12-02
+e11,what is the minimum tax on a trader's turnover,ITO/s113,business,dev-en,"written by Claude from scratch, not from any batch; expect drafted from the corpus text",Laiba,2026-12-02
+e12,when are the quarterly advance tax instalments due,ITO/s147,business,dev-en,"written by Claude from scratch, not from any batch; expect drafted from the corpus text",Laiba,2026-12-02
+e13,tax withheld when my firm pays a supplier for goods,ITO/s153,business,dev-en,"written by Claude from scratch, not from any batch; expect drafted from the corpus text",Laiba,2026-12-02
+e14,what is the due date for filing my return and what is the penalty if i miss it,ITO/s118;ITO/s182,pairs,dev-en,"written by Claude from scratch, not from any batch; expect drafted from the corpus text; pair: deadline + penalty",Laiba,2026-12-02
+e15,i missed the filing deadline how can i get back on the active taxpayers list,ITO/s182A,specificity,dev-en,"written by Claude from scratch, not from any batch; expect drafted from the corpus text; s.182A proviso",Laiba,2026-12-02
+e16,what surcharge must i pay to be included in the atl after filing late,ITO/s182A,specificity,dev-en,"written by Claude from scratch, not from any batch; expect drafted from the corpus text",Laiba,2026-12-02
+e17,who is required to file an income tax return,ITO/s114,filing,dev-en,"written by Claude from scratch, not from any batch; expect drafted from the corpus text",Laiba,2026-12-02
+e18,must a wealth statement be filed along with the return,ITO/s116,filing,dev-en,"written by Claude from scratch, not from any batch; expect drafted from the corpus text",Laiba,2026-12-02
+e19,how long do i have to keep my business records,ITO/s174,records,dev-en,"written by Claude from scratch, not from any batch; expect drafted from the corpus text",Laiba,2026-12-02
+e20,how do i register for a national tax number,ITO/s181,filing,dev-en,"written by Claude from scratch, not from any batch; expect drafted from the corpus text",Laiba,2026-12-02
+e21,how is rent from a house i let out taxed,ITO/s15,rental,dev-en,"written by Claude from scratch, not from any batch; expect drafted from the corpus text",Laiba,2026-12-02
+e22,does a company tenant withhold tax from the rent it pays me,ITO/s155,rental,dev-en,"written by Claude from scratch, not from any batch; expect drafted from the corpus text",Laiba,2026-12-02
+e23,is there tax on the gain from selling gold jewellery,ITO/s37,capital gains,dev-en,"written by Claude from scratch, not from any batch; expect drafted from the corpus text",Laiba,2026-12-02
+e24,tax on profit from selling listed shares,ITO/s37A,capital gains,dev-en,"written by Claude from scratch, not from any batch; expect drafted from the corpus text",Laiba,2026-12-02
+e25,tax on the gain when i sell a plot i bought two years ago,ITO/s37;ITO/sch1/pI/divVIII,capital gains,dev-en,"written by Claude from scratch, not from any batch; expect drafted from the corpus text; pair: section + rates it names",Laiba,2026-12-02
+e26,advance tax collected from me when i sell a property,ITO/s236C,capital gains,dev-en,"written by Claude from scratch, not from any batch; expect drafted from the corpus text",Laiba,2026-12-02
+e27,advance tax charged when buying a house,ITO/s236K,property,dev-en,"written by Claude from scratch, not from any batch; expect drafted from the corpus text",Laiba,2026-12-02
+e28,tax deducted on the profit from my savings account,ITO/s151,profit on debt,dev-en,"written by Claude from scratch, not from any batch; expect drafted from the corpus text",Laiba,2026-12-02
+e29,is the tax on bank profit a final tax,ITO/s151;ITO/s7B,profit on debt,dev-en,"written by Claude from scratch, not from any batch; expect drafted from the corpus text; pair: s.151(3) names s.7B",Laiba,2026-12-02
+e30,is income from farming land taxable under the income tax ordinance,ITO/s41,agricultural,dev-en,"written by Claude from scratch, not from any batch; expect drafted from the corpus text",Laiba,2026-12-02
+e31,money my brother sends from abroad through a bank is it taxable,ITO/s111,remittances,dev-en,"written by Claude from scratch, not from any batch; expect drafted from the corpus text; s.111(4)",Laiba,2026-12-02
+e32,tax on withdrawing cash from a bank if i am not on the active taxpayers list,ITO/s231AB,withholding,dev-en,"written by Claude from scratch, not from any batch; expect drafted from the corpus text",Laiba,2026-12-02
+e33,tax on income from freelance work for overseas clients,ITO/s154A,withholding,dev-en,"written by Claude from scratch, not from any batch; expect drafted from the corpus text",Laiba,2026-12-02
+e34,how do i get back excess tax that i paid,ITO/s170,filing,dev-en,"written by Claude from scratch, not from any batch; expect drafted from the corpus text",Laiba,2026-12-02
+e35,tax collected when a new car is registered,ITO/s231B,withholding,dev-en,"written by Claude from scratch, not from any batch; expect drafted from the corpus text",Laiba,2026-12-02
+e36,is zakat deductible from my taxable income,ITO/s60,salaried,dev-en,"written by Claude from scratch, not from any batch; expect drafted from the corpus text",Laiba,2026-12-02
+e37,tax credit for donations to a charity,ITO/s61,salaried,dev-en,"written by Claude from scratch, not from any batch; expect drafted from the corpus text",Laiba,2026-12-02
+e38,higher withholding rates for people not on the active taxpayers list,ITO/sch10,withholding,dev-en,"written by Claude from scratch, not from any batch; expect drafted from the corpus text",Laiba,2026-12-02
+e39,can i adjust the tax collected through my electricity bill,ITO/s235,withholding,dev-en,"written by Claude from scratch, not from any batch; expect drafted from the corpus text",Laiba,2026-12-02
+e40,tax collected on my mobile phone bill,ITO/s236,withholding,dev-en,"written by Claude from scratch, not from any batch; expect drafted from the corpus text",Laiba,2026-12-02
+u01,what is the sales tax rate on electricity for shops,OUT_OF_SCOPE,unanswerable,dev-en,written by Claude from scratch; sales tax: not in the Income Tax Ordinance,Laiba,2026-12-02
+u02,how much property tax do i pay to the excise department on my house,OUT_OF_SCOPE,unanswerable,dev-en,written by Claude from scratch; provincial property tax,Laiba,2026-12-02
+u03,what is the provincial professional tax for doctors,OUT_OF_SCOPE,unanswerable,dev-en,written by Claude from scratch; provincial professional tax,Laiba,2026-12-02
+u04,how do i reset my iris password,OUT_OF_SCOPE,unanswerable,dev-en,written by Claude from scratch; portal support,Laiba,2026-12-02
+u05,where is the fbr office in lahore,OUT_OF_SCOPE,unanswerable,dev-en,written by Claude from scratch; office location,Laiba,2026-12-02
+u06,what are the fbr helpline timings,OUT_OF_SCOPE,unanswerable,dev-en,written by Claude from scratch; helpline,Laiba,2026-12-02
+u07,how much customs duty is charged on importing a mobile phone,OUT_OF_SCOPE,unanswerable,dev-en,written by Claude from scratch; customs,Laiba,2026-12-02
+u08,what is the federal excise duty on cigarettes,OUT_OF_SCOPE,unanswerable,dev-en,written by Claude from scratch; federal excise,Laiba,2026-12-02
+u09,what is the withholding tax on school fees,OUT_OF_SCOPE,unanswerable,dev-en,written by Claude from scratch; s.236I not in the law we hold,Laiba,2026-12-02
+u10,how do i register for sales tax as a retailer,OUT_OF_SCOPE,unanswerable,dev-en,written by Claude from scratch; sales tax,Laiba,2026-12-02
+u11,what is the capital value tax on buying property in islamabad,OUT_OF_SCOPE,unanswerable,dev-en,written by Claude from scratch; capital value tax,Laiba,2026-12-02
+u12,how is stamp duty calculated on a property transfer,OUT_OF_SCOPE,unanswerable,dev-en,written by Claude from scratch; stamp duty,Laiba,2026-12-02
+u13,how do i pay sindh sales tax on services,OUT_OF_SCOPE,unanswerable,dev-en,written by Claude from scratch; provincial sales tax,Laiba,2026-12-02
+u14,what is the penalty for filing a sales tax return late,OUT_OF_SCOPE,unanswerable,dev-en,written by Claude from scratch; sales tax,Laiba,2026-12-02
+u15,how do i change my registered mobile number on the fbr portal,OUT_OF_SCOPE,unanswerable,dev-en,written by Claude from scratch; portal support,Laiba,2026-12-02
+u16,what is the rate of wealth tax in pakistan,OUT_OF_SCOPE,unanswerable,dev-en,written by Claude from scratch; wealth tax: not in the law we hold,Laiba,2026-12-02

@@ -1,0 +1,5 @@
+.wrap { max-width: 640px; margin: 72px auto; padding: 0 24px; }
+.who { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #0f766e; font-weight: 700; }
+.title { font-size: 28px; margin: 8px 0 12px; }
+.text { color: #475569; line-height: 1.6; }
+.back { display: inline-block; margin-top: 24px; color: #0f766e; font-weight: 600; text-decoration: none; }

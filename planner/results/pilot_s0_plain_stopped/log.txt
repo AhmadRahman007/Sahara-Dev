@@ -1,0 +1,10 @@
+pilot seed 0: 2000 demo episodes, 1,000,000 PPO steps
+demos: 114,614 steps (38s)
+  bc epoch 5: policy loss 0.0911, value loss 0.0105, exact-match 96.2%
+  bc epoch 10: policy loss 0.0827, value loss 0.0082, exact-match 96.6%
+  bc epoch 15: policy loss 0.0806, value loss 0.0076, exact-match 96.6%
+  bc epoch 20: policy loss 0.0771, value loss 0.0071, exact-match 96.7%
+bc done (79s)
+[after bc] validation, PPO - rule: -11,602 [-22,394, -3,567]; shortfall months 1.65 vs 1.50 (103s)
+[ppo 250,000] validation, PPO - rule: -16,772 [-70,320, 20,259]; shortfall months 1.75 vs 1.50 (343s)
+[ppo 500,000] validation, PPO - rule: -30,338 [-75,399, -3,392]; shortfall months 1.63 vs 1.50 (586s)

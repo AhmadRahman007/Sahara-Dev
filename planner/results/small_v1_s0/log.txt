@@ -1,0 +1,21 @@
+  bc epoch 5: policy loss 0.0279, value loss 0.0021, exact-match 98.9%
+  bc epoch 10: policy loss 0.0212, value loss 0.0011, exact-match 99.2%
+  bc epoch 15: policy loss 0.0183, value loss 0.0008, exact-match 99.3%
+  bc epoch 20: policy loss 0.0186, value loss 0.0007, exact-match 99.3%
+seed 0: bc done (73s)
+[after bc] PPO - rule: -218 [-4,375, 3,827] (86s)  <- best, saved
+[ppo 100,000] PPO - rule: 8,342 [3,236, 14,357] (216s)  <- best, saved
+[ppo 200,000] PPO - rule: 10,741 [4,486, 17,865] (346s)  <- best, saved
+[ppo 300,000] PPO - rule: 16,020 [7,963, 25,167] (479s)  <- best, saved
+[ppo 400,000] PPO - rule: 17,779 [9,634, 26,918] (617s)  <- best, saved
+[ppo 500,000] PPO - rule: 17,650 [9,284, 27,184] (750s)
+[ppo 600,000] PPO - rule: 16,453 [8,297, 25,663] (885s)
+[ppo 700,000] PPO - rule: 16,735 [8,611, 25,884] (1,018s)
+[ppo 800,000] PPO - rule: 18,037 [9,733, 27,231] (1,147s)  <- best, saved
+[ppo 900,000] PPO - rule: 18,600 [9,845, 28,401] (1,281s)  <- best, saved
+[ppo 1,000,000] PPO - rule: 21,353 [11,233, 32,739] (1,414s)  <- best, saved
+[ppo 1,100,000] PPO - rule: 19,513 [10,630, 29,527] (1,544s)
+[ppo 1,200,000] PPO - rule: 22,244 [12,025, 33,564] (1,675s)  <- best, saved
+[ppo 1,300,000] PPO - rule: 27,977 [14,497, 46,310] (1,801s)  <- best, saved
+[ppo 1,400,000] PPO - rule: 21,407 [12,606, 30,963] (1,932s)
+[ppo 1,500,000] PPO - rule: 30,636 [16,529, 48,980] (2,061s)  <- best, saved

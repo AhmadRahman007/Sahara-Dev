@@ -1,0 +1,2 @@
+question,expect,route,why,checked_by,checked_on,decision_needed
+withholding on rent paid for my shop,ITO/s155,bm25,business: s.155 rent of immoveable property (OUTSIDE the signed business scope),,,"s.155 (rent withholding) is outside the signed business scope: add it to scope_business.csv with a sign-off and a concept row such as 'rent paid', or leave it out of scope"

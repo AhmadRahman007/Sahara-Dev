@@ -181,3 +181,6 @@ nisaab/data/prospective/
 
 # Nisaab service: the reader password
 services/nisaab/reader.env
+
+# pip install -e nisaab
+*.egg-info/

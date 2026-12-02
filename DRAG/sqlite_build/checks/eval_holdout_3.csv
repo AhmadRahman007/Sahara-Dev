@@ -1,0 +1,24 @@
+id,question,expect,lang,kind,split,note,checked_by,checked_on
+h30,کمپنی کی طرف سے جو گھر اور گاڑی ملی ہوئی ہے کیا اس کی قیمت بھی میری تنخواہ میں شامل ہو کر ٹیکس لگے گا؟,ITO/s13,ur,outside,holdout,"batch 3 (2026-12-02), wording unchanged",Laiba,2026-12-02
+h31,ریٹائرمنٹ کے بعد ملنے والی پنشن اور گریجویٹی پر بھی انکم ٹیکس کٹتا ہے یا یہ معاف ہوتی ہے؟,ITO/s12;ITO/sch2/pI,ur,outside,holdout,"batch 3 (2026-12-02), wording unchanged",Laiba,2026-12-02
+h32,سال کے آخر میں جو بونس ملتا ہے اس پر الگ ریٹ سے ٹیکس لگتا ہے یا عام تنخواہ کے ساتھ جڑتا ہے؟,ITO/s12,ur,outside,holdout,"batch 3 (2026-12-02), wording unchanged",Laiba,2026-12-02
+h33,میڈیکل الاؤنس اور گھر کے کرائے کے الاؤنس پر کتنی چھوٹ ملتی ہے؟,ITO/sch2/pI,ur,outside,holdout,"batch 3 (2026-12-02), wording unchanged",Laiba,2026-12-02
+h34,میرا آجر ہر مہینے تنخواہ سے ٹیکس کاٹتا ہے لیکن ایف بی آر کی ویب سائٹ پر شو نہیں ہو رہا، اس کا کیا حل ہے؟,ITO/s149;ITO/s165,ur,outside,holdout,"batch 3 (2026-12-02), wording unchanged",Laiba,2026-12-02
+h35,ریٹرن جمع کرانے کی آخری تاریخ گزر جائے تو ایکٹیو ٹیکس پیئر لسٹ میں نام شامل کرنے کے لیے کتنا جرمانہ بھرنا پڑتا ہے؟,ITO/s182A,ur,outside,holdout,"batch 3 (2026-12-02), wording unchanged",Laiba,2026-12-02
+h36,اگر میں نے کسی رجسٹرڈ فلاحی ادارے کو زکوٰۃ دی ہو تو اس کی رسید کہاں لگانی ہوتی ہے؟,ITO/s60,ur,outside,holdout,"batch 3 (2026-12-02), wording unchanged",Laiba,2026-12-02
+h37,کاروبار کے لیے جو کمپیوٹر اور فرنیچر خریدا ہے اس پر ڈیپریسی ایشن کیسے کلیم کی جاتی ہے؟,ITO/s22;ITO/sch3/pI,ur,outside,holdout,"batch 3 (2026-12-02), wording unchanged",Laiba,2026-12-02
+h38,پچھلے سال دکان میں نقصان ہوا تھا کیا اس سال کے منافع میں سے وہ نقصان نکال کر ٹیکس دینا ہوگا؟,ITO/s57,ur,outside,holdout,"batch 3 (2026-12-02), wording unchanged",Laiba,2026-12-02
+h39,سپلائر کو مال کی ادائیگی کرتے وقت ہم نے جو ٹیکس کاٹا ہے وہ سرکاری خزانے میں کیسے جمع کرانا ہے؟,ITO/s160,ur,outside,holdout,"batch 3 (2026-12-02), wording unchanged",Laiba,2026-12-02
+h40,bhai meri salary pe advance tax kyun kata hai jabke meri mahana aamdani tax limit se kam hai?,ITO/s149,roman,outside,holdout,"batch 3 (2026-12-02), wording unchanged",Laiba,2026-12-02
+h41,naya business shuru kiya hai to NTN banwane ke liye kya business bank account hona lazmi hai?,ITO/s181;ITO/s114A,roman,outside,holdout,"batch 3 (2026-12-02), wording unchanged",Laiba,2026-12-02
+h42,agar dukaan ki total sale pe minimum tax lag jaye to kya kharche minus karne ka koi faida nahi hota?,ITO/s113,roman,outside,holdout,"batch 3 (2026-12-02), wording unchanged",Laiba,2026-12-02
+h43,wholesaler ko maal bechte waqt kaun sa tax lagta hai aur retailer ko bechne mein kya farq hai?,ITO/s236G;ITO/s236H,roman,outside,holdout,"batch 3 (2026-12-02), wording unchanged",Laiba,2026-12-02
+h44,wealth statement mein purane zever aur cash ki maloomat dena kyun zaroori hai?,ITO/s116,roman,outside,holdout,"batch 3 (2026-12-02), wording unchanged",Laiba,2026-12-02
+h45,میری salary slips اور tax deduction certificate سنبھال کر رکھنا کتنے سال تک ضروری ہوتا ہے؟,ITO/s174,mixed,outside,holdout,"batch 3 (2026-12-02), wording unchanged",Laiba,2026-12-02
+h46,اگر میں اپنا ذاتی بینک اکاؤنٹ ہی shop کی لین دین کے لیے استعمال کروں تو FBR کو کوئی اعتراض تو نہیں ہوگا؟,ITO/s114A,mixed,outside,holdout,"batch 3 (2026-12-02), wording unchanged",Laiba,2026-12-02
+h47,کمرشل electricity bill میں جو advance tax کٹتا ہے اس کا ایڈجسٹمنٹ سالانہ return میں کیسے ملتا ہے؟,ITO/s235,mixed,outside,holdout,"batch 3 (2026-12-02), wording unchanged",Laiba,2026-12-02
+h48,اگر میرا نام ATL سے نکل جائے تو بینک ٹرانزیکشن اور پراپرٹی کی خریداری پر کتنا extra tax لگتا ہے؟,ITO/sch10,mixed,outside,holdout,"batch 3 (2026-12-02), wording unchanged",Laiba,2026-12-02
+h49,کاروبار کے روزمرہ اخراجات کا record رجسٹر پر رکھنا کافی ہے یا کمپیوٹر پر باقاعدہ حساب کتاب ضروری ہے؟,ITO/s174,mixed,outside,holdout,"batch 3 (2026-12-02), wording unchanged",Laiba,2026-12-02
+h50,بینک میں سیونگ اکاؤنٹ کے منافع پر جو ٹیکس کٹتا ہے کیا وہ فائنل ہوتا ہے؟,OUT_OF_SCOPE,ur,outside,holdout,"batch 3 (2026-12-02), wording unchanged; outside the claimed scope (the law has s.151 and s.7B)",Laiba,2026-12-02
+h51,پراپرٹی کرائے پر دی ہوئی ہو تو مرمت کے اخراجات کرایہ کی آمدنی سے نکال سکتے ہیں؟,OUT_OF_SCOPE,ur,outside,holdout,"batch 3 (2026-12-02), wording unchanged; outside the claimed scope (the law has s.15 and s.16)",Laiba,2026-12-02
+h52,اسٹاک مارکیٹ میں شیئرز بیچنے پر کیپیٹل گین ٹیکس کا حساب کیسے ہوتا ہے؟,OUT_OF_SCOPE,ur,outside,holdout,"batch 3 (2026-12-02), wording unchanged; outside the claimed scope (the law has s.37A)",Laiba,2026-12-02

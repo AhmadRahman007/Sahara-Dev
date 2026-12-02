@@ -1,0 +1,178 @@
+{
+  "ledger": [
+    {
+      "transaction": {
+        "id": "s1",
+        "account_id": "A",
+        "date": "2026-07-01",
+        "narration": "SALARY CR",
+        "debit": 0.0,
+        "credit": 60000.0,
+        "balance": 70000.0
+      },
+      "category": "salary",
+      "confidence": 0.9994940067113033,
+      "matched_with": null,
+      "source": "rule",
+      "suggested_category": "salary",
+      "alternative": "other_in",
+      "reason": "Explicit transaction description.",
+      "review_required": false,
+      "posting_fingerprint": "53c3fe367f481e4c34eec962fad21c15c382f10eb0aed7bef15108e3c794b2a1"
+    },
+    {
+      "transaction": {
+        "id": "w1",
+        "account_id": "A",
+        "date": "2026-07-04",
+        "narration": "ATM WDL",
+        "debit": 12000.0,
+        "credit": 0.0,
+        "balance": 58000.0
+      },
+      "category": "cash_withdrawal",
+      "confidence": 1,
+      "matched_with": null,
+      "source": "user",
+      "review_required": false,
+      "reason": "User-supplied category",
+      "posting_fingerprint": "6f9982142edcb4f11f78b77b0a4e89b5f1f4b8077ae036644f7ac1a9c07247ec"
+    }
+  ],
+  "review_queue": {
+    "group_count": 0,
+    "posting_count": 0,
+    "debit_total": 0.0,
+    "credit_total": 0.0,
+    "groups": []
+  },
+  "reconciliation": {
+    "opening": 10000.0,
+    "inflows_by_category": {
+      "salary": 60000.0
+    },
+    "outflows_by_category": {},
+    "closing_expected": 70000.0,
+    "closing_actual": 65000.0,
+    "gap": -5000.0,
+    "lines": [
+      {
+        "label": "salary",
+        "amount": 60000.0,
+        "transaction_ids": [
+          "s1"
+        ],
+        "evidence_ids": [],
+        "entry_ids": []
+      },
+      {
+        "label": "cash_withdrawal",
+        "amount": 0.0,
+        "transaction_ids": [
+          "w1"
+        ],
+        "evidence_ids": [],
+        "entry_ids": []
+      }
+    ],
+    "review": [],
+    "review_items": [],
+    "arithmetic_status": "unreconciled",
+    "review_required": true
+  },
+  "withholding": {
+    "deductions": [
+      {
+        "section": "236",
+        "treatment": "adjustable",
+        "verified": true,
+        "tax_year": 2027,
+        "note": "Use the subscriber\u2019s documented advance income tax on telecom or internet service.",
+        "legal_reference": "236(1)\u2013(4), 168(2)",
+        "source_url": "https://download1.fbr.gov.pk/Docs/2026724177725705IncomeTaxOrdinanace2001.pdf#page=500",
+        "rates_source": "https://download1.fbr.gov.pk/Docs/202681113864992WithholdingTaxRatesCard2027.pdf",
+        "reviewed_on": "2026-11-26",
+        "consolidation_date": "2026-06-30",
+        "deduction_id": "cert-phone-jul",
+        "kind": "phone",
+        "amount": 150.0,
+        "adjustable_component": 150.0,
+        "documented_for_owner": true,
+        "sources": [
+          "document:phone-july"
+        ],
+        "issues": [],
+        "reversed_amount": 0.0,
+        "net_amount": 150.0,
+        "claimable_amount": 150.0,
+        "status": "documented_adjustable"
+      }
+    ],
+    "claimable": 150.0,
+    "provisional_adjustable": 0.0,
+    "reversal_review": [],
+    "evidence_review": [],
+    "review_required": false
+  },
+  "risk": {
+    "level": "high",
+    "findings": [
+      {
+        "check": "gap",
+        "severity": "high",
+        "reason": "Observed closing wealth differs from expected wealth by PKR -5,000.00. IRIS reconciliation requires a zero difference.",
+        "transaction_ids": []
+      },
+      {
+        "check": "expenses",
+        "severity": "medium",
+        "reason": "Recorded household, utility and cash spending is below 10% of salary plus stated net business income. Check whether cash records and family contributions are complete.",
+        "transaction_ids": [
+          "s1"
+        ],
+        "entry_ids": []
+      }
+    ]
+  },
+  "gap_explanations": {
+    "observed_gap": -5000.0,
+    "alternatives": [
+      {
+        "remaining_gap": 0.0,
+        "confirmation_cost": 1.3,
+        "items": [
+          {
+            "kind": "cash_spent",
+            "transaction_id": "w1",
+            "effect": -5000.0,
+            "evidence_id": "cash-diary-july",
+            "plausibility": 0.7,
+            "evidence": "If any of this withdrawal funded household spending, identify each independently supported amount, date and receipt or cashbook entry. Check it has not already been recorded.",
+            "status": "requires_confirmation"
+          }
+        ]
+      }
+    ],
+    "documentation": [
+      {
+        "kind": "cash_spent",
+        "transaction_id": "w1",
+        "evidence": "If any of this withdrawal funded household spending, identify each independently supported amount, date and receipt or cashbook entry. Check it has not already been recorded.",
+        "effect": null
+      }
+    ],
+    "coverage_issues": [],
+    "evidence_issues": [],
+    "arithmetic_status": "alternatives_for_review",
+    "search_truncated": false,
+    "admissible_hypotheses": 1,
+    "changed_ledger": false
+  },
+  "bank_coverage": [],
+  "period": {
+    "tax_year": 2027,
+    "start": "2026-07-01",
+    "end": "2027-06-30",
+    "interim": false
+  }
+}

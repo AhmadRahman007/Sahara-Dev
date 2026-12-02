@@ -1,0 +1,62 @@
+{
+  "statements": [
+    {
+      "account_id": "A",
+      "opening_balance": 10000,
+      "closing_balance": 58000,
+      "transactions": [
+        {
+          "id": "s1",
+          "date": "2026-07-01",
+          "narration": "SALARY CR",
+          "debit": 0,
+          "credit": 60000,
+          "balance": 70000
+        },
+        {
+          "id": "w1",
+          "date": "2026-07-04",
+          "narration": "ATM WDL",
+          "debit": 12000,
+          "credit": 0,
+          "balance": 58000
+        }
+      ]
+    }
+  ],
+  "opening_wealth": {
+    "opening": {
+      "cash": 0,
+      "assets": {},
+      "liabilities": {}
+    },
+    "closing": {
+      "cash": 7000,
+      "assets": {},
+      "liabilities": {}
+    },
+    "context": {
+      "category_overrides": {
+        "w1": "cash_withdrawal"
+      },
+      "gap_evidence": [
+        {
+          "kind": "cash_spent",
+          "transaction_id": "w1",
+          "amount": 5000,
+          "evidence_id": "cash-diary-july"
+        }
+      ]
+    }
+  },
+  "documents": [
+    {
+      "id": "phone-july",
+      "tax_year": 2027,
+      "kind": "phone",
+      "tax_withheld": 150,
+      "taxpayer_match": true,
+      "evidence_ref": "cert-phone-jul"
+    }
+  ]
+}

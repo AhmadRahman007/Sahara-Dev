@@ -7,14 +7,21 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "postinstall": "node scripts/copy-ocr-assets.mjs"
+    "postinstall": "node scripts/copy-ocr-assets.mjs && node scripts/copy-voice-runtime.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "voice:models": "node scripts/fetch-whisper-models.mjs",
+    "tts:models": "node scripts/fetch-tts-models.mjs"
   },
   "dependencies": {
+    "@huggingface/transformers": "^4.3.2",
     "@supabase/supabase-js": "^2.104.0",
     "@tesseract.js-data/eng": "^1.0.0",
     "next": "16.2.4",
+    "onnxruntime-web": "1.31.0-dev.20260914-8d85527a0",
+    "pdfjs-dist": "^6.3.289",
     "react": "19.2.4",
     "react-dom": "19.2.4",
+    "server-only": "^0.0.1",
     "tesseract.js": "^7.0.0"
   },
   "devDependencies": {

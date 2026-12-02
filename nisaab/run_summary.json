@@ -1,0 +1,116 @@
+{
+  "backend": "NumPy",
+  "cnn": {
+    "synthetic": {
+      "accuracy": {
+        "mean": 0.9379208754208754,
+        "sd": 0.010264097978330973
+      },
+      "macro_f1": {
+        "mean": 0.9121700236027005,
+        "sd": 0.0069044425521527135
+      }
+    },
+    "public": {
+      "accuracy": {
+        "mean": 0.8362573099415206,
+        "sd": 0.06641998065263476
+      },
+      "macro_f1": {
+        "mean": 0.19909599509098885,
+        "sd": 0.009938044375328425
+      }
+    },
+    "external": {
+      "accuracy": {
+        "mean": 0.671361502347418,
+        "sd": 0.16711241061556512
+      },
+      "macro_f1": {
+        "mean": 0.16200087071954525,
+        "sd": 0.018027819812277596
+      }
+    }
+  },
+  "public_rows": 57,
+  "transfer": {
+    "correct": 192,
+    "proposed": 192,
+    "known_pairs": 192,
+    "precision": 1.0,
+    "recall": 1.0
+  },
+  "parity": {
+    "runtime": "1.21.0",
+    "backend": "NumPy vs ONNX Runtime",
+    "examples": 100,
+    "max_abs_logit_difference": 3.814697265625e-06,
+    "batch_errors": {
+      "1": 2.384185791015625e-06,
+      "7": 2.86102294921875e-06,
+      "100": 3.814697265625e-06
+    },
+    "onnx_bytes": 24075
+  },
+  "test_runner": "unittest",
+  "test_groups": [
+    "accounting_edges",
+    "api_period",
+    "classifier_robustness",
+    "core",
+    "corpus",
+    "decisions",
+    "gap",
+    "import_csv",
+    "integration",
+    "model",
+    "review_queue",
+    "review_workflow",
+    "risk",
+    "withholding"
+  ],
+  "corpus": {
+    "training": 58,
+    "public_regression": 57,
+    "external": 213,
+    "prospective": 10
+  },
+  "operational": {
+    "synthetic": {
+      "rows": 1584,
+      "accepted": 802,
+      "accepted_correct": 802,
+      "review_count": 782,
+      "review_groups": 782,
+      "advisor_first_correct": 687,
+      "advisor_top_two_correct": 724
+    },
+    "public_regression": {
+      "rows": 57,
+      "accepted": 41,
+      "accepted_correct": 41,
+      "review_count": 16,
+      "review_groups": 7,
+      "advisor_first_correct": 15,
+      "advisor_top_two_correct": 16
+    },
+    "external": {
+      "rows": 213,
+      "accepted": 47,
+      "accepted_correct": 47,
+      "review_count": 166,
+      "review_groups": 27,
+      "advisor_first_correct": 156,
+      "advisor_top_two_correct": 164
+    },
+    "prospective": {
+      "rows": 10,
+      "accepted": 0,
+      "accepted_correct": 0,
+      "review_count": 10,
+      "review_groups": 5,
+      "advisor_first_correct": 10,
+      "advisor_top_two_correct": 10
+    }
+  }
+}
