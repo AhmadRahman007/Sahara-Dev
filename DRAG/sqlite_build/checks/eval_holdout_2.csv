@@ -1,0 +1,16 @@
+id,question,expect,lang,kind,split,note,checked_by,checked_on
+h15,بھائی میرا پہلی بار ٹیکس ریٹرن فائل کرنا ہے، مجھے کون کون سے کاغذات چاہئیں؟,ITO/s114;ITO/s116,ur,outside,holdout,"batch 2, written outside the team (2026-12-02), wording unchanged",Laiba,2026-12-02
+h16,میرا اپنا گھر کرائے پر دیا ہوا ہے، اس کرایہ کی آمدنی پر کتنا ٹیکس لگے گا؟,ITO/s15,ur,outside,holdout,"batch 2, written outside the team (2026-12-02), wording unchanged",Laiba,2026-12-02
+h17,میں نے پچھلے سال سونا اور کچھ شیئرز بیچے تھے، کیا اس منافع پر بھی ٹیکس دینا ہوگا؟,ITO/s37;ITO/s37A,ur,outside,holdout,"batch 2, written outside the team (2026-12-02), wording unchanged",Laiba,2026-12-02
+h18,میری بیوی گھریلو خاتون ہیں اور ان کے نام پر بینک اکاؤنٹ ہے، کیا ان کا بھی ریٹرن جمع کرانا ضروری ہے؟,ITO/s114,ur,outside,holdout,"batch 2, written outside the team (2026-12-02), wording unchanged",Laiba,2026-12-02
+h19,گاڑی کی ٹوکن ٹیکس بھرتے وقت جو ایڈوانس ٹیکس کٹتا ہے، وہ سالانہ ریٹرن میں کیسے ایڈجسٹ ہوتا ہے؟,ITO/s234;ITO/s168,ur,outside,holdout,"batch 2, written outside the team (2026-12-02), wording unchanged",Laiba,2026-12-02
+h20,اگر میں نے اپنا پرانا پلاٹ بیچا ہے تو ایف بی آر کو یہ تفصیل کیسے بتانی ہوگی؟,ITO/s37;ITO/s236C,ur,outside,holdout,"batch 2, written outside the team (2026-12-02), wording unchanged",Laiba,2026-12-02
+h21,بچوں کی اسکول فیس پر جو ٹیکس کٹتا ہے، کیا اس کی واپسی یا چھوٹ مل سکتی ہے؟,OUT_OF_SCOPE,ur,outside,holdout,"batch 2, written outside the team (2026-12-02), wording unchanged; s.236I is not in the law we hold",Laiba,2026-12-02
+h22,میں پارٹ ٹائم ٹیوشن پڑھاتا ہوں اور تنخواہ نقد ملتی ہے، اس کا حساب کیسے لکھوں؟,ITO/s18,ur,outside,holdout,"batch 2, written outside the team (2026-12-02), wording unchanged",Laiba,2026-12-02
+h23,باہر ملک سے میرا بھائی ہر مہینے پیسے بھیجتا ہے، کیا ریمیٹنس پر بھی ٹیکس لگتا ہے؟,ITO/s111,ur,outside,holdout,"batch 2, written outside the team (2026-12-02), wording unchanged",Laiba,2026-12-02
+h24,آئرس (IRIS) کا پاسورڈ بھول گیا ہوں اور سم بھی بند ہو گئی ہے، اب اکاؤنٹ کیسے کھلے گا؟,OUT_OF_SCOPE,ur,outside,holdout,"batch 2, written outside the team (2026-12-02), wording unchanged; IRIS support, not law",Laiba,2026-12-02
+h25,اگر پچھلے دو سال کا ریٹرن جمع نہیں کرایا تو کیا اب ایک ساتھ پچھلے سالوں کا بھی جمع ہو سکتا ہے؟,ITO/s114;ITO/s182,ur,outside,holdout,"batch 2, written outside the team (2026-12-02), wording unchanged",Laiba,2026-12-02
+h26,دکان کے ملازمین کی تنخواہ اور مال کی خریداری کی رسیدیں سنبھال کر رکھنا کتنا ضروری ہے؟,ITO/s174,ur,outside,holdout,"batch 2, written outside the team (2026-12-02), wording unchanged",Laiba,2026-12-02
+h27,بینک منافع (پرافٹ آن ڈیٹ) پر جو ٹیکس کاٹتا ہے، کیا اس کے بعد دوبارہ ٹیکس دینا پڑتا ہے؟,ITO/s151;ITO/s7B,ur,outside,holdout,"batch 2, written outside the team (2026-12-02), wording unchanged",Laiba,2026-12-02
+h28,زرعی زمین کی آمدنی پر ٹیکس کی چھوٹ ہے یا اس کی تفصیل بھی ویلتھ اسٹیٹمنٹ میں دینی ہوتی ہے؟,ITO/s41;ITO/s116,ur,outside,holdout,"batch 2, written outside the team (2026-12-02), wording unchanged",Laiba,2026-12-02
+h29,ویلتھ اسٹیٹمنٹ میں پچھلے سال کے مقابلے میں اثاثے بڑھ جائیں تو ایف بی آر نوٹس تو نہیں بھیجتا؟,ITO/s111;ITO/s116,ur,outside,holdout,"batch 2, written outside the team (2026-12-02), wording unchanged",Laiba,2026-12-02
