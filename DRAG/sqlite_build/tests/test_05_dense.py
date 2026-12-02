@@ -148,6 +148,8 @@ def test_gate_questions_still_pass_when_dense_adds_nothing(monkeypatch):
     covers = lambda h, w: h == w or h.startswith(w + "/")
     for f in sorted((BUILD / "checks").glob("retrieval_questions_*.csv")):
         for r in csv.DictReader(open(f, encoding="utf-8-sig")):
+            if not (r.get("checked_by") or "").strip():          # unsigned: the gate reports it; not a result yet
+                continue
             ids = [h.prov_id for h in L.retrieve(conn, r["question"], dense=True)[:3]]
             for w in [w.strip() for w in r["expect"].split(";") if w.strip()]:
                 assert any(covers(h, w) for h in ids), (r["question"], w, ids)

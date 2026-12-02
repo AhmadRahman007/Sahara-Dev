@@ -48,10 +48,10 @@ def test_fill_adds_bm25_after_concept_hits_without_repeats(conn):
 
 
 def test_fill_finds_what_a_partial_concept_match_used_to_hide(conn):
-    # 'registration' (s.181, NTN) used to be the only answer; BM25 now adds s.231B (motor vehicles) in the top 3.
-    # s.231B stays out of the signed scope by decision (checks/known_gaps_retrieval.csv).
+    # 'registration' (s.181, NTN) used to be the only answer; s.231B (motor vehicles) is now in the top 3 (BM25 fill-up
+    # since 2026-11-28; concept rows 'car registration' since 2026-12-02, which put it first once loaded).
     ids = [h.prov_id for h in L.retrieve(conn, "tax at car registration", 5)][:3]
-    assert ids[0] == "ITO/s181" and "ITO/s231B" in ids
+    assert "ITO/s181" in ids and "ITO/s231B" in ids
 
 
 def test_exact_lookup_is_unchanged(conn):

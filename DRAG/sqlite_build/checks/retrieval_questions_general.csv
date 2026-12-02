@@ -1,0 +1,6 @@
+question,expect,route,why,checked_by,checked_on
+tax at car registration,ITO/s231B,concept,s.231B advance tax collected at registration (moved from known_gaps_retrieval.csv: added to the concept table 2026-12-02),,
+tax on cash withdrawal from the bank,ITO/s231AB,concept,s.231AB,,
+tax on freelance income from foreign clients,ITO/s154A,concept,s.154A export of services,,
+penalty for late return,ITO/s182,concept,s.182 table: failure to furnish a return,,
+how much tax on my salary,ITO/sch1/pI/divI,concept,the slabs,,

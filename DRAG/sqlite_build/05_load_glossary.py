@@ -4,7 +4,7 @@ The concept table and BM25 read only a-z words, so a question in Urdu script rea
 appends the glossary's English for every glossary term in the question before the concept table and BM25 run
 (dense search still reads the question as asked). "کیا میرے بونس پر ٹیکس لگتا ہے" -> + "bonus tax" -> concept bonus -> s.12.
 
-Reads   checks/glossary_urdu.csv (term, english, kind script|roman, why, checked_by, checked_on)
+Reads   checks/glossary_urdu*.csv (term, english, kind script|roman, why, checked_by, checked_on), every file
 Writes  glossary, glossary_meta (rows, provisional, csv sha256, build run), build_run / build_issue,
         reports/05_glossary.json
 
@@ -82,14 +82,15 @@ def main() -> int:
     db.utf8_console()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--db", default=str(db.DEFAULT_DB))
-    ap.add_argument("--csv", default=str(db.HERE / "checks" / "glossary_urdu.csv"))
+    ap.add_argument("--csv", action="append", help="glossary file(s); default: every checks/glossary_urdu*.csv")
     ap.add_argument("--provisional", action="store_true",
                     help="load rows nobody has checked yet, for measuring only (the gate fails while this is loaded)")
     args = ap.parse_args()
     conn = db.connect(args.db)
     run_id = db.start_run(conn, STAGE, vars(args))
-    raw = Path(args.csv).read_bytes()
-    rows = list(csv.DictReader(raw.decode("utf-8-sig").splitlines()))
+    files = [Path(f) for f in args.csv] if args.csv else sorted((db.HERE / "checks").glob("glossary_urdu*.csv"))
+    raw = b"".join(f.read_bytes() for f in files)
+    rows = [r for f in files for r in csv.DictReader(f.read_bytes().decode("utf-8-sig").splitlines())]
     good, issues = check_rows(rows)
     provisional = any(not g[3] for g in good)
     if args.provisional:

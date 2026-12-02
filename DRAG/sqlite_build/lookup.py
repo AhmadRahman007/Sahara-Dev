@@ -119,19 +119,43 @@ def normalize(text: str) -> str:
     return " ".join(_TOKEN.findall(text))
 
 
+def urdu_forms(term: str) -> list[str]:
+    """The term and the forms its last Urdu word takes inside a sentence: a noun or participle ending in -a/-ah changes
+    its ending before a postposition or in the plural (خرچہ -> خرچے, خرچوں; کرایہ -> کرائے; کاٹا -> کاٹے, کاٹی).
+    Roman Urdu spellings vary too much for a rule; they are listed as rows instead."""
+    words = term.split(" ")
+    last = words[-1]
+    if not re.search(r"[\u0600-\u06ff]", last) or len(last) < 3:
+        return [term]
+    if last.endswith("\u06cc\u06c1"):                     # -yah: کرایہ -> کرائے, کرایوں
+        ends = [last[:-2] + "\u0626\u06d2", last[:-1] + "\u0648\u06ba"]
+    elif last.endswith("\u06c1"):                          # -ah: خرچہ -> خرچے, خرچوں
+        ends = [last[:-1] + "\u06d2", last[:-1] + "\u0648\u06ba"]
+    elif last.endswith("\u0627"):                          # -a: کاٹا -> کاٹے, کاٹی
+        ends = [last[:-1] + "\u06d2", last[:-1] + "\u06cc"]
+    else:
+        return [term]
+    return [term] + [" ".join(words[:-1] + [e]) for e in ends]
+
+
 def glossary_english(conn: sqlite3.Connection, question: str) -> list[tuple[str, str]]:
-    """(term, english) for each checked glossary term in the question (checks/glossary_urdu.csv, 05_load_glossary.py):
-    Urdu-script and Roman Urdu tax words -> the English words the concept table and BM25 know. Longest terms first;
-    a word used by a longer term is not matched again. [] when the database has no glossary."""
+    """(term, english) for each checked glossary term in the question (checks/glossary_urdu*.csv, 05_load_glossary.py):
+    Urdu-script and Roman Urdu tax words -> the English words the concept table and BM25 know. An Urdu-script term
+    also matches its sentence forms (urdu_forms). Longest first; a word used by a longer match is not matched again.
+    [] when the database has no glossary."""
     try:
-        rows = conn.execute("SELECT term, english FROM glossary ORDER BY length(term) DESC, term").fetchall()
+        rows = conn.execute("SELECT term, english FROM glossary").fetchall()
     except sqlite3.OperationalError:
         return []
+    terms = {t for t, _ in rows}
+    forms = sorted(((f, t, e) for t, e in rows for f in urdu_forms(t) if f == t or f not in terms),
+                   key=lambda x: (-len(x[0]), x[0]))
     q, found = f" {normalize(question)} ", []
-    for term, english in rows:
-        if f" {term} " in q:
-            found.append((term, english))
-            q = q.replace(f" {term} ", " \x00 ")
+    for form, term, english in forms:
+        if f" {form} " in q:
+            if (term, english) not in found:
+                found.append((term, english))
+            q = q.replace(f" {form} ", " \x00 ")
     return found
 
 

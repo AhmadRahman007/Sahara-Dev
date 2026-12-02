@@ -108,6 +108,23 @@ Dev half, without meaning-based search (2026-12-02, provisional rows): Urdu scri
 gate 65/65. Most dev Urdu questions are translations of English questions the concept table already answers, so
 this overstates what new questions will see; the final number comes from new questions written outside the team.
 
+## Outside questions and what they changed (2026-12-02)
+
+`checks/eval_holdout.csv`: 14 questions written by someone outside the team, expected sections signed by Laiba,
+measured once with dense and the glossary: **7/14 in the top 3, 4/14 first**. Every miss was a vocabulary gap (the
+right section was nowhere in the top 10), not a ranking problem, so the reranker was put on hold. These questions
+are dev questions from now on; the next honest number needs a new batch from someone else.
+
+Fixes, all general rather than per question:
+- Urdu sentence forms: a glossary term ending in -ah / -yah / -a also matches its sentence forms (خرچہ: خرچے, خرچوں).
+- `checks/glossary_urdu_2.csv`: cash withdrawal, freelance and foreign clients, buying, late, well-known charities.
+- `checks/concepts_general.csv`: provisions outside the signed parse scopes (text not hand-checked): s.231AB cash
+  withdrawal, s.154A export of services, s.182 penalty, s.231B motor vehicles (decision 2026-12-02: added, after
+  a real user asked about it; removed from known_gaps_retrieval.csv), and "how much tax" -> the slabs.
+- `checks/retrieval_questions_general.csv`: 5 gate questions for them.
+
+Without dense (measured here): outside questions 4/14 -> 9/14; gate 70/70.
+
 ## Status: stage 3 done
 
 - **3a/3b done.** FA 2026 s.5 parsed: 48 items, 127 instructions, all resolved, 0 blocking (run 54). The one

@@ -15,7 +15,7 @@ sys.path.insert(0, str(BUILD))
 import lookup as L  # noqa: E402
 
 REAL_DB = BUILD / "sahara.db"
-CSV = BUILD / "checks" / "glossary_urdu.csv"
+CSVS = sorted((BUILD / "checks").glob("glossary_urdu*.csv"))
 
 
 def load_module(name, file):
@@ -35,7 +35,7 @@ def test_normalize_folds_urdu_spellings_and_drops_punctuation():
 
 
 def test_the_csv_passes_its_own_checks_apart_from_signatures():
-    rows = list(csv.DictReader(open(CSV, encoding="utf-8-sig")))
+    rows = [r for f in CSVS for r in csv.DictReader(open(f, encoding="utf-8-sig"))]
     good, issues = G.check_rows(rows)
     assert [c for s, c, m in issues if s == "ERROR" and c != "glossary_not_checked"] == []
     assert len(good) == len(rows)
@@ -54,7 +54,7 @@ def test_loader_checks_catch_bad_rows():
 
 def unsigned_copy(tmp_path) -> Path:
     """The glossary with every signature removed, so these tests do not depend on whether the real file is signed."""
-    rows = list(csv.DictReader(open(CSV, encoding="utf-8-sig")))
+    rows = [r for f in CSVS for r in csv.DictReader(open(f, encoding="utf-8-sig"))]
     out = tmp_path / "glossary_unsigned.csv"
     with open(out, "w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0].keys()), lineterminator="\n")
@@ -109,3 +109,17 @@ def test_english_questions_are_unchanged(glossary_db):
     for q in ["is my bonus taxable", "withholding tax on payments to a supplier", "section 149"]:
         assert [h.prov_id for h in L.retrieve(with_g, q, dense=False)] == \
                [h.prov_id for h in L.retrieve(without, q, dense=False)], q
+
+
+def test_urdu_sentence_forms():
+    assert L.urdu_forms("خرچہ") == ["خرچہ", "خرچے", "خرچوں"]
+    assert L.urdu_forms("کرایہ") == ["کرایہ", "کرائے", "کرایوں"]
+    assert L.urdu_forms("کاٹا") == ["کاٹا", "کاٹے", "کاٹی"]
+    assert L.urdu_forms("مکان کا کرایہ")[1] == "مکان کا کرائے"
+    assert L.urdu_forms("kata") == ["kata"]                    # Roman Urdu: listed as rows, no rule
+
+
+def test_a_sentence_form_finds_its_row(glossary_db):
+    conn = sqlite3.connect(glossary_db)
+    found = L.glossary_english(conn, "دکان کا کرایہ اور بجلی کا بل خرچے میں ڈال سکتے ہیں")
+    assert ("خرچہ", "expenses") in found

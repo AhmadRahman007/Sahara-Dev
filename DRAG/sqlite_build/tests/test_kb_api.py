@@ -95,6 +95,8 @@ def test_api_matches_signed_slabs_and_retrieval(client):
     for qfile in sorted((BUILD / "checks").glob("retrieval_questions_*.csv")):   # salaried, business, shared, ...
         with qfile.open(newline="", encoding="utf-8") as f:
             for q in csv.DictReader(f):
+                if not (q.get("checked_by") or "").strip():      # unsigned: the gate reports it; not a result yet
+                    continue
                 ids = [h["prov_id"] for h in client.get("/retrieve", params={"q": q["question"], "k": 5}).json()["hits"]]
                 for want in [w.strip() for w in q["expect"].split(";") if w.strip()]:
                     assert any(i == want or i.startswith(want + "/") for i in ids[:3]), (q["question"], ids)
