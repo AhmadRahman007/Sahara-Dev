@@ -282,8 +282,26 @@ def main() -> None:
     ap.add_argument("--port", type=int, default=8000)
     a = ap.parse_args()
     DB_PATH = Path(a.db)
+    warm_up()
     import uvicorn
     uvicorn.run(app, host=a.host, port=a.port)
+
+
+def warm_up() -> None:
+    """Load the meaning-based search model before serving, so the first question is not slow (loading torch and
+    the model, or downloading it the first time, takes longer than the app waits). Failures are left to the
+    first real question, which reports them as before."""
+    if not DB_PATH.exists():
+        return
+    import time
+    t0 = time.time()
+    print("kb_api: loading the search model...", flush=True)
+    try:
+        with ro_conn() as conn:
+            L.retrieve(conn, "salary tax", 3)
+        print(f"kb_api: ready ({time.time() - t0:.0f}s)", flush=True)
+    except Exception as e:  # noqa: BLE001 (start anyway; /retrieve shows the real error)
+        print(f"kb_api: warm-up failed ({type(e).__name__}: {e}); starting anyway", flush=True)
 
 
 if __name__ == "__main__":

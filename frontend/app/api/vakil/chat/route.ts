@@ -17,7 +17,7 @@ interface Hit { prov_id: string; heading: string | null; kind: string; pages: [n
   snippet: string; needs_verification: boolean; amendments: Amendment[] }
 
 async function kb(path: string) {
-  const res = await fetch(KB() + path, { signal: AbortSignal.timeout(30_000) });
+  const res = await fetch(KB() + path, { signal: AbortSignal.timeout(120_000) });
   if (!res.ok) throw new Error(`knowledge base answered ${res.status}`);
   return res.json();
 }
