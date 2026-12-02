@@ -121,5 +121,11 @@ def test_urdu_sentence_forms():
 
 def test_a_sentence_form_finds_its_row(glossary_db):
     conn = sqlite3.connect(glossary_db)
-    found = L.glossary_english(conn, "دکان کا کرایہ اور بجلی کا بل خرچے میں ڈال سکتے ہیں")
+    found = L.glossary_english(conn, "دکان کے خرچے کتنے ہیں")
     assert ("خرچہ", "expenses") in found
+
+
+def test_numbered_concept_files_keep_their_scope():
+    import re
+    assert re.sub(r"_\d+$", "", "concepts_general_2".split("_", 1)[1]) == "general"
+    assert re.sub(r"_\d+$", "", "concepts_salaried".split("_", 1)[1]) == "salaried"

@@ -125,6 +125,12 @@ Fixes, all general rather than per question:
 
 Without dense (measured here): outside questions 4/14 -> 9/14; gate 70/70.
 
+Second round (the two remaining misses, fixed in general ways): plain "expense(s)" -> s.20; claiming back withheld
+tax -> s.168 ("claim back", "adjustable tax", wapas lena, واپس لینا); refund -> s.170; خرچے میں ڈال -> deductible
+expenses. Files: concepts_general_2.csv, glossary_urdu_3.csv, retrieval_questions_general_2.csv (numbered files
+keep their scope: concepts_general_2.csv is scope general). Without dense: gate 73/73, test half 21 -> 22/35,
+dev unchanged, outside questions: h03 and h04 now found.
+
 ## Status: stage 3 done
 
 - **3a/3b done.** FA 2026 s.5 parsed: 48 items, 127 instructions, all resolved, 0 blocking (run 54). The one

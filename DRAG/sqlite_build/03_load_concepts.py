@@ -48,7 +48,7 @@ def main() -> int:
     files = sorted(checks.glob("concepts_*.csv"))
     rows = []
     for f in files:
-        scope = f.stem.split("_", 1)[1]
+        scope = re.sub(r"_\d+$", "", f.stem.split("_", 1)[1])      # concepts_general_2.csv: scope general
         rows += [dict(r, _scope=scope, _file=f.name) for r in csv.DictReader(open(f, encoding="utf-8-sig"))]
     known = {r[0] for r in conn.execute("SELECT prov_id FROM provision")}
     seen, good = {}, []
