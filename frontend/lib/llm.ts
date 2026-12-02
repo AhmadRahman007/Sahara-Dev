@@ -68,6 +68,13 @@ function lawBlock(question: string, taxYear: number, provisions: Provision[], gr
   return `<law tax_year="${taxYear}">\n${law || '(nothing found)'}\n</law>${note}${ctx}\n\nQuestion: ${question}`;
 }
 
+/** The provider's own reason for an error. Gemini sends a list ([{error: {...}}]), the others one object. */
+function reason(data: unknown): string {
+  const d = (Array.isArray(data) ? data[0] : data) as { error?: { message?: string } } | undefined;
+  const msg = d?.error?.message;
+  return msg ? `: ${msg.slice(0, 300)}` : '';
+}
+
 /** Writes the answer, or returns null when no model is set up. Throws with a readable message on a provider error. */
 export async function answerFromLaw(args: {
   question: string; taxYear: number; provisions: Provision[]; grounded: boolean; history?: Turn[]; context?: string;
@@ -86,7 +93,7 @@ export async function answerFromLaw(args: {
         messages: [...history, { role: 'user', content: user }] }),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(`the language model answered ${res.status}${data?.error?.message ? `: ${data.error.message}` : ''}`);
+    if (!res.ok) throw new Error(`the language model answered ${res.status}${reason(data)}`);
     const text = (data.content ?? []).filter((b: { type: string }) => b.type === 'text').map((b: { text: string }) => b.text).join('').trim();
     return { text, model: cfg.model };
   }
@@ -102,6 +109,6 @@ export async function answerFromLaw(args: {
       messages: [{ role: 'system', content: SYSTEM }, ...history, { role: 'user', content: user }] }),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(`the language model answered ${res.status}${data?.error?.message ? `: ${data.error.message}` : ''}`);
+  if (!res.ok) throw new Error(`the language model answered ${res.status}${reason(data)}`);
   return { text: String(data.choices?.[0]?.message?.content ?? '').trim(), model: cfg.model };
 }
