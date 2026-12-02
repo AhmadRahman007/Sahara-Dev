@@ -5,6 +5,7 @@ from importlib import resources
 import json
 import re
 
+from .period import first, last, year
 from .ledger import CategorisedTransaction, paisa
 
 
@@ -34,13 +35,13 @@ def _period(doc: dict) -> tuple[date, date]:
         raise ValueError("Supply both period_start and period_end")
     if "date" in doc:
         deducted = date.fromisoformat(doc["date"])
-        if not FIRST <= deducted <= LAST:
+        if not first() <= deducted <= last():
             raise ValueError("Deduction date belongs to another tax year")
-    start = date.fromisoformat(doc.get("period_start", FIRST.isoformat()))
-    end = date.fromisoformat(doc.get("period_end", LAST.isoformat()))
+    start = date.fromisoformat(doc.get("period_start", first().isoformat()))
+    end = date.fromisoformat(doc.get("period_end", last().isoformat()))
     if "date" in doc and not start <= deducted <= end:
         raise ValueError("Deduction date falls outside its evidence period")
-    if not FIRST <= start <= end <= LAST:
+    if not first() <= start <= end <= last():
         raise ValueError("Deduction evidence period outside the specified tax year")
     return start, end
 
@@ -82,8 +83,8 @@ def _treatment(kind: str, rule: dict, facts: dict, amount: int) -> tuple[str, in
     elif kind == "property_sale" and facts.get("ordinary_resident_seller") is True:
         if "acquired_on" in facts and "sold_on" in facts:
             bought, sold = date.fromisoformat(facts["acquired_on"]), date.fromisoformat(facts["sold_on"])
-            if not bought <= sold or not FIRST <= sold <= LAST:
-                raise ValueError("Invalid property transaction dates for TY2027")
+            if not bought <= sold or not first() <= sold <= last():
+                raise ValueError("Invalid property transaction dates for this tax year")
             treatment = "minimum" if _tax_year(bought) == _tax_year(sold) else "adjustable"
     elif kind == "electricity":
         monthly = _amount(facts["monthly_bill_pkr"], "monthly bill") if "monthly_bill_pkr" in facts else None
@@ -131,7 +132,7 @@ def _year_docs(documents: list[dict]) -> list[dict]:
     for doc in documents:
         if type(doc.get("tax_year")) is not int:
             raise ValueError("tax_year must be an integer")
-        if doc["tax_year"] != YEAR:
+        if doc["tax_year"] != year():
             continue
         doc_id = _id(doc.get("id"), "document id")
         if doc_id in seen and seen[doc_id] != doc:
@@ -239,7 +240,7 @@ def collect(rows: list[CategorisedTransaction], documents: list[dict], rules: di
     unmatched_reversals = []
     line_review = []
     for t in txs.values():
-        if t.id in covered or not FIRST <= date.fromisoformat(t.date) <= LAST:
+        if t.id in covered or not first() <= date.fromisoformat(t.date) <= last():
             continue
         narration = t.narration.upper()
         kind = _bank_kind(narration)
@@ -282,7 +283,7 @@ def collect(rows: list[CategorisedTransaction], documents: list[dict], rules: di
             if tid in reversed_bank_ids or tid not in txs:
                 raise ValueError("Unknown or duplicate reversal posting")
             t=txs[tid]
-            if t.credit<=0 or not FIRST<=date.fromisoformat(t.date)<=LAST:
+            if t.credit<=0 or not first()<=date.fromisoformat(t.date)<=last():
                 raise ValueError("A reversal must reference an in-period credit")
             amounts+=t.cash
             reversed_bank_ids.add(tid)

@@ -6,6 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
+from .period import first, last, tax_year, year
 from .decisions import posting_fingerprint, resolve_decisions
 from .review import review_queue
 from .ai_suggest import checked, remote_suggester
@@ -37,7 +38,7 @@ def _read_statements(statements, closing_date):
         opening[account] = statement['opening_balance']
         closing[account] = statement['closing_balance']
         rolling = paisa(opening[account])
-        previous = FIRST
+        previous = first()
         for raw in statement['transactions']:
             t = Transaction(**({'account_id': account} | raw))
             day = date.fromisoformat(t.date)
@@ -125,19 +126,22 @@ def _classify(rows, context, suggester):
 def analyse(statements: list[dict], opening_wealth: dict, documents: list[dict], suggester=None) -> dict:
     """suggester: rows -> {id: {category, alternative, confidence}}. Defaults to the Qwen server named in
     NISAAB_AI_URL / NISAAB_AI_TOKEN; with neither, postings without clear keyword evidence go to review."""
+    with tax_year(opening_wealth.get('tax_year', 2027)):
+        return _analyse(statements, opening_wealth, documents, suggester)
+
+
+def _analyse(statements: list[dict], opening_wealth: dict, documents: list[dict], suggester=None) -> dict:
     if suggester is None:
         suggester = remote_suggester()
     context = dict(opening_wealth.get('context',{}))
-    if opening_wealth.get('tax_year',2027) != 2027:
-        raise ValueError('This rule bundle covers TY2027')
     if opening_wealth.get('taxpayer_type','salaried') not in ('salaried','sole_proprietor'):
         raise ValueError('Supported profiles are salaried individuals and sole proprietors')
-    closing_date = date.fromisoformat(opening_wealth.get('closing_date',LAST.isoformat()))
-    if not FIRST <= closing_date <= LAST:
-        raise ValueError('Closing date falls outside TY2027')
-    if closing_date < LAST:
+    closing_date = date.fromisoformat(opening_wealth.get('closing_date',last().isoformat()))
+    if not first() <= closing_date <= last():
+        raise ValueError(f'Closing date falls outside TY{year()}')
+    if closing_date < last():
         for doc in documents:
-            if doc.get('tax_year') == 2027:
+            if doc.get('tax_year') == year():
                 end = doc.get('period_end') or doc.get('date')
                 if not end or date.fromisoformat(end) > closing_date:
                     raise ValueError('Interim withholding evidence requires a deduction date or period end by the closing date')
@@ -150,7 +154,7 @@ def analyse(statements: list[dict], opening_wealth: dict, documents: list[dict],
     opening = dict(opening_wealth['opening'], banks=ob)
     closing = dict(opening_wealth['closing'], banks=cb)
     for entry in context.get('off_statement_entries',[]):
-        if not FIRST <= date.fromisoformat(entry['date']) <= closing_date:
+        if not first() <= date.fromisoformat(entry['date']) <= closing_date:
             raise ValueError('Off-statement entry falls outside the reporting period')
     context = resolve_decisions(rows, context)
     ledger, detail, alternatives, review = _classify(rows,context,suggester)
@@ -179,10 +183,10 @@ def analyse(statements: list[dict], opening_wealth: dict, documents: list[dict],
                     off_statement_entries=context.get('off_statement_entries'))
     rec.review.extend(review)
     rec.review.extend(f"{item['account_id']}: {', '.join(item['reasons'])}" for item in coverage)
-    if closing_date < LAST:
+    if closing_date < last():
         rec.review.append('Interim figures: full-year bank balances, expenses and certificates remain necessary.')
     gap_rows = [r for r in ledger if r.transaction.id not in allocated]
     return dict(ledger=detail,review_queue=review_queue(detail),reconciliation=rec.to_dict(),withholding=collect(ledger,documents),
                 risk=assess(ledger,rec,context),gap_explanations=explain(gap_rows,rec,context),
-                bank_coverage=coverage,period=dict(tax_year=2027,start=FIRST.isoformat(),
-                end=closing_date.isoformat(),interim=closing_date<LAST))
+                bank_coverage=coverage,period=dict(tax_year=year(),start=first().isoformat(),
+                end=closing_date.isoformat(),interim=closing_date<last()))

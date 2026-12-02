@@ -1,6 +1,7 @@
 """Evidence-aware reconstruction of changes in independently declared net wealth."""
 from collections import defaultdict
 from datetime import date
+from .period import first, last, year
 from .ledger import CategorisedTransaction, Reconciliation, identifier, paisa
 
 CAPITAL = {"asset_purchase", "investment", "cash_withdrawal", "loan_received", "loan_given_or_repaid"}
@@ -150,8 +151,8 @@ def reconcile(rows: list[CategorisedTransaction], opening: dict, closing: dict,
         kind = entry.get("kind")
         amount = paisa(entry.get("amount"))
         day = date.fromisoformat(entry["date"])
-        if not date(2026,7,1) <= day <= date(2027,6,30) or day.isoformat() != entry["date"]:
-            raise ValueError("Off-statement entry must be in TY2027")
+        if not first() <= day <= last() or day.isoformat() != entry["date"]:
+            raise ValueError(f"Off-statement entry must be in TY{year()}")
         if entry_id in seen_ids or (evidence_id, kind) in seen_manual:
             raise ValueError("Repeated off-statement posting or evidence component")
         if amount <= 0 or kind not in OFF_STATEMENT_SIGNS:
