@@ -6,10 +6,11 @@ always gives the same plan. Every tax year is closed by the tested calculator, s
 answer comes from the calculator, not from the model. The model only chooses *when* to act.
 
 Policy: PPO v3 seed 2 (chosen by its validation score, before the test set was scored), with the look-ahead and
-the cash safety check, which is how it was scored on the frozen test set. The same profile is also run with
-"do nothing" and with the rule of thumb (same look-ahead and check), so the user sees what the plan is worth and
-whether the model beat the simple rule. Test-set result (500 profiles, 5 seeds): PPO+look+check vs the rule
-+look+check: +1,855 rupees per profile, 95% CI [-3,099, 6,802]; i.e. not better than the rule on average.
+the cash safety check. Its whole plan is then refined by the plan-level search (planner/sahara_planner/search.py),
+which keeps a change only if the plan's objective improves. The same profile is also run with "do nothing" so the
+user sees what the plan is worth. The rule of thumb is a baseline in the evaluation only, not part of the app.
+Test-set result of the planner alone (500 profiles, 5 seeds), vs the rule +look+check: +1,855 rupees per profile,
+95% CI [-3,099, 6,802], i.e. not better than the rule on average. Planner + search: planner/scripts/score_search.py.
 """
 from __future__ import annotations
 
@@ -28,7 +29,8 @@ from sahara_planner.shield import shielded  # noqa: E402
 from sahara_planner.sim import HORIZON, START_YEAR, Asset, PlannerEnv, Profile, month_date  # noqa: E402
 
 MODEL_PATH = Path(os.environ.get("PLANNER_MODEL", PLANNER / "results" / "run_v3_s2" / "best.zip"))
-MODEL_NAME = "PPO v3, seed 2 (validation-selected), with look-ahead and cash check"
+MODEL_NAME = "PPO v3, seed 2 (validation-selected), with look-ahead and cash check, then plan-level search"
+SEARCH_SECONDS = float(os.environ.get("PLANNER_SEARCH_SECONDS", "10"))
 _model = None
 
 
@@ -125,12 +127,19 @@ def _summary(r: dict) -> dict:
             "score": _num(r["reward"])}
 
 
-def make_plan(req: dict, today: date | None = None) -> dict:
+def make_plan(req: dict, today: date | None = None, budget_s: float | None = None) -> dict:
+    """The trained planner proposes the plan, then the plan-level search improves it (planner/sahara_planner/search.py).
+    Both run on the same simulator and calculator; the search keeps a change only if the plan gets better."""
+    from sahara_planner.search import improve, record
     p = build_profile(req, today)
-    env = PlannerEnv()
-    r = run_policy(env, ppo_policy(), 0, p)
-    compare = {"do_nothing": _summary(run_policy(PlannerEnv(), BASELINES["do_nothing"], 0, p)),
-               "rule_of_thumb": _summary(run_policy(PlannerEnv(), full(BASELINES["rule_of_thumb"]), 0, p))}
+    policy, proposed = record(ppo_policy())
+    run_policy(PlannerEnv(), policy, 0, p)
+    stats: dict = {}
+    _, _, env = improve(p, proposed, 0, budget_s=SEARCH_SECONDS if budget_s is None else budget_s, stats=stats)
+    t = env.totals
+    r = {"reward": t["reward"], "tax": t["tax"] + t["sale_tax_end"], "shortfall_months": t["shortfall_months"],
+         "wealth": env._info()["wealth"]}
+    nothing = _summary(run_policy(PlannerEnv(), BASELINES["do_nothing"], 0, p))
     return {
         "model": MODEL_NAME,
         "starts": month_date(p.start_month).strftime("%Y-%m"),
@@ -138,13 +147,13 @@ def make_plan(req: dict, today: date | None = None) -> dict:
         "plan": _actions(env.ledger),
         "years": [_year(y) for y in env.years],
         "totals": _summary(r),
-        "compare": compare,
-        "saving_vs_doing_nothing": _num(compare["do_nothing"]["tax"] - r["tax"]),
-        "beats_rule_by": _num(r["reward"] - compare["rule_of_thumb"]["score"]),
+        "compare": {"do_nothing": nothing},
+        "saving_vs_doing_nothing": _num(nothing["tax"] - r["tax"]),
+        "search": stats,
         "left_out": list(env.unsupported),
         "notes": [
             "Tax year 2027 uses the Finance Act 2026 rules; later years assume the law does not change.",
             "Planned on expected income and prices, with no surprise expenses. Re-plan when anything changes.",
-            "Every tax figure comes from the calculator; the model only decides when to act.",
+            "Every tax figure comes from the calculator; the planner and the search only decide when to act.",
         ],
     }

@@ -5,7 +5,7 @@
 //     The provisions themselves are always shown, with section, PDF pages and Finance Act 2026 / SRO amendments.
 //  2. Plan my taxes: a profile goes to the tax service's /plan (services/planner), where the trained PPO planner
 //     decides when to pay into a pension, donate, pay Zakat and sell shares or a plot, up to June 2031. Every tax
-//     figure comes from the tested calculator; the same profile is also run with "do nothing" and a simple rule.
+//     figure comes from the tested calculator; a search over whole plans then refines it. Compared with "do nothing".
 // Nothing is saved: the conversation lives in this page only.
 'use client';
 
@@ -176,8 +176,8 @@ interface Year { tax_year: number; projected: boolean; taxable_income: number; t
 interface Act { what: string; amount: number | null; why: string }
 interface Summary { tax: number; shortfall_months: number; end_wealth: number; score: number }
 interface Plan { model: string; starts: string; ends: string; plan: { month: string; tax_year: number; actions: Act[]; cash_after: number }[];
-  years: Year[]; totals: Summary; compare: { do_nothing: Summary; rule_of_thumb: Summary };
-  saving_vs_doing_nothing: number; beats_rule_by: number; left_out: string[]; notes: string[] }
+  years: Year[]; totals: Summary; compare: { do_nothing: Summary };
+  saving_vs_doing_nothing: number; left_out: string[]; notes: string[] }
 
 const ACT: Record<string, string> = { vps: 'Pay into your pension fund (VPS)', donation: 'Pay the donation',
   zakat: 'Pay Zakat', sell_shares: 'Sell the shares', sell_plot: 'Sell the plot' };
@@ -242,7 +242,7 @@ function PlanTaxes() {
     <>
       <p className={s.note}>Tell Vakil about your money. It plans, month by month up to June 2031, when to pay into a
         pension fund, donate, pay Zakat and sell shares or a plot, so you pay less tax without running short of cash.
-        The plan comes from a model trained for this; every tax figure in it comes from the tax calculator.</p>
+        The plan comes from a planner trained for this, refined by a search over whole plans; every tax figure in it comes from the tax calculator.</p>
       <form onSubmit={run} className={s.card}>
         <div className={s.h2}>You</div>
         <div className={v.grid}>
@@ -300,7 +300,6 @@ function PlanTaxes() {
 }
 
 function PlanView({ plan, open, setOpen }: { plan: Plan; open: number | null; setOpen: (n: number | null) => void }) {
-  const rule = plan.beats_rule_by;
   return (
     <>
       <div className={s.card}>
@@ -311,11 +310,6 @@ function PlanView({ plan, open, setOpen }: { plan: Plan; open: number | null; se
           <div className={v.stat}><span>You save</span>{rs(plan.saving_vs_doing_nothing)}</div>
           <div className={v.stat}><span>Months short of cash</span>{plan.totals.shortfall_months}</div>
         </div>
-        <p className={s.note}>
-          {Math.abs(rule) < 1000 ? 'For you, the model’s plan comes out the same as a simple rule of thumb (pension each year, donation and Zakat on time, sales when the rate is lowest).'
-            : rule > 0 ? `The model’s plan is worth ${rs(rule)} more than a simple rule of thumb for you.`
-              : `A simple rule of thumb would do ${rs(-rule)} better for you here; treat this plan with care.`}
-        </p>
         {plan.left_out.length > 0 && <div className={s.bottom}>Left out of the plan: {plan.left_out.join('; ')}.</div>}
       </div>
 
