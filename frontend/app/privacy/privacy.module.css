@@ -1,0 +1,165 @@
+.page {
+  min-height: 100vh;
+  background-color: var(--paper);
+}
+
+.topbar {
+  background-color: var(--paper-2);
+  border-bottom: 1px solid var(--ink);
+  padding: 0 40px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.topbarBrand {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.backBtn {
+  background: none;
+  border: none;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  cursor: pointer;
+  transition: color 0.15s;
+}
+
+.backBtn:hover {
+  color: var(--ink);
+}
+
+.main {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 48px 24px 80px;
+}
+
+.docPanel {
+  background: var(--paper-2);
+  border: 1px solid var(--rule);
+  padding: 44px 48px;
+}
+
+.masthead {
+  border-bottom: 1px solid var(--ink);
+  padding-bottom: 16px;
+  margin-bottom: 20px;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 500;
+  color: var(--ink);
+  margin: 0 0 8px 0;
+}
+
+.subtitle {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: var(--ink-faint);
+  margin: 0;
+}
+
+.draftNotice {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--stamp);
+  border: 1px solid var(--stamp);
+  background-color: var(--paper-3);
+  padding: 14px 16px;
+  margin-bottom: 34px;
+}
+
+.sections {
+  counter-reset: sectionnum;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.section {
+  counter-increment: sectionnum;
+  padding: 22px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.section:last-child {
+  border-bottom: none;
+}
+
+.sectionLabel {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--brass);
+  margin: 0 0 10px 0;
+}
+
+.sectionLabel::before {
+  content: counter(sectionnum, decimal-leading-zero) " — ";
+}
+
+.body {
+  font-family: var(--font-body);
+  font-size: 14.5px;
+  line-height: 1.75;
+  color: var(--ink);
+  margin: 0;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+}
+
+.footNote {
+  margin-top: 34px;
+  padding-top: 20px;
+  border-top: 1px solid var(--ink);
+}
+
+.footLink {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--stamp);
+  text-decoration: underline;
+  text-decoration-color: var(--rule);
+}
+
+.footLink:hover {
+  text-decoration-color: var(--stamp);
+}
+
+/* ── Mobile ── */
+@media (max-width: 640px) {
+  .topbar {
+    padding: 0 20px;
+  }
+
+  .main {
+    padding: 28px 16px 60px;
+  }
+
+  .docPanel {
+    padding: 28px 24px;
+  }
+
+  .title {
+    font-size: 23px;
+  }
+}

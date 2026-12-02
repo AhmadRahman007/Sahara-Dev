@@ -1,0 +1,126 @@
+/* FILE: frontend/app/auth/auth.module.css | SHARED STYLES FOR LOGIN AND SIGNUP */
+.page { min-height: 100vh; display: grid; grid-template-columns: 5fr 6fr; }
+.side {
+  background: #141414;
+  color: #f5f5f5;
+  padding: 40px clamp(24px, 4vw, 56px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+  border-right: 1px solid #8a7340;
+  position: sticky;
+  top: 0;
+  align-self: start;
+  min-height: 100vh;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: #f5f5f5;
+  font-family: var(--font-display);
+  font-size: 24px;
+  letter-spacing: 0.22em;
+}
+
+.sideText h2 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(32px, 3.4vw, 48px);
+  line-height: 1.1;
+  margin: 0 0 16px;
+  color: #f5f5f5;
+}
+
+.sideText p {
+  max-width: 40ch;
+  color: #c8c8c8;
+  line-height: 1.65;
+}
+
+.sideNote {
+  font-size: 13px;
+  color: #9a9a9a;
+}
+
+.main {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 56px 24px;
+  background: #f4f1ea;
+}
+
+.form { width: 100%; max-width: 440px; }
+.heading { font-family: var(--font-display); font-weight: 500; font-size: 38px; }
+.subheading { margin: 4px 0 24px; color: var(--ink-faint); font-size: 15px; }
+.sectionLabel { margin: 28px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--ink); font-size: 13px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint); }
+.fieldGroup { margin-bottom: 16px; }
+.label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
+.input { width: 100%; padding: 12px 14px; border: 1px solid var(--ink); background: var(--paper-2); color: var(--ink); font-size: 15px; }
+.fileInput { width: 100%; padding: 10px; border: 1px solid var(--rule); background: var(--paper-2); font-size: 14px; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
+.hint { margin-top: 6px; font-size: 13px; color: var(--ink-faint); line-height: 1.5; }
+.cnicPreviewRow { display: flex; gap: 14px; align-items: center; margin-top: 12px; }
+.cnicPreviewImg { width: 120px; border: 1px solid var(--rule); display: block; }
+.verifyBtn { padding: 10px 16px; background: transparent; color: var(--ink); border: 1px solid var(--ink); font-size: 14px; font-weight: 500; cursor: pointer; }
+.verifyBtn:disabled { color: var(--ink-faint); border-color: var(--rule); cursor: not-allowed; }
+.matchOk { margin-top: 10px; font-size: 14px; color: var(--ledger); }
+.mismatchBox { margin-top: 10px; padding: 12px 14px; border: 1px solid var(--stamp); background: var(--paper-3); }
+.mismatchText { font-size: 14px; color: var(--stamp); line-height: 1.5; }
+.ackRow, .consent { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; font-size: 14px; }
+.ackRow input { margin-top: 3px; accent-color: var(--navy); }
+.submitBtn {
+  width: 100%;
+  margin-top: 8px;
+  padding: 14px;
+  background: #141414;
+  color: #f5f5f5;
+  border: 1px solid #141414;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+.submitBtn:disabled { background: var(--paper-3); color: var(--ink-faint); border-color: var(--rule); cursor: not-allowed; }
+.error { margin-bottom: 16px; padding: 12px 14px; border: 1px solid var(--stamp); background: var(--paper-3); color: var(--stamp); font-size: 14px; }
+.info { margin-bottom: 16px; padding: 12px 14px; border: 1px solid var(--ledger); background: var(--paper-3); color: var(--ledger); font-size: 14px; }
+.legalNote { margin-top: 14px; font-size: 13px; color: var(--ink-faint); }
+.footer { margin-top: 20px; font-size: 14px; color: var(--ink-faint); }
+.legalNote a, .footer a { color: var(--ink); font-weight: 500; }
+/* Inline field feedback */
+.inputBad { border-color: var(--stamp); }
+.input[aria-invalid="true"] { border-color: var(--stamp); }
+.fieldOk { margin-top: 6px; font-size: 13px; color: var(--ledger); }
+.fieldBad { margin-top: 6px; font-size: 13px; color: var(--stamp); }
+.rules { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 3px; font-size: 13px; color: var(--ink-faint); }
+.rules li { display: flex; gap: 8px; }
+.ruleOk { color: var(--ledger) !important; }
+.ruleBad { color: var(--stamp) !important; }
+
+/* Filer type: single required choice */
+.radioCard { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; margin-bottom: 4px; border: 1px solid var(--rule); background: var(--paper-2); cursor: pointer; transition: border-color 150ms, background 150ms; }
+.radioCard:hover { border-color: var(--ink); }
+.radioCard input { margin-top: 4px; accent-color: var(--ink); width: 16px; height: 16px; flex: none; }
+.radioCard strong { display: block; font-size: 15px; font-weight: 600; }
+.radioCardOn { border-color: var(--ink); background: var(--paper-3); box-shadow: inset 3px 0 0 var(--gold); }
+.radioHint { display: block; margin-top: 2px; font-size: 13px; color: var(--ink-faint); line-height: 1.5; }
+
+/* "Check your inbox" / status panels */
+.sentPanel { padding-top: 24px; }
+.sentMark { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 18px; border: 1px solid var(--gold-dim); border-radius: 50%; font-size: 24px; color: var(--gold-dim); }
+.sentText { margin: 10px 0 24px; font-size: 15px; line-height: 1.65; color: var(--ink-faint); }
+.sentText strong { color: var(--ink); }
+.linkBtn { padding: 0; background: none; border: none; color: var(--ink); font: inherit; font-weight: 500; text-decoration: underline; cursor: pointer; }
+
+/* Login: forgot password link sits under the password field */
+.labelRow { display: flex; justify-content: space-between; align-items: baseline; }
+.labelRow a { font-size: 13px; color: var(--ink-faint); }
+.labelRow a:hover { color: var(--ink); }
+
+@media (max-width: 800px) {
+  .page { grid-template-columns: 1fr; }
+  .side { position: static; min-height: 0; border-right: none; border-bottom: 1px solid var(--gold-dim); }
+}
