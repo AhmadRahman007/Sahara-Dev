@@ -7,7 +7,7 @@
 
 import { answerFromLaw, llmConfig, type Provision, type Turn } from '@/lib/llm';
 
-const KB = () => (process.env.SAHARA_KB_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
+const KB = () => (process.env.SAHARA_KB_URL || 'http://127.0.0.1:8010').replace(/\/$/, '');
 const TEXT_LIMIT = 2500; // per provision, shown and sent to the model
 const SEND_TO_MODEL = 4;
 

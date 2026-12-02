@@ -117,7 +117,7 @@ function AskLaw() {
         This is information, not formal tax advice.</p>
       {status && (!status.kb || !status.llm) && (
         <p className={s.muted}>
-          {!status.kb && <>The law knowledge base is not running ({status.kb_error}). Start it with <code>python kb_api.py</code> in DRAG/sqlite_build. </>}
+          {!status.kb && <>The law knowledge base is not running ({status.kb_error}). Start it with <code>python kb_api.py --port 8010</code> in DRAG/sqlite_build. </>}
           {status.kb && !status.llm && <>No language model is set up, so Vakil shows the law itself without a written answer (see frontend/lib/llm.ts).</>}
         </p>
       )}

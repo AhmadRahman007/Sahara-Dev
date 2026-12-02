@@ -21,7 +21,7 @@ Voice (Laiba): `frontend/lib/voice`, `components/VoiceButton.tsx`, `components/S
 | Part | Port | Start |
 |---|---|---|
 | Web app (Next.js) | 3000 | `cd frontend; npm run dev` |
-| Law knowledge base (`kb_api.py`, reads `sahara.db`) | 8000 | `cd DRAG\sqlite_build; python kb_api.py` |
+| Law knowledge base (`kb_api.py`, reads `sahara.db`) | 8010 | `cd DRAG\sqlite_build; python kb_api.py --port 8010` |
 | Planner (TY2027 calculator + PPO model) | 8002 | `cd services\planner; uvicorn app:app --port 8002` |
 | Nisaab | 8003 | `cd services\nisaab; uvicorn app:app --port 8003` |
 | Sahara's return service (TY2026) | 8004 | `cd services\sahara_return; uvicorn app:app --port 8004` |

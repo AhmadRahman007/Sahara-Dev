@@ -4,7 +4,7 @@ $root = $PSScriptRoot
 function Start-Part($title, $dir, $cmd) {
     Start-Process powershell -ArgumentList "-NoExit", "-Command", "`$host.UI.RawUI.WindowTitle='$title'; Set-Location '$root\$dir'; $cmd"
 }
-Start-Part 'SAHARA law KB :8000'      'DRAG\sqlite_build'      'python kb_api.py'
+Start-Part 'SAHARA law KB :8010'      'DRAG\sqlite_build'      'python kb_api.py --port 8010'
 Start-Part 'Vakil planner :8002'      'services\planner'       'uvicorn app:app --port 8002'
 Start-Part 'Nisaab :8003'             'services\nisaab'        'uvicorn app:app --port 8003'
 Start-Part 'Sahara return :8004'      'services\sahara_return' 'uvicorn app:app --port 8004'
