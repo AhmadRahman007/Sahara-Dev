@@ -164,3 +164,26 @@ def test_slab_rows_cite_the_page_that_holds_the_table(client):
         assert {r["pdf_page"] for r in rows} == {page}, (ty, taxpayer)
     r = client.post("/calculate", json={"tax_year": 2027, "taxable_income": 2_000_000, "taxpayer": "other"}).json()
     assert r["sources"]["slab"] == "ITO2001 pdf p.491"
+
+# ------------------------------------------------------------------ glossary terms for Vakil's translation
+def test_glossary_endpoint_returns_signed_terms_in_question_order(tmp_path):
+    import sqlite3
+    from fastapi.testclient import TestClient
+    p = tmp_path / "g.db"
+    conn = sqlite3.connect(p)
+    conn.execute("CREATE TABLE glossary (term TEXT, english TEXT)")
+    conn.executemany("INSERT INTO glossary VALUES (?, ?)",
+                     [(kb_api.L.normalize("زکوٰۃ"), "zakat"), ("ویلتھ اسٹیٹمنٹ", "wealth statement"), ("tankhwah", "salary")])
+    conn.commit()
+    conn.close()
+    old = kb_api.DB_PATH
+    kb_api.DB_PATH = p
+    try:
+        c = TestClient(kb_api.app)
+        r = c.get("/glossary", params={"q": "کیا ویلتھ اسٹیٹمنٹ میں زکوٰۃ لکھنی ہے"}).json()
+        assert [t["english"] for t in r["terms"]] == ["wealth statement", "zakat"]
+        assert c.get("/glossary", params={"q": "meri tankhwah par tax"}).json()["terms"] == [
+            {"term": "tankhwah", "english": "salary"}]
+        assert c.get("/glossary", params={"q": "how is salary taxed"}).json()["terms"] == []
+    finally:
+        kb_api.DB_PATH = old

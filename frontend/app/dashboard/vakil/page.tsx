@@ -6,10 +6,12 @@
 //  2. Plan my taxes: a profile goes to the tax service's /plan (services/planner), where the trained PPO planner
 //     decides when to pay into a pension, donate, pay Zakat and sell shares or a plot, up to June 2031. Every tax
 //     figure comes from the tested calculator; a search over whole plans then refines it. Compared with "do nothing".
+// Questions can also be spoken (components/VoiceButton, Whisper in the browser: the audio never leaves the device).
 // Nothing is saved: the conversation lives in this page only.
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import VoiceButton from '@/components/VoiceButton';
 import s from '../chat/sahara.module.css';
 import v from './vakil.module.css';
 
@@ -22,7 +24,8 @@ interface Amendment { amend_id: string; action: string; old_words: string | null
   status_for_tax_year: string; needs_verification: boolean }
 interface Answer { prov_id: string; heading: string | null; pages: [number, number]; via: string; text: string;
   needs_verification: boolean; amendments: Amendment[] }
-interface AskResult { question: string; tax_year: number; grounded: boolean; answer: string | null; model: string | null;
+interface AskResult { question: string; tax_year: number; language: 'en' | 'ur' | 'roman'; searched_as: string | null;
+  translate_error: string | null; grounded: boolean; answer: string | null; model: string | null;
   llm_error: string | null; answers: Answer[]; more: { prov_id: string; heading: string | null }[] }
 interface Msg { role: 'user' | 'assistant'; text: string; res?: AskResult; error?: string }
 
@@ -82,6 +85,7 @@ function AskLaw() {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [status, setStatus] = useState<{ kb: boolean; kb_error?: string; llm: { provider: string; model: string } | null } | null>(null);
   const end = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     fetch('/api/vakil/chat').then((r) => r.json()).then(setStatus).catch(() => setStatus(null));
@@ -130,12 +134,14 @@ function AskLaw() {
 
       <div className={v.thread}>
         {msgs.map((m, i) => m.role === 'user' ? (
-          <div key={i} className={v.you}>{m.text}</div>
+          <div key={i} className={v.you} dir="auto">{m.text}</div>
         ) : (
           <div key={i} className={v.vakil}>
             {m.error ? <p className={s.error}>{m.error}</p> : (
               <>
-                <div className={v.answer}>{m.text.replace(/\*\*/g, '')}</div>
+                <div className={v.answer} dir="auto">{m.text.replace(/\*\*/g, '')}</div>
+                {m.res?.searched_as && <p className={s.muted}>Searched the law in English as: {m.res.searched_as}</p>}
+                {m.res?.translate_error && <p className={s.muted}>The question could not be translated for the search ({m.res.translate_error}), so it was searched as asked.</p>}
                 {m.res?.llm_error && <p className={s.muted}>{m.res.llm_error}</p>}
                 {m.res && m.res.answer && !m.res.grounded && <p className={s.muted}>Vakil is not sure these are the right provisions; check them below.</p>}
                 {m.res && m.res.answers.length > 0 && <Sources res={m.res} open={!m.res.answer} />}
@@ -154,12 +160,15 @@ function AskLaw() {
       </div>
 
       <form className={v.ask} onSubmit={(e) => { e.preventDefault(); ask(q); }}>
-        <input className={v.input} value={q} onChange={(e) => setQ(e.target.value)} disabled={busy}
+        <input ref={box} className={v.input} dir="auto" value={q} onChange={(e) => setQ(e.target.value)} disabled={busy}
           placeholder="Ask in English, Urdu or Roman Urdu, or type a section number" />
         <select className={v.input} style={{ flex: '0 0 auto' }} value={ty} onChange={(e) => setTy(Number(e.target.value))}>
           <option value={2027}>Tax year 2027</option>
           <option value={2026}>Tax year 2026</option>
         </select>
+        {/* Speak a question: the words are shown to check and correct, and nothing is sent until "Ask Vakil this".
+            The audio stays in the browser; an Urdu question is translated to English for the search on the server. */}
+        <VoiceButton assistant="vakil" onAsk={(text) => ask(text)} onTypeInstead={() => box.current?.focus()} disabled={busy} />
         <button className={s.primary} disabled={busy || q.trim().length < 2}>{busy ? 'Asking…' : 'Ask'}</button>
       </form>
       {msgs.length > 0 && (

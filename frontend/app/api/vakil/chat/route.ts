@@ -3,9 +3,14 @@
 //    meaning-based search, with Finance Act 2026 / SRO changes marked in force or future for the tax year.
 // 2. lib/llm.ts writes a short answer from those provisions only, citing each one. No model set up: the
 //    provisions are returned on their own and the page shows the law itself.
+// Urdu and Roman Urdu: the search was measured on English and does worse on Urdu, so such a question is first
+// translated into English (with the signed glossary terms from kb_api /glossary pinned), searched in English, and
+// the answer is written straight in the user's language from the English law (one translation step, not two).
+// Without a model the question is searched as asked (the retriever's own glossary still reads Urdu terms).
 // GET tells the page whether the knowledge base and the language model are on.
 
-import { answerFromLaw, llmConfig, type Provision, type Turn } from '@/lib/llm';
+import { answerFromLaw, llmConfig, translateToEnglish, type Provision, type Turn } from '@/lib/llm';
+import { questionLanguage } from '@/lib/vakil/language';
 
 const KB = () => (process.env.SAHARA_KB_URL || 'http://127.0.0.1:8010').replace(/\/$/, '');
 const TEXT_LIMIT = 2500; // per provision, shown on the page
@@ -59,7 +64,22 @@ export async function POST(request: Request) {
   // A short follow-up ("and for business?") is searched together with the user's previous question.
   const lastUser = [...history].reverse().find((t) => t.role === 'user')?.content;
   const search = q.split(/\s+/).length < 5 && lastUser ? `${lastUser} ${q}` : q;
-  const searchWithContext = context ? `${search} (${context})` : search;
+  const language = questionLanguage(search);
+
+  // Urdu or Roman Urdu: search in English. If the glossary or the model fails, search with the question as asked.
+  let searchedAs: string | undefined;
+  let translateError: string | null = null;
+  if (language !== 'en') {
+    const terms: { term: string; english: string }[] =
+      (await kb(`/glossary?q=${encodeURIComponent(search)}`).catch(() => null))?.terms ?? [];
+    try {
+      searchedAs = (await translateToEnglish(search, terms)) ?? undefined;
+    } catch (e) {
+      translateError = e instanceof Error ? e.message : String(e);
+    }
+  }
+  const query = searchedAs ?? search;
+  const searchWithContext = context ? `${query} (${context})` : query;
 
   let found: { hits?: Hit[]; grounded?: boolean };
   let top: (Hit & { text: string })[];
@@ -87,12 +107,13 @@ export async function POST(request: Request) {
   let model: string | null = null;
   let llmError: string | null = null;
   try {
-    const a = await answerFromLaw({ question: q, taxYear: ty, provisions, grounded, history, context });
+    const a = await answerFromLaw({ question: q, taxYear: ty, provisions, grounded, history, context, language, searchedAs });
     if (a) { answer = a.text; model = a.model; }
   } catch (e) {
     llmError = `The written answer is not available (${e instanceof Error ? e.message : String(e)}). The law itself is below.`;
   }
 
-  return Response.json({ question: q, tax_year: ty, grounded, answer, model, llm_error: llmError,
+  return Response.json({ question: q, tax_year: ty, language, searched_as: searchedAs ?? null,
+    translate_error: translateError, grounded, answer, model, llm_error: llmError,
     answers: top, more: (found.hits ?? []).slice(SEND_TO_MODEL) });
 }

@@ -1,10 +1,13 @@
-// FILE: frontend/components/VoiceButton.tsx | SAHARA ONLY: ANSWER OR ASK BY VOICE, THEN CONFIRM
+// FILE: frontend/components/VoiceButton.tsx | SAHARA AND VAKIL: ANSWER OR ASK BY VOICE, THEN CONFIRM
 //
-// Used only in Sahara's chat (app/dashboard/chat), on every intake question. Not used by Vakil or Nisaab.
+// Used in Sahara's chat (app/dashboard/chat), on every intake question, and in Vakil's question box
+// (app/dashboard/vakil, ask only, assistant="vakil"). Not used by Nisaab.
 //   yes / no and taxpayer-type questions (answer or ask):
 //     <VoiceButton kind="yes_no" onConfirm={(a) => setInput(a.fillText)} onAsk={askSahara} onTypeInstead={focusBox} />
 //   every other question (ask only; amounts, months and counts are typed):
 //     <VoiceButton onAsk={askSahara} onTypeInstead={focusBox} />
+//   Vakil (ask only; an Urdu question is translated to English for the law search on the server):
+//     <VoiceButton assistant="vakil" onAsk={askVakil} onTypeInstead={focusBox} />
 // Tap to speak, tap again to stop. The words heard are shown in an editable box. "Use this answer" appears only when
 // the words hold a clear answer (lib/voice/extract.ts); "Ask Sahara this" hands the words to the chat as a question.
 // Nothing happens until the user presses one of them. English is written down as English, Urdu as Urdu (never
@@ -60,7 +63,13 @@ const T = {
   },
 };
 
-export default function VoiceButton({ kind, onConfirm, onAsk, onTypeInstead, disabled = false }: {
+// The same labels for Vakil's question box, where the mic is for asking only.
+const VAKIL = {
+  en: { speakAsk: 'Ask Vakil a question by voice', ask: 'Ask Vakil this' },
+  ur: { speakAsk: 'وکیل سے بول کر سوال پوچھیں', ask: 'وکیل سے یہ پوچھیں' },
+};
+
+export default function VoiceButton({ kind, onConfirm, onAsk, onTypeInstead, disabled = false, assistant = 'sahara' }: {
   /** yes / no or taxpayer type: the answer can be given by voice. Left out: the mic is for asking only. */
   kind?: VoiceKind;
   onConfirm?: (answer: ConfirmedAnswer) => void;
@@ -68,6 +77,8 @@ export default function VoiceButton({ kind, onConfirm, onAsk, onTypeInstead, dis
   onAsk: (question: string, lang: VoiceLang) => void;
   onTypeInstead?: () => void;
   disabled?: boolean;
+  /** whose labels to show: "Ask Sahara this" (default) or "Ask Vakil this" */
+  assistant?: 'sahara' | 'vakil';
 }) {
   // the chosen language is remembered in this browser; the server render (and no storage) means English
   const lang = useSyncExternalStore(subscribeLang, readLang, () => 'en' as VoiceLang);
@@ -76,7 +87,7 @@ export default function VoiceButton({ kind, onConfirm, onAsk, onTypeInstead, dis
     try { window.localStorage.setItem(LANG_KEY, l); } catch { /* storage unavailable: memLang keeps it */ }
     langListeners.forEach((fn) => fn());
   };
-  const t = T[lang];
+  const t = assistant === 'vakil' ? { ...T[lang], ...VAKIL[lang] } : T[lang];
   // only yes / no and taxpayer type are answered by voice; any other kind (a plain-JS caller) means ask only
   const answerKind = kind && (VOICE_KINDS as readonly string[]).includes(kind) ? kind : undefined;
 

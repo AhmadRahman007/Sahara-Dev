@@ -20,6 +20,7 @@
 // Then restart `npm run dev`. /api/vakil/chat (GET) tells you whether the model is on.
 
 import 'server-only';
+import { LANGUAGE_NAME, redact, type QuestionLanguage } from './vakil/language';
 
 export interface Provision {
   prov_id: string;
@@ -51,22 +52,38 @@ and small business owners. You answer from the provisions given to you, nothing 
 
 Rules:
 - Use only the provisions in <law>. Do not use outside knowledge of Pakistani tax law, rates or dates.
-- Cite every point with the provision it comes from, like (s.149) or (rule 13) or (Second Schedule, Part I).
-- If the provisions do not answer the question, say plainly that you could not find it in the law SAHARA holds, and
-  suggest what to ask instead. Never guess a rate, threshold or date.
+- The search can return provisions that only share words with the question. Before using a provision, check that
+  its text really answers what was asked. Cite only provisions that do, like (s.149) or (rule 13) or
+  (Second Schedule, Part I).
+- If none of them answers the question, say plainly that you could not find it in the law SAHARA holds, and suggest
+  what to ask instead, even when provisions were given. Never guess a rate, threshold or date.
+- Never work out an amount of tax for the user's own situation: SAHARA's calculator does that when they file. Quote a
+  rate or threshold only as the provision states it, and say which provision.
+- Zakat amounts, EOBI, sales tax, customs, excise, stamp duty and provincial taxes (property, vehicle token tax)
+  fall under other laws SAHARA does not hold. Say so; explain only the income-tax side if a provision covers it
+  (for example Zakat as a deduction).
 - When a Finance Act or SRO change is listed as in force, the changed wording is the law for that tax year.
-- Answer in the language and script of the user's question (English, Urdu script or Roman Urdu).
+- Write the answer in the language the request names, even though the law is in English. Keep section numbers,
+  rupee amounts and dates exactly as in the law.
 - Be short and plain: a direct answer first, then at most a few lines of explanation. No legal jargon unless you
   explain it. This is information, not formal tax advice.`;
 
-function lawBlock(question: string, taxYear: number, provisions: Provision[], grounded: boolean, context?: string) {
+const TRANSLATE = `You translate a Pakistani taxpayer's question from Urdu or Roman Urdu into plain English, so a search
+engine over the Income Tax Ordinance can find the right sections. Output only the English question: no answer, no
+notes, no quotation marks. Keep section numbers, rupee amounts, years and placeholders like [CNIC] exactly as written.
+Use the given English for any glossary term listed.`;
+
+function lawBlock(question: string, taxYear: number, provisions: Provision[], grounded: boolean, context?: string,
+  language: QuestionLanguage = 'en', searchedAs?: string) {
   const law = provisions.map((p) => {
     const changes = p.in_force_changes.length ? `\nIn force for tax year ${taxYear}:\n- ${p.in_force_changes.join('\n- ')}` : '';
     return `<provision id="${p.prov_id}" heading="${(p.heading ?? '').replace(/"/g, "'")}" pages="${p.pages[0]}-${p.pages[1]}">\n${p.text}${changes}\n</provision>`;
   }).join('\n');
   const note = grounded ? '' : '\nThe search was not confident these provisions are the right ones: say so if they do not answer it.';
   const ctx = context ? `\nThe user is filing their return; they asked this about the question on screen: "${context}".` : '';
-  return `<law tax_year="${taxYear}">\n${law || '(nothing found)'}\n</law>${note}${ctx}\n\nQuestion: ${question}`;
+  const english = language !== 'en' && searchedAs ? `\nThe question in English (used for the search): ${searchedAs}` : '';
+  return `<law tax_year="${taxYear}">\n${law || '(nothing found)'}\n</law>${note}${ctx}\n\nQuestion: ${question}${english}`
+    + `\n\nWrite the answer in ${LANGUAGE_NAME[language]}.`;
 }
 
 /** The provider's own reason for an error. Gemini sends a list ([{error: {...}}]), the others one object. */
@@ -76,27 +93,21 @@ function reason(data: unknown): string {
   return msg ? `: ${msg.slice(0, 300)}` : '';
 }
 
-/** Writes the answer, or returns null when no model is set up. Throws with a readable message on a provider error. */
-export async function answerFromLaw(args: {
-  question: string; taxYear: number; provisions: Provision[]; grounded: boolean; history?: Turn[]; context?: string;
-}): Promise<LlmAnswer | null> {
-  const cfg = llmConfig();
-  if (!cfg) return null;
-  const history = (args.history ?? []).slice(-6).map((t) => ({ role: t.role, content: t.content.slice(0, 2000) }));
-  const user = lawBlock(args.question, args.taxYear, args.provisions, args.grounded, args.context);
-  const signal = AbortSignal.timeout(90_000);
+interface Message { role: 'user' | 'assistant'; content: string }
 
+/** One call to the configured model. Throws with a readable message on a provider error. */
+async function complete(cfg: NonNullable<ReturnType<typeof llmConfig>>, system: string, messages: Message[],
+  maxTokens: number, timeoutMs: number): Promise<string> {
+  const signal = AbortSignal.timeout(timeoutMs);
   if (cfg.provider === 'anthropic') {
     const res = await fetch(`${cfg.baseUrl}/v1/messages`, {
       method: 'POST', signal,
       headers: { 'content-type': 'application/json', 'x-api-key': cfg.key, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({ model: cfg.model, max_tokens: 900, system: SYSTEM,
-        messages: [...history, { role: 'user', content: user }] }),
+      body: JSON.stringify({ model: cfg.model, max_tokens: maxTokens, system, messages }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(`the language model answered ${res.status}${reason(data)}`);
-    const text = (data.content ?? []).filter((b: { type: string }) => b.type === 'text').map((b: { text: string }) => b.text).join('').trim();
-    return { text, model: cfg.model };
+    return (data.content ?? []).filter((b: { type: string }) => b.type === 'text').map((b: { text: string }) => b.text).join('').trim();
   }
 
   const gemini = cfg.baseUrl.includes('generativelanguage.googleapis.com');
@@ -109,10 +120,40 @@ export async function answerFromLaw(args: {
     body: JSON.stringify({ model: cfg.model, temperature: 0,
       // Gemini's models think before answering and the thinking counts against the length limit: keep it low and
       // leave room, so the answer itself is never cut off.
-      ...(gemini ? { reasoning_effort: effort, max_tokens: 4000 } : { max_tokens: 900 }),
-      messages: [{ role: 'system', content: SYSTEM }, ...history, { role: 'user', content: user }] }),
+      ...(gemini ? { reasoning_effort: effort, max_tokens: maxTokens + 3000 } : { max_tokens: maxTokens }),
+      messages: [{ role: 'system', content: system }, ...messages] }),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(`the language model answered ${res.status}${reason(data)}`);
-  return { text: String(data.choices?.[0]?.message?.content ?? '').trim(), model: cfg.model };
+  return String(data.choices?.[0]?.message?.content ?? '').trim();
+}
+
+/** An Urdu or Roman Urdu question in English, for the search. `terms` are the signed glossary terms found in it
+ *  (kb_api /glossary). Returns null when no model is set up, so the caller searches with the question as asked. */
+export async function translateToEnglish(question: string, terms: { term: string; english: string }[] = []):
+  Promise<string | null> {
+  const cfg = llmConfig();
+  if (!cfg) return null;
+  const glossary = terms.length ? `\n\nGlossary:\n${terms.map((t) => `${t.term} = ${t.english}`).join('\n')}` : '';
+  const text = await complete(cfg, TRANSLATE, [{ role: 'user', content: `Question: ${redact(question)}${glossary}` }],
+    200, 30_000);
+  const line = text.split('\n').map((l) => l.trim()).find(Boolean) ?? '';
+  return line.replace(/^["']|["']$/g, '') || null;
+}
+
+/** Writes the answer, or returns null when no model is set up. Throws with a readable message on a provider error.
+ *  The question, history and context are redacted (CNIC, phone, IBAN, e-mail, NTN) before they leave the server. */
+export async function answerFromLaw(args: {
+  question: string; taxYear: number; provisions: Provision[]; grounded: boolean; history?: Turn[]; context?: string;
+  language?: QuestionLanguage; searchedAs?: string;
+}): Promise<LlmAnswer | null> {
+  const cfg = llmConfig();
+  if (!cfg) return null;
+  const history = (args.history ?? []).slice(-6).map((t) => ({ role: t.role, content: redact(t.content.slice(0, 2000)) }));
+  const user = lawBlock(redact(args.question), args.taxYear, args.provisions, args.grounded,
+    args.context ? redact(args.context) : undefined, args.language ?? 'en', args.searchedAs);
+  // Urdu takes more tokens than English for the same answer.
+  const text = await complete(cfg, SYSTEM, [...history, { role: 'user', content: user }],
+    args.language && args.language !== 'en' ? 1400 : 900, 90_000);
+  return { text, model: cfg.model };
 }
