@@ -1,6 +1,7 @@
-// FILE: frontend/components/SpeakButton.tsx | SAHARA ONLY: READ ONE REPLY ALOUD, ON THE DEVICE
+// FILE: frontend/components/SpeakButton.tsx | VAKIL: READ ONE ANSWER ALOUD, ON THE DEVICE
 //
-// One under each Sahara reply:  <SpeakButton text={message.content} />
+// One under each Vakil answer (app/dashboard/vakil):  <SpeakButton text={answer} />. Sahara has no voice since
+// 2026-12-03. Vakil answers Roman Urdu questions in Urdu script, so every answer can be read.
 // Tap to listen, tap again to stop; it never plays by itself. English replies use the browser's on-device voice,
 // Urdu-script replies the bundled Urdu voice (lib/voice/speak). Roman Urdu replies get no button (no voice yet).
 // Starting one reply stops any other. Nothing is sent anywhere.

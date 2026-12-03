@@ -15,7 +15,7 @@ import { questionLanguage } from '@/lib/vakil/language';
 const KB = () => (process.env.SAHARA_KB_URL || 'http://127.0.0.1:8010').replace(/\/$/, '');
 const TEXT_LIMIT = 2500; // per provision, shown on the page
 const MODEL_TEXT_LIMIT = 1800; // per provision, sent to the model (shorter is faster)
-const SEND_TO_MODEL = 3;
+const SEND_TO_MODEL = 5; // 3 left the s.182 penalty out of a late-filing answer (it ranked 4th); 5 with a paid model
 
 interface Amendment { amend_id: string; action: string; old_words: string | null; new_text: string | null;
   status_for_tax_year: string; needs_verification: boolean }
@@ -107,7 +107,10 @@ export async function POST(request: Request) {
   let model: string | null = null;
   let llmError: string | null = null;
   try {
-    const a = await answerFromLaw({ question: q, taxYear: ty, provisions, grounded, history, context, language, searchedAs });
+    // Roman Urdu is answered in Urdu script, so the Urdu voice can read it aloud (Laiba's decision of 2026-11-30:
+    // there is no Roman Urdu voice).
+    const a = await answerFromLaw({ question: q, taxYear: ty, provisions, grounded, history, context,
+      language: language === 'roman' ? 'ur' : language, searchedAs });
     if (a) { answer = a.text; model = a.model; }
   } catch (e) {
     llmError = `The written answer is not available (${e instanceof Error ? e.message : String(e)}). The law itself is below.`;

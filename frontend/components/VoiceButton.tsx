@@ -1,7 +1,8 @@
-// FILE: frontend/components/VoiceButton.tsx | SAHARA AND VAKIL: ANSWER OR ASK BY VOICE, THEN CONFIRM
+// FILE: frontend/components/VoiceButton.tsx | VAKIL: ASK BY VOICE, THEN CONFIRM
 //
-// Used in Sahara's chat (app/dashboard/chat), on every intake question, and in Vakil's question box
-// (app/dashboard/vakil, ask only, assistant="vakil"). Not used by Nisaab.
+// Used in Vakil's question box (app/dashboard/vakil, ask only, assistant="vakil"). Sahara no longer has voice
+// (decided 2026-12-03: Sahara only files; all questions go to Vakil). The yes / no answer mode below is no longer
+// used by any page; it is kept, with its tests, in case answering by voice comes back. Not used by Nisaab.
 //   yes / no and taxpayer-type questions (answer or ask):
 //     <VoiceButton kind="yes_no" onConfirm={(a) => setInput(a.fillText)} onAsk={askSahara} onTypeInstead={focusBox} />
 //   every other question (ask only; amounts, months and counts are typed):

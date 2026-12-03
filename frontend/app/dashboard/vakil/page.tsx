@@ -12,6 +12,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import VoiceButton from '@/components/VoiceButton';
+import SpeakButton from '@/components/SpeakButton';
 import s from '../chat/sahara.module.css';
 import v from './vakil.module.css';
 
@@ -140,6 +141,7 @@ function AskLaw() {
             {m.error ? <p className={s.error}>{m.error}</p> : (
               <>
                 <div className={v.answer} dir="auto">{m.text.replace(/\*\*/g, '')}</div>
+                {m.res?.answer && <SpeakButton text={m.res.answer} />}
                 {m.res?.searched_as && <p className={s.muted}>Searched the law in English as: {m.res.searched_as}</p>}
                 {m.res?.translate_error && <p className={s.muted}>The question could not be translated for the search ({m.res.translate_error}), so it was searched as asked.</p>}
                 {m.res?.llm_error && <p className={s.muted}>{m.res.llm_error}</p>}

@@ -1,7 +1,7 @@
 // FILE: frontend/app/dashboard/chat/page.tsx | SAHARA: FILE MY TAX RETURN (TAX YEAR 2026)
-// 1. Yes / no questions, one at a time, each with why Sahara asks it and a read-aloud button. Answer by tapping or by
-//    voice (Laiba's on-device Whisper, English or Urdu); ask about the question by voice or typing, and Vakil's chat
-//    answers it here from the law, then Sahara asks its question again.
+// 1. Yes / no questions, one at a time, each with why Sahara asks it. Answered by tapping Yes or No. Sahara only
+//    files: it takes no questions and has no voice (decided 2026-12-03). Questions about the law, typed or spoken,
+//    in English or Urdu, go to Vakil (app/dashboard/vakil), which has the mic and reads answers aloud.
 // 2. The board: one section per "yes" (salary, arrears, family, vehicles, property, other income, Zakat / donations /
 //    pension, loans, gifts, bills, wealth statement). SAHARA's reader reads documents onto it; Nisaab's balanced
 //    wealth statement fills the wealth section.
@@ -10,11 +10,9 @@
 // Saved in this browser only, per account: answers and figures, never the documents themselves.
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabaseClient';
-import VoiceButton from '@/components/VoiceButton';
-import SpeakButton from '@/components/SpeakButton';
 import {
   answerOf, answered, changeFrom, emptyIntake, nextQuestion, record, stopReason, TAX_YEAR, type Intake,
 } from '@/lib/sahara/filing';
@@ -40,8 +38,6 @@ interface RunResult {
     checks: string[]; disclaimer: string } | null;
   iris_plan?: Obj;
 }
-interface LawHit { prov_id: string; heading: string | null; text: string }
-interface LawReply { question: string; answer: string | null; hits: LawHit[]; loading: boolean; note?: string }
 
 export default function SaharaPage() {
   const [userId, setUserId] = useState<string | null>(null);
@@ -54,11 +50,8 @@ export default function SaharaPage() {
   const [notice, setNotice] = useState<string | undefined>();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [law, setLaw] = useState<LawReply | null>(null);
-  const [askText, setAskText] = useState('');
   const loaded = useRef(false);
   const usedNisaab = useRef<string | null>(null);
-  const askRef = useRef<HTMLInputElement>(null);
   // SAHARA's document reader on Modal sleeps when idle; it is woken once the user starts, so it's ready for the board.
   const [reader, setReader] = useState<{ state: 'idle' | 'waking' | 'ready' | 'off' | 'error'; error?: string }>({ state: 'idle' });
   const woken = useRef(false);
@@ -108,30 +101,8 @@ export default function SaharaPage() {
     if (!question) return;
     const next = record(intake, question.id, value);
     setIntake(next);
-    setLaw(null);
     if (!nextQuestion(next) && !stopReason(next)) setStage('board');
   }
-
-  const askLaw = useCallback(async (q: string) => {
-    // A question about the question on screen: Vakil's chat answers it here, with that question as context; then
-    // Sahara asks its question again (decided 2026-11: other tax-law questions go to Vakil itself).
-    const text = q.trim();
-    if (text.length < 2) return;
-    const question = nextQuestion(intake);
-    setLaw({ question: text, answer: null, hits: [], loading: true });
-    setAskText('');
-    try {
-      const r = await fetch('/api/vakil/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: text, tax_year: TAX_YEAR, context: question?.ask }) });
-      const data = await r.json();
-      if (!r.ok) throw new Error(data.error || 'Vakil could not answer that.');
-      setLaw({ question: text, answer: data.answer ?? null, hits: (data.answers ?? []).slice(0, 2), loading: false,
-        note: data.llm_error ?? undefined });
-    } catch (e) {
-      setLaw(null);
-      setError(e instanceof Error ? e.message : 'Vakil could not answer that.');
-    }
-  }, [intake]);
 
   // Nisaab's balanced statement fills the board by itself the first time the board is open after it arrives
   // (only empty places: anything the user typed stays). The button on the board does the same again.
@@ -226,44 +197,11 @@ export default function SaharaPage() {
         <section className={styles.card}>
           <h2 className={styles.question}>{question.ask}</h2>
           <p className={styles.why}><b>Why we ask:</b> {question.why}</p>
-          <SpeakButton text={`${question.ask} ${question.why}`} />
           <div className={styles.choices}>
             <button className={styles.choice} onClick={() => answer(true)}>Yes</button>
             <button className={styles.choice} onClick={() => answer(false)}>No</button>
-            <VoiceButton kind="yes_no" onConfirm={(a) => answer(a.value === true)} onAsk={(q) => askLaw(q)}
-              onTypeInstead={() => askRef.current?.focus()} disabled={!!busy} />
           </div>
-          <form className={styles.choices} onSubmit={(e) => { e.preventDefault(); askLaw(askText); }}>
-            <input ref={askRef} className={styles.askInput} value={askText} onChange={(e) => setAskText(e.target.value)}
-              placeholder="Not sure? Ask about this question (English or Urdu)" disabled={!!law?.loading} />
-            <button className={styles.choice} disabled={askText.trim().length < 2 || !!law?.loading}>Ask</button>
-          </form>
-          {law && (
-            <div className={styles.doc}>
-              <p className={styles.why}><b>You asked:</b> {law.question}</p>
-              {law.loading ? <p className={styles.muted}>Vakil is looking that up…</p> : (
-                <>
-                  {law.answer && (
-                    <>
-                      <p style={{ whiteSpace: 'pre-wrap' }}>{law.answer.replace(/\*\*/g, '')}</p>
-                      <SpeakButton text={law.answer} />
-                    </>
-                  )}
-                  {law.note && <p className={styles.muted}>{law.note}</p>}
-                  {!law.answer && !law.hits.length && <p className={styles.muted}>Nothing in the law matched. Try other words, or ask Vakil.</p>}
-                  {law.hits.map((h) => (
-                    <details key={h.prov_id} open={!law.answer}>
-                      <summary><b>{h.heading ?? h.prov_id}</b> <span className={styles.muted}>({h.prov_id})</span></summary>
-                      <p className={styles.why}>{h.text.length > 600 ? h.text.slice(0, 600) + '…' : h.text}</p>
-                      {!law.answer && <SpeakButton text={h.text.slice(0, 600)} />}
-                    </details>
-                  ))}
-                </>
-              )}
-              <p className={styles.why}><Link href="/dashboard/vakil">Ask Vakil more →</Link> Then answer the question above:</p>
-              <p className={styles.question} style={{ fontSize: 18 }}>{question.ask}</p>
-            </div>
-          )}
+          <p className={styles.muted}>Not sure what this means? <Link href="/dashboard/vakil">Ask Vakil</Link>, in English or Urdu, by typing or speaking.</p>
         </section>
       )}
 
