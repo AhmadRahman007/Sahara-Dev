@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url'; // file:// URLs: Windows paths (C:\...) are not valid import specifiers
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ts = createRequire(path.join(ROOT, 'package.json'))('typescript');
@@ -14,7 +14,7 @@ async function load(rel) {
   const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
   const out = path.join(tmp, path.basename(rel).replace(/\.ts$/, '.mjs'));
   fs.writeFileSync(out, ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText);
-  return import(out);
+  return import(pathToFileURL(out).href);
 }
 const F = await load('lib/sahara/filing.ts');
 const H = await load('lib/sahara/nisaabHandover.ts');

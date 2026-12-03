@@ -7,14 +7,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url'; // file:// URLs: Windows paths (C:\...) are not valid import specifiers
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ts = createRequire(path.join(ROOT, 'package.json'))('typescript');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'stmt-'));
 fs.writeFileSync(path.join(tmp, 'sp.mjs'), ts.transpileModule(fs.readFileSync(path.join(ROOT, 'lib/statementPdf.ts'), 'utf8'),
   { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText);
-const P = await import(path.join(tmp, 'sp.mjs'));
+const P = await import(pathToFileURL(path.join(tmp, 'sp.mjs')).href);
 
 /** Lines of [x, text] at falling heights, as pdf.js would give them. */
 function page(n, rows, top = 700, step = 13) {

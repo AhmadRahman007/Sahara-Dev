@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url'; // file:// URLs: Windows paths (C:\...) are not valid import specifiers
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ts = createRequire(path.join(ROOT, 'package.json'))('typescript');
@@ -26,7 +26,7 @@ compile('lib/docOwner.ts', 'docOwner.mjs', [
   ["'@/lib/supabaseClient'", "'./supabase.mjs'"],
   ["'@/lib/cnicCheck'", "'./cnicCheck.mjs'"],
 ]);
-const D = await import(path.join(tmp, 'docOwner.mjs'));
+const D = await import(pathToFileURL(path.join(tmp, 'docOwner.mjs')).href);
 
 const ME = { cnic: '6110112345671', names: ['Muhammad Ahmed Rehman', 'Ahmed', 'Rehman'] };
 
