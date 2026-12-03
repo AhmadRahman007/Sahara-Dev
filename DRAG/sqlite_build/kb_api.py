@@ -3,6 +3,7 @@
   GET  /version                      which build is serving (last build_run, git sha, db sha256, tax years)
   GET  /retrieve?q=...&k=5&tax_year=  lookup.retrieve (exact -> concept -> BM25), plus each hit's FA amendments,
                                      each marked in_force or future for the tax year asked
+  GET  /glossary?q=...               the signed glossary terms in a question, with their English (for translation)
   GET  /provision/{prov_id}          full text, status, pages, footnotes and amendments of one provision
   GET  /slabs?tax_year=&taxpayer=    the signed slab rows (salaried = clause (2), other = clause (1))
   POST /calculate                    tax on taxable income from the slab rows, plus the clause (1) proviso and
@@ -174,6 +175,16 @@ def retrieve(q: str = Query(..., min_length=2), k: int = Query(5, ge=1, le=20), 
                 "amendments": amendments_for(conn, h.prov_id, ty),
             } for h in hits],
         }
+
+
+@app.get("/glossary")
+def glossary(q: str = Query(..., min_length=1, max_length=800)):
+    """The signed Urdu / Roman Urdu glossary terms in a question, with their English (lookup.render_english). Vakil
+    gives these to the model that translates an Urdu question into English, so the tax terms the search relies on
+    (zakat, wealth statement, ATL ...) are translated the way Laiba signed them, not paraphrased."""
+    with ro_conn() as conn:
+        rendering, found = L.render_english(conn, q)
+        return {"query": q, "english": rendering, "terms": [{"term": t, "english": e} for t, e in found]}
 
 
 @app.get("/provision/{prov_id:path}")
