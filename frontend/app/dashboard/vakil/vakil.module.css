@@ -45,10 +45,27 @@
 .chatOn { border-left-color: var(--ink); background: var(--paper); }
 .chatOpen { display: block; width: 100%; text-align: start; background: none; border: none; padding: 0; cursor: pointer;
   color: var(--ink); font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.chatTitle { display: block; }
 .chatDate { display: block; font-size: 12px; color: var(--ink-faint); margin-top: 2px; }
-.chatDelete { font-size: 12px; margin-top: 4px; }
-.chatConfirm { display: block; font-size: 12px; color: var(--ink-faint); margin-top: 4px; }
+/* Delete: a small outlined button, shown on hover or focus (always on touch screens), red on hover */
+.chatRow { display: flex; gap: 8px; align-items: flex-start; }
+.chatDelete { flex: 0 0 auto; background: transparent; border: 1px solid var(--rule); color: var(--ink-faint);
+  font-family: var(--font-body); font-size: 12px; padding: 3px 8px; cursor: pointer; opacity: 0;
+  transition: opacity 120ms ease, color 120ms ease, border-color 120ms ease; }
+.chatItem:hover .chatDelete, .chatItem:focus-within .chatDelete, .chatOn .chatDelete { opacity: 1; }
+.chatDelete:hover, .chatDelete:focus-visible { border-color: var(--stamp); color: var(--stamp); }
+.chatDelete:disabled { opacity: 0; cursor: default; }
+@media (hover: none) { .chatDelete { opacity: 1; } }
+/* Confirm: a small panel under the title, with a filled Delete and an outlined Keep */
+.chatAsking { background: var(--paper); border-left-color: var(--stamp); }
+.chatConfirm { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--rule); font-size: 13px; color: var(--ink); }
+.chatConfirmButtons { display: flex; gap: 8px; margin-top: 8px; }
+.chatConfirmYes, .chatConfirmNo { font-family: var(--font-body); font-size: 13px; padding: 5px 12px; cursor: pointer; }
+.chatConfirmYes { background: var(--stamp); color: var(--paper); border: 1px solid var(--stamp); }
+.chatConfirmYes:hover, .chatConfirmYes:focus-visible { background: var(--ink); border-color: var(--ink); }
+.chatConfirmNo { background: transparent; color: var(--ink); border: 1px solid var(--ink); }
+.chatConfirmNo:hover, .chatConfirmNo:focus-visible { background: var(--ink); color: var(--paper); }
 @media (max-width: 860px) {
   .layout { grid-template-columns: 1fr; }
-  .side { position: static; border-right: none; border-bottom: 1px solid var(--rule); padding: 0 0 14px; max-height: 260px; }
+  .side { position: static; border-right: none; border-bottom: 1px solid var(--rule); padding: 0 0 14px; max-height: 40vh; }
 }

@@ -173,18 +173,26 @@ function AskLaw() {
         {chats.length === 0 && <p className={s.muted}>Your questions and Vakil&apos;s answers are kept here.</p>}
         <ul className={v.chatList}>
           {chats.map((c) => (
-            <li key={c.id} className={`${v.chatItem} ${c.id === current ? v.chatOn : ''}`}>
-              <button className={v.chatOpen} onClick={() => openChat(c)} disabled={busy} dir="auto">
-                {c.title}
-                <span className={v.chatDate}>{new Date(c.updated).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
-                  {' · '}{Math.ceil(c.msgs.length / 2)} {c.msgs.length > 2 ? 'questions' : 'question'}</span>
-              </button>
-              {confirmDelete === c.id ? (
-                <span className={v.chatConfirm}>Delete this chat?{' '}
-                  <button className={s.link} onClick={() => deleteChat(c.id)}>Delete</button>{' '}
-                  <button className={s.link} onClick={() => setConfirmDelete(null)}>Keep</button></span>
-              ) : (
-                <button className={`${s.link} ${v.chatDelete}`} onClick={() => setConfirmDelete(c.id)} disabled={busy}>Delete</button>
+            <li key={c.id} className={`${v.chatItem} ${c.id === current ? v.chatOn : ''} ${confirmDelete === c.id ? v.chatAsking : ''}`}>
+              <div className={v.chatRow}>
+                <button className={v.chatOpen} onClick={() => openChat(c)} disabled={busy}>
+                  <span className={v.chatTitle} dir="auto">{c.title}</span>
+                  <span className={v.chatDate} dir="ltr">{new Date(c.updated).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+                    {' · '}{Math.ceil(c.msgs.length / 2)} {c.msgs.length > 2 ? 'questions' : 'question'}</span>
+                </button>
+                {confirmDelete !== c.id && (
+                  <button className={v.chatDelete} onClick={() => setConfirmDelete(c.id)} disabled={busy}
+                    aria-label={`Delete the chat "${c.title}"`}>Delete</button>
+                )}
+              </div>
+              {confirmDelete === c.id && (
+                <div className={v.chatConfirm} role="group" aria-label="Confirm delete">
+                  <span>Delete this chat?</span>
+                  <div className={v.chatConfirmButtons}>
+                    <button className={v.chatConfirmYes} onClick={() => deleteChat(c.id)}>Delete</button>
+                    <button className={v.chatConfirmNo} onClick={() => setConfirmDelete(null)} autoFocus>Keep</button>
+                  </div>
+                </div>
               )}
             </li>
           ))}
