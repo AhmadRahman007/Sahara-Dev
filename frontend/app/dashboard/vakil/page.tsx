@@ -7,10 +7,13 @@
 //     decides when to pay into a pension, donate, pay Zakat and sell shares or a plot, up to June 2031. Every tax
 //     figure comes from the tested calculator; a search over whole plans then refines it. Compared with "do nothing".
 // Questions can also be spoken (components/VoiceButton, Whisper in the browser: the audio never leaves the device).
-// Nothing is saved: the conversation lives in this page only.
+// Chats are saved in this browser, per account (lib/vakil/chats.ts): a side panel lists them, with New chat.
+// Nothing is sent to a server for this.
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { supabase } from '@/lib/supabaseClient';
+import { chatsKey, newChatId, parseChats, removeChat, saveChats, upsertChat, type Chat } from '@/lib/vakil/chats';
 import VoiceButton from '@/components/VoiceButton';
 import SpeakButton from '@/components/SpeakButton';
 import s from '../chat/sahara.module.css';
@@ -87,17 +90,62 @@ function AskLaw() {
   const [status, setStatus] = useState<{ kb: boolean; kb_error?: string; llm: { provider: string; model: string } | null } | null>(null);
   const end = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLInputElement>(null);
+  // Chat history: this account's chats in this browser; `current` is the open one (null: a new, unsaved chat).
+  const [userId, setUserId] = useState<string | null>(null);
+  const [chats, setChats] = useState<Chat<Msg>[]>([]);
+  const [current, setCurrent] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
 
   useEffect(() => {
     fetch('/api/vakil/chat').then((r) => r.json()).then(setStatus).catch(() => setStatus(null));
+    supabase.auth.getUser().then(({ data }) => {
+      const id = data.user?.id ?? null;
+      setUserId(id);
+      if (id) {
+        try { setChats(parseChats<Msg>(localStorage.getItem(chatsKey(id)))); } catch { /* storage blocked */ }
+      }
+    });
   }, []);
+
+  /** Saves this chat (newest first) and shows what was actually kept. */
+  function keep(id: string, list: Msg[], taxYear: number, from: Chat<Msg>[]) {
+    const next = upsertChat(from, { id, taxYear, msgs: list.filter((m) => !m.error) });
+    let store: Storage | null = null;
+    try { store = userId ? localStorage : null; } catch { /* storage blocked */ }
+    const saved = saveChats(store, userId ? chatsKey(userId) : '', next);
+    setChats(saved);
+    return saved;
+  }
+
+  function newChat() {
+    if (busy) return;
+    setCurrent(null); setMsgs([]); setQ(''); setConfirmDelete(null);
+    box.current?.focus();
+  }
+
+  function openChat(c: Chat<Msg>) {
+    if (busy) return;
+    setCurrent(c.id); setMsgs(c.msgs); setTy(c.taxYear); setConfirmDelete(null);
+  }
+
+  function deleteChat(id: string) {
+    let store: Storage | null = null;
+    try { store = userId ? localStorage : null; } catch { /* storage blocked */ }
+    setChats(saveChats(store, userId ? chatsKey(userId) : '', removeChat(chats, id)));
+    setConfirmDelete(null);
+    if (current === id) { setCurrent(null); setMsgs([]); }
+  }
   useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [msgs, busy]);
 
   async function ask(question: string) {
     const text = question.trim();
     if (text.length < 2 || busy) return;
     const history = msgs.filter((m) => !m.error).map((m) => ({ role: m.role, content: m.text }));
-    setMsgs((m) => [...m, { role: 'user', text }]);
+    const id = current ?? newChatId();
+    if (!current) setCurrent(id);
+    const asked: Msg[] = [...msgs, { role: 'user', text }];
+    setMsgs(asked);
+    const saved = keep(id, asked, ty, chats);
     setQ(''); setBusy(true);
     try {
       const r = await fetch('/api/vakil/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -107,16 +155,43 @@ function AskLaw() {
       const res = data as AskResult;
       const reply = res.answer
         ?? (res.answers.length ? 'Here is what the law says.' : 'Nothing in the law matched. Try other words or a section number.');
-      setMsgs((m) => [...m, { role: 'assistant', text: reply, res }]);
+      const answered: Msg[] = [...asked, { role: 'assistant', text: reply, res }];
+      setMsgs(answered);
+      keep(id, answered, ty, saved);
     } catch (e) {
-      setMsgs((m) => [...m, { role: 'assistant', text: '', error: e instanceof Error ? e.message : String(e) }]);
+      setMsgs([...asked, { role: 'assistant', text: '', error: e instanceof Error ? e.message : String(e) }]);
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <>
+    <div className={v.layout}>
+      <aside className={v.side} aria-label="Your chats">
+        <button className={s.primary} onClick={newChat} disabled={busy}>New chat</button>
+        <div className={v.sideHead}>Your chats</div>
+        {chats.length === 0 && <p className={s.muted}>Your questions and Vakil&apos;s answers are kept here.</p>}
+        <ul className={v.chatList}>
+          {chats.map((c) => (
+            <li key={c.id} className={`${v.chatItem} ${c.id === current ? v.chatOn : ''}`}>
+              <button className={v.chatOpen} onClick={() => openChat(c)} disabled={busy} dir="auto">
+                {c.title}
+                <span className={v.chatDate}>{new Date(c.updated).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+                  {' · '}{Math.ceil(c.msgs.length / 2)} {c.msgs.length > 2 ? 'questions' : 'question'}</span>
+              </button>
+              {confirmDelete === c.id ? (
+                <span className={v.chatConfirm}>Delete this chat?{' '}
+                  <button className={s.link} onClick={() => deleteChat(c.id)}>Delete</button>{' '}
+                  <button className={s.link} onClick={() => setConfirmDelete(null)}>Keep</button></span>
+              ) : (
+                <button className={`${s.link} ${v.chatDelete}`} onClick={() => setConfirmDelete(c.id)} disabled={busy}>Delete</button>
+              )}
+            </li>
+          ))}
+        </ul>
+        <p className={s.muted}>{userId ? 'Saved in this browser only, for your account.' : 'Log in to keep your chats.'}</p>
+      </aside>
+      <div className={v.chatMain}>
       <p className={s.note}>Vakil answers from the Income Tax Ordinance 2001, the Income Tax Rules 2002 and the SROs
         of 2026, with the Finance Act 2026 changes marked, and shows you the law each answer comes from.
         This is information, not formal tax advice.</p>
@@ -173,10 +248,8 @@ function AskLaw() {
         <VoiceButton assistant="vakil" onAsk={(text) => ask(text)} onTypeInstead={() => box.current?.focus()} disabled={busy} />
         <button className={s.primary} disabled={busy || q.trim().length < 2}>{busy ? 'Asking…' : 'Ask'}</button>
       </form>
-      {msgs.length > 0 && (
-        <p className={s.muted}><button className={s.link} onClick={() => setMsgs([])} disabled={busy}>Start a new conversation</button></p>
-      )}
-    </>
+      </div>
+    </div>
   );
 }
 
@@ -366,7 +439,7 @@ function PlanView({ plan, open, setOpen }: { plan: Plan; open: number | null; se
 export default function VakilPage() {
   const [tab, setTab] = useState<'law' | 'plan'>('law');
   return (
-    <main className={s.main}>
+    <main className={`${s.main} ${tab === 'law' ? v.wide : ''}`}>
       <div className={s.who}>Vakil</div>
       <h1 className={s.title}>Your tax lawyer</h1>
       <p className={s.sub}>Ask what the law says, or get a plan to pay less tax legally over the next few years.</p>

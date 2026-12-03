@@ -32,3 +32,23 @@
   line-height: 1.5; white-space: pre-wrap; }
 .vakil { align-self: stretch; border-left: 3px solid var(--rule); padding: 4px 0 4px 14px; }
 .answer { white-space: pre-wrap; font-size: 15px; line-height: 1.65; }
+/* chat history: side panel (theme tokens only) */
+.wide { max-width: 1140px; }
+.layout { display: grid; grid-template-columns: 240px 1fr; gap: 28px; margin-top: 20px; align-items: start; }
+.chatMain { min-width: 0; }
+.side { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 10px; border-right: 1px solid var(--rule);
+  padding-right: 20px; max-height: calc(100vh - 32px); overflow: auto; }
+.sideHead { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-faint); margin-top: 8px; }
+.chatList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.chatItem { padding: 8px 10px; border-left: 2px solid transparent; }
+.chatItem:hover { background: var(--paper); }
+.chatOn { border-left-color: var(--ink); background: var(--paper); }
+.chatOpen { display: block; width: 100%; text-align: start; background: none; border: none; padding: 0; cursor: pointer;
+  color: var(--ink); font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.chatDate { display: block; font-size: 12px; color: var(--ink-faint); margin-top: 2px; }
+.chatDelete { font-size: 12px; margin-top: 4px; }
+.chatConfirm { display: block; font-size: 12px; color: var(--ink-faint); margin-top: 4px; }
+@media (max-width: 860px) {
+  .layout { grid-template-columns: 1fr; }
+  .side { position: static; border-right: none; border-bottom: 1px solid var(--rule); padding: 0 0 14px; max-height: 260px; }
+}
