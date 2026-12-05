@@ -117,7 +117,8 @@ def replace_source(con, table: str, source: str, rows: list[dict]) -> int:
     return len(rows)
 
 
-def merge_source(con, table: str, source: str, rows: list[dict], drop_seed: bool = False) -> tuple[int, int]:
+def merge_source(con, table: str, source: str, rows: list[dict], drop_seed: bool = False,
+                 keep_prefixes: tuple[str, ...] = ()) -> tuple[int, int]:
     """Fresh rows replace old ones by id; old rows of this source that the scraper did
     not return this time are kept but marked stale (e.g. one bank PDF failed to parse).
     Returns (fresh, kept_stale)."""
@@ -137,7 +138,11 @@ def merge_source(con, table: str, source: str, rows: list[dict], drop_seed: bool
         # Fixed-id sources (National Savings, SBP) keep them, marked stale, because a missing id there means
         # that item failed to parse this time.
         if drop_seed:
-            con.execute(f"DELETE FROM {table} WHERE source = ? AND length(scraped_at) = 10", (source,))
+            seed_ids = [r[0] for r in con.execute(
+                f"SELECT id FROM {table} WHERE source = ? AND length(scraped_at) = 10", (source,))]
+            # rows of a part that refused this time (e.g. HBL) are kept, marked stale below
+            con.executemany(f"DELETE FROM {table} WHERE id = ?",
+                            [(i,) for i in seed_ids if not i.startswith(tuple(keep_prefixes))])
         old = [r[0] for r in con.execute(f"SELECT id FROM {table} WHERE source = ?", (source,))]
         stale_ids = [i for i in old if i not in new_ids]
         con.executemany(f"UPDATE {table} SET stale = 1 WHERE id = ?", [(i,) for i in stale_ids])

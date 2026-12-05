@@ -50,7 +50,7 @@ SCHEMES = [
          eligibility="Any Pakistani"),
 ]
 
-DATE = re.compile(r"\b\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}\b")
+DATE = re.compile(r"\b\d{1,2}[/.-](?:\d{1,2}|[A-Za-z]{3})[/.-]\d{2,4}\b")
 PCT_ANY = re.compile(r"(?<![\d.])(\d{1,3}(?:\.\d{1,4})?)\s*%")
 
 
@@ -58,22 +58,36 @@ def _code_in(filename: str, code: str) -> bool:
     return re.search(rf"(?<![A-Z]){code}(?![A-Z])", filename.upper()) is not None
 
 
-def current_row(text: str) -> tuple[str | None, list[float]]:
-    """Return (effective_from, [percentages]) of the current period in a CDNS rate table."""
+def current_row(text: str) -> tuple[str | None, list[float], str]:
+    """Return (effective_from, [percentages], rest_of_row) for the current period of a CDNS rate table.
+    The current row is the LAST "Till Date" in the file (a heading can also say "till Date"). Some files put the
+    rates on the line above it (STSC), so if the row itself has none, the nearest line above with rates is used."""
     flat = re.sub(r"[ \t]+", " ", text)
     low = flat.lower()
-    idx = low.find("till date")
+    idx = low.rfind("till date")
     if idx == -1:
-        idx = low.find("onward")
+        idx = low.rfind("onward")
     if idx != -1:
-        before = DATE.findall(flat[max(0, idx - 40):idx])
+        line_start = flat.rfind("\n", 0, idx) + 1
+        before = DATE.findall(flat[max(line_start - 1, idx - 40):idx])
         eff = parse_date(before[-1]) if before else None
-        after = flat[idx:]
+        after = flat[idx + len("till date"):]
         nxt = DATE.search(after)
         window = after[: nxt.start()] if nxt else after[:400]
+        line_end = window.find("\n")
+        row = window if line_end == -1 else window[:line_end]
+        vals = [float(v) for v in PCT_ANY.findall(row)]
+        if vals:
+            return eff, vals, row
+        # rates on the line(s) above the "Till Date" line
+        prev = flat[:line_start].rstrip("\n").split("\n")
+        for line in reversed(prev[-3:]):
+            v = [float(x) for x in PCT_ANY.findall(line)]
+            if v:
+                return eff, v, line
         vals = [float(v) for v in PCT_ANY.findall(window)]
         if vals:
-            return eff, vals
+            return eff, vals, window
     # fallback: latest "from" date in the document
     best = None
     for m in DATE.finditer(flat):
@@ -81,16 +95,14 @@ def current_row(text: str) -> tuple[str | None, list[float]]:
         if d and (best is None or d > best[0]):
             best = (d, m.end())
     if not best:
-        return None, []
+        return None, [], ""
     after = flat[best[1]:]
-    # skip the paired "to" date, if any
-    m2 = DATE.match(after.strip())
     nxt = DATE.search(after, 12)
     window = after[: nxt.start()] if nxt else after[:400]
-    return best[0], [float(v) for v in PCT_ANY.findall(window)]
+    return best[0], [float(v) for v in PCT_ANY.findall(window)], window
 
 
-def rows_for(scheme: dict, eff: str | None, vals: list[float], url: str) -> list[dict]:
+def rows_for(scheme: dict, eff: str | None, vals: list[float], url: str, row: str = "") -> list[dict]:
     base = dict(provider=PROVIDER, category="nss_islamic" if scheme.get("shariah") else "nss",
                 shariah=int(bool(scheme.get("shariah"))), payout=scheme["payout"],
                 min_amount=scheme.get("min_amount"), max_amount=scheme.get("max_amount"),
@@ -118,18 +130,27 @@ def rows_for(scheme: dict, eff: str | None, vals: list[float], url: str) -> list
         note = (f"Six-monthly profits at {ps[0]}% for payments 1-5 and {ps[-1]}% for the last one; "
                 f"{avg}% is the average over 3 years.") if len(ps) == 6 else None
         return [dict(base, id="cdns:ssc", name=scheme["name"], rate=avg, tenure_months=36, notes=note)]
-    if kind == "cumulative":  # DSC: cumulative % after year 1..10
-        cum = [v for v in vals if 5 <= v <= 400]
-        if len(cum) < 5:
-            raise ScrapeError(f"DSC: expected yearly cumulative values, got {vals}")
-        last = cum[-1]
-        years = len(cum)
-        annual = round(((1 + last / 100) ** (1 / years) - 1) * 100, 2)
-        note = (f"Profit compounds; Rs 100 grows by {last:g}% over {years} years "
-                f"(about {annual}% a year if held to maturity). Encashing early pays much less "
-                f"(year 1: {cum[0]:g}%).")
+    if kind == "cumulative":
         import json
-        return [dict(base, id="cdns:dsc", name=scheme["name"], rate=annual, rate_kind="annualised_10y",
+        # current CDNS layout: "21-Oct-26 Till Date 11.94% 110,000 121,000 ... 315,000" = the rate, then what
+        # Rs 100,000 is worth after each year
+        amounts = [float(x.replace(",", "")) for x in re.findall(r"\b\d{3},\d{3}\b", row)]
+        if len(amounts) >= 5 and vals:
+            rate = check_rate(vals[0], 3, 30, "DSC rate")
+            cum = [round(a / 1000 - 100, 2) for a in amounts]  # % gain on Rs 100,000
+        else:  # older layout: cumulative % after year 1..10
+            cum = [v for v in vals if 5 <= v <= 400]
+            if len(cum) < 5:
+                raise ScrapeError(f"DSC: expected yearly values, got {vals}")
+            rate = None
+        years, last = len(cum), cum[-1]
+        annual = round(((1 + last / 100) ** (1 / years) - 1) * 100, 2)
+        note = (f"Profit compounds: Rs 100,000 becomes Rs {100000 * (1 + last / 100):,.0f} after {years} years "
+                f"(about {annual}% a year if held to maturity"
+                + (f"; CDNS quotes {rate}%" if rate else "") + f"). Encashing early pays less "
+                f"(after 1 year: {cum[0]:g}%).")
+        return [dict(base, id="cdns:dsc", name=scheme["name"], rate=rate or annual,
+                     rate_kind="fixed" if rate else "annualised_10y",
                      tenure_months=years * 12, notes=note, schedule=json.dumps(cum))]
     raise ScrapeError(f"unknown kind {kind}")
 
@@ -168,8 +189,39 @@ def _crawl_docs(fetcher: Fetcher, max_pages: int = 30) -> list[dict]:
     return sorted(docs.values(), key=lambda d: d["date"], reverse=True)
 
 
+INDEX_URL = SITE + "/latest-profit-rates/"
+CODES = ("DSC", "BSC", "RIC", "SSC", "STSC", "SA", "PBA", "SSA", "SFWA", "SISA", "SITA")
+
+
+def index_links(html: str) -> dict[str, str]:
+    """The "Latest Profit Rates" page labels each scheme (DSC, BSC, ... SITA) and then links its rate file
+    ("Click to Download"). Take the first file link after each label, skipping the "Compound Rates" extras."""
+    from bs4 import BeautifulSoup, NavigableString, Tag
+    soup = BeautifulSoup(html, "lxml")
+    out, cur = {}, None
+    for el in soup.descendants:
+        if isinstance(el, NavigableString):
+            t = el.strip()
+            if t in CODES:
+                cur = t
+        elif isinstance(el, Tag) and el.name == "a" and el.get("href") and cur:
+            href = el["href"]
+            text = el.get_text(" ", strip=True).lower()
+            if href.lower().split("?")[0].endswith((".pdf", ".docx")) and "compound" not in text and cur not in out:
+                out[cur] = href if href.startswith("http") else SITE + href
+    return out
+
+
 def scrape(fetcher: Fetcher) -> dict:
     notes = []
+    try:
+        page = fetcher.get(INDEX_URL)
+        links = index_links(page.html)
+        if len(links) >= 6:
+            return _from_links(fetcher, links, INDEX_URL)
+        notes.append(f"latest-profit-rates page: only {len(links)} links")
+    except ScrapeError as e:
+        notes.append(f"latest-profit-rates page: {e}")
     try:
         media = wp_media(fetcher, SITE, per_page=100)
         docs = [m for m in media if m["url"].lower().split("?")[0].endswith((".pdf", ".docx"))]
@@ -178,18 +230,29 @@ def scrape(fetcher: Fetcher) -> dict:
         docs = _crawl_docs(fetcher)
     if not docs:
         raise ScrapeError("no rate documents in CDNS media list")
-    out, errors = [], list(notes)
+    links = {}
     for sch in SCHEMES:
         match = next((d for d in docs if _code_in(PurePosixPath(d["url"]).name, sch["code"])), None)
-        if not match:
+        if match:
+            links[sch["code"]] = match["url"]
+    return _from_links(fetcher, links, None, notes)
+
+
+def _from_links(fetcher: Fetcher, links: dict[str, str], index_url: str | None, notes: list | None = None) -> dict:
+    out, errors, cache = [], list(notes or []), {}
+    for sch in SCHEMES:
+        url = links.get(sch["code"])
+        if not url:
             errors.append(f"{sch['code']}: no file")
             continue
         try:
-            f = fetcher.get(match["url"])
-            eff, vals = current_row(f.text)
+            if url not in cache:
+                cache[url] = fetcher.get(url).text
+            eff, vals, row = current_row(cache[url])
             if not vals:
                 raise ScrapeError("no current row")
-            out.extend(rows_for(sch, eff or match["date"], vals, match["url"]))
+            m = UPLOAD_DATE.search(url)
+            out.extend(rows_for(sch, eff or (f"{m.group(1)}-{m.group(2)}-01" if m else None), vals, url, row))
         except ScrapeError as e:
             errors.append(f"{sch['code']}: {e}")
     if len(out) < 5:

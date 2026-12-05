@@ -186,6 +186,12 @@ def parse_date(s: str) -> str | None:
             return date(y, mo, d).isoformat()
         except ValueError:
             return None
+    m = re.search(r"(\d{1,2})[\s-]([A-Za-z]{3})[a-z]*[\s-](\d{2})(?!\d)", s)  # 21-Oct-26 (CDNS)
+    if m and m.group(2)[:3].lower() in _MONTHS:
+        try:
+            return date(2000 + int(m.group(3)), _MONTHS[m.group(2)[:3].lower()], int(m.group(1))).isoformat()
+        except ValueError:
+            return None
     m = re.search(r"(\d{1,2})(?:st|nd|rd|th)?[\s-]*([A-Za-z]{3,9})[,\s-]*(\d{4})", s)  # 18 Nov 2026
     if m and m.group(2)[:3].lower() in _MONTHS:
         try:

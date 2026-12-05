@@ -35,7 +35,7 @@ NO_TILL = "05/01/2026 22/01/2026 10.44%\n23/01/2026 15/03/2026 9.96%\n16/03/2026
 
 
 def test_cdns_current_row_tenures():
-    eff, vals = cdns.current_row(SITA_TEXT)
+    eff, vals, _row = cdns.current_row(SITA_TEXT)
     assert eff == "2026-11-18" and vals == [12.04, 11.98, 12.12]
     rows = cdns.rows_for(next(s for s in cdns.SCHEMES if s["code"] == "SITA"), eff, vals, "u")
     assert [r["tenure_months"] for r in rows] == [12, 36, 60]
@@ -43,20 +43,56 @@ def test_cdns_current_row_tenures():
 
 
 def test_cdns_dsc_cumulative_annualised():
-    eff, vals = cdns.current_row(DSC_TEXT)
+    eff, vals, _row = cdns.current_row(DSC_TEXT)
     r = cdns.rows_for(next(s for s in cdns.SCHEMES if s["code"] == "DSC"), eff, vals, "u")[0]
     assert r["rate"] == pytest.approx(12.16, abs=0.01) and r["tenure_months"] == 120
-    assert "215%" in r["notes"]
+    assert "315,000" in r["notes"]
+
+
+# real layouts from the CDNS files of 21 Oct / 18 Nov 2026
+DSC_REAL = """01-Oct-26 20-Oct-26 11.80% 110,000 121,000 134,000 149,000 166,000 186,000 209,000 236,000 268,000 305,000
+21-Oct-26 Till Date 11.94% 110,000 121,000 134,000 149,000 167,000 188,000 213,000 242,000 276,000 315,000"""
+STSC_REAL = """Rate(%p.a.) 11.12% 11.50% 11.72%
+21-Oct-26 17-Nov-26
+Profit (PKR) 2780 5750 11,720
+Rate(%p.a.) 11.56% 11.90% 12.14%
+18-Nov-26 Till Date
+Profit (PKR) 2890 5950 12,140"""
+BSC_REAL = """History of Profit Rates applied on above schemes
+w.e.f 01-JUL-2003 till Date
+01-Jul-03 30-Jun-05 Rs. 840.00 10.08%
+01-Oct-26 20-Oct-26 Rs. 1070.00 12.84%
+21-Oct-26 Till Date Rs. 1080.00 12.96%"""
+
+
+def test_cdns_real_layouts():
+    sch = {s["code"]: s for s in cdns.SCHEMES}
+    eff, vals, row = cdns.current_row(DSC_REAL)
+    d = cdns.rows_for(sch["DSC"], eff, vals, "u", row)[0]
+    assert eff == "2026-10-21" and d["rate"] == 11.94 and json.loads(d["schedule"])[-1] == 215
+    eff, vals, row = cdns.current_row(STSC_REAL)
+    assert eff == "2026-11-18" and vals == [11.56, 11.90, 12.14]
+    eff, vals, row = cdns.current_row(BSC_REAL)  # the heading's "till Date" must not be taken
+    assert eff == "2026-10-21" and vals == [12.96]
+
+
+def test_cdns_index_page():
+    html = """<div><span>DSC</span><a href="https://savings.gov.pk/wp-content/uploads/2026/10/DSC_211026_update.pdf">Click</a>
+    <span>SSC</span><a href="https://savings.gov.pk/wp-content/uploads/2026/11/SSA_SSCR_181126.pdf">Click</a>
+    <a href="https://savings.gov.pk/wp-content/uploads/2026/07/SSA-SSC-18-July-2026.docx">Click here to Download Compound Rates</a>
+    <span>SA</span><a href="/wp-content/uploads/2026/10/SavingAccount_wef01X26.pdf">Click to Download</a></div>"""
+    links = cdns.index_links(html)
+    assert links["SSC"].endswith("SSA_SSCR_181126.pdf") and links["SA"].endswith("SavingAccount_wef01X26.pdf")
 
 
 def test_cdns_ssc_average():
-    eff, vals = cdns.current_row(SSC_TEXT)
+    eff, vals, _row = cdns.current_row(SSC_TEXT)
     r = cdns.rows_for(next(s for s in cdns.SCHEMES if s["code"] == "SSC"), eff, vals, "u")[0]
     assert r["rate"] == pytest.approx(11.97, abs=0.01)
 
 
 def test_cdns_fallback_latest_date():
-    eff, vals = cdns.current_row(NO_TILL)
+    eff, vals, _row = cdns.current_row(NO_TILL)
     assert eff == "2026-03-16" and vals == [12.12]
 
 
@@ -164,6 +200,30 @@ def test_bank_hbl_skips_fcy_and_business():
     names = [r["name"] for r in banks.parse_sheet(HBL_TEXT, bank, "u")]
     assert "HBL Value Account" in names and "HBL Term Deposit 1 Year" in names
     assert not any("FCY" in n or "Business" in n for n in names)
+
+
+ABL_REAL = """Islamic Banking Deposits Oct-26 Sep-26 Aug-26 Jul-26 Jun-26 May-26
+Allied Aitbar Khanum Saving Account ٹنؤاکا 8.00% 8.00% 8.00% 8.01% 7.79% 15.50%
+Allied Islamic Saving Account FCY - USD 0.10% 0.10% 0.10% 0.10% 0.10% 0.10%"""
+BAHL_REAL = """Savings Deposit Schemes Monthly Average Balance of PKR Monthly Average Balance of Above PKR
+AL Habib PLS Savings Account 10.00% 9.50%
+AL Habib Mahana Munafa Account
+1 Year 10.75%
+2 Years 9.75%
+FCY Fixed Deposits USD GBP EURO SAR AED
+7 days 1.50% 1.00% 1.00% - -"""
+
+
+def test_bank_column_choice_and_sections():
+    abl = next(b for b in banks.BANKS if b["key"] == "abl_islamic")
+    rows = banks.parse_sheet(ABL_REAL, abl, "u")
+    assert [(r["name"], r["rate"]) for r in rows] == [("Allied Aitbar Khanum Saving Account", 8.0)]  # newest month
+    bahl = next(b for b in banks.BANKS if b["key"] == "bahl")
+    rows = {r["name"]: r for r in banks.parse_sheet(BAHL_REAL, bahl, "u")}
+    assert rows["AL Habib PLS Savings Account"]["rate"] == 10.0  # balance up to Rs 10 million
+    assert rows["AL Habib Mahana Munafa Account (1 Year)"]["tenure_months"] == 12
+    assert rows["AL Habib Mahana Munafa Account (2 Years)"]["rate"] == 9.75
+    assert len(rows) == 3  # nothing from the foreign-currency section
 
 
 def test_hbl_quarter_urls():
@@ -485,3 +545,14 @@ def test_cdns_crawl_fallback():
     assert rows["cdns:sita-36m"]["rate"] == 11.98  # newest upload folder wins over the July file
     assert rows["cdns:dsc"]["rate"] == pytest.approx(12.16, abs=0.01) and rows["cdns:ric"]["rate"] == 12.12
     assert any("public pages" in e for e in out["errors"])
+
+
+def test_refused_bank_keeps_its_rows(tmp_path):
+    c = db.connect(tmp_path / "b.db")
+    db.load_seed(c, DATA / "seed.json")
+    fresh = [dict(id="bank_bahl:x", provider="Bank AL Habib", name="X Savings Account", category="bank_savings",
+                  shariah=0, rate=10.0, tax_key="bank_profit")]
+    db.merge_source(c, "options", "banks", fresh, drop_seed=True, keep_prefixes=("bank_hbl:",))
+    hbl = c.execute("SELECT stale FROM options WHERE id LIKE 'bank_hbl:%'").fetchall()
+    assert hbl and hbl[0][0] == 1  # HBL refused: its snapshot row stays, marked stale
+    assert not c.execute("SELECT 1 FROM options WHERE id LIKE 'bank_habibmetro:%'").fetchall()  # replaced list
