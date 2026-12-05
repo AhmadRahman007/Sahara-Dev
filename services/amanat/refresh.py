@@ -35,7 +35,8 @@ def run(names: list[str] | None = None, save_raw: bool = False, offline_dir=None
                 result = mod.scrape(fetcher)
             for table in ("options", "benchmarks", "schemes"):
                 if table in result:
-                    fresh, kept = db.merge_source(con, table, mod.NAME, result[table])
+                    fresh, kept = db.merge_source(con, table, mod.NAME, result[table],
+                                                  drop_seed=mod.NAME in ("mufap", "banks", "property", "secp"))
                     entry["fresh"] += fresh
                     entry["kept_stale"] += kept
             entry["ok"] = True

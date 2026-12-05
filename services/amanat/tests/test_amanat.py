@@ -355,7 +355,7 @@ def test_refresh_offline_success(tmp_path):
     assert rep[0]["ok"], rep
     row = c.execute("SELECT rate, stale, source_url FROM options WHERE id='cdns:sita-36m'").fetchone()
     assert row[0] == 11.98 and row[1] == 0 and row[2].endswith("SITA-181126.docx")
-    # PBA/SFWA/SISA had no files: their seed rows stay, marked stale
+    # PBA had no file this time: its snapshot row stays, marked stale (fixed ids are kept)
     assert c.execute("SELECT stale FROM options WHERE id='cdns:pba'").fetchone()[0] == 1
 
 
@@ -422,5 +422,10 @@ def test_mufap_from_saved_file(tmp_path):
     f.write_text(page, encoding="utf-8")
     out = mufap.from_file(str(f))
     assert len(out["options"]) >= 30 and "saved copy" in out["options"][0]["notes"]
+    # a live MUFAP list replaces the snapshot's renamed funds instead of keeping them as stale duplicates
+    c = db.connect(tmp_path / "m.db")
+    db.load_seed(c, DATA / "seed.json")
+    db.merge_source(c, "options", "mufap", out["options"], drop_seed=True)
+    assert c.execute("SELECT COUNT(*) FROM options WHERE source='mufap' AND stale=1").fetchone()[0] == 0
     with pytest.raises(Exception):
         mufap.from_file(str(tmp_path / "missing.html"))
