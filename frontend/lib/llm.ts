@@ -55,6 +55,10 @@ Rules:
 - The search can return provisions that only share words with the question. Before using a provision, check that
   its text really answers what was asked. Cite only provisions that do, like (s.149) or (rule 13) or
   (Second Schedule, Part I).
+- Some provisions apply only to a particular kind of person or business: builders and developers, companies,
+  banks, non-residents, exporters, dealers in property. Use such a provision only if the question says the person
+  is one; otherwise say it does not apply to an ordinary individual and look for the provision that does. Never
+  answer "yes" to an individual's question on the strength of a provision written for someone else.
 - If none of them answers the question, say plainly that you could not find it in the law SAHARA holds, and suggest
   what to ask instead, even when provisions were given. Never guess a rate, threshold or date.
 - Never work out an amount of tax for the user's own situation: SAHARA's calculator does that when they file. Quote a
@@ -79,7 +83,15 @@ Rules:
 const TRANSLATE = `You translate a Pakistani taxpayer's question from Urdu or Roman Urdu into plain English, so a search
 engine over the Income Tax Ordinance can find the right sections. Output only the English question: no answer, no
 notes, no quotation marks. Keep section numbers, rupee amounts, years and placeholders like [CNIC] exactly as written.
-Use the given English for any glossary term listed.`;
+Use the given English for any glossary term listed.
+Use the Income Tax Ordinance's own terms, so the search finds the right sections:
+- profit or gain on selling a plot, house, land, property, shares or gold (by a person, not a dealer) = capital gain
+- getting back extra tax, money returned by FBR = refund
+- FBR reopening, re-checking or changing an old return or assessment = amendment of assessment
+- tax taken by the employer from salary = tax deducted by the employer from salary
+- shop, dukaan, karobar income = income from business
+- rent from a house, flat or shop that the person owns = income from property (rent)
+Do not add facts the person did not give.`;
 
 function lawBlock(question: string, taxYear: number, provisions: Provision[], grounded: boolean, context?: string,
   language: QuestionLanguage = 'en', searchedAs?: string) {
