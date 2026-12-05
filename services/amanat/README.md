@@ -30,6 +30,10 @@ page you open yourself:
 If no funds are found, select the table, paste it into Excel, save as `.xlsx` and pass that file instead. Until
 then, Amanat keeps the 3–4 Dec snapshot, marked as such.
 
+When a site refuses scripts (401/403/429), `refresh.py` prints `[SKIP]` and leaves that source's data as it is
+(your MUFAP import is not marked old). National Savings' file API answers 401, so Amanat reads its ordinary
+public pages and follows their links to the rate files instead.
+
 Certificates: some `.gov.pk` sites (e.g. savings.gov.pk) send an incomplete certificate chain. With `truststore`
 installed (it is in requirements), requests use Windows' certificate store, which completes the chain; certificates
 are still verified.

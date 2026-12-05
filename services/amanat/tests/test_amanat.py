@@ -429,3 +429,59 @@ def test_mufap_from_saved_file(tmp_path):
     assert c.execute("SELECT COUNT(*) FROM options WHERE source='mufap' AND stale=1").fetchone()[0] == 0
     with pytest.raises(Exception):
         mufap.from_file(str(tmp_path / "missing.html"))
+
+
+# ---------------- refused sites ----------------
+def test_refused_site_keeps_imported_rows(tmp_path, monkeypatch):
+    import refresh
+    from amanat.scrapers import base
+    c = db.connect(tmp_path / "x.db")
+    db.load_seed(c, DATA / "seed.json")
+    db.merge_source(c, "options", "mufap", [dict(id="mufap:x", provider="AMC", name="X Fund", category="mf_money_market",
+                                                 shariah=0, rate=11.0, tax_key="mf_debt")], drop_seed=True)
+
+    def refused(fetcher):
+        raise base.Refused("https://www.mufap.com.pk/x: HTTP 403")
+    monkeypatch.setattr(mufap, "scrape", refused)
+    rep = refresh.run(["mufap"], con=c, quiet=True)
+    assert rep[0].get("skipped") and not rep[0]["ok"]
+    assert c.execute("SELECT stale FROM options WHERE id='mufap:x'").fetchone()[0] == 0
+
+
+class CrawlFetcher:
+    """Home page -> scheme pages -> rate files; the WordPress API answers 401."""
+    def __init__(self, pages, files):
+        self.pages, self.files = pages, files
+
+    def json(self, url, params=None):
+        from amanat.scrapers.base import Refused
+        raise Refused(f"{url}: HTTP 401")
+
+    def get(self, url, params=None):
+        from amanat.scrapers.base import Fetched, ScrapeError
+        if url in self.pages:
+            html, links = self.pages[url]
+            return Fetched(url=url, content=b"", content_type="text/html", html=html, links=links)
+        if url in self.files:
+            return Fetched(url=url, content=b"", content_type="application/pdf", text=self.files[url])
+        raise ScrapeError(f"{url}: 404")
+
+
+def test_cdns_crawl_fallback():
+    up = "https://savings.gov.pk/wp-content/uploads/2026/"
+    pages = {
+        "https://savings.gov.pk/": ("", [("https://savings.gov.pk/sarwa-islamic-term-account/", "Sarwa Islamic Term Account"),
+                                         ("https://savings.gov.pk/defence-savings-certificates/", "Defence Savings"),
+                                         ("https://savings.gov.pk/careers/", "Careers"),
+                                         (up + "11/RIC-181126.pdf", "RIC rates")]),
+        "https://savings.gov.pk/sarwa-islamic-term-account/": ("", [(up + "08/SITA-180726.pdf", "old"),
+                                                                     (up + "11/SITA-181126.pdf", "new")]),
+        "https://savings.gov.pk/defence-savings-certificates/": ("", [(up + "10/DSC-211026.pdf", "DSC")]),
+    }
+    files = {up + "11/SITA-181126.pdf": SITA_TEXT, up + "08/SITA-180726.pdf": "18/07/2026 Till date 1% 1% 1%",
+             up + "10/DSC-211026.pdf": DSC_TEXT, up + "11/RIC-181126.pdf": "21/10/2026 Till date 12.12%"}
+    out = cdns.scrape(CrawlFetcher(pages, files))
+    rows = {r["id"]: r for r in out["options"]}
+    assert rows["cdns:sita-36m"]["rate"] == 11.98  # newest upload folder wins over the July file
+    assert rows["cdns:dsc"]["rate"] == pytest.approx(12.16, abs=0.01) and rows["cdns:ric"]["rate"] == 12.12
+    assert any("public pages" in e for e in out["errors"])

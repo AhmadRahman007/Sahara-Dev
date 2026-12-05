@@ -11,7 +11,9 @@ from __future__ import annotations
 import re
 from pathlib import PurePosixPath
 
-from .base import Fetcher, ScrapeError, check_rate, parse_date, wp_media
+from urllib.parse import urlparse
+
+from .base import Fetcher, Refused, ScrapeError, check_rate, parse_date, wp_media
 
 SITE = "https://savings.gov.pk"
 NAME = "cdns"
@@ -132,12 +134,51 @@ def rows_for(scheme: dict, eff: str | None, vals: list[float], url: str) -> list
     raise ScrapeError(f"unknown kind {kind}")
 
 
+PAGE_WORDS = re.compile(r"defen[cs]e|special|regular|behbood|bahbood|pension|shuhada|short[- ]?term|savings?[- ]account|"
+                        r"sarwa|islamic|profit|rate|scheme|certificate", re.I)
+UPLOAD_DATE = re.compile(r"/uploads/(\d{4})/(\d{2})/")
+
+
+def _crawl_docs(fetcher: Fetcher, max_pages: int = 30) -> list[dict]:
+    """Ordinary public pages: start at the home page, open same-site pages about schemes or rates, and collect the
+    rate files they link to. Newest first, by the upload folder (wp-content/uploads/YYYY/MM/)."""
+    home = fetcher.get(SITE + "/")
+    host = urlparse(SITE).netloc
+    seen_pages, docs = {SITE + "/"}, {}
+
+    def collect(page):
+        for url, text in page.links:
+            u = url.split("#")[0]
+            if urlparse(u).netloc.endswith(host) and u.lower().split("?")[0].endswith((".pdf", ".docx")):
+                m = UPLOAD_DATE.search(u)
+                docs.setdefault(u, {"url": u, "title": text, "date": f"{m.group(1)}-{m.group(2)}-01" if m else ""})
+
+    collect(home)
+    queue = [u.split("#")[0] for u, t in home.links
+             if urlparse(u).netloc.endswith(host) and (PAGE_WORDS.search(u) or PAGE_WORDS.search(t or ""))
+             and not u.lower().split("?")[0].endswith((".pdf", ".docx", ".jpg", ".png"))]
+    for u in queue:
+        if len(seen_pages) >= max_pages or u in seen_pages:
+            continue
+        seen_pages.add(u)
+        try:
+            collect(fetcher.get(u))
+        except ScrapeError:
+            continue
+    return sorted(docs.values(), key=lambda d: d["date"], reverse=True)
+
+
 def scrape(fetcher: Fetcher) -> dict:
-    media = wp_media(fetcher, SITE, per_page=100)
-    docs = [m for m in media if m["url"].lower().split("?")[0].endswith((".pdf", ".docx"))]
+    notes = []
+    try:
+        media = wp_media(fetcher, SITE, per_page=100)
+        docs = [m for m in media if m["url"].lower().split("?")[0].endswith((".pdf", ".docx"))]
+    except Refused:
+        notes.append("file API closed; read the public pages instead")
+        docs = _crawl_docs(fetcher)
     if not docs:
         raise ScrapeError("no rate documents in CDNS media list")
-    out, errors = [], []
+    out, errors = [], list(notes)
     for sch in SCHEMES:
         match = next((d for d in docs if _code_in(PurePosixPath(d["url"]).name, sch["code"])), None)
         if not match:

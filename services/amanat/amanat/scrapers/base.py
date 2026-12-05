@@ -40,6 +40,11 @@ class ScrapeError(Exception):
     pass
 
 
+class Refused(ScrapeError):
+    """The site refuses automated access (401/403/429). Amanat does not work around this; the source's existing rows
+    are left as they are (e.g. a MUFAP table imported from a browser-saved page)."""
+
+
 @dataclass
 class Fetched:
     url: str
@@ -88,7 +93,7 @@ class Fetcher:
         finally:
             self._last = time.time()
         if r.status_code in (401, 403, 429):
-            raise ScrapeError(f"{url.split('?')[0]}: HTTP {r.status_code}, the site refuses automated access "
+            raise Refused(f"{url.split('?')[0]}: HTTP {r.status_code}, the site refuses automated access "
                               f"(use a downloaded file instead, see README)")
         if r.status_code >= 400:
             raise ScrapeError(f"{url.split('?')[0]}: HTTP {r.status_code}")

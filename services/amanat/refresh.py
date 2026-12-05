@@ -15,7 +15,7 @@ import traceback
 
 from amanat import DATA, db
 from amanat.scrapers import ALL
-from amanat.scrapers.base import Fetcher, ScrapeError
+from amanat.scrapers.base import Fetcher, Refused, ScrapeError
 
 
 def run(names: list[str] | None = None, save_raw: bool = False, offline_dir=None, con=None, quiet=False,
@@ -42,6 +42,13 @@ def run(names: list[str] | None = None, save_raw: bool = False, offline_dir=None
             entry["ok"] = True
             entry["notes"] = result.get("errors", [])
             db.log_run(con, mod.NAME, True, entry["fresh"], "; ".join(entry["notes"]))
+        except Refused as e:
+            # the site refuses scripts: leave what we have (e.g. an import from a saved page) untouched
+            last = con.execute("SELECT MAX(scraped_at) FROM options WHERE source = ?", (mod.NAME,)).fetchone()[0]
+            entry["skipped"] = True
+            entry["notes"] = [f"site refuses automated access; kept existing data (from {str(last)[:16] or 'snapshot'})"
+                              + ("; import a saved page with --mufap-file" if mod.NAME == "mufap" else ""), str(e)[:200]]
+            db.log_run(con, mod.NAME, False, 0, entry["notes"][0])
         except ScrapeError as e:
             for table in ("options", "benchmarks", "schemes"):
                 entry["kept_stale"] += db.mark_stale(con, table, mod.NAME)
@@ -56,7 +63,7 @@ def run(names: list[str] | None = None, save_raw: bool = False, offline_dir=None
             db.log_run(con, mod.NAME, False, 0, entry["notes"][0])
         report.append(entry)
         if not quiet:
-            mark = "OK  " if entry["ok"] else "FAIL"
+            mark = "OK  " if entry["ok"] else ("SKIP" if entry.get("skipped") else "FAIL")
             print(f"[{mark}] {mod.NAME:9s} fresh={entry['fresh']:4d}  kept as stale={entry['kept_stale']:4d}")
             for n in entry["notes"]:
                 print(f"         - {n}")
