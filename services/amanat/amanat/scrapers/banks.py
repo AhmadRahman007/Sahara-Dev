@@ -211,7 +211,8 @@ def scrape(fetcher: Fetcher) -> dict:
             errors.append(f"{e} (skipped; its earlier rows are kept)")
             keep.append(bank["key"])
         except ScrapeError as e:
-            errors.append(str(e))
+            errors.append(str(e) + " (its earlier rows are kept)")
+            keep.append(bank["key"])
     if not out:
         raise ScrapeError("no bank sheet could be read; " + "; ".join(errors))
     return {"options": out, "errors": errors, "keep_prefixes": [f"bank_{k}:" for k in keep]}

@@ -556,3 +556,23 @@ def test_refused_bank_keeps_its_rows(tmp_path):
     hbl = c.execute("SELECT stale FROM options WHERE id LIKE 'bank_hbl:%'").fetchall()
     assert hbl and hbl[0][0] == 1  # HBL refused: its snapshot row stays, marked stale
     assert not c.execute("SELECT 1 FROM options WHERE id LIKE 'bank_habibmetro:%'").fetchall()  # replaced list
+
+
+def test_block_page_is_a_refusal():
+    from amanat.scrapers.base import is_block_page
+    hbl = b'<html style="height:100%"><head><META NAME="ROBOTS" CONTENT="NOINDEX, NOFOLLOW"><script src="/_Incapsula_Resource?x=1"></script>'
+    assert is_block_page("https://www.hbl.com/assets/documents/Rate_Sheet_.pdf", hbl)
+    assert not is_block_page("https://www.hbl.com/a.pdf", b"%PDF-1.7 ...")
+    assert not is_block_page("https://www.hbl.com/page", hbl)  # an HTML page URL is not a file
+
+
+def test_list_source_drops_rows_from_older_runs(tmp_path):
+    c = db.connect(tmp_path / "o.db")
+    row = dict(provider="ABL", category="bank_savings", shariah=1, tax_key="bank_profit")
+    db.merge_source(c, "options", "banks", [dict(row, id="bank_abl_islamic:old-name", name="Old", rate=15.5),
+                                            dict(row, id="bank_hbl:pls", name="PLS", rate=10.25)], drop_seed=True)
+    db.merge_source(c, "options", "banks", [dict(row, id="bank_abl_islamic:new-name", name="New", rate=8.0)],
+                    drop_seed=True, keep_prefixes=("bank_hbl:",))
+    ids = {r[0]: r[1] for r in c.execute("SELECT id, stale FROM options")}
+    assert "bank_abl_islamic:old-name" not in ids and ids["bank_abl_islamic:new-name"] == 0
+    assert ids["bank_hbl:pls"] == 1  # HBL refused this time: kept, marked stale

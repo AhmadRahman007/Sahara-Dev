@@ -101,6 +101,9 @@ class Fetcher:
         if self.save_raw:
             RAW_DIR.mkdir(parents=True, exist_ok=True)
             (RAW_DIR / self._slug(r.url)).write_bytes(r.content)
+        if is_block_page(url, r.content):
+            raise Refused(f"{url.split('?')[0]}: bot-protection page instead of the file, the site refuses "
+                          f"automated access")
         return _decode(r.url, r.content, ctype)
 
     def json(self, url: str, params: dict | None = None):
@@ -110,6 +113,14 @@ class Fetcher:
             return _json.loads(f.content.decode("utf-8", "replace"))
         except ValueError as e:
             raise ScrapeError(f"{url}: not JSON") from e
+
+
+def is_block_page(url: str, content: bytes) -> bool:
+    """A file URL that returned an HTML bot-protection page (Incapsula, Cloudflare, captcha) instead of the file."""
+    if not url.lower().split("?")[0].endswith((".pdf", ".docx", ".xlsx")) or content.startswith((b"%PDF", b"PK")):
+        return False
+    head = content[:4000].lower()
+    return any(k in head for k in (b"incapsula", b"captcha", b"cf-chl", b"challenge-platform", b"_cf_chl"))
 
 
 def _guess_type(url: str, content: bytes) -> str:

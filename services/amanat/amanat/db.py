@@ -138,11 +138,11 @@ def merge_source(con, table: str, source: str, rows: list[dict], drop_seed: bool
         # Fixed-id sources (National Savings, SBP) keep them, marked stale, because a missing id there means
         # that item failed to parse this time.
         if drop_seed:
-            seed_ids = [r[0] for r in con.execute(
-                f"SELECT id FROM {table} WHERE source = ? AND length(scraped_at) = 10", (source,))]
-            # rows of a part that refused this time (e.g. HBL) are kept, marked stale below
-            con.executemany(f"DELETE FROM {table} WHERE id = ?",
-                            [(i,) for i in seed_ids if not i.startswith(tuple(keep_prefixes))])
+            # list sources: a row the source no longer lists (renamed, withdrawn, or from an older parser) is
+            # removed, except rows of a part that failed or refused this time (e.g. HBL), kept as stale below
+            gone = [r[0] for r in con.execute(f"SELECT id FROM {table} WHERE source = ?", (source,))
+                    if r[0] not in new_ids and not r[0].startswith(tuple(keep_prefixes))]
+            con.executemany(f"DELETE FROM {table} WHERE id = ?", [(i,) for i in gone])
         old = [r[0] for r in con.execute(f"SELECT id FROM {table} WHERE source = ?", (source,))]
         stale_ids = [i for i in old if i not in new_ids]
         con.executemany(f"UPDATE {table} SET stale = 1 WHERE id = ?", [(i,) for i in stale_ids])
