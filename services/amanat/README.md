@@ -1,0 +1,54 @@
+# Amanat — savings and investment guide (standalone SAHARA agent)
+
+Amanat brings in Pakistan's published savings rates by itself, explains every option in plain words (what it pays, upside, risks, lock-in, Shariah status, tax), and builds a **personal plan** from what someone earns and can spare. All the numbers come from code. The language model only explains them.
+
+It's standalone: its own service and page. It doesn't change Sahara, Nisaab, Vakil or the extension. It only reads Laiba's KB over HTTP.
+
+## Run it (Windows)
+
+Amanat lives in `services/amanat` and runs on port **8005**. It uses the **same settings as the rest of SAHARA**,
+read from `frontend/.env.local`:
+- `SAHARA_LLM_*`: the language model Vakil uses (today Gemini). The chat turns on by itself when these are set.
+- `SAHARA_KB_URL`: Laiba's law KB. When `kb_api.py` is running (start-all does that), Amanat uses its TY2027
+  calculator for the VPS tax credit and checks tax sections against it.
+
+```powershell
+pip install -r services\amanat\requirements.txt
+cd services\amanat
+python refresh.py --save-raw     # first real scrape (raw copies go to data\raw for fixing parsers)
+uvicorn app:app --port 8005      # or .\start.ps1, or start-all.ps1 from the repo root
+```
+Open http://localhost:8005. Without a model set, the plan, today's rates, the scheme check and the offer check
+still work; only the chat is off.
+
+Optional:
+- `$env:AMANAT_LDA_URL` sets LDA's list page once you find it.
+- RDA's page is a JavaScript app. To read it: `pip install playwright` then `python -m playwright install chromium`.
+
+## What's where
+
+| Part | File | Notes |
+|---|---|---|
+| Scrapers | `amanat/scrapers/` | `cdns` (National Savings, via its WordPress media API), `sbp` (policy rate, corridor, KIBOR / T-bill / CPI if shown), `mufap` (every fund and VPS sub-fund, plus category medians), `banks` (HBL, Meezan, Bank AL Habib, HabibMetro, ABL Islamic), `psx` (KSE-100), `property` (CDA; RDA with Playwright; LDA when URL set), `secp` (unauthorised-entities list) |
+| Refresh | `refresh.py` | A failed source keeps its last good rows, marked **stale**. A report prints per source. |
+| Snapshot | `data/seed.json` (built by `tools/build_seed.py`) | Rates Claude collected on 6 Dec 2026, so the app works before the first scrape. Always shown as "snapshot". |
+| Tax rules | `amanat/tax.py` | TY2027: s.151 (NSS 15/30, banks 20/40), s.150/37A (funds), s.63 VPS credit, Behbood/Pensioners'. Each rule carries its section. |
+| Planner | `amanat/planner.py` | Rules below. Deterministic. |
+| Checks | `amanat/checks.py` | Housing scheme vs authority lists; offer vs fraud red flags and SECP's list. |
+| Agent | `amanat/agent.py`, `amanat/config.py` | Vakil's model (Gemini via the OpenAI-compatible endpoint, or Claude) with 8 tools. Facts come only from tools. It presents plan numbers exactly as returned. |
+| Server + page | `app.py`, `web/index.html` | SAHARA look. Tabs: Ask Amanat, My plan, Today's rates, Data sources (with a Refresh button). |
+| Tests | `tests/test_amanat.py` | 33 tests: parsers on sample pages, tax maths, planner, checks, agent loop (Claude and Gemini paths), shared config, refresh fallback. `python -m pytest -q` |
+
+## Personal plan rules
+
+1. **Emergency fund first:** 3 months of expenses, or 6 if the person is the only earner or picks low risk. Until it's full, at least half the monthly amount goes to instant-access options (money market fund or NSS savings account). After that, that money moves to the other buckets.
+2. **VPS tax credit:** for salaried filers aged 55 or under who pay tax and whose goal is retirement (60% of the rest) or long-term (25%), capped at 20% of taxable salary. Credit = average tax rate × the contribution (s.63).
+3. **Goal / horizon:** under 1 year → short-term certificates + money market. 1–3 years → Special Savings or a 1-year certificate (whichever fits the horizon and pays more) + income and money market funds. 3+ years → the best NSS product *for that holding period* + income fund + equity (0 / 20 / 40% for low / medium / high risk; capped at 10% for age 60+). Defence Savings uses its year-by-year schedule, so a 5-year plan doesn't get the 10-year rate.
+4. **Shariah only** → Sarwa Islamic schemes, Shariah funds, Islamic banks. **Age 60+, widow, disability** → Behbood. **Govt pensioner** → Pensioners' Benefit.
+5. **Projections** use today's rate for National Savings and last year's typical return for funds. There's no projection for equity. Tax is taken off at the filer or non-filer rate. Non-filers see how much more they lose.
+
+## Viva points
+- **No invented numbers:** every rate has a source URL and date, stale data is labelled, and the plan is computed by code, which the model can't change.
+- **Robust scraping:** keyword anchors instead of CSS selectors, sanity ranges, row-level "keep last good, mark stale", and `--save-raw` for debugging.
+- **Safety:** scheme check reports only what the authority's own list says, and "not listed ≠ approved". Offer check flags guaranteed / monthly-percent / referral / crypto pitches, and points to SECP.
+- **Limits:** rates change every few weeks, fund returns are past returns, and this isn't licensed financial advice.

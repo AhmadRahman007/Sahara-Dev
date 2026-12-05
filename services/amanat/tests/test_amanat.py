@@ -1,0 +1,413 @@
+import io
+import json
+from types import SimpleNamespace
+
+import pytest
+
+from amanat import DATA, db, tax
+from amanat.checks import check_offer, check_scheme
+from amanat.planner import Profile, make_plan
+from amanat.scrapers import banks, cdns, mufap, property as prop, sbp
+from amanat.scrapers.base import Fetcher
+
+
+@pytest.fixture()
+def con(tmp_path):
+    c = db.connect(tmp_path / "t.db")
+    db.load_seed(c, DATA / "seed.json")
+    return c
+
+
+# ---------------- CDNS ----------------
+SITA_TEXT = """PROFIT RATES - SARWA ISLAMIC TERM ACCOUNT (SITA)
+Effective Period Profit Percentage (PKR)
+From To 1-Year 3-Year (Bi-annually) 5-Year (Monthly)
+18/11/2026 Till date Rate (% p.a) 12.04% 11.98% 12.12%
+Profit PKR Rs12,040 Rs5,990 Rs1,010
+21/10/2026 17/11/2026 Rate (% p.a) 11.84% 12.10% 12.12%
+Profit PKR Rs11,840 Rs6,050 Rs1,010
+"""
+DSC_TEXT = """DEFENCE SAVINGS CERTIFICATES
+21/10/2026 Till date 10% 21% 34% 49% 67% 88% 113% 142% 176% 215%
+01/10/2026 20/10/2026 10% 21% 34% 48% 66% 87% 112% 136% 170% 208%"""
+SSC_TEXT = "18/11/2026 Till date 11.8% 11.8% 11.8% 11.8% 11.8% 12.8%\n21/10/2026 17/11/2026 12% 12% 12% 12% 12% 12.8%"
+NO_TILL = "05/01/2026 22/01/2026 10.44%\n23/01/2026 15/03/2026 9.96%\n16/03/2026 12.12%"
+
+
+def test_cdns_current_row_tenures():
+    eff, vals = cdns.current_row(SITA_TEXT)
+    assert eff == "2026-11-18" and vals == [12.04, 11.98, 12.12]
+    rows = cdns.rows_for(next(s for s in cdns.SCHEMES if s["code"] == "SITA"), eff, vals, "u")
+    assert [r["tenure_months"] for r in rows] == [12, 36, 60]
+    assert all(r["shariah"] == 1 and r["category"] == "nss_islamic" for r in rows)
+
+
+def test_cdns_dsc_cumulative_annualised():
+    eff, vals = cdns.current_row(DSC_TEXT)
+    r = cdns.rows_for(next(s for s in cdns.SCHEMES if s["code"] == "DSC"), eff, vals, "u")[0]
+    assert r["rate"] == pytest.approx(12.16, abs=0.01) and r["tenure_months"] == 120
+    assert "215%" in r["notes"]
+
+
+def test_cdns_ssc_average():
+    eff, vals = cdns.current_row(SSC_TEXT)
+    r = cdns.rows_for(next(s for s in cdns.SCHEMES if s["code"] == "SSC"), eff, vals, "u")[0]
+    assert r["rate"] == pytest.approx(11.97, abs=0.01)
+
+
+def test_cdns_fallback_latest_date():
+    eff, vals = cdns.current_row(NO_TILL)
+    assert eff == "2026-03-16" and vals == [12.12]
+
+
+def test_cdns_code_matching():
+    assert cdns._code_in("SITA-180726.pdf", "SITA")
+    assert cdns._code_in("18-7-2026-SISA.docx", "SISA")
+    assert not cdns._code_in("SISA-29-January.docx", "SA")
+    assert not cdns._code_in("SSA-2026.pdf", "SA")
+    assert cdns._code_in("SA-2026.pdf", "SA")
+
+
+def test_cdns_rejects_insane_rate():
+    with pytest.raises(Exception):
+        cdns.rows_for(next(s for s in cdns.SCHEMES if s["code"] == "RIC"), None, [99.0], "u")
+
+
+# ---------------- SBP ----------------
+def test_sbp_parse():
+    text = ("A snapshot of Pakistan's key financial and economic indicators SBP Policy Rate 12.00%p.a. "
+            "SBP Overnight Reverse (Repo) Ceiling Rate 13.00%p.a. SBP Overnight Reverse (Floor) Rate 11.00%p.a. "
+            "6-M KIBOR 12.15%")
+    rows = {r["key"]: r["value"] for r in sbp.parse(text, "u")}
+    assert rows["policy_rate"] == 12.0 and rows["repo_ceiling"] == 13.0 and rows["repo_floor"] == 11.0
+    assert rows["kibor_6m"] == 12.15
+
+
+def test_sbp_requires_policy_rate():
+    with pytest.raises(Exception):
+        sbp.parse("nothing here", "u")
+
+
+# ---------------- MUFAP ----------------
+MUFAP_OLD = """<table><tr><th>Fund Name</th><th>Validity Date</th><th>NAV</th><th>YTD</th><th>MTD</th><th>1 Day</th>
+<th>15 Days</th><th>30 Days</th><th>90 Days</th><th>180 Days</th><th>270 Days</th><th>365 Days</th></tr>
+<tr><td colspan="12">Money Market</td></tr>
+<tr><td>JS Money Market Fund</td><td>Dec 04, 2026</td><td>101.2</td><td>11.65</td><td>12.1</td><td>12</td><td>12</td><td>12.42</td><td>11</td><td>11</td><td>11</td><td>11.33</td></tr>
+<tr><td>UBL Liquidity Fund</td><td>Dec 04, 2026</td><td>104.2</td><td>11.25</td><td>11</td><td>11</td><td>11</td><td>11.86</td><td>11</td><td>11</td><td>11</td><td>11.17</td></tr>
+<tr><td colspan="12">Shariah Compliant Money Market</td></tr>
+<tr><td>Atlas Islamic Money Market Fund</td><td>Dec 04, 2026</td><td>50</td><td>11.16</td><td>11</td><td>11</td><td>11</td><td>11.77</td><td>11</td><td>11</td><td>11</td><td>11.18</td></tr>
+<tr><td colspan="12">Equity</td></tr>
+<tr><td>Some Stock Fund</td><td>Dec 04, 2026</td><td>20</td><td>(3.10)</td><td>1</td><td>0</td><td>0</td><td>2</td><td>1</td><td>1</td><td>1</td><td>(2.58)</td></tr>
+<tr><td colspan="12">Voluntary Pension Scheme - Shariah Compliant Debt</td></tr>
+<tr><td>AWT Islamic Pension Fund - Debt</td><td>Dec 03, 2026</td><td>200</td><td>11</td><td>11</td><td>11</td><td>11</td><td>11</td><td>11</td><td>11</td><td>11</td><td>11.61</td></tr>
+<tr><td>No Return Fund</td><td>Dec 03, 2026</td><td>10</td><td>N/A</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>N/A</td></tr>
+</table>"""
+MUFAP_NEW = """<table><thead><tr><th>Sector</th><th>Fund</th><th>Category</th><th>Inception Date</th><th>Validity Date</th>
+<th>NAV</th><th>YTD</th><th>MTD</th><th>1 Day</th><th>15 Days</th><th>30 Days</th><th>90 Days</th><th>180 Days</th>
+<th>270 Days</th><th>365 Days</th><th>2 Years</th><th>3 Years</th></tr></thead><tbody>
+<tr><td>Open-End</td><td>NBP Islamic Money Market Fund</td><td>Shariah Compliant Money Market</td><td>2020</td><td>04-Dec-2026</td>
+<td>10.1</td><td>11.14</td><td>11</td><td>11</td><td>11</td><td>11.39</td><td>11</td><td>11</td><td>11</td><td>11.00</td><td>14</td><td>16</td></tr>
+<tr><td>Open-End</td><td>Pakistan Income Fund</td><td>Income</td><td>2002</td><td>04-Dec-2026</td>
+<td>55</td><td>12</td><td>11</td><td>11</td><td>11</td><td>11</td><td>11</td><td>11</td><td>11</td><td>17.59</td><td>14</td><td>16</td></tr>
+</tbody></table>"""
+
+
+def test_mufap_heading_rows():
+    rows = {r["name"]: r for r in mufap.parse_html(MUFAP_OLD, "u")}
+    assert rows["JS Money Market Fund"]["category"] == "mf_money_market" and rows["JS Money Market Fund"]["shariah"] == 0
+    assert rows["Atlas Islamic Money Market Fund"]["shariah"] == 1
+    assert rows["Some Stock Fund"]["rate"] == -2.58 and rows["Some Stock Fund"]["category"] == "mf_equity"
+    assert rows["AWT Islamic Pension Fund - Debt"]["category"] == "vps_debt"
+    assert "No Return Fund" not in rows
+    assert rows["JS Money Market Fund"]["as_of"] == "2026-12-04"
+
+
+def test_mufap_category_column():
+    rows = {r["name"]: r for r in mufap.parse_html(MUFAP_NEW, "u")}
+    assert rows["NBP Islamic Money Market Fund"]["category"] == "mf_money_market"
+    assert rows["NBP Islamic Money Market Fund"]["shariah"] == 1
+    assert rows["Pakistan Income Fund"]["rate"] == 17.59 and rows["Pakistan Income Fund"]["tax_key"] == "mf_debt"
+
+
+def test_mufap_medians():
+    rows = mufap.parse_html(MUFAP_OLD, "u") + mufap.parse_html(MUFAP_NEW, "u")
+    meds = {m["key"]: m["value"] for m in mufap.medians(rows, "u")}
+    assert meds["median_mf_money_market"] == pytest.approx(11.175, abs=0.01)
+
+
+# ---------------- banks ----------------
+HBL_TEXT = """Indicative and Annualized Rates on Deposits
+1 PLS Savings Chequing Account Simple Interest Rate Effective Interest Rate
+For balances from Rs. 1/- and above 10.00% 10.25%
+HBL Value Account Monthly 10.00% 10.47%
+HBL Nisa FCY Savings Account 1.50% 1.51%
+HBL Term Deposit 1 Year 10.50% 10.50%
+Business Account 5.00%
+"""
+HM_TEXT = """HABIB METRO Rozana Munafa Savings Account Monthly 10.00% 10.50%
+HABIB METRO Saving Plus Account - Individuals only Monthly 10.00% 10.25%
+Foreign Currency Savings Account Half Yearly USD 1.00% 1.00%
+Special Term Deposit 6 Months At Maturity 10.75% 11.00%"""
+
+
+def test_bank_sheet_rows():
+    bank = next(b for b in banks.BANKS if b["key"] == "habibmetro")
+    rows = {r["name"]: r for r in banks.parse_sheet(HM_TEXT, bank, "u")}
+    assert rows["HABIB METRO Rozana Munafa Savings Account"]["rate"] == 10.5
+    assert rows["Special Term Deposit 6 Months"]["tenure_months"] == 6
+    assert rows["Special Term Deposit 6 Months"]["category"] == "bank_term"
+    assert not any("Foreign" in n for n in rows)
+
+
+def test_bank_hbl_skips_fcy_and_business():
+    bank = next(b for b in banks.BANKS if b["key"] == "hbl")
+    names = [r["name"] for r in banks.parse_sheet(HBL_TEXT, bank, "u")]
+    assert "HBL Value Account" in names and "HBL Term Deposit 1 Year" in names
+    assert not any("FCY" in n or "Business" in n for n in names)
+
+
+def test_hbl_quarter_urls():
+    from datetime import date
+    u = banks._quarter_hbl(date(2026, 12, 6))
+    assert "01_.10.2026_to_31_.12.2026" in u[0] and "01_.07.2026_to_30_.09.2026" in u[1]
+
+
+# ---------------- property ----------------
+CDA_HTML = """<html><body><nav><ul><li>Home</li><li>Tenders</li></ul></nav><main>
+<h2>Zone 1</h2><ul><li>Abdullah Town, H-17</li><li>Green Valley, D-14</li></ul>
+<h2>Zone 4</h2><ul><li>Gulberg Town (1&amp;2), Lehtrar Road</li><li>Bahria Enclave (Extension), Zone-4</li><li>Koral Town</li></ul>
+</main></body></html>"""
+
+
+def test_cda_zone_list():
+    rows = prop.parse_zone_list(CDA_HTML, "u", "CDA", "Islamabad", "illegal")
+    names = [r["name"] for r in rows]
+    assert names == ["Abdullah Town", "Green Valley", "Gulberg Town (1&2)", "Bahria Enclave (Extension)", "Koral Town"]
+    assert rows[0]["location"] == "H-17, Zone 1"
+
+
+# ---------------- tax ----------------
+def test_salary_tax_slabs():
+    assert tax._builtin_salary_tax(600_000) == 0
+    assert tax._builtin_salary_tax(1_200_000) == 6_000
+    assert tax._builtin_salary_tax(2_400_000) == 156_000
+    assert tax._builtin_salary_tax(8_000_000) == 1_424_000 + 350_000
+
+
+@pytest.fixture(autouse=True)
+def no_kb(monkeypatch):
+    """Tests must not depend on whether kb_api happens to be running on this machine."""
+    monkeypatch.setattr(tax, "_kb_calculate", lambda x: None)
+
+
+def test_salary_tax_prefers_kb(monkeypatch):
+    monkeypatch.setattr(tax, "_kb_calculate", lambda x: {"total": 123.0, "sources": {"slab": "ITO p.200"}})
+    t, src = tax.salary_tax(1_000_000)
+    assert t == 123.0 and "KB" in src
+
+
+def test_vps_credit_formula():
+    c = tax.vps_credit(2_400_000, 600_000)  # contribution above the 20% cap of 480,000
+    assert c["cap"] == 480_000 and c["eligible_amount"] == 480_000
+    assert c["credit"] == round(156_000 / 2_400_000 * 480_000)
+    assert tax.vps_credit(500_000, 50_000)["credit"] == 0
+
+
+def test_rate_for():
+    assert tax.rate_for("bank_profit", True) == 20 and tax.rate_for("bank_profit", False) == 40
+    assert tax.rate_for("nss_profit", False) == 30
+    assert tax.rate_for("nss_bsc_pba", True) == 10
+
+
+# ---------------- planner ----------------
+def test_plan_emergency_first_and_totals(con):
+    p = Profile(monthly_income=150_000, monthly_spare=30_000, savings_now=100_000, goal="long", age=28,
+                annual_taxable_salary=2_400_000)
+    pl = make_plan(con, p)
+    assert pl["ok"]
+    assert pl["emergency"]["target"] == 360_000 and pl["emergency"]["gap"] == 260_000
+    assert pl["buckets"][0]["key"] == "emergency"
+    assert abs(pl["totals"]["monthly"] - 30_000) <= 300  # rounding to Rs 100 per bucket
+    later = sum(b["monthly_later"] for b in pl["buckets"])
+    assert abs(later - 30_000) <= 300
+    eq = [b for b in pl["buckets"] if b["key"] == "mf_equity"]
+    assert eq and eq[0]["projection"] is None
+
+
+def test_plan_shariah_only(con):
+    pl = make_plan(con, Profile(monthly_income=200_000, monthly_spare=50_000, savings_now=1_000_000, goal="medium",
+                                shariah=True, age=40))
+    for b in pl["buckets"]:
+        for e in b.get("examples", []):
+            assert e["shariah"] == 1
+        if b.get("product"):
+            assert b["product"]["shariah"] == 1
+
+
+def test_plan_senior_gets_behbood(con):
+    pl = make_plan(con, Profile(monthly_income=90_000, monthly_spare=20_000, savings_now=1_000_000, goal="income",
+                                risk="low", age=63))
+    assert any((b.get("product") or {}).get("id") == "cdns:bsc" for b in pl["buckets"])
+
+
+def test_plan_nonfiler_warning(con):
+    pl = make_plan(con, Profile(monthly_income=100_000, monthly_spare=20_000, savings_now=500_000, goal="long",
+                                filer=False, age=30))
+    assert pl["nonfiler_extra_tax"] > 0
+    assert any("non-filer" in w for w in pl["warnings"])
+    assert not any(b["key"] == "vps" for b in pl["buckets"])
+
+
+def test_plan_rejects_bad_input(con):
+    assert not make_plan(con, Profile(monthly_income=50_000, monthly_spare=80_000))["ok"]
+
+
+def test_plan_projection_math(con):
+    # no emergency gap, short goal: NSS 1-year certificate projection checks against the formula
+    pl = make_plan(con, Profile(monthly_income=100_000, monthly_spare=10_000, savings_now=10_000_000,
+                                monthly_expenses=50_000, goal="short", age=30))
+    b = next(b for b in pl["buckets"] if b["key"] == "nss")
+    r, m = b["rate"], 12
+    i = r / 1200
+    expect = b["monthly"] * ((1 + i) ** m - 1) / i + b["lump"] * (1 + i) ** m - b["contributed"]
+    assert abs(b["projection"]["profit_before_tax"] - expect) <= 100
+
+
+# ---------------- checks ----------------
+def test_scheme_match(con):
+    r = check_scheme(con, "gulberg town")
+    assert r["matches"] and r["matches"][0]["name"].startswith("Gulberg Town")
+    r2 = check_scheme(con, "Bahria Town")
+    assert not any(m["name"].startswith("Bahria Enclave") for m in r2["matches"])
+    r3 = check_scheme(con, "Totally Unknown Heights")
+    assert not r3["matches"] and "does NOT mean" in r3["notes"][0]
+
+
+def test_offer_red_flags(con):
+    r = check_offer(con, "Invest 1 lakh and get 8% monthly profit guaranteed, refer 5 friends for bonus. Join our WhatsApp group.")
+    text = " ".join(r["red_flags"])
+    assert "8% a month" in text and "guaranteed" in text and "referral" in text.lower()
+
+
+# ---------------- agent loop (fake Claude) ----------------
+class FakeClient:
+    def __init__(self):
+        self.calls = 0
+        self.messages = self
+
+    def create(self, **kw):
+        self.calls += 1
+        if self.calls == 1:
+            return SimpleNamespace(content=[SimpleNamespace(type="tool_use", id="t1", name="make_plan",
+                                                            input=dict(monthly_income=150000, monthly_spare=30000))])
+        if self.calls == 2:
+            last = kw["messages"][-1]["content"][0]
+            assert last["type"] == "tool_result"
+            assert json.loads(last["content"])["ok"] is True
+            return SimpleNamespace(content=[SimpleNamespace(type="tool_use", id="t2", name="search_options",
+                                                            input=dict(text="behbood"))])
+        return SimpleNamespace(content=[SimpleNamespace(type="text", text="Here is your plan.")])
+
+
+def test_agent_loop(con):
+    from amanat import agent
+    out = agent.chat(con, [{"role": "user", "content": "I save 30k"}], client=FakeClient())
+    assert out["reply"] == "Here is your plan." and out["plan"]["ok"]
+    assert [t["tool"] for t in out["trace"]] == ["make_plan", "search_options"]
+    res = agent.run_tool(con, "search_options", {"text": "behbood"})
+    assert res["options"][0]["id"] == "cdns:bsc"
+
+
+# ---------------- refresh: failure keeps old rows as stale ----------------
+def test_refresh_offline_failure_keeps_seed(tmp_path, monkeypatch):
+    import refresh
+    c = db.connect(tmp_path / "r.db")
+    rep = refresh.run(["sbp", "cdns"], offline_dir=tmp_path / "nofixtures", con=c, quiet=True)
+    assert all(not r["ok"] for r in rep)
+    assert c.execute("SELECT COUNT(*) FROM options WHERE source='cdns' AND stale=1").fetchone()[0] >= 10
+    assert c.execute("SELECT value FROM benchmarks WHERE key='policy_rate'").fetchone()[0] == 12.0
+
+
+def test_refresh_offline_success(tmp_path):
+    """Full CDNS run through the WordPress media API using generated Word files."""
+    import docx
+    import refresh
+    from amanat.scrapers.base import Fetcher as F
+    fx = tmp_path / "fx"
+    fx.mkdir()
+    media = []
+    texts = {"SITA": SITA_TEXT, "DSC": DSC_TEXT, "SSC": SSC_TEXT,
+             "RIC": "21/10/2026 Till date 12.12%", "BSC": "21/10/2026 Till date 12.96%",
+             "STSC": "18/11/2026 Till date 11.56% 11.90% 12.14%", "SA": "18/11/2026 Till date 10.50%"}
+    for code, text in texts.items():
+        url = f"https://savings.gov.pk/wp-content/uploads/2026/11/{code}-181126.docx"
+        d = docx.Document()
+        for line in text.splitlines():
+            d.add_paragraph(line)
+        buf = io.BytesIO()
+        d.save(buf)
+        (fx / F._slug(url)).write_bytes(buf.getvalue())
+        media.append({"source_url": url, "title": {"rendered": code}, "date": "2026-11-18T10:00:00", "mime_type": "x"})
+    key = F._slug("https://savings.gov.pk/wp-json/wp/v2/media?per_page=100&orderby=date&order=desc")
+    (fx / key).write_text(json.dumps(media))
+    c = db.connect(tmp_path / "s.db")
+    rep = refresh.run(["cdns"], offline_dir=fx, con=c, quiet=True)
+    assert rep[0]["ok"], rep
+    row = c.execute("SELECT rate, stale, source_url FROM options WHERE id='cdns:sita-36m'").fetchone()
+    assert row[0] == 11.98 and row[1] == 0 and row[2].endswith("SITA-181126.docx")
+    # PBA/SFWA/SISA had no files: their seed rows stay, marked stale
+    assert c.execute("SELECT stale FROM options WHERE id='cdns:pba'").fetchone()[0] == 1
+
+
+# ---------------- Gemini / OpenAI-compatible path ----------------
+class FakeResp:
+    def __init__(self, data, code=200):
+        self._d, self.status_code = data, code
+
+    def json(self):
+        return self._d
+
+
+def test_agent_gemini_openai_compatible(con):
+    from amanat import agent
+    sent = []
+
+    def post(url, json=None, headers=None, timeout=None):
+        sent.append(json)
+        if len(sent) == 1:
+            return FakeResp({"choices": [{"message": {"role": "assistant", "content": None, "tool_calls": [
+                {"id": "c1", "type": "function", "extra_content": {"google": {"thought_signature": "sig"}},
+                 "function": {"name": "search_options", "arguments": "{\"text\": \"behbood\"}"}}]}}]})
+        return FakeResp({"choices": [{"message": {"role": "assistant", "content": "Behbood pays 12.96%."}}]})
+
+    cfg = {"provider": "openai", "key": "k", "model": "gemini-x", "reasoning": "minimal",
+           "base_url": "https://generativelanguage.googleapis.com/v1beta/openai"}
+    out = agent.chat(con, [{"role": "user", "content": "behbood?"}], cfg=cfg, post=post)
+    assert out["reply"] == "Behbood pays 12.96%." and out["trace"][0]["tool"] == "search_options"
+    first, second = sent
+    assert first["reasoning_effort"] == "minimal" and first["tools"][0]["type"] == "function"
+    assert first["messages"][0]["role"] == "system"
+    # the assistant turn goes back unchanged (Gemini thought signature kept), then the tool result
+    assert second["messages"][-2]["tool_calls"][0]["extra_content"]["google"]["thought_signature"] == "sig"
+    assert second["messages"][-1]["role"] == "tool" and "cdns:bsc" in second["messages"][-1]["content"]
+
+
+def test_agent_reports_provider_error(con):
+    from amanat import agent
+    cfg = {"provider": "openai", "key": "k", "model": "m", "reasoning": "minimal", "base_url": "https://x/v1"}
+    with pytest.raises(RuntimeError, match="429"):
+        agent.chat(con, [{"role": "user", "content": "hi"}], cfg=cfg,
+                   post=lambda *a, **k: FakeResp([{"error": {"message": "quota"}}], 429))
+
+
+def test_config_reads_frontend_env(tmp_path, monkeypatch):
+    from amanat import config
+    env = tmp_path / ".env.local"
+    env.write_text("SAHARA_LLM_PROVIDER=openai\nSAHARA_LLM_API_KEY=abc\nSAHARA_LLM_MODEL=gemini-3.6-flash\n"
+                   "SAHARA_LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai\n")
+    monkeypatch.setattr(config, "FRONTEND_ENV", env)
+    for k in config.KEYS:
+        monkeypatch.delenv(k, raising=False)
+    assert config.load() == "frontend/.env.local"
+    c = config.llm()
+    assert c["provider"] == "openai" and c["key"] == "abc" and c["model"] == "gemini-3.6-flash"

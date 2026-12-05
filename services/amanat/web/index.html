@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amanat · SAHARA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1c1b19; --bar:#1f1e1c; --cream:#efe9df; --paper:#f6f2eb; --side:#e8e1d4; --line:#d9d0bf;
+  --gold:#b08a3e; --gold-d:#8f6f2f; --muted:#6f6a60; --ok:#3d6b4a; --warn:#9a5b1e; --bad:#9b3127;
+  --serif:"Cormorant Garamond",Georgia,serif; --sans:"DM Sans",system-ui,-apple-system,Segoe UI,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:var(--sans);color:var(--ink);background:var(--cream);font-size:14px;display:flex;flex-direction:column}
+header{background:var(--bar);color:#eee;display:flex;align-items:center;gap:28px;padding:0 20px;height:48px;flex:none}
+.brand{font-family:var(--serif);letter-spacing:.22em;font-size:18px;display:flex;align-items:center;gap:8px;color:#f3ead8}
+.brand i{color:var(--gold);font-style:normal}
+nav a{color:#bdb6aa;text-decoration:none;margin-right:18px;font-size:13px;padding:14px 0;border-bottom:2px solid transparent}
+nav a.on{color:#fff;border-bottom-color:var(--gold)}
+.spacer{flex:1}
+.who{font-size:12px;color:#bdb6aa}
+main{flex:1;display:grid;grid-template-columns:330px 1fr;min-height:0}
+aside{background:var(--side);border-right:1px solid var(--line);overflow:auto;padding:16px}
+aside h3{font-family:var(--serif);font-size:20px;font-weight:600;margin:6px 0 8px}
+aside section{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:12px;margin-bottom:14px}
+label{display:block;font-size:12px;color:var(--muted);margin:8px 0 3px}
+input,select,textarea{width:100%;font:inherit;padding:7px 8px;border:1px solid var(--line);border-radius:4px;background:#fffdf8}
+textarea{min-height:70px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.checks{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px}
+.checks label{display:flex;align-items:center;gap:5px;margin:0;color:var(--ink)}
+.checks input{width:auto}
+button{font:inherit;border:0;border-radius:4px;padding:8px 12px;cursor:pointer}
+.btn{background:var(--gold);color:#fff;font-weight:600}
+.btn:hover{background:var(--gold-d)}
+.btn.ghost{background:transparent;color:var(--gold-d);border:1px solid var(--gold)}
+.btn:disabled{opacity:.5;cursor:default}
+.full{width:100%;margin-top:10px}
+.small{font-size:11.5px;color:var(--muted);line-height:1.45}
+.center{display:flex;flex-direction:column;min-height:0}
+.tabs{display:flex;gap:4px;padding:10px 24px 0;border-bottom:1px solid var(--line);background:var(--cream)}
+.tabs button{background:transparent;color:var(--muted);border-radius:4px 4px 0 0;padding:8px 14px}
+.tabs button.on{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-bottom-color:var(--paper);margin-bottom:-1px}
+.pane{flex:1;overflow:auto;padding:22px 24px;display:none}
+.pane.on{display:block}
+#chatPane{display:none;flex-direction:column;padding:0}
+#chatPane.on{display:flex}
+#log{flex:1;overflow:auto;padding:22px 24px}
+.intro{max-width:640px;margin:30px auto;text-align:left}
+.intro h1{font-family:var(--serif);font-weight:600;font-size:32px;margin:0 0 6px}
+.intro p{color:var(--muted);line-height:1.6;margin:6px 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:6px 12px;font-size:12.5px;cursor:pointer}
+.chip:hover{border-color:var(--gold)}
+.msg{max-width:760px;margin:0 auto 14px;line-height:1.6}
+.msg.user{text-align:right}
+.msg.user .b{display:inline-block;background:var(--bar);color:#f3ead8;border-radius:12px 12px 2px 12px;padding:8px 13px;text-align:left;max-width:85%}
+.msg.bot .b{background:var(--paper);border:1px solid var(--line);border-radius:2px 12px 12px 12px;padding:12px 16px}
+.msg.bot .b p{margin:.4em 0}
+.msg.bot table,.tbl{border-collapse:collapse;margin:8px 0;font-size:13px;width:100%}
+.msg.bot th,.msg.bot td,.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+.tbl th{font-weight:600;color:var(--muted);font-size:12px;position:sticky;top:0;background:var(--cream)}
+.who-tag{font-size:11px;color:var(--muted);margin:0 0 3px}
+.typing{color:var(--muted);font-style:italic}
+.composer{border-top:1px solid var(--line);padding:12px 24px;background:var(--cream)}
+.composer form{max-width:760px;margin:0 auto;display:flex;gap:8px}
+.composer input{flex:1;padding:10px 12px}
+.foot{max-width:760px;margin:6px auto 0;font-size:11px;color:var(--muted);text-align:center}
+.badge{display:inline-block;font-size:10.5px;padding:1px 6px;border-radius:8px;border:1px solid var(--line);color:var(--muted);margin-left:4px;white-space:nowrap}
+.badge.stale{border-color:#d9b48a;color:var(--warn);background:#fbf1e4}
+.badge.sh{border-color:#a9c3a9;color:var(--ok);background:#eef5ee}
+.plan h2{font-family:var(--serif);font-size:24px;margin:0 0 4px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:14px 0}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:12px 14px}
+.card h4{margin:0 0 4px;font-size:14.5px}
+.card .amt{font-family:var(--serif);font-size:24px;font-weight:600}
+.card .why{font-size:12.5px;color:var(--muted);line-height:1.5;margin:6px 0}
+.kv{display:flex;justify-content:space-between;font-size:12.5px;padding:2px 0;border-bottom:1px dotted var(--line)}
+.warn{background:#fbf1e4;border:1px solid #e6cfae;border-radius:6px;padding:10px 14px;margin:10px 0;font-size:13px;line-height:1.5}
+.warn li{margin:3px 0}
+.result{margin-top:10px;font-size:12.5px;line-height:1.5}
+.hit{border-left:3px solid var(--bad);padding:4px 8px;margin:6px 0;background:#fbeeec}
+.nohit{border-left:3px solid var(--muted);padding:4px 8px;margin:6px 0;background:#f3efe8}
+.filters{display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin-bottom:12px}
+.filters>*{width:auto}
+a{color:var(--gold-d)}
+@media (max-width:900px){main{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line);max-height:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><i>⌂</i> SAHARA</div>
+  <nav><a href="http://localhost:3000/dashboard">Home</a><a href="http://localhost:3000/dashboard/chat">Sahara</a><a href="http://localhost:3000/dashboard/wealth">Nisaab</a><a href="http://localhost:3000/dashboard/vakil">Vakil</a><a class="on" href="/">Amanat</a></nav>
+  <div class="spacer"></div><div class="who" id="dataWho">loading data…</div>
+</header>
+<main>
+<aside>
+  <section>
+    <h3>Your savings plan</h3>
+    <div class="small">Tell Amanat what you earn and what you can put aside. The split and every number are worked out by code from today's published rates.</div>
+    <div class="row">
+      <div><label>Take-home pay / month (Rs)</label><input id="p_income" type="number" min="0" value="150000"></div>
+      <div><label>Can save / month (Rs)</label><input id="p_spare" type="number" min="0" value="30000"></div>
+    </div>
+    <div class="row">
+      <div><label>Savings you have now (Rs)</label><input id="p_now" type="number" min="0" value="100000"></div>
+      <div><label>Age</label><input id="p_age" type="number" min="16" max="100" value="28"></div>
+    </div>
+    <label>What is the money for?</label>
+    <select id="p_goal">
+      <option value="emergency">Emergency fund first</option>
+      <option value="short">Need it within a year</option>
+      <option value="medium">Need it in 1–3 years</option>
+      <option value="long" selected>Grow it over 3+ years</option>
+      <option value="retirement">Retirement</option>
+      <option value="income">Monthly income from savings</option>
+    </select>
+    <label>Ups and downs in value are…</label>
+    <select id="p_risk">
+      <option value="low">Not OK — keep it safe</option>
+      <option value="medium" selected>OK in small amounts</option>
+      <option value="high">OK for higher growth</option>
+    </select>
+    <label>Gross taxable salary / year (Rs, optional)</label><input id="p_taxable" type="number" min="0" placeholder="for the exact VPS tax credit">
+    <div class="checks">
+      <label><input id="p_shariah" type="checkbox"> Shariah-compliant only</label>
+      <label><input id="p_filer" type="checkbox" checked> I'm a tax filer (ATL)</label>
+      <label><input id="p_only" type="checkbox"> Only earner at home</label>
+      <label><input id="p_widow" type="checkbox"> Widow</label>
+      <label><input id="p_dis" type="checkbox"> Person with disability</label>
+      <label><input id="p_pens" type="checkbox"> Govt pensioner</label>
+    </div>
+    <button class="btn full" id="planBtn">Make my plan</button>
+  </section>
+  <section>
+    <h3>Check a housing scheme</h3>
+    <div class="small">Matches the name against CDA / RDA / LDA lists. Not being listed is not approval.</div>
+    <label>Scheme name</label><input id="s_name" placeholder="e.g. Gulberg Town">
+    <button class="btn ghost full" id="schemeBtn">Check</button>
+    <div id="schemeOut" class="result"></div>
+  </section>
+  <section>
+    <h3>Check an offer</h3>
+    <div class="small">Paste what someone is offering you (WhatsApp message, ad). Amanat looks for fraud red flags and checks SECP's list.</div>
+    <label>Company / person (optional)</label><input id="o_co">
+    <label>The offer</label><textarea id="o_text" placeholder="e.g. Invest 1 lakh, get 8% monthly profit guaranteed…"></textarea>
+    <button class="btn ghost full" id="offerBtn">Check offer</button>
+    <div id="offerOut" class="result"></div>
+  </section>
+</aside>
+<div class="center">
+  <div class="tabs">
+    <button class="on" data-pane="chatPane">Ask Amanat</button>
+    <button data-pane="planPane">My plan</button>
+    <button data-pane="ratesPane">Today's rates</button>
+    <button data-pane="dataPane">Data sources</button>
+  </div>
+  <div id="chatPane" class="pane on">
+    <div id="log">
+      <div class="intro" id="intro">
+        <h1>Amanat</h1>
+        <p>Where can you keep your money safely in Pakistan, and where can it grow? Amanat reads National Savings, the State Bank, MUFAP fund returns and bank rate sheets, and explains each option in plain words: what it pays, the upside, the risks, how long it's locked, whether it's Shariah-compliant, and how it's taxed.</p>
+        <p>Ask in English, Urdu or Roman Urdu.</p>
+        <div class="chips" id="chips"></div>
+      </div>
+    </div>
+    <div class="composer">
+      <form id="form"><input id="q" autocomplete="off" placeholder="Ask about any savings option, or tell Amanat what you can save…"><button class="btn" id="send">Send</button></form>
+      <div class="foot">Amanat explains published rates and tax rules. It is not a licensed financial adviser; rates change and fund returns are not guaranteed.</div>
+    </div>
+  </div>
+  <div id="planPane" class="pane"><div class="small">Fill in “Your savings plan” on the left and press <b>Make my plan</b>.</div></div>
+  <div id="ratesPane" class="pane">
+    <div class="filters">
+      <div><label>Type</label><select id="r_cat"><option value="">All</option></select></div>
+      <div><label>Search</label><input id="r_q" placeholder="name or provider"></div>
+      <label style="display:flex;gap:5px;align-items:center;margin:0 0 8px"><input id="r_sh" type="checkbox" style="width:auto"> Shariah only</label>
+      <button class="btn ghost" id="r_go">Show</button>
+    </div>
+    <div id="ratesOut"></div>
+  </div>
+  <div id="dataPane" class="pane"><div id="dataOut"></div></div>
+</div>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const fmt = n => n == null ? "–" : Number(n).toLocaleString("en-PK", {maximumFractionDigits: 2});
+const rs = n => n == null ? "–" : "Rs " + Number(Math.round(n)).toLocaleString("en-PK");
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const CATS = {nss:"National Savings",nss_islamic:"National Savings (Sarwa Islamic)",bank_savings:"Bank savings",bank_term:"Bank term deposit",
+  mf_money_market:"Money market fund",mf_income:"Income fund",mf_fixed_return:"Fixed-return fund",mf_equity:"Equity fund",
+  mf_balanced:"Balanced fund",mf_other:"Other fund",vps_debt:"VPS debt",vps_money_market:"VPS money market",vps_equity:"VPS equity",vps_other:"VPS other",etf:"ETF"};
+let history = [], chatEnabled = true;
+
+// --- tabs
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll(".pane").forEach(p => p.classList.toggle("on", p.id === b.dataset.pane));
+  if (b.dataset.pane === "ratesPane" && !$("#ratesOut").innerHTML) loadRates();
+  if (b.dataset.pane === "dataPane") loadStatus();
+});
+const show = id => document.querySelector(`.tabs button[data-pane="${id}"]`).click();
+
+// --- tiny markdown
+function md(src) {
+  let s = esc(src);
+  const lines = s.split("\n"), out = []; let i = 0;
+  const inline = t => t.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|[^*])\*(?!\s)(.+?)\*/g, "$1<i>$2</i>")
+    .replace(/`(.+?)`/g, "<code>$1</code>").replace(/\[(.+?)\]\((https?:[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  while (i < lines.length) {
+    const l = lines[i];
+    if (/^\s*\|.*\|\s*$/.test(l) && i + 1 < lines.length && /^\s*\|?\s*:?-{2,}/.test(lines[i+1])) {
+      const row = r => r.trim().replace(/^\||\|$/g, "").split("|").map(c => inline(c.trim()));
+      const head = row(l); i += 2; const body = [];
+      while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) body.push(row(lines[i++]));
+      out.push("<table><tr>" + head.map(h => `<th>${h}</th>`).join("") + "</tr>" + body.map(r => "<tr>" + r.map(c => `<td>${c}</td>`).join("") + "</tr>").join("") + "</table>");
+      continue;
+    }
+    if (/^\s*([-*]|\d+\.)\s+/.test(l)) {
+      const ordered = /^\s*\d+\./.test(l), items = [];
+      while (i < lines.length && /^\s*([-*]|\d+\.)\s+/.test(lines[i])) items.push(inline(lines[i++].replace(/^\s*([-*]|\d+\.)\s+/, "")));
+      out.push((ordered ? "<ol>" : "<ul>") + items.map(x => `<li>${x}</li>`).join("") + (ordered ? "</ol>" : "</ul>"));
+      continue;
+    }
+    if (/^#{1,4}\s/.test(l)) { out.push(`<p><b>${inline(l.replace(/^#+\s/, ""))}</b></p>`); i++; continue; }
+    if (l.trim() === "") { i++; continue; }
+    const para = [];
+    while (i < lines.length && lines[i].trim() !== "" && !/^\s*([-*]|\d+\.)\s+/.test(lines[i]) && !/^\s*\|/.test(lines[i]) && !/^#{1,4}\s/.test(lines[i])) para.push(inline(lines[i++]));
+    out.push(`<p>${para.join("<br>")}</p>`);
+  }
+  return out.join("");
+}
+
+// --- chat
+const CHIPS = ["What is a Behbood Savings Certificate?", "Money market fund vs bank savings account", "How can a VPS save me tax?",
+  "Defence Savings Certificate ka profit kitna hai aur tax kitna kat'ta hai?", "Which options are Shariah-compliant and can be withdrawn anytime?",
+  "Mere paas 5 lakh hain, 2 saal baad zaroorat hogi. Kahan rakhun?"];
+$("#chips").innerHTML = CHIPS.map(c => `<span class="chip">${esc(c)}</span>`).join("");
+document.querySelectorAll(".chip").forEach(c => c.onclick = () => ask(c.textContent));
+
+function addMsg(role, html) {
+  $("#intro")?.remove();
+  const d = document.createElement("div");
+  d.className = "msg " + role;
+  d.innerHTML = role === "bot" ? `<div class="who-tag">Amanat</div><div class="b">${html}</div>` : `<div class="b">${html}</div>`;
+  $("#log").appendChild(d); $("#log").scrollTop = 1e9; return d;
+}
+async function ask(text) {
+  text = text.trim(); if (!text) return;
+  show("chatPane");
+  addMsg("user", esc(text));
+  history.push({role: "user", content: text});
+  const wait = addMsg("bot", '<span class="typing">Reading the latest rates…</span>');
+  $("#send").disabled = true;
+  try {
+    const r = await fetch("/api/chat", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({messages: history})});
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.detail || r.statusText);
+    history.push({role: "assistant", content: j.reply});
+    wait.querySelector(".b").innerHTML = md(j.reply);
+    if (j.plan) renderPlan(j.plan);
+  } catch (e) {
+    history.pop();
+    wait.querySelector(".b").innerHTML = `<span style="color:var(--bad)">Couldn't reach Amanat's chat: ${esc(e.message)}</span><br><span class="small">The plan, rates and checks on this page still work without it.</span>`;
+  } finally { $("#send").disabled = false; $("#log").scrollTop = 1e9; }
+}
+$("#form").onsubmit = e => { e.preventDefault(); const t = $("#q").value; $("#q").value = ""; ask(t); };
+
+// --- plan
+function profile() {
+  const special = [];
+  if ($("#p_widow").checked) special.push("widow");
+  if ($("#p_dis").checked) special.push("disabled");
+  if ($("#p_pens").checked) special.push("pensioner");
+  const p = {monthly_income: +$("#p_income").value, monthly_spare: +$("#p_spare").value, savings_now: +$("#p_now").value || 0,
+    age: +$("#p_age").value || 30, goal: $("#p_goal").value, risk: $("#p_risk").value, shariah: $("#p_shariah").checked,
+    filer: $("#p_filer").checked, only_earner: $("#p_only").checked, special};
+  if (+$("#p_taxable").value) p.annual_taxable_salary = +$("#p_taxable").value;
+  return p;
+}
+$("#planBtn").onclick = async () => {
+  const p = profile();
+  const r = await fetch("/api/plan", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(p)});
+  const j = await r.json();
+  if (!r.ok) { $("#planPane").innerHTML = `<div class="warn">${esc((j.errors || [j.detail]).join("; "))}</div>`; show("planPane"); return; }
+  renderPlan(j);
+  if (chatEnabled) {
+    const g = $("#p_goal").selectedOptions[0].text.toLowerCase();
+    ask(`Explain my savings plan. I take home Rs ${fmt(p.monthly_income)} a month, can save Rs ${fmt(p.monthly_spare)} a month, have Rs ${fmt(p.savings_now)} saved, I'm ${p.age}, goal: ${g}, risk: ${p.risk}${p.shariah ? ", Shariah-compliant only" : ""}${p.filer ? ", tax filer" : ", not a filer"}${p.only_earner ? ", only earner" : ""}${p.special.length ? ", " + p.special.join(", ") : ""}${p.annual_taxable_salary ? `, taxable salary Rs ${fmt(p.annual_taxable_salary)} a year` : ""}.`);
+  }
+};
+function badge(o) {
+  return (o?.shariah ? '<span class="badge sh">Shariah</span>' : "") + (o?.stale ? '<span class="badge stale">snapshot</span>' : "");
+}
+function renderPlan(pl) {
+  const ph = pl.phases || {};
+  const cards = pl.buckets.map(b => {
+    const pr = b.projection;
+    const ex = (b.examples || []).map(e => `<div class="kv"><span>${esc(e.name)}${badge(e)}</span><span>${fmt(e.rate)}%</span></div>`).join("");
+    return `<div class="card"><h4>${esc(b.title)}${badge(b.product)}</h4>
+      <div class="amt">${rs(b.monthly)}<span class="small"> /month</span></div>
+      ${b.monthly_later !== b.monthly ? `<div class="small">then ${rs(b.monthly_later)}/month after the emergency fund is full</div>` : ""}
+      ${b.lump ? `<div class="small">+ ${rs(b.lump)} from your savings now</div>` : ""}
+      <div class="why">${esc(b.why)}</div>
+      <div class="kv"><span>Return used</span><span>${b.rate == null ? "–" : fmt(b.rate) + "%"}</span></div>
+      <div class="small" style="margin:2px 0 6px">${esc(b.rate_source || "")}</div>
+      <div class="kv"><span>Tax on profit</span><span>${b.key === "vps" ? "credit, see below" : fmt(b.tax_rate) + "%"}</span></div>
+      ${pr ? `<div class="kv"><span>You put in (${pl.horizon_months} mo)</span><span>${rs(b.contributed)}</span></div>
+              <div class="kv"><span>Profit after tax</span><span><b>${rs(pr.profit_after_tax)}</b></span></div>`
+           : `<div class="small" style="margin-top:6px">${esc(b.projection_note || "")}</div>`}
+      ${b.credit ? `<div class="kv"><span>VPS tax credit / year</span><span><b>${rs(b.credit.credit)}</b></span></div>` : ""}
+      ${ex ? `<div class="small" style="margin-top:8px">Examples (1-year return):</div>${ex}` : ""}
+      <div class="small" style="margin-top:6px">Tax rule: ${esc(b.tax_rule)}</div></div>`;
+  }).join("");
+  $("#planPane").innerHTML = `<div class="plan">
+    <h2>Your plan: ${esc(pl.goal)}</h2>
+    <div class="small">Over ${pl.horizon_months} months. Emergency fund target ${rs(pl.emergency.target)} (${pl.emergency.months_of_expenses} months of ${rs(pl.emergency.monthly_expenses)} expenses)${ph.months_until_emergency_fund_full ? `, full after about ${ph.months_until_emergency_fund_full} months` : ""}. SBP policy rate: ${fmt(pl.policy_rate)}%.</div>
+    <div class="cards">${cards}</div>
+    <div class="card"><div class="kv"><span>Saved each month now</span><span>${rs(pl.totals.monthly)}</span></div>
+      <div class="kv"><span>Total you put in over ${pl.horizon_months} months</span><span>${rs(pl.totals.contributed)}</span></div>
+      <div class="kv"><span>Expected profit after tax (fixed and fund parts, not equity)</span><span><b>${rs(pl.totals.profit_after_tax_fixed_parts)}</b></span></div>
+      ${pl.nonfiler_extra_tax ? `<div class="kv"><span>Extra tax a non-filer would pay on this plan</span><span>${rs(pl.nonfiler_extra_tax)}</span></div>` : ""}</div>
+    ${pl.warnings.length ? `<div class="warn"><b>Keep in mind</b><ul>${pl.warnings.map(w => `<li>${esc(w)}</li>`).join("")}</ul></div>` : ""}
+    <div class="small">${esc(pl.disclaimer)} ${esc(pl.slabs_source)}</div></div>`;
+}
+
+// --- checks
+$("#schemeBtn").onclick = async () => {
+  const n = $("#s_name").value.trim(); if (!n) return;
+  const j = await (await fetch("/api/scheme?name=" + encodeURIComponent(n))).json();
+  if (!j.ok) { $("#schemeOut").innerHTML = esc(j.error); return; }
+  const hits = j.matches.map(m => `<div class="hit"><b>${esc(m.name)}</b>${m.location ? ", " + esc(m.location) : ""}<br>Listed as <b>${esc(m.status)}</b> by ${esc(m.authority)} (${esc(m.city)}) · list read ${esc(m.list_date)}${m.snapshot ? " (snapshot)" : ""} · <a href="${esc(m.source_url)}" target="_blank">source</a></div>`).join("");
+  const cov = j.lists_checked.map(c => `${c.authority}: ${c.schemes}`).join(", ");
+  $("#schemeOut").innerHTML = (hits || `<div class="nohit">No match for “${esc(n)}”.</div>`) +
+    j.notes.map(x => `<div class="small">${esc(x)}</div>`).join("") +
+    `<div class="small">Lists checked: ${esc(cov)}${j.authorities_not_loaded.length ? ". Not loaded yet: " + esc(j.authorities_not_loaded.join(", ")) : ""}.</div>`;
+};
+$("#offerBtn").onclick = async () => {
+  const t = $("#o_text").value.trim(); if (!t) return;
+  const j = await (await fetch("/api/offer", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({description: t, company: $("#o_co").value || null})})).json();
+  $("#offerOut").innerHTML = (j.red_flags.length ? j.red_flags.map(f => `<div class="hit">${esc(f)}</div>`).join("") : `<div class="nohit">No common red flags found in this text. That does not make it safe.</div>`) +
+    (j.secp_list_matches.length ? j.secp_list_matches.map(m => `<div class="hit">On SECP's list of entities in unauthorised activities: <b>${esc(m.name)}</b> · <a href="${esc(m.source_url)}" target="_blank">source</a></div>`).join("") : "") +
+    (!j.secp_list_loaded ? `<div class="small">SECP's list isn't loaded yet (run refresh).</div>` : "") + `<div class="small">${esc(j.advice)}</div>`;
+};
+
+// --- rates & status
+$("#r_cat").innerHTML += Object.entries(CATS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
+$("#r_go").onclick = loadRates;
+async function loadRates() {
+  const u = new URLSearchParams({limit: 300}); if ($("#r_cat").value) u.set("category", $("#r_cat").value);
+  if ($("#r_q").value) u.set("q", $("#r_q").value); if ($("#r_sh").checked) u.set("shariah", "true");
+  const j = await (await fetch("/api/options?" + u)).json();
+  $("#ratesOut").innerHTML = `<table class="tbl"><tr><th>Product</th><th>Provider</th><th>Type</th><th>Rate % / yr</th><th>Lock-in</th><th>As of</th><th></th></tr>` +
+    j.options.map(o => `<tr><td>${esc(o.name)}${badge(o)}${o.eligibility && o.eligibility !== "Any Pakistani" ? `<div class="small">${esc(o.eligibility)}</div>` : ""}</td><td>${esc(o.provider)}</td><td>${esc(CATS[o.category] || o.category)}</td>
+      <td><b>${fmt(o.rate)}</b><div class="small">${esc({fixed: "fixed", expected: "expected", trailing_1y: "last 1 year", annualised_10y: "a year, if held 10 yrs"}[o.rate_kind] || "")}</div></td>
+      <td>${o.tenure_months === 0 ? "none" : o.tenure_months ? (o.tenure_months % 12 ? o.tenure_months + " mo" : o.tenure_months / 12 + " yr") : "–"}</td><td>${esc(o.as_of || "–")}</td>
+      <td>${o.source_url ? `<a href="${esc(o.source_url)}" target="_blank">source</a>` : ""}</td></tr>`).join("") + "</table>";
+}
+async function loadStatus() {
+  const j = await (await fetch("/api/status")).json();
+  chatEnabled = j.chat_enabled;
+  const last = Object.fromEntries((j.last_runs || []).map(r => [r.source, r.ran_at]));
+  const rows = {};
+  for (const t of j.tables) { const r = rows[t.source] ||= {n: 0, stale: 0, at: ""}; r.n += t.n; r.stale += t.stale || 0; if ((t.at || "") > r.at) r.at = t.at; }
+  $("#dataOut").innerHTML = `<p class="small">Each source is read by <code>python refresh.py</code>. A source that fails keeps its last good data, marked as a snapshot.</p>
+    <table class="tbl"><tr><th>Source</th><th>Rows</th><th>Of which snapshot / stale</th><th>Data from</th><th>Last refresh attempt</th></tr>` +
+    Object.entries(rows).map(([s, r]) => `<tr><td>${esc(s)}</td><td>${r.n}</td><td>${r.stale ? `<span class="badge stale">${r.stale}</span>` : "0"}</td><td>${esc((r.at || "").slice(0, 10))}</td><td>${esc((last[s] || "never").slice(0, 16).replace("T", " "))}</td></tr>`).join("") +
+    `</table><button class="btn ghost" style="margin-top:12px" id="refBtn">${j.refresh.running ? "Refreshing…" : "Refresh data now"}</button>
+    ${j.refresh.last_report ? `<table class="tbl" style="margin-top:12px"><tr><th>Source</th><th>Result</th><th>Notes</th></tr>${j.refresh.last_report.map(r => `<tr><td>${esc(r.source)}</td><td>${r.ok ? "OK, " + r.fresh + " rows" : "failed (kept " + r.kept_stale + " old rows)"}</td><td class="small">${esc(r.notes.join("; "))}</td></tr>`).join("")}</table>` : ""}`;
+  $("#refBtn").onclick = async () => { await fetch("/api/refresh", {method: "POST"}); $("#refBtn").textContent = "Refreshing… (takes a minute)"; setTimeout(loadStatus, 30000); };
+  const total = Object.values(rows).reduce((a, r) => a + r.n, 0), stale = Object.values(rows).reduce((a, r) => a + r.stale, 0);
+  $("#dataWho").textContent = `${total} data rows · ${stale ? stale + " from snapshot" : "all fresh"}${chatEnabled ? " · " + (j.model || "") : " · chat off (no model in frontend/.env.local)"}`;
+}
+loadStatus();
+</script>
+</body>
+</html>
