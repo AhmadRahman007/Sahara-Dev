@@ -169,3 +169,28 @@ def scrape(fetcher: Fetcher) -> dict:
         except ScrapeError as e:
             errors.append(str(e))
     raise ScrapeError("; ".join(errors))
+
+
+def from_file(path: str) -> dict:
+    """MUFAP refuses automated requests, so its table can be imported from a file you saved in your own browser:
+    open https://www.mufap.com.pk/Industry/IndustryStatDaily?tab=1, then Ctrl+S ("Webpage, HTML only"), or use an
+    Excel/CSV export if the page offers one. Then: python refresh.py --mufap-file <that file>"""
+    from pathlib import Path
+    p = Path(path)
+    if not p.exists():
+        raise ScrapeError(f"{path}: file not found")
+    suffix = p.suffix.lower()
+    if suffix in (".html", ".htm", ".mhtml"):
+        html = p.read_text(encoding="utf-8", errors="replace")
+    elif suffix in (".xlsx", ".xls"):
+        html = "".join(df.to_html(index=False) for df in pd.read_excel(p, sheet_name=None).values())
+    elif suffix == ".csv":
+        html = pd.read_csv(p).to_html(index=False)
+    else:
+        raise ScrapeError(f"{path}: use a saved .html page or an .xlsx/.csv export")
+    rows = parse_html(html, URLS[0])
+    if len(rows) < 30:
+        raise ScrapeError(f"{path}: only {len(rows)} funds found; save the performance summary page (tab=1)")
+    for r in rows:
+        r["notes"] = (r.get("notes") or "") + f"; imported from a saved copy ({p.name})"
+    return {"options": rows, "benchmarks": medians(rows, URLS[0]), "errors": []}

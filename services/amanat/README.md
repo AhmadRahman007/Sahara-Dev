@@ -21,6 +21,19 @@ uvicorn app:app --port 8005      # or .\start.ps1, or start-all.ps1 from the rep
 Open http://localhost:8005. Without a model set, the plan, today's rates, the scheme check and the offer check
 still work; only the chat is off.
 
+**MUFAP refuses automated requests (HTTP 403)**, and Amanat doesn't try to get around that. Instead, import the
+page you open yourself:
+1. Open https://www.mufap.com.pk/Industry/IndustryStatDaily?tab=1 in your browser.
+2. Press Ctrl+S and save it (`Webpage, Complete`).
+3. Run `python refresh.py mufap --mufap-file "C:\Users\<you>\Downloads\<saved page>.html"`.
+
+If no funds are found, select the table, paste it into Excel, save as `.xlsx` and pass that file instead. Until
+then, Amanat keeps the 3–4 Dec snapshot, marked as such.
+
+Certificates: some `.gov.pk` sites (e.g. savings.gov.pk) send an incomplete certificate chain. With `truststore`
+installed (it is in requirements), requests use Windows' certificate store, which completes the chain; certificates
+are still verified.
+
 Optional:
 - `$env:AMANAT_LDA_URL` sets LDA's list page once you find it.
 - RDA's page is a JavaScript app. To read it: `pip install playwright` then `python -m playwright install chromium`.

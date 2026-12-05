@@ -411,3 +411,16 @@ def test_config_reads_frontend_env(tmp_path, monkeypatch):
     assert config.load() == "frontend/.env.local"
     c = config.llm()
     assert c["provider"] == "openai" and c["key"] == "abc" and c["model"] == "gemini-3.6-flash"
+
+
+def test_mufap_from_saved_file(tmp_path):
+    rows_html = "".join(
+        f"<tr><td>Fund {i}</td><td>Dec 04, 2026</td><td>10</td><td>11</td><td>11</td><td>11</td><td>11</td>"
+        f"<td>11</td><td>11</td><td>11</td><td>11</td><td>{10 + i / 100:.2f}</td></tr>" for i in range(35))
+    page = MUFAP_OLD.replace("</table>", rows_html.replace("<tr><td>Fund", "<tr><td>MM Fund") + "</table>")
+    f = tmp_path / "mufap.html"
+    f.write_text(page, encoding="utf-8")
+    out = mufap.from_file(str(f))
+    assert len(out["options"]) >= 30 and "saved copy" in out["options"][0]["notes"]
+    with pytest.raises(Exception):
+        mufap.from_file(str(tmp_path / "missing.html"))

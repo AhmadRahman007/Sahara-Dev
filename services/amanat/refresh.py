@@ -3,6 +3,7 @@
     python refresh.py                 # all sources
     python refresh.py cdns mufap      # only some
     python refresh.py --save-raw      # also keep raw copies in data/raw/ (for fixing parsers)
+    python refresh.py mufap --mufap-file page.html   # MUFAP blocks scripts: import the page saved in your browser
 
 A source that fails keeps its last good rows, marked stale. The report at the end says
 what happened to each source."""
@@ -17,7 +18,8 @@ from amanat.scrapers import ALL
 from amanat.scrapers.base import Fetcher, ScrapeError
 
 
-def run(names: list[str] | None = None, save_raw: bool = False, offline_dir=None, con=None, quiet=False) -> list[dict]:
+def run(names: list[str] | None = None, save_raw: bool = False, offline_dir=None, con=None, quiet=False,
+        mufap_file: str | None = None) -> list[dict]:
     con = con or db.connect()
     db.load_seed(con, DATA / "seed.json")
     fetcher = Fetcher(save_raw=save_raw, offline_dir=offline_dir, delay=0 if offline_dir else 1.0)
@@ -27,7 +29,10 @@ def run(names: list[str] | None = None, save_raw: bool = False, offline_dir=None
             continue
         entry = {"source": mod.NAME, "ok": False, "fresh": 0, "kept_stale": 0, "notes": []}
         try:
-            result = mod.scrape(fetcher)
+            if mod.NAME == "mufap" and mufap_file:
+                result = mod.from_file(mufap_file)
+            else:
+                result = mod.scrape(fetcher)
             for table in ("options", "benchmarks", "schemes"):
                 if table in result:
                     fresh, kept = db.merge_source(con, table, mod.NAME, result[table])
@@ -61,6 +66,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("sources", nargs="*")
     ap.add_argument("--save-raw", action="store_true")
+    ap.add_argument("--mufap-file", help="MUFAP performance page saved from your browser (.html) or its .xlsx/.csv")
     args = ap.parse_args()
-    rep = run(args.sources or None, save_raw=args.save_raw)
+    rep = run(args.sources or None, save_raw=args.save_raw, mufap_file=args.mufap_file)
     sys.exit(0 if any(r["ok"] for r in rep) else 1)

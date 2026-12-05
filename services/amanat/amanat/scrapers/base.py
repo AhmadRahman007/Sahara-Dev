@@ -23,6 +23,16 @@ UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/131.0 Safari/537.36 AmanatBot/1.0 (FYP research)")
 TIMEOUT = 30
 
+# Several .gov.pk sites send an incomplete certificate chain. The operating system's certificate store (Windows,
+# macOS) fills in the missing intermediate certificate; Python's bundled list cannot. truststore makes requests use
+# the OS store, so certificates are still fully verified. If it is not installed, requests' default is used.
+try:
+    import truststore
+    truststore.inject_into_ssl()
+    TLS = "system certificate store"
+except ImportError:
+    TLS = "certifi bundle"
+
 PCT = re.compile(r"(?<![\d.])(\d{1,2}(?:\.\d{1,4})?)\s*%")
 
 
@@ -70,13 +80,18 @@ class Fetcher:
             time.sleep(wait)
         try:
             r = self.s.get(url, params=params, timeout=TIMEOUT)
+        except requests.exceptions.SSLError as e:
+            raise ScrapeError(f"{url.split('?')[0]}: certificate problem ({TLS}): {str(e)[:160]}") from e
         except requests.RequestException as e:
             reason = "blocked by proxy" if "ProxyError" in e.__class__.__name__ else e.__class__.__name__
             raise ScrapeError(f"{url.split('?')[0]}: could not connect ({reason})") from e
         finally:
             self._last = time.time()
+        if r.status_code in (401, 403, 429):
+            raise ScrapeError(f"{url.split('?')[0]}: HTTP {r.status_code}, the site refuses automated access "
+                              f"(use a downloaded file instead, see README)")
         if r.status_code >= 400:
-            raise ScrapeError(f"{url}: HTTP {r.status_code}")
+            raise ScrapeError(f"{url.split('?')[0]}: HTTP {r.status_code}")
         ctype = r.headers.get("content-type", "") or _guess_type(url, r.content)
         if self.save_raw:
             RAW_DIR.mkdir(parents=True, exist_ok=True)
