@@ -17,6 +17,9 @@ Source: Income Tax Ordinance 2001, amended up to 31 July 2025 (Finance Act 2025)
   - Property: s.236K advance tax on purchase (adjustable, s.236K(2));
     s.236C advance tax on sale (adjustable, s.236C(2); MINIMUM tax if the property was bought
     and sold in the same tax year, proviso to s.236C(2))
+  - Capital gain on property: s.37(1A), First Schedule Part I Division VIII (a separate block of tax,
+    rates for a filer on the Active Taxpayers List): 15% if acquired on or after 1 July 2024; if acquired
+    before, a rate by holding period and kind (open plot / constructed property / flat)
   - School fees: s.60D deductible allowance
   - Home-loan markup: s.63A tax credit
   - Gifts / loans as income: s.39(1)(la) (gift not from a relative, s.85(5)) and s.39(3)
@@ -92,6 +95,17 @@ PROFIT_ON_DEBT_FINAL_LIMIT = Decimal("5000000")  # s.7B(3)(b): above this, s.7B 
 BANK_PROFIT_RATE = Decimal("20")            # Division IIIA (a): bank / financial institution deposits
 OTHER_PROFIT_ON_DEBT_RATE = Decimal("15")   # Division IIIA (c): e.g. savings certificates for individuals
 DIVIDEND_RATE = Decimal("15")               # Division III (b): normal case
+
+# Capital gain on property, s.37(1A), Division VIII (filer on the Active Taxpayers List)
+PROPERTY_GAIN_FLAT_FROM = (2024, 7, 1)      # acquired on or after this date: one rate
+PROPERTY_GAIN_FLAT_RATE = Decimal("15")
+# Acquired on or before 30 June 2024: rate by holding period. Index 0 = held up to 1 year,
+# 1 = more than 1 and up to 2 years, ... 6 = more than 6 years.
+PROPERTY_GAIN_RATES = {
+    "plot":  [Decimal(x) for x in ("15", "12.5", "10", "7.5", "5", "2.5", "0")],   # open plot
+    "house": [Decimal(x) for x in ("15", "10", "7.5", "5", "0", "0", "0")],        # constructed property
+    "flat":  [Decimal(x) for x in ("15", "7.5", "0", "0", "0", "0", "0")],
+}
 
 ELECTRICITY_MIN_TAX_MONTHLY_BILL = Decimal("30000")  # s.235(4)(a)/(b): up to Rs 360,000 a year
 # Other dividend rates exist (mutual funds 25%/15% by debt/equity mix; 25% from companies paying

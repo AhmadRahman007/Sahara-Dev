@@ -322,7 +322,8 @@ export function applyHandover(draft: Obj, h: HandoverLike, answers: Answers): Ob
   if (answers.gifts) {
     put(["gifts", "gifts_given"], f.gifts_given ?? 0);
     if (f.gifts_received && !((getAt(d, ["gifts", "gifts_received"]) as Obj[] | undefined) ?? []).length) {
-      d = setAt(d, ["gifts", "gifts_received"], [{ label: "Received by bank transfer", amount: f.gifts_received, through_bank: true }]);
+      // No label: Nisaab sees only "by bank"; the user types who gave it (IRIS asks for the giver by name / CNIC)
+      d = setAt(d, ["gifts", "gifts_received"], [{ amount: f.gifts_received, through_bank: true }]);
     }
   }
   if (answers.other_income && f.remittances) put(["other_income", "remittances"], f.remittances);

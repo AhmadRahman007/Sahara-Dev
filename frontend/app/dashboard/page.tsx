@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabaseClient';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import styles from './dashboard.module.css';
+import { listFilings, type FilingSummary } from '@/lib/sahara/filings';
 
 interface Profile {
   id: string;
@@ -82,6 +83,8 @@ export default function Dashboard() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [filerTypes, setFilerTypes] = useState<string[]>([]);
   const [authEmail, setAuthEmail] = useState('');
+  // Filings the user approved in Sahara, one per tax year (null = still loading or not available)
+  const [filings, setFilings] = useState<FilingSummary[] | null>(null);
 
   useEffect(() => {
     const checkUser = async () => {
@@ -93,6 +96,7 @@ export default function Dashboard() {
           return;
         }
         setAuthEmail(user.email ?? '');
+        listFilings(supabase).then(setFilings).catch(() => setFilings([]));
 
         const types = user.user_metadata?.filer_types;
         if (Array.isArray(types)) setFilerTypes(types);
@@ -183,6 +187,35 @@ export default function Dashboard() {
           ))}
         </ul>
 
+
+        {/* Past and current filings: what Sahara knows about each tax year */}
+        <section className={styles.card}>
+          <p className={styles.sectionTitle}>Your filings</p>
+          <p className={styles.sectionSubtitle}>Each tax year you approved in Sahara, ready for the IRIS extension</p>
+          {filings === null ? (
+            <p className={styles.sectionSubtitle}>Loading…</p>
+          ) : filings.length === 0 ? (
+            <p className={styles.sectionSubtitle}>
+              None yet. <Link href="/dashboard/chat">File your 2026 return</Link> and press &ldquo;Approve and save&rdquo; at the end.
+            </p>
+          ) : (
+            <table className={styles.filings}>
+              <thead><tr><th>Tax year</th><th>Result</th><th>Approved</th><th>IRIS plan</th></tr></thead>
+              <tbody>
+                {filings.map((f) => (
+                  <tr key={f.tax_year}>
+                    <td>{f.tax_year - 1}&ndash;{String(f.tax_year).slice(2)}</td>
+                    <td>{f.balance === null ? '-' : f.balance < 0 ? `Refund Rs ${Math.round(-f.balance).toLocaleString('en-PK')}`
+                      : f.balance > 0 ? `Tax due Rs ${Math.round(f.balance).toLocaleString('en-PK')}` : 'Nothing due'}</td>
+                    <td>{new Date(f.updated_at).toLocaleDateString('en-PK', { year: 'numeric', month: 'short', day: 'numeric' })}
+                      {f.status === 'filed' ? ' · filed' : ''}</td>
+                    <td>{f.has_plan ? 'Ready' : '-'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
 
         {/* Profile details */}
         <section className={styles.card}>

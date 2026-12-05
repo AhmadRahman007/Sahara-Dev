@@ -53,6 +53,8 @@ export interface Analysis {
     effect: number; evidence: string }[] }[];
     documentation: { kind: string; transaction_id?: string; evidence: string; effect: number | null }[] };
   period: { tax_year: number; start: string; end: string; interim: boolean };
+  /** The AI's answers this run used (send them back with the next run). */
+  ai_suggestions?: Record<string, unknown>;
 }
 
 async function post<T>(path: string, body: unknown): Promise<T> {
@@ -71,14 +73,28 @@ export function importCsv(csv: string, mapping: CsvMapping, accountId: string, o
   return post<Statement>('/import-csv', { csv, mapping, account_id: accountId, opening, closing });
 }
 
+/** What the user settled besides categories: the cost of each thing sold (by posting ID), deposits of their own cash,
+ *  and the AI's answers from the first run (sent back so the reader on Modal is asked once, not on every click). */
+export interface Extras {
+  saleCosts?: Record<string, number>;
+  ownCash?: string[];
+  ownCashAmounts?: Record<string, number>;
+  ai?: Record<string, unknown> | null;
+}
+
 export function analyseWealth(statements: Statement[], opening: Snapshot, closing: Snapshot, closingDate: string,
   taxpayerType: 'salaried' | 'sole_proprietor', decisions: Record<string, Decision>, offStatement: OffStatement[] = [],
-  taxYear = 2026) {
+  taxYear = 2026, extras: Extras = {}) {
+  // A deposit of one's own cash moves money from the pocket to the bank: a capital allocation (no income).
+  const allocations = Object.fromEntries((extras.ownCash ?? []).map((id) => [id,
+    [{ amount: extras.ownCashAmounts?.[id] ?? 0, evidence_id: `own-cash-${id}`, kind: 'capital' }]]));
   return post<Analysis>('/analyse', {
     statements,
     opening_wealth: { opening, closing, closing_date: closingDate, taxpayer_type: taxpayerType, tax_year: taxYear,
-      context: { category_decisions: decisions, off_statement_entries: offStatement } },
+      context: { category_decisions: decisions, off_statement_entries: offStatement,
+        sale_costs: extras.saleCosts ?? {}, posting_allocations: allocations } },
     documents: [],
+    ai_suggestions: extras.ai ?? null,
   });
 }
 
@@ -104,8 +120,8 @@ export function guessColumns(headers: string[]): CsvMapping['columns'] {
   return {
     date: find('posting date', 'transaction date', 'txn date', 'value date', 'date'),
     narration: find('description', 'narration', 'particular', 'detail', 'remarks'),
-    debit: find('debit', 'withdrawal', 'dr'),
-    credit: find('credit', 'deposit', 'cr'),
+    debit: find('debit', 'withdrawal', 'amount out', 'money out', 'paid out', 'out', 'dr'),
+    credit: find('credit', 'deposit', 'amount in', 'money in', 'paid in', 'in', 'cr'),
     balance: find('balance'),
   };
 }

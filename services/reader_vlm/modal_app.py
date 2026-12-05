@@ -19,6 +19,7 @@ import io
 import json
 import os
 import re
+import threading
 import time
 
 import modal
@@ -191,6 +192,10 @@ class Reader:
         self.llm = LLM(model=MODEL, max_model_len=12288, gpu_memory_utilization=0.92,
                        limit_mm_per_prompt={"image": 3}, mm_processor_kwargs={"max_pixels": 1600 * 1600})
         self.params = SamplingParams(temperature=0.0, max_tokens=700)
+        # vLLM's offline engine runs one generation at a time. A request the caller gave up on keeps generating in
+        # its thread; a second request calling the engine meanwhile locked the container up for good (4 Dec 2026:
+        # /classify calls queued and never finished, and the document reader with them). So every call waits its turn.
+        self.lock = threading.Lock()
         self.prompt = PROMPT.format(types="\n".join(f"   - {k}: {v}" for k, v in TYPES.items()), fields=_field_list())
         weights.commit()
 
@@ -245,7 +250,8 @@ class Reader:
         if body.get("text"):
             prompt += "\n\nThe document's own text layer (exact characters, use it to read values precisely):\n" + body["text"][:20000]
         content.append({"type": "text", "text": prompt})
-        out = self.llm.chat([{"role": "user", "content": content}], self.params)[0].outputs[0].text
+        with self.lock:
+            out = self.llm.chat([{"role": "user", "content": content}], self.params)[0].outputs[0].text
         parsed = _json_from(out)
         doc_type = forced if forced in FIELDS else (parsed.get("doc_type") if parsed.get("doc_type") in FIELDS else "other")
         allowed = {**FIELDS.get(doc_type, {}), **HOLDER_FIELDS}
@@ -285,7 +291,8 @@ class Reader:
                                       "direction": i.get("direction"), "amount": i.get("amount")}) for i in items)
         prompt = CLASSIFY_PROMPT.format(cats_in=fmt(cats["in"]), cats_out=fmt(cats["out"]), items=lines)
         params = SamplingParams(temperature=0.0, max_tokens=60 * len(items) + 200)
-        out = self.llm.chat([{"role": "user", "content": [{"type": "text", "text": prompt}]}], params)[0].outputs[0].text
+        with self.lock:
+            out = self.llm.chat([{"role": "user", "content": [{"type": "text", "text": prompt}]}], params)[0].outputs[0].text
         parsed = _json_from(out)
         results = []
         wanted = {str(i.get("id")): i.get("direction") for i in items}

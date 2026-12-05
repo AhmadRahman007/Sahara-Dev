@@ -46,7 +46,18 @@ def _period(doc: dict) -> tuple[date, date]:
     return start, end
 
 
+# A section number printed in the narration names the tax even on an excise or FBR challan posting
+# ("FBR CPR PAYMENT ADVANCE TAX 236C", "EXCISE ... ADVANCE TAX 231B").
+_SECTION_KINDS = ((r"\b236\s*C\b", "property_sale"), (r"\b231\s*B\b", "vehicle_registration"),
+                  (r"\b234\b|TOKEN\s+TAX", "vehicle_token"), (r"\b235\b", "electricity"),
+                  (r"\b231\s*AB\b", "cash_withdrawal"))
+
+
 def _bank_kind(text: str) -> str | None:
+    if TAX_TOKEN.search(text) or re.search(r"\bINCOME\s+TAX\b", text):
+        for marker, kind in _SECTION_KINDS:
+            if re.search(marker, text):
+                return kind
     if INDIRECT.search(text) or not TAX_TOKEN.search(text):
         return None
     for marker, kind in (
@@ -197,7 +208,7 @@ def collect(rows: list[CategorisedTransaction], documents: list[dict], rules: di
             if (entry["kind"], entry["amount"], entry["treatment"], entry["adjustable_component"]) != (kind, amount/100, treatment, component/100):
                 raise ValueError("Contradictory documents for the same deduction")
         else:
-            entry = dict(rules[kind], deduction_id=key, kind=kind, amount=amount/100, treatment=treatment,
+            entry = dict(rules[kind], deduction_id=key, kind=kind, amount=amount/100, treatment=treatment, tax_year=year(),
                          adjustable_component=component/100, documented_for_owner=False, sources=[], issues=[])
             entries[key] = entry
         entry["sources"].append("document:"+doc_id)
@@ -250,6 +261,9 @@ def collect(rows: list[CategorisedTransaction], documents: list[dict], rules: di
                                         reason="Obtain an itemized income-tax amount for this mixed tax posting."))
             continue
         if t.credit:
+            # "DIVIDEND ... NET OF WHT": income paid after tax was taken off, not a refund of tax
+            if re.search(r"\bNET\s+OF\b", narration):
+                continue
             # An income-tax credit posting may reverse an earlier deduction. Never count a credit as a fresh withholding.
             unmatched_reversals.append((t,kind))
             continue
@@ -257,7 +271,7 @@ def collect(rows: list[CategorisedTransaction], documents: list[dict], rules: di
         if key in entries:
             raise ValueError("Deduction ID collides with a bank posting key")
         rule=rules[kind]
-        entries[key]=dict(rule, deduction_id=key, kind=kind, amount=t.debit, sources=["transaction:"+t.id],
+        entries[key]=dict(rule, deduction_id=key, kind=kind, amount=t.debit, sources=["transaction:"+t.id], tax_year=year(),
                           adjustable_component=t.debit if rule["treatment"]=="adjustable" else 0.,
                           documented_for_owner=False, issues=[])
 

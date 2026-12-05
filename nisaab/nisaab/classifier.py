@@ -55,6 +55,7 @@ _REVIEW_ACTION = re.compile(
     r"CHARGEBACK|VOID(?:ED)?|CANCEL(?:LED|ED|LATION)?|FAILED|DECLINED|REJECTED|"
     r"RETURNED|DISHONOU?RED|WAIV(?:ED|ER)|REJECT|NOT|UNPAID|EXEMPT|WITHOUT)\b"
 )
+_NET_OF_TAX = re.compile(r"\bNET OF (?:WHT|W H TAX|WITHHOLDING TAX|WITH HOLDING TAX|INCOME TAX|TAX)(?: U S(?: \d+\w*)?)?\b")
 _BUNDLE = re.compile(r"\b(?:AND|PLUS|INCL|INCLUDES|INCLUDING|COMBINED|BUNDLED)\b")
 _FEE = re.compile(r"\b(?:FEE|FEES|CHARGE|CHARGES)\b")
 _TAX = re.compile(r"\b(?:WHT|GST|VAT|FED|SST|PST|TAX|DUTY)\b")
@@ -121,6 +122,8 @@ def evidence(row:Transaction) -> tuple[str|None,str]:
     if correction and correction.startswith(_BLOCKED):
         return None,correction
     allowed=(*((INFLOWS if row.credit else OUTFLOWS)),'own_transfer')
+    # "DIVIDEND ... NET OF WHT U/S 150": the tax words say what was already taken off, not a second purpose
+    s=_NET_OF_TAX.sub(' ',s)
     hits={c for c,pattern in PATTERNS.items() if pattern.search(s)}
     compatible=hits.intersection(allowed)
     if row.debit and 'tax_paid' in compatible and compatible <= {'tax_paid','cash_withdrawal'}:

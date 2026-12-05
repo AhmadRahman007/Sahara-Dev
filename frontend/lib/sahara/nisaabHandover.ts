@@ -72,6 +72,8 @@ export function buildHandover(n: NisaabInput, taxYear: number, sentAt = new Date
     if (head) expenses[head] = r2(expenses[head] + v);
   }
   const out = n.reconciliation.outflows_by_category, inn = n.reconciliation.inflows_by_category;
+  // A refund (a returned purchase) cancels part of the spending: net it off, as Nisaab's own balance does.
+  if (inn.refund) expenses.other = r2(Math.max(0, expenses.other - inn.refund));
   const found: Record<string, number> = {};
   const put = (k: string, v: number | undefined) => { if (v) found[k] = r2(v); };
   put('zakat_deducted', out.zakat);
@@ -79,6 +81,11 @@ export function buildHandover(n: NisaabInput, taxYear: number, sentAt = new Date
   put('gifts_given', out.gift_given);
   put('gifts_received', inn.gift_received);
   put('remittances', inn.foreign_remittance);
+  // VPS: the bank line is only an "investment", so take it from the pension account in the register (what was paid
+  // in this year), never more than Nisaab saw invested.
+  const vps = n.assets.filter((a) => a.head === 'investment' && /\b(vps|pension)\b/i.test(a.name))
+    .reduce((t, a) => t + Math.max(0, a.closing - a.opening), 0);
+  put('vps_contribution', Math.min(vps, out.investment ?? vps));
   return { tax_year: taxYear, sentAt, wealth: { assets, liabilities, expenses }, found };
 }
 

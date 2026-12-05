@@ -21,6 +21,7 @@ Main entry point:  run(form) -> dict  (JSON-ready; the API returns it as-is)
 from __future__ import annotations
 
 import dataclasses
+import datetime as dt
 from decimal import Decimal
 from typing import Literal, Optional
 
@@ -105,6 +106,7 @@ class EmployerForm(_Strict):
     medical_allowance: Amt = None
     medical_reimbursed: Optional[bool] = None       # asked only when medical allowance > 0
     tax_deducted: Amt = None
+    ntn: str = ""                                   # for IRIS only (Add Employer), optional
 
 
 class ArrearForm(_Strict):
@@ -131,6 +133,11 @@ class VehicleForm(_Strict):                         # Q5
     sale_price: Amt = None                          # sold
     advance_tax_231b: Amt = None                    # bought
     token_tax_234: Amt = None                       # cars owned or bought
+    # For IRIS only (the Motor Vehicle dialog and the 231B line), optional: the extension asks for any left empty
+    reg_no: str = ""
+    make: str = ""
+    model: str = ""
+    engine_cc: Optional[int] = Field(default=None, ge=0)
 
 
 class PropertyForm(_Strict):                        # Q6
@@ -142,6 +149,17 @@ class PropertyForm(_Strict):                        # Q6
     advance_tax_236k: Amt = None                    # bought
     advance_tax_236c: Amt = None                    # sold
     bought_this_year: Optional[bool] = None         # sold
+    sold_on: str = ""                               # sold: DD/MM/YYYY (only needed near a holding-period edge)
+    acquired_on: str = ""                           # DD/MM/YYYY; for a sale it sets the capital gain rate
+    # For IRIS only (the Property Information dialog), optional
+    iris_type: str = ""                             # Residential / Commercial / Agricultural / Industrial Property
+    area_unit: str = ""                             # Marla, Kanal, Acre, Square Foot, Square Meter, Square Yard
+    area: str = ""
+    province: str = ""
+    district: str = ""
+    city: str = ""
+    plot_no: str = ""
+    sector: str = ""
 
 
 class RentForm(_Strict):
@@ -163,16 +181,25 @@ class DividendForm(FinalTaxIncome):
     rate: Optional[Decimal] = Field(default=None, ge=0, le=100)   # only if the certificate shows another rate
 
 
+class SecuritiesSold(_Strict):
+    """Shares or mutual fund units sold (s.37A). The gain and the tax come from the NCCPL capital gains certificate
+    or the fund's statement: NCCPL / the fund works the gain out per holding period and deducts the tax, so SAHARA
+    takes both as they are and does not recompute them."""
+    gain: Amt = None
+    tax_deducted: Amt = None
+
+
 class OtherIncome(_Strict):                         # Q7
     rent: Optional[RentForm] = None
     bank_profit: Optional[FinalTaxIncome] = None
     savings_certificates: Optional[FinalTaxIncome] = None
     dividends: Optional[DividendForm] = None
+    securities_sold: Optional[SecuritiesSold] = None
     remittances: Amt = None                         # money from family abroad: wealth statement only
 
     def has_any(self) -> bool:
         return any(x is not None for x in (self.rent, self.bank_profit, self.savings_certificates,
-                                           self.dividends, self.remittances))
+                                           self.dividends, self.securities_sold, self.remittances))
 
 
 class Contributions(_Strict):                       # Q8
@@ -188,6 +215,7 @@ class ReceiptForm(_Strict):
     from_relative: Optional[bool] = None            # gifts only
     through_bank: Optional[bool] = None
     giver_has_ntn: Optional[bool] = None
+    cnic: str = ""                                  # gifts, for IRIS only (it looks the name up), optional
 
 
 class Loans(_Strict):                               # Q9 (repaid / given loans live in the wealth statement)
@@ -212,6 +240,8 @@ class Bills(_Strict):                               # always asked
     telecom_tax_paid: Amt = None
     electricity_tax_charged: Optional[bool] = None
     electricity_bills: list[ElectricityBill] = []
+    phone_number: str = ""                          # for IRIS only, optional
+    electricity_ref: str = ""                       # for IRIS only, optional
 
 
 AssetHead = Literal["property", "business_capital", "equipment", "animal", "investment", "motor_vehicle",
@@ -307,7 +337,7 @@ QUESTIONS = {
     "married_or_children": "Are you married or do you have children?",
     "vehicles": "Do you own, or did you buy or sell, a vehicle?",
     "property": "Do you own, or did you buy or sell, any property?",
-    "other_income": "Did you earn anything besides your salary?",
+    "other_income": "Did you earn anything besides your salary, or sell shares or mutual fund units?",
     "zakat_donations_pension": "Did you pay Zakat, donate, or contribute to a voluntary pension?",
     "loans": "Did you take, repay or give any loan?",
     "gifts": "Did you receive or give a gift or inheritance?",
@@ -483,6 +513,16 @@ def _check_vehicles(form, c):
             c.err(f"{p}.sale_price", f"{name}: a sale price is entered, but the vehicle wasn't sold this year.")
 
 
+def parse_date(text: str) -> dt.date | None:
+    """DD/MM/YYYY (or D-M-YYYY), as on the transfer deed; None if empty or not a date."""
+    bits = (text or "").strip().replace("-", "/").replace(".", "/").split("/")
+    try:
+        d, m, y = (int(b) for b in bits)
+        return dt.date(y, m, d)
+    except (ValueError, TypeError):
+        return None
+
+
 def _check_properties(form, c):
     a = form.answers
     if a.property is True and not form.properties:
@@ -509,6 +549,18 @@ def _check_properties(form, c):
                                                 "transfer challan. Check it before confirming 0.")
             c.need(f"{p}.bought_this_year", pr.bought_this_year,
                    f"{name}: did you also buy it during this tax year (after 1 July 2025)?")
+            for key, what in (("acquired_on", "date bought"), ("sold_on", "date sold")):
+                raw = getattr(pr, key)
+                if raw and parse_date(raw) is None:
+                    c.err(f"{p}.{key}", f"{name}: {what} should be a date like 15/03/2019.")
+            bought, sold = parse_date(pr.acquired_on), parse_date(pr.sold_on)
+            if sold and not (dt.date(T.TAX_YEAR - 1, 7, 1) <= sold <= dt.date(T.TAX_YEAR, 6, 30)):
+                c.err(f"{p}.sold_on", f"{name}: the sale must be between 1 July 2025 and 30 June 2026.")
+            elif bought and sold and sold <= bought:
+                c.err(f"{p}.sold_on", f"{name}: the date sold is before the date bought.")
+            elif not pr.bought_this_year and not pr.acquired_on and val(pr.sale_price) > val(pr.cost):
+                c.warn(f"{p}.acquired_on", f"{name}: add the date you bought it, so the capital gain tax "
+                                           "(s.37(1A)) can be worked out. Without it the gain is left unworked.")
         if pr.state and pr.state != "bought" and val(pr.advance_tax_236k):
             c.err(f"{p}.advance_tax_236k", f"{name}: advance tax on purchase (236K) is only paid when you buy a "
                                            "property, but this one wasn't bought this year.")
@@ -522,7 +574,7 @@ def _check_other_income(form, c):
     if a.other_income is True:
         if oi is None or not oi.has_any():
             c.miss("other_income", "Add your other income: rent, bank profit, savings certificates, dividends, "
-                                   "or money from family abroad.")
+                                   "shares or mutual fund units sold, or money from family abroad.")
             return
         if oi.rent is not None:
             c.need("other_income.rent.rent_received", oi.rent.rent_received, "Total rent received this year.")
@@ -535,6 +587,14 @@ def _check_other_income(form, c):
                 c.need(f"other_income.{key}.amount", item.amount, f"{label}: total received this year.")
                 c.need(f"other_income.{key}.tax_deducted", item.tax_deducted,
                        f"{label}: tax deducted at source (bank or company certificate); enter 0 if none.")
+        if oi.securities_sold is not None:
+            s = oi.securities_sold
+            c.need("other_income.securities_sold.gain", s.gain,
+                   "Capital gain on shares / mutual fund units sold, from the NCCPL certificate or the fund's statement.")
+            c.need("other_income.securities_sold.tax_deducted", s.tax_deducted,
+                   "Capital gains tax deducted by NCCPL or the fund; enter 0 if none.")
+            if val(s.gain) and val(s.tax_deducted) > val(s.gain):
+                c.err("other_income.securities_sold.tax_deducted", "The tax deducted can't be more than the gain.")
     elif a.other_income is False and oi is not None and oi.has_any():
         c.err("other_income", "You said you had no other income, but other income is entered.")
 
@@ -715,6 +775,8 @@ def to_case(form: TaxForm) -> TaxCase:
         savings_certificate_profit=val(savings.amount), savings_certificate_tax_deducted=val(savings.tax_deducted),
         dividends=val(div.amount), dividend_tax_deducted=val(div.tax_deducted),
         dividend_rate=div.rate if div.rate is not None else T.DIVIDEND_RATE,
+        securities_gain=val((oi.securities_sold or SecuritiesSold()).gain) if a.other_income else ZERO,
+        securities_tax_deducted=val((oi.securities_sold or SecuritiesSold()).tax_deducted) if a.other_income else ZERO,
         telecom_tax_paid=val(form.bills.telecom_tax_paid),
         electricity_bills=[(val(b.bill), val(b.tax)) for b in form.bills.electricity_bills]
         if form.bills.electricity_tax_charged else [],
@@ -723,7 +785,9 @@ def to_case(form: TaxForm) -> TaxCase:
                           label=v.label) for v in form.vehicles],
         properties=[Property(state=p.state or "", kind=p.kind or "plot", cost=val(p.cost), sale_price=val(p.sale_price),
                              advance_tax_236k=val(p.advance_tax_236k), advance_tax_236c=val(p.advance_tax_236c),
-                             bought_this_year=bool(p.bought_this_year), label=p.label) for p in form.properties],
+                             bought_this_year=bool(p.bought_this_year), label=p.label,
+                             acquired_on=parse_date(p.acquired_on), sold_on=parse_date(p.sold_on))
+                    for p in form.properties],
         school_fees_paid=val(fam.school_fees_paid) if a.married_or_children else ZERO,
         children=(fam.children or 0) if a.married_or_children else 0,
         home_loan_markup=val(ln.home_loan_markup) if a.loans and ln.has_home_loan else ZERO,
@@ -808,6 +872,8 @@ def summary(form: TaxForm) -> list[str]:
         if p.state == "sold":
             bits.append(f"sold for {fmt(val(p.sale_price))}" + (" (also bought this year)" if p.bought_this_year
                                                                  else ""))
+            if p.acquired_on:
+                bits.append(f"bought on {p.acquired_on}" + (f", sold on {p.sold_on}" if p.sold_on else ""))
         if val(p.advance_tax_236k):
             bits.append(f"advance tax on purchase (236K) {fmt(val(p.advance_tax_236k))}")
         if val(p.advance_tax_236c):
@@ -824,6 +890,10 @@ def summary(form: TaxForm) -> list[str]:
             if item:
                 lines.append(f"{label} {fmt(val(item.amount))}; tax deducted {fmt(val(item.tax_deducted))}"
                              + _src(item.amount, item.tax_deducted) + ".")
+        if oi.securities_sold:
+            s = oi.securities_sold
+            lines.append(f"Shares / mutual fund units sold: capital gain {fmt(val(s.gain))}; tax deducted by NCCPL or the "
+                         f"fund {fmt(val(s.tax_deducted))}" + _src(s.gain, s.tax_deducted) + ".")
         if oi.remittances:
             lines.append(f"Money from family abroad {fmt(val(oi.remittances))}.")
     ct = form.contributions

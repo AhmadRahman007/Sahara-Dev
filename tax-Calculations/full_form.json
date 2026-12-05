@@ -1,0 +1,188 @@
+{
+ "tax_year": 2026,
+ "gates": {
+  "resident": true,
+  "pensioner": false,
+  "business_or_freelance": false,
+  "foreign_over_limit": false
+ },
+ "answers": {
+  "filed_last_year": true,
+  "filed_on_time": true,
+  "changed_jobs": false,
+  "bonus_or_arrears": false,
+  "married_or_children": true,
+  "vehicles": true,
+  "property": true,
+  "other_income": true,
+  "zakat_donations_pension": true,
+  "loans": true,
+  "gifts": true,
+  "other_assets": true
+ },
+ "employers": [
+  {
+   "label": "Employer",
+   "gross_salary": {
+    "value": 3060000,
+    "source": {
+     "kind": "document",
+     "document": "Salary certificate",
+     "quote": "Gross salary 3,060,000"
+    }
+   },
+   "basic_salary": {
+    "value": 1800000,
+    "source": {
+     "kind": "document",
+     "document": "Salary certificate",
+     "quote": "Basic salary 1,800,000"
+    }
+   },
+   "medical_allowance": {
+    "value": 180000,
+    "source": {
+     "kind": "document",
+     "document": "Salary certificate",
+     "quote": "Medical allowance 180,000"
+    }
+   },
+   "medical_reimbursed": false,
+   "tax_deducted": {
+    "value": 272400,
+    "source": {
+     "kind": "document",
+     "document": "Salary certificate",
+     "quote": "Income tax deducted 272,400"
+    }
+   }
+  }
+ ],
+ "vehicles": [
+  {
+   "label": "Car",
+   "kind": "car",
+   "state": "owned",
+   "cost": 1800000,
+   "token_tax_234": 10000
+  }
+ ],
+ "properties": [
+  {
+   "label": "Plot",
+   "kind": "plot",
+   "state": "bought",
+   "cost": 3000000,
+   "advance_tax_236k": 45000
+  }
+ ],
+ "contributions": {
+  "zakat_deducted": 9500,
+  "donations": 50000,
+  "vps_contribution": 60000
+ },
+ "bills": {
+  "telecom_tax_paid": 3000,
+  "electricity_tax_charged": true,
+  "electricity_bills": [
+   {
+    "month": "Jul 2025",
+    "bill": 30000,
+    "tax": 2250
+   }
+  ]
+ },
+ "wealth": {
+  "assets": [
+   {
+    "head": "cash",
+    "description": "Bank account",
+    "opening": 4080400,
+    "closing": 2613500
+   },
+   {
+    "head": "motor_vehicle",
+    "description": "Car",
+    "opening": 1800000,
+    "closing": 1800000
+   },
+   {
+    "head": "precious_possession",
+    "description": "Gold",
+    "opening": 300000,
+    "closing": 300000
+   },
+   {
+    "head": "household_effects",
+    "description": "Furniture and appliances",
+    "opening": 200000,
+    "closing": 200000
+   },
+   {
+    "head": "property",
+    "description": "Plot",
+    "opening": 0,
+    "closing": 3000000
+   }
+  ],
+  "liabilities": [
+   {
+    "head": "loan",
+    "description": "Loan from brother",
+    "opening": 0,
+    "closing": 100000
+   }
+  ],
+  "expenses": {
+   "rent": 0,
+   "rates_taxes": 0,
+   "vehicle": 240000,
+   "travel": 60000,
+   "electricity": 180000,
+   "water": 12000,
+   "gas": 36000,
+   "telephone": 48000,
+   "insurance_security": 0,
+   "medical": 60000,
+   "education": 0,
+   "club": 0,
+   "functions": 84000,
+   "annuity_insurance_other": 0,
+   "other": 480000,
+   "family_contribution": 0
+  }
+ },
+ "confirmed": true,
+ "family": {
+  "children": 2,
+  "school_fees_paid": 240000
+ },
+ "other_income": {
+  "bank_profit": {
+   "amount": 120000,
+   "tax_deducted": 24000
+  },
+  "dividends": {
+   "amount": 50000,
+   "tax_deducted": 7500
+  },
+  "remittances": 100000
+ },
+ "loans": {
+  "loans_taken": [],
+  "has_home_loan": false
+ },
+ "gifts": {
+  "gifts_received": [
+   {
+    "label": "Father",
+    "amount": 200000,
+    "from_relative": true,
+    "through_bank": true,
+    "giver_has_ntn": true
+   }
+  ],
+  "inheritance": 0,
+  "gifts_given": 0
+ }
+}

@@ -86,8 +86,13 @@ def candidates(rows: list[CategorisedTransaction], context: dict) -> list[Candid
                 "Obtain the loan agreement and link the liability already included in closing wealth. If the closing liability is also missing, both entries must be reviewed together.")
         transfer_hint = re.search(r"\b(FT|IBFT|RAAST|IBG|SELF|OWN|TRANSFER)\b", text)
         if c == "own_transfer" or (transfer_hint and c in ("other_in", "other_out")):
-            add("missing_account", 0, .5,
-                "Confirm common ownership and supply the other account statement and both balances. A lone posting cannot establish the net wealth effect.")
+            if c == "own_transfer":
+                add("missing_account", 0, .5,
+                    "This looks like a transfer to or from another account of yours: add that account's statement so both sides are counted.")
+            else:
+                add("missing_account", 0, .5,
+                    "If this money went to or came from another account of yours, add that account's statement. If it was "
+                    "someone else, choose above what it was (a sale, a loan, a gift, a payment) and keep the receipt or agreement.")
         if c in ("investment", "asset_purchase") and t.id not in linked_assets:
             add("missing_closing_asset", t.cash, .8,
                 "Link the purchase evidence to an asset still owned at year-end. Confirm its supported carrying amount is absent from the closing register.", True)

@@ -156,7 +156,12 @@ const RECEIPT_FIELDS = (gift: boolean): FieldSpec[] => [
     : []),
   { key: "through_bank", label: "By bank transfer, cheque or digital payment?", kind: "yesno" },
   { key: "giver_has_ntn", label: gift ? "Does the giver have an NTN?" : "Does the lender have an NTN? (yes for a bank)", kind: "yesno" },
+  ...(gift ? [{ key: "cnic", label: "Giver's CNIC", kind: "text", optional: true, hint: "For IRIS; it looks the name up" } as FieldSpec] : []),
 ];
+
+/** A property still owned on 30 June 2026 (the wealth statement lists it, with IRIS's property details). */
+// Every property goes in IRIS's property register: one still owned, and one sold (its Capital Gain line picks it there)
+const IN_REGISTER = (p: Obj) => p.state === "owned" || p.state === "bought" || p.state === "sold";
 
 // ─────────────────────────────── the sections ───────────────────────────────
 export const SECTIONS: SectionSpec[] = [
@@ -183,6 +188,7 @@ export const SECTIONS: SectionSpec[] = [
           { key: "basic_salary", label: "Basic salary for the year", kind: "amount" },
           { key: "medical_allowance", label: "Medical allowance for the year", kind: "amount", hint: "0 if none" },
           { key: "tax_deducted", label: "Tax deducted by employer", kind: "amount" },
+          { key: "ntn", label: "Employer's NTN", kind: "text", optional: true, hint: "On the salary certificate; IRIS asks for it" },
           {
             key: "medical_reimbursed",
             label: "Does the employer also pay your medical bills?",
@@ -299,6 +305,15 @@ export const SECTIONS: SectionSpec[] = [
             hint: "On the token tax receipt; 0 if none",
             when: (v) => v.kind === "car" && (v.state === "owned" || v.state === "bought"),
           },
+          // For IRIS only: the extension fills its Motor Vehicle dialog and picks the 231B line from these
+          { key: "reg_no", label: "Registration number", kind: "text", optional: true, hint: "For IRIS, e.g. LEA-1234",
+            when: (v) => v.state === "owned" || v.state === "bought" || !!v.token_tax_234 },
+          { key: "make", label: "Make", kind: "text", optional: true, hint: "For IRIS, e.g. Honda",
+            when: (v) => v.state === "owned" || v.state === "bought" },
+          { key: "model", label: "Model", kind: "text", optional: true, hint: "For IRIS, e.g. City 1.5 Aspire",
+            when: (v) => v.state === "owned" || v.state === "bought" },
+          { key: "engine_cc", label: "Engine size (cc)", kind: "int", optional: true, hint: "From the registration book",
+            when: is("state", "bought") },
         ],
       },
     ],
@@ -340,6 +355,33 @@ export const SECTIONS: SectionSpec[] = [
           { key: "sale_price", label: "What you sold it for", kind: "amount", when: is("state", "sold") },
           { key: "advance_tax_236c", label: "Advance tax on sale (236C)", kind: "amount", when: is("state", "sold") },
           { key: "bought_this_year", label: "Did you also buy it after 1 July 2025?", kind: "yesno", when: is("state", "sold") },
+          { key: "sold_on", label: "Date sold", kind: "text", optional: true, hint: "DD/MM/YYYY, from the transfer deed", when: is("state", "sold") },
+          // Date bought: sets the tax on the gain of a property sold (s.37(1A)); the rest is for IRIS's Property Information dialog
+          { key: "iris_type", label: "Property type", kind: "choice", optional: true, when: IN_REGISTER, wide: true,
+            options: [
+              { value: "Residential Property", label: "Residential" },
+              { value: "Commercial Property", label: "Commercial" },
+              { value: "Agricultural Property", label: "Agricultural" },
+              { value: "Industrial Property", label: "Industrial" },
+            ] },
+          { key: "acquired_on", label: "Date bought", kind: "text", optional: true, hint: "DD/MM/YYYY; for a sale it sets the tax on the gain", when: IN_REGISTER },
+          { key: "area", label: "Land area", kind: "text", optional: true, hint: "e.g. 10", when: IN_REGISTER },
+          { key: "area_unit", label: "Area unit", kind: "choice", optional: true, when: IN_REGISTER, wide: true,
+            options: ["Marla", "Kanal", "Acre", "Square Foot", "Square Yard", "Square Meter"].map((u) => ({ value: u, label: u })) },
+          { key: "plot_no", label: "Plot / house / flat no.", kind: "text", optional: true, when: IN_REGISTER },
+          { key: "sector", label: "Sector / mohalla / block", kind: "text", optional: true, when: IN_REGISTER },
+          { key: "city", label: "City", kind: "text", optional: true, when: IN_REGISTER },
+          { key: "district", label: "District", kind: "text", optional: true, when: IN_REGISTER },
+          { key: "province", label: "Province / territory", kind: "choice", optional: true, when: IN_REGISTER, wide: true,
+            options: [
+              { value: "Punjab", label: "Punjab" },
+              { value: "Sindh", label: "Sindh" },
+              { value: "Khyber Pakhtunkhwa", label: "KP" },
+              { value: "Balochistan", label: "Balochistan" },
+              { value: "ICT", label: "Islamabad (ICT)" },
+              { value: "AJK", label: "AJK" },
+              { value: "Gilgit Baltistan", label: "GB" },
+            ] },
         ],
       },
     ],
@@ -353,6 +395,7 @@ export const SECTIONS: SectionSpec[] = [
       { name: "Bank annual tax certificate", why: "Profit paid and tax deducted on it", reader: "bank-tax-certificate" },
       { name: "Tenancy agreement and tenant's tax certificate", why: "Rent received and tax deducted" },
       { name: "Savings certificate or dividend statements", why: "Profit and tax deducted" },
+      { name: "NCCPL capital gains certificate or fund statement", why: "Gain on shares or fund units sold, and the tax deducted" },
     ],
     show: yes("other_income"),
     blocks: [
@@ -396,6 +439,15 @@ export const SECTIONS: SectionSpec[] = [
         fields: [
           { key: "amount", label: "Dividends received", kind: "amount" },
           { key: "tax_deducted", label: "Tax deducted", kind: "amount" },
+        ],
+      },
+      {
+        type: "group",
+        path: "other_income.securities_sold",
+        toggle: { path: "other_income.securities_sold", label: "Shares or mutual fund units sold", empty: {} },
+        fields: [
+          { key: "gain", label: "Capital gain", kind: "amount", hint: "From the NCCPL capital gains certificate or the fund's statement" },
+          { key: "tax_deducted", label: "Tax deducted by NCCPL or the fund", kind: "amount", hint: "0 if none" },
         ],
       },
       {
@@ -504,12 +556,16 @@ export const SECTIONS: SectionSpec[] = [
         path: "bills",
         fields: [
           { key: "telecom_tax_paid", label: "Tax on mobile and internet", kind: "amount", hint: "From your operator's tax certificate; 0 if none" },
+          { key: "phone_number", label: "Mobile number the tax was taken on", kind: "text", optional: true, hint: "For IRIS",
+            when: (b) => typeof b.telecom_tax_paid === "number" ? b.telecom_tax_paid > 0 : !!b.telecom_tax_paid },
           {
             key: "electricity_tax_charged",
             label: "Was income tax charged on your home electricity bills?",
             kind: "yesno",
             hint: "Only people not on the Active Taxpayers List are charged",
           },
+          { key: "electricity_ref", label: "Electricity reference / consumer no.", kind: "text", optional: true,
+            hint: "On the bill; IRIS asks for it", when: (b) => b.electricity_tax_charged === true },
         ],
       },
       {

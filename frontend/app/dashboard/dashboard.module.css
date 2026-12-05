@@ -103,3 +103,20 @@ a.logoutBtn { text-decoration: none; display: inline-block; }
   .profileGrid { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
+/* Your filings: one row per tax year */
+.filings {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 12px;
+  font-size: 14px;
+}
+.filings th {
+  text-align: left;
+  font-weight: 600;
+  padding: 8px 6px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+}
+.filings td {
+  padding: 8px 6px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}

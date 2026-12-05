@@ -418,8 +418,9 @@ def test_property_bought_and_sold_same_year_236c_is_minimum_tax():
                                               advance_tax_236c=200_000, bought_this_year=True)]))
     assert r.slab_tax == 3_000
     assert r.asset_minimum_tax == 200_000
-    assert r.total_tax == 200_000
-    assert r.outcome == "refund" and r.balance == -3_000     # only the employer tax comes back
+    # Bought after 1 July 2024, so the gain of 500,000 is taxed at 15% (s.37(1A)) as its own block, on top
+    assert r.total_tax == 200_000 + 75_000
+    assert r.balance == 275_000 - 203_000
 
 
 def test_same_year_236c_counts_fully_when_tax_is_higher():
@@ -556,3 +557,77 @@ def test_arrears_unsupported_year_hands_off():
 def test_arrears_more_than_salary_rejected():
     with pytest.raises(ValueError):
         golden(arrears=[Arrear(2025, 5_000_000, 1_000_000)])
+
+
+def test_shares_sold_are_a_separate_block_settled_by_the_tax_deducted():
+    base = single(1_800_000, 1_000_000, 100_000, employer_tax=50_000)
+    r0 = calculate(base)
+    with_shares = single(1_800_000, 1_000_000, 100_000, employer_tax=50_000,
+                         securities_gain=300_000, securities_tax_deducted=45_000)
+    r = calculate(with_shares)
+    assert r.taxable_income == r0.taxable_income            # not added to the slab income
+    assert r.total_tax == r0.total_tax + 45_000
+    assert r.tax_paid == r0.tax_paid + 45_000
+    assert r.balance == r0.balance                          # settled at source: no extra payable or refund
+    line = [f for f in r.final_taxes if f.label.startswith("Capital gain")][0]
+    assert (line.amount, line.tax, line.rate) == (300_000, 45_000, 15)
+
+
+# ── Capital gain on property sold (s.37(1A)) ──
+from datetime import date
+
+
+def _sold(kind, acquired, sold=None, cost=5_000_000, price=9_500_000, **kw):
+    return plain(properties=[Property("sold", kind=kind, cost=cost, sale_price=price, label="Plot F-17",
+                                      acquired_on=acquired, sold_on=sold, **kw)])
+
+
+def _gain_line(r):
+    return next(f for f in r.final_taxes if f.label.startswith("Property gain"))
+
+
+def test_property_gain_plot_held_over_6_years_is_zero():
+    # Bought March 2019, sold August 2025: more than 6 years, open plot -> 0%
+    r = _sold("plot", date(2019, 3, 15))                 # no sale date needed: 0% however late in the year
+    line = _gain_line(r)
+    assert line.amount == 4_500_000 and line.rate == 0 and line.tax == 0
+    assert any("more than 6 years" in s for s in r.steps)
+
+
+def test_property_gain_bought_after_july_2024_is_15_percent():
+    r = _sold("house", date(2024, 9, 1), date(2025, 10, 1))
+    line = _gain_line(r)
+    assert line.rate == 15 and line.tax == 675_000 and line.shortfall == 675_000
+    assert r.total_tax == 270_215 + 675_000
+
+
+def test_property_gain_rate_by_kind_and_holding():
+    # Held 1 to 2 years: plot 12.5%, house 10%, flat 7.5%
+    for kind, rate in (("plot", "12.5"), ("house", "10"), ("flat", "7.5")):
+        line = _gain_line(_sold(kind, date(2024, 3, 1), date(2025, 8, 1)))
+        assert line.rate == Decimal(rate)
+    # Flat held 2 to 3 years: 0%; house 7.5%
+    assert _gain_line(_sold("flat", date(2023, 1, 1), date(2025, 8, 1))).rate == 0
+    assert _gain_line(_sold("house", date(2023, 1, 1), date(2025, 8, 1))).rate == Decimal("7.5")
+
+
+def test_property_gain_exactly_on_band_edge():
+    # Exactly 2 years is still "more than 1 and up to 2"
+    assert _gain_line(_sold("plot", date(2023, 8, 1), date(2025, 8, 1))).rate == Decimal("12.5")
+    assert _gain_line(_sold("plot", date(2023, 8, 1), date(2025, 8, 2))).rate == Decimal("10")
+
+
+def test_property_gain_needs_sale_date_only_near_an_edge():
+    # Bought 1 Jan 2023: by 1 July 2025 held 2.5 years, by 30 June 2026 3.5 years -> plot rate 10% or 7.5%
+    r = _sold("plot", date(2023, 1, 1))
+    assert not [f for f in r.final_taxes if f.label.startswith("Property gain")]
+    assert any("date you sold it" in n for n in r.notes)
+    assert _gain_line(_sold("plot", date(2023, 1, 1), date(2025, 12, 1))).rate == 10
+    assert _gain_line(_sold("plot", date(2023, 1, 1), date(2026, 3, 1))).rate == Decimal("7.5")
+
+
+def test_property_gain_missing_purchase_date_or_loss():
+    r = _sold("plot", None)
+    assert not r.final_taxes and any("date you bought it is missing" in n for n in r.notes)
+    r = _sold("plot", date(2019, 1, 1), price=4_000_000)
+    assert not r.final_taxes and any("loss of Rs 1,000,000" in n for n in r.notes)

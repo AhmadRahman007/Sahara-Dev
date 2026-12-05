@@ -132,16 +132,33 @@ def filing_draft(form: TaxForm, result: dict) -> dict:
     if tax["final_taxes"]:
         lines = []
         for ft in tax["final_taxes"]:
+            if ft["label"].startswith("Capital gain"):
+                # shares / mutual funds (s.37A): IRIS takes these on the Capital Gain screen
+                lines.append(_line(f"{ft['label']}: gain", _n(ft["amount"]), "Capital Gain screen (securities)"))
+                lines.append(_line(f"{ft['label']}: tax deducted by NCCPL / the fund", _n(ft["deducted"]),
+                                   "From the NCCPL capital gains certificate"))
+                continue
+            if ft["label"].startswith("Property gain"):
+                # property sold (s.37(1A)): IRIS works the tax out itself on the Capital Gain screen (4042)
+                lines.append(_line(f"{ft['label']}: gain", _n(ft["amount"]),
+                                   f"Capital Gain screen (4042): tax at {ft['rate']}% = Rs {_n(ft['tax']):,}"))
+                continue
             lines.append(_line(f"{ft['label']}: amount received", _n(ft["amount"])))
             lines.append(_line(f"{ft['label']}: tax deducted at source", _n(ft["deducted"]),
                                f"Final tax at {ft['rate']}%" + (f"; Rs {_n(ft['shortfall']):,} still due"
                                                                  if ft["shortfall"] else "")))
         sections.append({"id": "final", "title": "Final taxes (not added to taxable income)",
                          "where": "Final / Fixed Tax screen", "lines": lines})
-        doc("Bank's annual certificate of profit and tax deducted (s.151)", "Final tax on bank profit")
+        withheld = any(not ft["label"].startswith(("Capital gain", "Property gain")) for ft in tax["final_taxes"])
+        if withheld:
+            doc("Bank's annual certificate of profit and tax deducted (s.151)", "Final tax on bank profit")
         if form.other_income and form.other_income.dividends:
             doc("Dividend tax certificates (s.150)", "Final tax on dividends")
-        yourself.append("Each bank or company's name and NTN for the tax deducted at source")
+        if form.other_income and form.other_income.securities_sold:
+            doc("NCCPL capital gains certificate, or the mutual fund's capital gains statement",
+                "Gain on shares / mutual fund units sold and the tax deducted (s.37A)")
+        if withheld:
+            yourself.append("Each bank or company's name and NTN for the tax deducted at source")
 
     # ── Adjustable taxes (withholding) ──
     adj: list[Line] = []

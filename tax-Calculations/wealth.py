@@ -21,13 +21,15 @@ Taken automatically from the tax calculation (the user should NOT enter these ag
     inflows:  gross salary (taxable + exempt), gross rent, bank profit, savings certificate
               profit, dividends, gain on any vehicle or property sold, gifts entered as receipts
     outflows: all tax paid during the year (employer, advance taxes, bills, tax deducted at
-              source), Zakat, donations, voluntary pension contributions, home-loan markup,
+              source), Zakat, donations, voluntary pension contributions (unless the pension account
+              is listed as an investment), home-loan markup,
               the property expenses claimed against rent, loss on any vehicle or property sold
 
 The IRIS expense head "Donation, Zakat, annuity, profit on debt, life insurance, tax" is
 therefore NOT typed by the user: it is built from those automatic figures, plus any life
 insurance / annuity / other profit on debt the user enters separately. That way nothing is
-counted twice.
+counted twice. Likewise the tax charged on phone, internet and electricity bills is taken out of
+the bill heads, because the bills the user paid already include it.
 
 Loans need no entry as inflows or outflows: a loan taken raises cash and a liability by the
 same amount, and repaying it lowers both. Only the interest paid is an expense. (A loan that
@@ -185,7 +187,37 @@ def reconcile(case: TaxCase, result: Result, w: WealthInput) -> Reconciliation:
             else:
                 losses += -diff
 
-    typed_expenses = sum(w.expenses.values(), ZERO)
+    # Tax collected through phone, internet and electricity bills is inside the bill amounts the user paid
+    # (Nisaab's bank lines and typed bills alike), and it is already an outflow under "Tax paid". Take it
+    # out of the bill heads so it is not counted twice.
+    expenses = dict(w.expenses)
+    bill_tax = {"electricity": result.electricity_minimum_tax + result.electricity_tax_adjustable,
+                "telephone": result.telecom_tax}
+    left = ZERO
+    for head, tax in bill_tax.items():
+        take = min(tax, expenses.get(head, ZERO))
+        if take:
+            expenses[head] = expenses[head] - take
+        left += tax - take
+    if left and expenses.get("other", ZERO):
+        take = min(left, expenses["other"])
+        expenses["other"] = expenses["other"] - take
+        left -= take
+    removed = sum(bill_tax.values(), ZERO) - left
+    if removed:
+        steps.append(f"Tax charged on your phone, internet and electricity bills {fmt(removed)} is inside the bills "
+                     f"you paid; it is counted once, under tax paid, and taken out of personal expenses")
+
+    # A VPS contribution buys an investment. If the pension account is listed as an asset, the money is
+    # already in the closing wealth, so it is not also an outflow.
+    vps_listed = any(a.head == "investment" and any(k in a.description.lower() for k in ("vps", "pension"))
+                     for a in w.assets)
+    vps_out = ZERO if vps_listed else case.vps_contribution
+    if case.vps_contribution and vps_listed:
+        steps.append(f"Voluntary pension contribution {fmt(case.vps_contribution)} is listed as an investment "
+                     f"in the wealth statement, so it is not counted again as an outflow")
+
+    typed_expenses = sum(expenses.values(), ZERO)
     household = typed_expenses - w.family_contribution
 
     inflows = {
@@ -194,6 +226,7 @@ def reconcile(case: TaxCase, result: Result, w: WealthInput) -> Reconciliation:
         "Bank profit": case.bank_profit,
         "Savings certificates profit": case.savings_certificate_profit,
         "Dividends": case.dividends,
+        "Gain on shares / mutual funds sold": case.securities_gain,
         "Gain on assets sold": gains,
         "Gifts received": w.gifts_received + sum((rc.amount for rc in case.receipts if rc.kind == "gift"), ZERO),
         "Inheritance": w.inheritance,
@@ -207,7 +240,7 @@ def reconcile(case: TaxCase, result: Result, w: WealthInput) -> Reconciliation:
         "Tax paid during the year": result.tax_paid,
         "Zakat": result.zakat,
         "Donations": case.donations + case.donations_to_associate,
-        "Voluntary pension contribution": case.vps_contribution,
+        "Voluntary pension contribution": vps_out,
         "Home-loan markup": case.home_loan_markup,
         "Property expenses (against rent)": property_expenses,
         "Loss on assets sold": losses,
@@ -232,9 +265,9 @@ def reconcile(case: TaxCase, result: Result, w: WealthInput) -> Reconciliation:
                  f"{fmt(close_liab)} liabilities = {fmt(declared)}")
 
     # IRIS personal expense statement: typed heads + the computed Donation / Zakat / tax line
-    iris = {EXPENSE_HEADS[k]: w.expenses.get(k, ZERO) for k in EXPENSE_HEADS if k != "annuity_insurance_other"}
+    iris = {EXPENSE_HEADS[k]: expenses.get(k, ZERO) for k in EXPENSE_HEADS if k != "annuity_insurance_other"}
     iris[DONATION_HEAD] = (result.tax_paid + result.zakat + case.donations + case.donations_to_associate
-                           + case.vps_contribution + case.home_loan_markup
+                           + vps_out + case.home_loan_markup
                            + w.expenses.get("annuity_insurance_other", ZERO))
     iris[FAMILY_HEAD] = -w.family_contribution
     iris_total = sum(iris.values(), ZERO)

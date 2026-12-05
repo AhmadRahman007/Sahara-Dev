@@ -8,6 +8,8 @@
 // 3. "Check my board": the return service (services/sahara_return, tax-Calculations) says what's missing, then shows
 //    a plain summary to confirm. 4. Confirmed: the tax, the wealth reconciliation, the IRIS draft and the IRIS plan.
 // Saved in this browser only, per account: answers and figures, never the documents themselves.
+// 5. Approve: the confirmed return and its IRIS plan are saved to the user's account (Supabase table filings, one
+//    row per tax year, earlier years kept). The IRIS extension signs in and loads the plan from there.
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
@@ -19,6 +21,7 @@ import {
 import { loadHandover, type Handover } from '@/lib/sahara/nisaabHandover';
 import Board from './board/Board';
 import { applyHandover, formToSend } from './board/draft';
+import { approveFiling, filingRow } from '@/lib/sahara/filings';
 import type { Issue, Obj } from './board/spec';
 import styles from './sahara.module.css';
 
@@ -50,6 +53,7 @@ export default function SaharaPage() {
   const [notice, setNotice] = useState<string | undefined>();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState<{ state: 'idle' | 'saving' | 'saved' | 'error'; text?: string }>({ state: 'idle' });
   const loaded = useRef(false);
   const usedNisaab = useRef<string | null>(null);
   // SAHARA's document reader on Modal sleeps when idle; it is woken once the user starts, so it's ready for the board.
@@ -139,6 +143,7 @@ export default function SaharaPage() {
       if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Could not check the return.');
       const r = data as RunResult;
       setResult(r);
+      setSaved({ state: 'idle' });
       setChecked(true);
       if (r.status === 'handoff') setStage('board');
       else if (r.status === 'invalid' || r.status === 'incomplete' || r.wealth_missing.length) setStage('board');
@@ -147,6 +152,21 @@ export default function SaharaPage() {
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not check the return.');
     } finally { setBusy(null); }
+  }
+
+  // The user has checked the return: keep it (and its IRIS plan) in their account for the extension and for later years
+  async function approve() {
+    if (!result?.iris_plan) return;
+    setSaved({ state: 'saving' });
+    try {
+      const form = { ...formToSend(draft, true), gates: intake.gates, answers: intake.answers };
+      await approveFiling(supabase, filingRow(TAX_YEAR, form, result as unknown as Obj,
+        handover ? (handover as unknown as Obj) : null));
+      setSaved({ state: 'saved', text: `Saved to your account. In IRIS, open the SAHARA extension, sign in with this ` +
+        `account and press "Load my ${TAX_YEAR} plan".` });
+    } catch (e) {
+      setSaved({ state: 'error', text: e instanceof Error ? e.message : 'Could not save your filing.' });
+    }
   }
 
   function downloadPlan() {
@@ -310,9 +330,17 @@ export default function SaharaPage() {
           <section className={styles.card}>
             <p className={styles.why}>{result.draft.disclaimer}</p>
             <div className={styles.actions}>
-              <button className={styles.primary} onClick={downloadPlan} disabled={!result.iris_plan}>Download for the IRIS extension</button>
+              <button className={styles.primary} onClick={approve} disabled={!result.iris_plan || saved.state === 'saving'}>
+                {saved.state === 'saved' ? 'Saved again (replace)' : saved.state === 'saving' ? 'Saving…' : 'Approve and save for the IRIS extension'}
+              </button>
+              <button className={styles.link} onClick={downloadPlan} disabled={!result.iris_plan}>Download the plan file instead</button>
               <button className={styles.link} onClick={() => setStage('board')}>Back to my board</button>
             </div>
+            {saved.text && (
+              <p className={saved.state === 'error' ? styles.error : styles.status} role={saved.state === 'error' ? 'alert' : 'status'}>
+                {saved.text}
+              </p>
+            )}
           </section>
         </>
       )}

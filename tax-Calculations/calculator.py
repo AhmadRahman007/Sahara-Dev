@@ -32,8 +32,10 @@ Assets (vehicles and property), from the challans:
   - Property bought: s.236K advance tax, adjustable.
   - Property sold: s.236C advance tax, adjustable; but MINIMUM tax (never refunded) if the
     property was bought and sold in the same tax year.
-  - Capital gain on selling property is NOT computed yet: the sale is recorded and the user
-    is warned. A personal car sold is not a capital gain.
+  - Capital gain on selling property (s.37(1A)): sale price minus cost, taxed as a separate block
+    at 15% if bought on or after 1 July 2024, else at a rate by how long it was held and its kind
+    (open plot / house / flat), reaching 0% after 6, 4 and 2 years. Needs the date bought (and the
+    date sold when the rate depends on it). A personal car sold is not a capital gain.
   Cost and sale price are captured now for the wealth statement later.
 
 School fees (s.60D): deductible allowance, only if taxable income is LESS than Rs 1.5M:
@@ -88,6 +90,7 @@ Tax credits (s.61, s.63; s.63A later uses the same formula):
 Not covered yet: arrears, assets, wealth statement.
 """
 from dataclasses import dataclass, field
+from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 
 import tables as T
@@ -201,6 +204,8 @@ class Property:
     advance_tax_236c: Decimal = Decimal("0")    # s.236C, paid by the seller (challan)
     bought_this_year: bool = False              # for a sale: was it also bought during this tax year?
     label: str = ""
+    acquired_on: date | None = None             # for a sale: the date bought (sets the capital gain rate)
+    sold_on: date | None = None                 # for a sale: the date sold (only needed near a band edge)
 
     def __post_init__(self):
         if self.state not in PROPERTY_STATES:
@@ -236,6 +241,10 @@ class TaxCase:
     dividends: Decimal = Decimal("0")
     dividend_tax_deducted: Decimal = Decimal("0")
     dividend_rate: Decimal = T.DIVIDEND_RATE    # change only for mutual funds etc., per the certificate
+    # Shares / mutual fund units sold (s.37A): a separate block of income, taxed at source by NCCPL or the fund
+    # (per holding period). Taken from the certificate as it is; not recomputed here.
+    securities_gain: Decimal = Decimal("0")
+    securities_tax_deducted: Decimal = Decimal("0")
 
     # Tax on bills
     telecom_tax_paid: Decimal = Decimal("0")    # s.236: mobile + internet advance tax (operator certificates)
@@ -261,7 +270,8 @@ class TaxCase:
                       "rent_admin_costs", "rent_other_deductions", "rent_tax_deducted",
                       "bank_profit", "bank_profit_tax_deducted", "savings_certificate_profit",
                       "savings_certificate_tax_deducted", "dividends", "dividend_tax_deducted",
-                      "dividend_rate", "telecom_tax_paid", "school_fees_paid", "home_loan_markup"))
+                      "dividend_rate", "securities_gain", "securities_tax_deducted",
+                      "telecom_tax_paid", "school_fees_paid", "home_loan_markup"))
         if self.children < 0:
             raise ValueError("children cannot be negative")
         bills = []
@@ -384,6 +394,43 @@ def slab_tax_for_year(taxable_income: Decimal, year: int) -> Decimal:
         return Decimal("0")
     above, fixed, rate = [s for s in table if taxable_income > s[0]][-1]
     return fixed + (taxable_income - above) * rate / 100
+
+
+def _add_years(d: date, n: int) -> date:
+    try:
+        return d.replace(year=d.year + n)
+    except ValueError:                          # 29 February
+        return d.replace(year=d.year + n, day=28)
+
+
+def _held_band(acquired: date, sold: date) -> int:
+    """0 = held up to 1 year, 1 = more than 1 and up to 2 years, ... 6 = more than 6 years."""
+    for n in range(1, 7):
+        if sold <= _add_years(acquired, n):
+            return n - 1
+    return 6
+
+
+HELD_WORDS = ["up to 1 year", "1 to 2 years", "2 to 3 years", "3 to 4 years", "4 to 5 years", "5 to 6 years",
+              "more than 6 years"]
+
+
+def property_gain_rate(pr: "Property") -> tuple[Decimal, str] | None:
+    """The s.37(1A) rate for a property sold this tax year, and why; None if it can't be worked out."""
+    first, last = date(T.TAX_YEAR - 1, 7, 1), date(T.TAX_YEAR, 6, 30)
+    if pr.bought_this_year or (pr.acquired_on and pr.acquired_on >= date(*T.PROPERTY_GAIN_FLAT_FROM)):
+        return T.PROPERTY_GAIN_FLAT_RATE, "bought on or after 1 July 2024"
+    if not pr.acquired_on or pr.kind not in T.PROPERTY_GAIN_RATES:
+        return None
+    table = T.PROPERTY_GAIN_RATES[pr.kind]
+    if pr.sold_on:
+        band = _held_band(pr.acquired_on, pr.sold_on)
+        return table[band], f"held {HELD_WORDS[band]}"
+    # No sale date: it was sold during the tax year. If the rate is the same either way, the date doesn't matter
+    early, late = _held_band(pr.acquired_on, first), _held_band(pr.acquired_on, last)
+    if table[early] == table[late]:
+        return table[early], f"held {HELD_WORDS[early]}" if early == late else f"held at least {HELD_WORDS[early]}"
+    return None
 
 
 def calculate(case: TaxCase) -> Result:
@@ -632,9 +679,6 @@ def _calculate(case: TaxCase, exclude_salary: Decimal = Decimal("0")) -> Result:
                 asset_adj += pr.advance_tax_236c
                 steps.append(f"{pr.label} ({pr.state}): advance tax on sale (236C) "
                              f"{fmt(pr.advance_tax_236c)} - adjustable")
-        if pr.state == "sold":
-            notes.append(f"You sold a {pr.kind}. Any capital gain on it is taxed separately and is not "
-                         "calculated here yet. Keep the sale and purchase documents and check with a tax adviser.")
     if asset_min and normal_tax < elec_min + asset_min:
         steps.append(f"Tax on taxable income raised to the minimum tax: {fmt(elec_min + asset_min)}")
         normal_tax = elec_min + asset_min
@@ -659,6 +703,45 @@ def _calculate(case: TaxCase, exclude_salary: Decimal = Decimal("0")) -> Result:
             notes.append(f"More tax was deducted on your {label.lower()} ({fmt(deducted)}) than the "
                          f"{rate}% rate gives ({fmt(due)}). The extra is not counted as a refund here; "
                          "it may be because you were not on the Active Taxpayers List. Check with a tax adviser.")
+    # Shares / mutual fund units sold (s.37A): a separate block, settled by the tax NCCPL or the fund deducted
+    if case.securities_gain:
+        cgt = case.securities_tax_deducted
+        rate = (cgt * 100 / case.securities_gain).quantize(Decimal("0.01")) if case.securities_gain else Decimal("0")
+        finals.append(FinalTaxLine("Capital gain on shares / mutual funds (s.37A)", case.securities_gain, rate, cgt,
+                                   cgt, Decimal("0")))
+        steps.append(f"Capital gain on shares / mutual funds {fmt(case.securities_gain)}: taxed separately (s.37A); "
+                     f"tax worked out and deducted by NCCPL or the fund {fmt(cgt)}")
+        notes.append("The capital gain on shares and mutual fund units and its tax are taken from your NCCPL "
+                     "certificate (or the fund's statement) as they are: NCCPL works the tax out by how long each "
+                     "holding was kept. A capital loss is not carried forward here.")
+    # Property sold (s.37(1A)): the gain is taxed as a separate block; 236C paid on the sale is adjustable against it
+    for pr in case.properties:
+        if pr.state != "sold":
+            continue
+        name = pr.label or pr.kind
+        gain = pr.sale_price - pr.cost
+        if gain <= 0:
+            steps.append(f"{name} sold for {fmt(pr.sale_price)}, cost {fmt(pr.cost)}: no capital gain, no tax on it")
+            if gain < 0:
+                notes.append(f"You made a loss of {fmt(-gain)} on {name}. A loss on property is not set off "
+                             "against other income.")
+            continue
+        found = property_gain_rate(pr)
+        if found is None:
+            why = ("the kind of property is 'other'" if pr.kind not in T.PROPERTY_GAIN_RATES and pr.acquired_on
+                   else "the date you bought it is missing" if not pr.acquired_on
+                   else "the rate depends on the date you sold it, which is missing")
+            notes.append(f"You sold {name} at a gain of {fmt(gain)}. Its capital gain tax (s.37(1A)) could not be "
+                         f"worked out because {why}. Add it, or check with a tax adviser.")
+            continue
+        rate, why = found
+        cgt = whole(gain * rate / 100)
+        finals.append(FinalTaxLine(f"Property gain on {name} (s.37(1A))", gain, rate, cgt, Decimal("0"), cgt))
+        steps.append(f"{name}: sold for {fmt(pr.sale_price)} - cost {fmt(pr.cost)} = gain {fmt(gain)}; "
+                     f"{why}, so {rate}% = {fmt(cgt)} (s.37(1A), taxed separately)")
+    if any(f.label.startswith("Property gain") for f in finals):
+        notes.append("The property gain rates used are for a filer on the Active Taxpayers List. Filing this return "
+                     "puts you on it. Advance tax paid on the sale (236C) is set against the total tax.")
     final_total = sum((f.tax for f in finals), Decimal("0"))
 
     total = normal_tax + final_total
@@ -685,7 +768,7 @@ def _calculate(case: TaxCase, exclude_salary: Decimal = Decimal("0")) -> Result:
     if case.other_tax_paid:
         parts.append(f"other {fmt(case.other_tax_paid)}")
     if final_deducted:
-        parts.append(f"deducted on bank profit/dividends {fmt(final_deducted)}")
+        parts.append(f"deducted on bank profit/dividends/shares {fmt(final_deducted)}")
     steps.append(f"Tax already paid: {' + '.join(parts)} = {fmt(paid)}")
 
     # 7. Refund or payable

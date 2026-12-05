@@ -184,3 +184,41 @@ def test_unknown_heading_rejected():
         run(assets=[WealthItem("crypto", "Wallet", 0, 10)])
     with pytest.raises(ValueError):
         run(expenses={"food": 100})
+
+
+# --- Counted once: bill taxes and the VPS ------------------------------------------
+def test_tax_inside_phone_and_electricity_bills_is_not_counted_twice():
+    # Bills typed at what was paid, tax included: the tax comes out of the bill heads, not the balance
+    case = golden_case(telecom_tax_paid=12_000, electricity_bills=[(40_000, 3_000)] * 2)
+    r = run(case, assets=assets(bank_close=2_613_500))
+    assert r.iris_expenses["Electricity"] == 180_000 - 6_000
+    assert r.iris_expenses["Telephone / internet"] == 48_000 - 12_000
+    assert r.outflows["Personal expenses"] == 1_200_000 - 18_000
+    assert r.outflows["Tax paid during the year"] == 317_400 + 18_000
+    assert r.status == "balanced"
+    assert any("inside the bills" in s for s in r.steps)
+
+
+def test_bill_tax_comes_out_of_other_when_bills_are_not_split():
+    # Nisaab hands bills over under "other"
+    exp = dict(EXPENSES, other=480_000 + 180_000 + 48_000, electricity=0, telephone=0)
+    case = golden_case(telecom_tax_paid=12_000)
+    r = run(case, expenses=exp)
+    assert r.iris_expenses["Other personal / household expenses"] == 708_000 - 12_000
+    assert r.outflows["Personal expenses"] == 1_200_000 - 12_000
+    assert r.status == "balanced"
+
+
+def test_vps_listed_as_an_investment_is_not_also_an_outflow():
+    case = golden_case(vps_contribution=120_000)
+    pension = WealthItem("investment", "VPS Meezan pension", 0, 120_000)
+    r = run(case, assets=assets(bank_close=2_613_500 - 120_000 + calculate(case).tax_paid - 317_400) + [pension])
+    assert "Voluntary pension contribution" not in r.outflows
+    assert r.iris_expenses[DONATION_HEAD] == calculate(case).tax_paid + 9_500
+    assert r.status == "balanced"
+
+
+def test_vps_not_listed_is_still_an_outflow():
+    case = golden_case(vps_contribution=120_000)
+    r = run(case)
+    assert r.outflows["Voluntary pension contribution"] == 120_000

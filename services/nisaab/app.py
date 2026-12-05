@@ -70,11 +70,28 @@ class AnalyseRequest(BaseModel):
     statements: list[dict]
     opening_wealth: dict
     documents: list[dict] = []
+    # The AI's answers from the first run, sent back by the page on every re-run while the user decides: the
+    # reader on Modal is asked once per set of statements, not once per click. None = ask it.
+    ai_suggestions: dict | None = None
 
 
 @app.post("/analyse")
 def run(req: AnalyseRequest) -> dict:
+    if req.ai_suggestions is not None:
+        known = req.ai_suggestions
+        suggester = lambda rows: {t.id: known[t.id] for t in rows if t.id in known}  # noqa: E731
+        used = dict(known)
+    else:
+        remote = remote_suggester()
+        used = {}
+
+        def suggester(rows):
+            answers = remote(rows) if remote else {}
+            used.update(answers)
+            return answers
     try:
-        return analyse(req.statements, req.opening_wealth, req.documents)
+        result = analyse(req.statements, req.opening_wealth, req.documents, suggester=suggester)
     except (ValueError, KeyError, TypeError) as e:  # Nisaab's validation messages are about the input, not secrets
         raise HTTPException(422, str(e)) from None
+    result["ai_suggestions"] = used
+    return result

@@ -59,7 +59,7 @@ def _request(url: str, token: str, items: list[dict], timeout: int) -> list[dict
 
 
 def remote_suggester(url: str | None = None, token: str | None = None, batch: int = 40,
-                     timeout: int = 600) -> Suggester | None:
+                     timeout: int = 150) -> Suggester | None:
     """A function rows -> {id: {category, alternative, confidence}}, or None when no server is configured."""
     url = url or os.environ.get("NISAAB_AI_URL")
     token = token or os.environ.get("NISAAB_AI_TOKEN")
@@ -67,17 +67,34 @@ def remote_suggester(url: str | None = None, token: str | None = None, batch: in
         return None
 
     def suggest(rows: list[Transaction]) -> dict:
-        out: dict = {}
-        for i in range(0, len(rows), batch):
-            part = rows[i:i + batch]
+        # The same words in the same direction get one question and one answer: a monthly "Bill Payment Foodpanda"
+        # is asked about once, so every month gets the same suggestion (and the server does less work).
+        groups: dict[tuple, list[Transaction]] = {}
+        for t in rows:
+            groups.setdefault((" ".join(t.narration.upper().split()), bool(t.credit)), []).append(t)
+        firsts = [g[0] for g in groups.values()]
+        answers: dict = {}
+        for i in range(0, len(firsts), batch):
+            part = firsts[i:i + batch]
             items = [{"id": t.id, "narration": t.narration, "direction": "in" if t.credit else "out",
                       "amount": float(t.credit or t.debit)} for t in part]
-            try:
-                results = _request(url, token, items, timeout)
-            except Exception:  # unreachable server: those postings simply go to review
-                continue
+            results = []
+            for attempt in range(2):  # one quick retry: a refused or dropped connection often works the second time
+                try:
+                    results = _request(url, token, items, timeout)
+                    break
+                except TimeoutError:  # the server took too long (cold start): don't wait a second time
+                    break
+                except Exception:  # unreachable server: those postings simply go to review
+                    results = []
             for r in results:
-                out[str(r.get("id"))] = r
+                answers[str(r.get("id"))] = r
+        out: dict = {}
+        for group in groups.values():
+            r = answers.get(group[0].id)
+            if r:
+                for t in group:
+                    out[t.id] = {**r, "id": t.id}
         return out
 
     return suggest

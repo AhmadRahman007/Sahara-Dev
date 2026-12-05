@@ -22,6 +22,26 @@ const DATE_FORMATS = [
 // Tax year 2026 (1 July 2025 - 30 June 2026) is the return IRIS is taking now and the year Sahara files, so it is the
 // default and the only year that can be sent to Sahara. Tax year 2027 (the current year) can be balanced to date.
 const SAHARA_YEAR = 2026;
+const OWN_CASH = '__own_cash';
+const TAX_KINDS: Record<string, string> = {
+  salary: 'salary', phone: 'phone and internet', vehicle_registration: 'vehicle registration', vehicle_token: 'vehicle token tax',
+  cash_withdrawal: 'cash withdrawal', electricity: 'electricity bill', bank_profit: 'bank profit', dividend: 'dividend',
+  property_sale: 'property sale', unspecified: 'tax (section not shown)',
+};
+const TREATMENTS: Record<string, string> = {
+  adjustable: 'Adjustable: counts against your tax', final: 'Final: the tax on that income is settled',
+  minimum: 'Minimum tax', conditional: 'Final or adjustable depending on the amount (Sahara works it out)',
+  partly_adjustable: 'Partly adjustable', unknown: 'Needs the certificate to know',
+};
+// "Depends" means something different for each kind of tax: say what it depends on
+const CONDITIONAL_BY_KIND: Record<string, string> = {
+  property_sale: 'Adjustable, or minimum tax if the property was bought and sold in the same year (Sahara works it out)',
+  vehicle_registration: 'Adjustable: counts against your tax', vehicle_token: 'Adjustable: counts against your tax',
+  electricity: 'Minimum or adjustable depending on your bills and filer status (Sahara works it out)',
+  cash_withdrawal: 'Adjustable for non-filers; filers are not charged (Sahara works it out)',
+};
+const treatmentText = (kind: string, treatment: string) =>
+  (treatment === 'conditional' && CONDITIONAL_BY_KIND[kind]) || TREATMENTS[treatment] || treatment;
 const yearDates = (y: number) => ({ start: `1 July ${y - 1}`, end: `30 June ${y}`, first: `${y - 1}-07-01`, last: `${y}-06-30` });
 
 const FIELDS = [['date', 'Date'], ['narration', 'Description'], ['debit', 'Debit (money out)'],
@@ -77,6 +97,15 @@ export default function WealthPage() {
   const [cashSpent, setCashSpent] = useState<OffStatement[]>([]);
   const [spendInput, setSpendInput] = useState<Record<string, string>>({});
   const [result, setResult] = useState<Analysis | null>(null);
+  // What was sold, and its cost (by posting ID): the gain or loss is the sale money minus this cost.
+  const [saleCosts, setSaleCosts] = useState<Record<string, { asset: string; cost: number }>>({});
+  const [otherCost, setOtherCost] = useState<Record<string, string>>({});
+  // Cash deposits that were the user's own cash (not income)
+  const [ownCash, setOwnCash] = useState<string[]>([]);
+  // The AI's answers for these statements: asked once, reused on every re-run while the user decides
+  const aiCache = useRef<Record<string, unknown> | null>(null);
+  // Only the latest run's answer is shown: an older one arriving late must not overwrite it
+  const runSeq = useRef(0);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [service, setService] = useState<{ running: boolean; ai: boolean } | null>(null);
@@ -85,6 +114,8 @@ export default function WealthPage() {
   const [sent, setSent] = useState(false);
   const [year, setYear] = useState(SAHARA_YEAR);
   const { start: START, end: END, first: FIRST, last: LAST } = yearDates(year);
+  // New statements or another tax year: the AI is asked again on the next run
+  useEffect(() => { aiCache.current = null; }, [statements, year]);
   // a PDF statement read in this browser, waiting for its account name
   const [pdf, setPdf] = useState<{ name: string; file: File } | null>(null);
 
@@ -163,22 +194,44 @@ export default function WealthPage() {
     } finally { setBusy(null); }
   }
 
-  async function run(next: Record<string, Decision> = decisions, spent: OffStatement[] = cashSpent) {
+  async function run(next: Record<string, Decision> = decisions, spent: OffStatement[] = cashSpent,
+    costs: Record<string, { asset: string; cost: number }> = saleCosts, own: string[] = ownCash) {
+    const seq = ++runSeq.current;
     setError(null);
-    setBusy('Balancing your wealth statement…');
+    setBusy(aiCache.current ? 'Updating…' : 'Balancing your wealth statement… (the first time, SAHARA\'s AI looks at the postings the rules could not sort)');
     try {
-      setResult(await analyseWealth(statements, snapshot(openCash, openAssets, openDebts),
-        snapshot(closeCash, closeAssets, closeDebts), closingDate, taxpayer, next, spent, year));
+      const amounts = Object.fromEntries(statements.flatMap((s) => s.transactions)
+        .filter((t) => own.includes(t.id)).map((t) => [t.id, t.credit]));
+      const r = await analyseWealth(statements, snapshot(openCash, openAssets, openDebts),
+        snapshot(closeCash, closeAssets, closeDebts), closingDate, taxpayer, next, spent, year,
+        { saleCosts: Object.fromEntries(Object.entries(costs).map(([id, c]) => [id, c.cost])), ownCash: own,
+          ownCashAmounts: amounts, ai: aiCache.current });
+      if (seq !== runSeq.current) return;                 // a newer click is on its way: drop this answer
+      if (aiCache.current === null) aiCache.current = r.ai_suggestions ?? {};
+      setResult(r);
       setSent(false);
     } catch (e) {
+      if (seq !== runSeq.current) return;
       setError(e instanceof Error ? e.message : 'Nisaab could not balance this.');
-    } finally { setBusy(null); }
+    } finally { if (seq === runSeq.current) setBusy(null); }
   }
 
   function decide(id: string, fingerprint: string, category: string) {
-    const next = { ...decisions, [id]: { category, evidence_id: 'confirmed-in-nisaab', expected_posting: fingerprint } };
+    // "My own cash put in the bank": still money in, but a move from the pocket to the bank, not income
+    const own = category === OWN_CASH;
+    const nextOwn = own ? [...ownCash.filter((x) => x !== id), id] : ownCash.filter((x) => x !== id);
+    const next = { ...decisions, [id]: { category: own ? 'other_in' : category, evidence_id: own ? `own-cash-${id}` : 'confirmed-in-nisaab', expected_posting: fingerprint } };
+    const costs = category === 'asset_sale_proceeds' ? saleCosts : Object.fromEntries(Object.entries(saleCosts).filter(([k]) => k !== id));
     setDecisions(next);
-    run(next);
+    setOwnCash(nextOwn);
+    setSaleCosts(costs);
+    run(next, cashSpent, costs, nextOwn);
+  }
+
+  function setSold(id: string, asset: string, cost: number) {
+    const costs = { ...saleCosts, [id]: { asset, cost } };
+    setSaleCosts(costs);
+    run(decisions, cashSpent, costs);
   }
 
   function recordCashSpent(txId: string) {
@@ -190,6 +243,17 @@ export default function WealthPage() {
     const next = [...cashSpent.filter((e) => e.id !== entry.id), entry];
     setCashSpent(next);
     run(decisions, next);
+  }
+
+  // Suggested answers for a posting to confirm: the model's two, without those that cannot fit (a salaried person
+  // has no business receipts; "Salary" only for a narration that says so), and for a large credit with no
+  // purpose the usual big ones first: a sale, a loan, a gift (a plot sale's cheque was offered "Salary").
+  function choicesFor(p: { narration: string; amount: number; review_options?: { category: string }[] }, credit: boolean) {
+    let c = (p.review_options ?? []).map((o) => o.category).filter((x) => x !== 'own_transfer');
+    if (taxpayer === 'salaried') c = c.filter((x) => x !== 'business_receipt');
+    if (!/\b(SAL|SALARY|PAYROLL|PAY ROLL|WAGES)\b/i.test(p.narration)) c = c.filter((x) => x !== 'salary');
+    if (credit && p.amount >= 100000) c = ['asset_sale_proceeds', 'loan_received', 'gift_received', ...c];
+    return [...new Set(c)].slice(0, 4);
   }
 
   const rec = result?.reconciliation;
@@ -398,8 +462,8 @@ export default function WealthPage() {
               <h2 className={styles.h2}>4. Confirm {result.review_queue.posting_count} posting{result.review_queue.posting_count === 1 ? '' : 's'}</h2>
               <p className={styles.note}>Nisaab wasn&apos;t sure about these. Choose what each one was; the reconciliation updates straight away.</p>
               {result.review_queue.groups.flatMap((g) => g.postings).map((p) => {
-                const options = (p.review_options ?? []).map((o) => o.category).filter((c) => c !== 'own_transfer');
                 const credit = result.ledger.find((r) => r.transaction.id === p.transaction_id)?.transaction.credit;
+                const options = choicesFor(p, !!credit);
                 const all = credit ? INFLOWS : OUTFLOWS;
                 return (
                   <div key={p.transaction_id} className={styles.posting}>
@@ -410,8 +474,53 @@ export default function WealthPage() {
                       <select defaultValue="" onChange={(e) => e.target.value && decide(p.transaction_id, p.posting_fingerprint, e.target.value)}>
                         <option value="">Something else…</option>
                         {all.map((c) => <option key={c} value={c}>{CATEGORY_NAMES[c]}</option>)}
+                        {!!credit && <option value={OWN_CASH}>My own cash put in the bank (not income)</option>}
                       </select>
+                      {!!credit && /\bCASH\b/i.test(p.narration) && (
+                        <button className={styles.choice} onClick={() => decide(p.transaction_id, p.posting_fingerprint, OWN_CASH)}>My own cash put in the bank</button>
+                      )}
                     </div>
+                  </div>
+                );
+              })}
+            </section>
+          )}
+
+          {/* 4b. what was sold: its cost, so the gain or loss is right (without it Nisaab counts the gain as zero) */}
+          {result.ledger.some((r) => r.category === 'asset_sale_proceeds') && (
+            <section className={styles.card}>
+              <h2 className={styles.h2}>Things you sold</h2>
+              <p className={styles.note}>For each sale, choose what was sold. Its cost (from what you owned on {START}) is taken
+                off the sale money: the rest is your gain (or loss).</p>
+              {result.ledger.filter((r) => r.category === 'asset_sale_proceeds').map((r) => {
+                const id = r.transaction.id;
+                const chosen = saleCosts[id];
+                const sold = openAssets.filter((a) => a.name.trim() && a.value.trim());
+                return (
+                  <div key={id} className={styles.posting}>
+                    <div><b>{r.transaction.narration}</b> <span className={styles.muted}>{r.transaction.date} · in {money(r.transaction.credit)}</span></div>
+                    <div className={styles.sold}>
+                      <select value={chosen ? (sold.some((a) => a.name.trim() === chosen.asset) ? chosen.asset : '__other') : ''}
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          const a = sold.find((x) => x.name.trim() === v);
+                          if (a) setSold(id, a.name.trim(), Number(a.value) || 0);
+                          else if (v === '__other') setOtherCost({ ...otherCost, [id]: otherCost[id] ?? '' });
+                        }}>
+                        <option value="" disabled>What did you sell?</option>
+                        {sold.map((a) => <option key={a.name} value={a.name.trim()}>{a.name} (cost {money(Number(a.value) || 0)})</option>)}
+                        <option value="__other">Something not in the list</option>
+                      </select>
+                      {(otherCost[id] !== undefined || (chosen && !sold.some((a) => a.name.trim() === chosen.asset))) && (
+                        <>
+                          <input className={styles.amount} inputMode="decimal" placeholder="What it cost you (Rs)"
+                            value={otherCost[id] ?? String(chosen?.cost ?? '')} onChange={(e) => setOtherCost({ ...otherCost, [id]: e.target.value })} />
+                          <button className={styles.choice} onClick={() => { const c = Number(otherCost[id]); if (c >= 0) setSold(id, 'other', c); }}>Use this cost</button>
+                        </>
+                      )}
+                      {chosen && <span className={styles.muted}>{(r.transaction.credit - chosen.cost) >= 0 ? 'Gain' : 'Loss'} {money(Math.abs(r.transaction.credit - chosen.cost))}</span>}
+                    </div>
+                    {!chosen && <div className={styles.warn}>Until you choose, Nisaab counts no gain or loss on this sale.</div>}
                   </div>
                 );
               })}
@@ -475,8 +584,20 @@ export default function WealthPage() {
             {result.risk.findings.length > 0 && <ul className={styles.list}>{result.risk.findings.map((f, i) => <li key={i}><span className={styles.muted}>[{f.severity}]</span> {f.reason}</li>)}</ul>}
             {result.withholding.deductions.length > 0 && (
               <>
-                <p>Tax already deducted that you can claim: <b>{money(result.withholding.claimable)}</b></p>
-                <ul className={styles.list}>{result.withholding.deductions.map((d, i) => <li key={i}>s.{d.section} {d.kind}: {money(d.amount)} ({d.treatment})</li>)}</ul>
+                <p>Tax taken from you that Nisaab found in your statements (by section of the law):</p>
+                <table className={styles.table}><tbody>
+                  {Object.entries(result.withholding.deductions.reduce((acc, d) => {
+                    const k = d.section ? `s.${d.section}` : 'Section not shown';
+                    const g = acc[k] ?? (acc[k] = { amount: 0, count: 0, kind: d.kind, treatment: d.treatment });
+                    g.amount += d.amount; g.count += 1;
+                    return acc;
+                  }, {} as Record<string, { amount: number; count: number; kind: string; treatment: string }>)).map(([k, g]) => (
+                    <tr key={k}><td>{k} · {TAX_KINDS[g.kind] ?? g.kind.replace(/_/g, ' ')}{g.count > 1 ? ` (${g.count} postings)` : ''}
+                      <div className={styles.muted}>{treatmentText(g.kind, g.treatment)}</div></td><td>{money(g.amount)}</td></tr>
+                  ))}
+                </tbody></table>
+                <p className={styles.note}>Confirmed as claimable from documents: <b>{money(result.withholding.claimable)}</b>. Sahara uses
+                  your tax certificates for the return; these bank postings help check them.</p>
               </>
             )}
           </section>

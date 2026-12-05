@@ -83,6 +83,18 @@ test('Nisaab hand-off: bank accounts, cash, assets and debts in IRIS heads; spen
   assert.equal(h.tax_year, 2026);
 });
 
+test('Nisaab hand-off: refunds net off the spending; the VPS paid in this year is handed on', () => {
+  const h = H.buildHandover({
+    accounts: [], cash: { opening: 0, closing: 0 }, liabilities: [],
+    assets: [{ name: 'VPS Meezan pension', head: 'investment', opening: 0, closing: 120000 },
+      { name: 'PSX shares', head: 'investment', opening: 400000, closing: 400000 }],
+    reconciliation: { gap: 0, inflows_by_category: { refund: 18500 },
+      outflows_by_category: { household_expense: 100000, investment: 120000 } },
+  }, 2026);
+  assert.equal(h.wealth.expenses.other, 81500);
+  assert.equal(h.found.vps_contribution, 120000);
+});
+
 test('Nisaab hand-off: an unbalanced statement is refused', () => {
   assert.throws(() => H.buildHandover({ accounts: [], cash: { opening: 0, closing: 0 }, assets: [], liabilities: [],
     reconciliation: { gap: 25000, inflows_by_category: {}, outflows_by_category: {} } }, 2026), /balanced/);
