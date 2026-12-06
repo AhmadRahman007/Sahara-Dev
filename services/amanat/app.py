@@ -1,6 +1,6 @@
-"""Amanat: SAHARA's savings and investment guide (standalone service and page).
+"""Amanat: SAHARA's savings and investment guide (the service behind /dashboard/amanat).
 
-    uvicorn app:app --port 8005          # then open http://localhost:8005
+    uvicorn app:app --port 8005
 
 The chat uses the same language model as Vakil (SAHARA_LLM_* in frontend/.env.local, today Gemini).
 The plan, today's rates, the scheme check and the offer check work without it."""
@@ -15,10 +15,10 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from amanat import DATA, ROOT, agent, checks, config, db, planner, scheduler
+from amanat import DATA, agent, checks, config, db, planner, scheduler
 
 SOURCE = config.load()
 cfg = config.llm()
@@ -61,7 +61,7 @@ class OfferIn(BaseModel):
 
 @app.get("/")
 def index():
-    return FileResponse(ROOT / "web" / "index.html")
+    return {"service": "amanat", "page": "open SAHARA and choose Amanat", "status": "/api/status"}
 
 
 @app.post("/api/chat")
