@@ -211,7 +211,7 @@ def autofill_plan(form: TaxForm, result: dict) -> dict:
 
     def step(screen: list[str], title: str, cells: list[dict], add: Optional[dict] = None,
              entries: Optional[list[dict]] = None, add_more: Optional[list[dict]] = None):
-        cells = [c for c in cells if c["value"]]
+        cells = [c for c in cells if c["value"] or c.get("has")]      # a "has" line can be set to 0 on purpose
         entries = [e for e in (entries or []) if e]
         if cells or add or entries:
             s: dict = {"screen": screen, "title": title, "cells": cells}
@@ -555,6 +555,11 @@ def _sold_property_step(tax: dict, i: int, desc: str, pf, step, entry, ask, manu
     ]}
     e["done_when_filled"] = True
     step(SCREEN_CGT, f"Property sold (s.37(1A)): {desc}", [], entries=[e])
+    # Only after 4042 has taken its cost from the register line: that line goes to 0, as the plot is no longer owned
+    # (live 6 Dec 2026: IRIS keeps it in closing wealth otherwise, and 4042 keeps its 6,000,000 once the line is 0)
+    zero = _cell(PROPERTY_LINE, 0, 0, f"{desc}: value at 30 June 2026 (sold)")
+    zero["has"] = [f"property_{i}_no", f"property_{i}_sector"]
+    step(["116 - Wealth Statement", "Personal Assets / Liabilities"], f"{desc}: sold, so 0 at 30 June 2026", [zero])
     manual.append(f"{desc} was sold: press SAVE when SAHARA opens it in the property register; SAHARA then puts the "
                   f"sale (sale value {sale:,}) on Capital Gain 4042. After Calculate, check the gain and tax IRIS shows "
                   f"on 4042 against SAHARA's")
@@ -688,14 +693,13 @@ def _wealth_steps(form: TaxForm, wealth: dict, step, entry, ask, manual: list[st
             pf = _property_of(form, desc)
             cost = _n(val(pf.cost)) if pf else 0
             e = entry(f"Sold property for the register: {desc}", "Property Information",
-                      _property_fields(form, ask, i, desc, cost), [], code="999902", target="new", confirm="user")
+                      _property_fields(form, ask, i, desc, cost), [], code="999902", target="none", confirm="user")
             e["dialog"]["prompt"] = (f"{desc} was sold this year, but IRIS can only take its sale from its property "
                                      f"register. SAHARA filled in the purchase details (cost {cost:,}): check them "
-                                     f"and press SAVE. SAHARA then sets its wealth line to 0, as you no longer own it.")
-            # SAVE adds a 7109 line under Immovable Properties holding the cost (live 6 Dec 2026)
-            e["new_code"] = PROPERTY_LINE
+                                     f"and press SAVE.")
+            # The register's cost is also the cost Capital Gain 4042 uses (live 6 Dec 2026: a line set to 0 gave
+            # 4042 a cost of 0), so the line keeps its cost
             e["seen"] = [f"property_{i}_no", f"property_{i}_sector"]
-            e["cells"] = [{"col": 0, "value": 0, "label": f"{desc}: value at 30 June 2026 (sold)"}]
             entries.append(e)
             sold_props.append((i, desc, pf))
         else:

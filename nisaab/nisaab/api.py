@@ -1,4 +1,5 @@
 """Offline analysis of one resident individual's personal and sole-proprietor accounts."""
+import re
 from collections import defaultdict
 from dataclasses import asdict
 from datetime import date
@@ -83,8 +84,33 @@ def _pairs(rows, context):
         confirmed[d.id], confirmed[c.id] = c.id, d.id
     candidates = [t for t in rows if t.id not in confirmed and t.id not in allocated
                   and overrides.get(t.id, 'own_transfer') == 'own_transfer']
-    pairs, review = match_with_review(candidates)
+    names = [n for n in context.get('holder_names', []) if isinstance(n, str)]
+    pairs, review = match_with_review(candidates, (lambda text: _own_name(text, names)) if names else None)
     return confirmation_evidence, confirmed | dict(pairs) | {c:d for d,c in pairs}, review
+
+
+_VOWELS = re.compile(r'[AEIOUY]')
+
+
+def _name_key(word: str) -> str:
+    """Muhammad / Mohammad, Ahmad / Ahmed, Rehman / Rahman are one name: compare the consonants."""
+    return _VOWELS.sub('', word.upper())
+
+
+def _own_name(narration: str, names: list[str]) -> bool:
+    """A transfer to or from a person whose full name is one of the user's own (two words or more, in order)."""
+    words = [_name_key(w) for w in re.findall(r'[A-Za-z]+', narration)]
+    if not re.search(r'\b(?:TRANSFER|RAAST|IBFT|IBG|FT|SENT|RECEIVED)\b', narration.upper()):
+        return False
+    for name in names:
+        key = [_name_key(w) for w in re.findall(r'[A-Za-z]+', name or '')]
+        if len(key) >= 2 and any(words[i:i + len(key)] == key for i in range(len(words) - len(key) + 1)):
+            return True
+    return False
+
+
+OWN_NAME_REASON = ('To or from an account in your own name. If it is yours, confirm, and add that account\'s statement '
+                   '(or its balances) so both sides are counted.')
 
 
 def _classify(rows, context, suggester):
@@ -92,8 +118,15 @@ def _classify(rows, context, suggester):
     overrides = context.get('category_overrides', {})
     pending = [t for t in rows if t.id not in overrides and t.id not in pairs]
     from .classifier import evidence
-    unsettled = [t for t in pending if evidence(t)[0] is None]
+    # Transfers to or from the user's own name (from their profile): suggested as their own account, for them to confirm
+    names = [n for n in context.get('holder_names', []) if isinstance(n, str)]
+    own_name = {t.id for t in pending if names and evidence(t)[0] is None and _own_name(t.narration, names)}
+    unsettled = [t for t in pending if evidence(t)[0] is None and t.id not in own_name]
     raw = suggester(unsettled) if (suggester and unsettled) else {}
+    for t in pending:
+        if t.id in own_name:
+            raw[t.id] = {'category': 'own_transfer', 'alternative': 'other_in' if t.credit else 'other_out',
+                         'confidence': 0.95}
     suggestions = {t.id: decide(t, checked(t, raw.get(t.id))) for t in pending}
     ledger, detail, alternatives = [], [], {}
     for t in rows:
@@ -114,6 +147,8 @@ def _classify(rows, context, suggester):
             alternative = picked['suggested_category'] if picked['category'] != picked['suggested_category'] else picked['alternative']
             if alternative != row.category:
                 alternatives[t.id] = alternative
+            if t.id in own_name:
+                meta['reason'] = picked['reason'] = OWN_NAME_REASON
             if picked['review_required']:
                 meta['review_options'] = picked['review_options']
                 review.append(f"{t.id}: {picked['reason']}")
@@ -169,7 +204,8 @@ def _analyse(statements: list[dict], opening_wealth: dict, documents: list[dict]
     for name,value in closing['assets'].items():
         increase = paisa(value)-paisa(opening['assets'].get(name,0))
         if increase>0 and name not in declared:
-            same = [r.transaction.id for r in ledger if r.category in ('asset_purchase','investment')
+            # (a loan given to someone is an asset too: "Loan to Kamran" is funded by the money lent)
+            same = [r.transaction.id for r in ledger if r.category in ('asset_purchase','investment','loan_given_or_repaid')
                     and r.transaction.debit and paisa(r.transaction.debit) == increase and r.transaction.id not in linked]
             funding = same if len(same) == 1 else []
             linked.update(funding)

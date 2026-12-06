@@ -15,17 +15,19 @@ _RAIL = re.compile(r'\b(?:IBFT|RAAST|FT|IBG|TRF|TFR|TRANSFER)\b')
 _REVERSAL = re.compile(r'\b(?:REVERSAL|REVERSED|REJECTED|FAILED|RETURNED)\b')
 
 
-def _evidence(t: Transaction) -> tuple[set[str], bool, bool]:
+def _evidence(t: Transaction, own_name=None) -> tuple[set[str], bool, bool]:
     text = t.narration.upper()
     if _REVERSAL.search(text):
         return set(), False, False
     refs = {r for r in _REFERENCE.findall(text) if any(ch.isdigit() for ch in r)}
-    own = bool(_SELF.search(text))
+    # "SELF" / "OWN ACCOUNT", or the account holder's own name ("RAAST OUT TO SANA IQBAL NAYAPAY ...")
+    own = bool(_SELF.search(text)) or bool(own_name and own_name(t.narration))
     return refs, own, bool(_RAIL.search(text)) or own or bool(refs)
 
 
-def match_with_review(rows: list[Transaction]) -> tuple[list[tuple[str, str]], list[str]]:
-    """Assign evidence-backed edges, allowing unmatched rows and withholding tied alternatives."""
+def match_with_review(rows: list[Transaction], own_name=None) -> tuple[list[tuple[str, str]], list[str]]:
+    """Assign evidence-backed edges, allowing unmatched rows and withholding tied alternatives.
+    own_name: narration -> bool, True when it names the account holder (then it counts like "SELF")."""
     if len({t.id for t in rows}) != len(rows):
         raise ValueError("Duplicate posting ID")
     debits = sorted((t for t in rows if t.debit), key=lambda t: t.id)
@@ -33,7 +35,7 @@ def match_with_review(rows: list[Transaction]) -> tuple[list[tuple[str, str]], l
     if not debits or not credits:
         return [], []
 
-    evidence = {t.id: _evidence(t) for t in rows}
+    evidence = {t.id: _evidence(t, own_name) for t in rows}
     by_day = defaultdict(list)
     for j, c in enumerate(credits):
         if evidence[c.id][2]:

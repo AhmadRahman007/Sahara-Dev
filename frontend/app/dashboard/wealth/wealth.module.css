@@ -39,6 +39,8 @@
 .choices { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .choice { border: 1px solid var(--ink); background: var(--paper); padding: 6px 12px; cursor: pointer; font-size: 14px; }
 .choice:hover { background: var(--ink); color: var(--paper); }
+.guessed { outline: 2px solid var(--ink); outline-offset: 2px; font-weight: 600; }
+.acceptAll { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 4px 0 14px; }
 .muted { color: var(--ink-faint); font-size: 13px; }
 .note { color: var(--ink-faint); font-size: 14px; margin: 6px 0 10px; }
 .list { margin-top: 10px; padding-left: 18px; line-height: 1.6; }
@@ -47,3 +49,7 @@
 .warn { color: #b54708; }
 @media (max-width: 640px) { .mapping, .columns { grid-template-columns: 1fr; } }
 .amount { font-size: 15px; padding: 6px 8px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); width: 160px; }
+.headline { font-size: 16px; line-height: 1.6; margin: 0; }
+.hints { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--rule); background: var(--paper); }
+.hint { padding: 10px 0; border-top: 1px solid var(--rule); }
+.hint:first-of-type { border-top: none; }

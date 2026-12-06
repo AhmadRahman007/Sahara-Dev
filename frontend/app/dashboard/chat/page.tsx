@@ -121,6 +121,19 @@ export default function SaharaPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage, handover]);
 
+  // A new person (or a fresh start): forget this browser's saved answers and figures for the year. Nisaab's
+  // latest balanced statement is applied again once the board opens.
+  function startOver() {
+    if (!window.confirm('Start a new return? Your answers and figures for this year in this browser are cleared. ' +
+      'A return already saved for the IRIS extension stays saved.')) return;
+    if (key) { try { localStorage.removeItem(key); } catch { /* blocked */ } }
+    usedNisaab.current = null;
+    setIntake(emptyIntake());
+    setDraft({});
+    setNotice(undefined);
+    setStage('questions');
+  }
+
   function fillFromNisaab() {
     if (!handover) return;
     usedNisaab.current = handover.sentAt;
@@ -154,13 +167,39 @@ export default function SaharaPage() {
     } finally { setBusy(null); }
   }
 
+  // What IRIS's dialogs ask that the return doesn't need (a plot's number and sector, a car's registration, the
+  // remittance sender...): asked here, once, so the extension has nothing to ask. Kept in this browser.
+  type Detail = { key: string; ask: string; hint?: string; default?: string; optional?: boolean };
+  const irisKey = userId ? `sahara.iris.${TAX_YEAR}.${userId}` : null;
+  const [irisDetails, setIrisDetails] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (!irisKey) return;
+    try { setIrisDetails(JSON.parse(localStorage.getItem(irisKey) ?? '{}')); } catch { /* ignore */ } // eslint-disable-line react-hooks/set-state-in-effect
+  }, [irisKey]);
+  function setIrisDetail(k: string, v: string) {
+    const next = { ...irisDetails, [k]: v };
+    setIrisDetails(next);
+    if (irisKey) { try { localStorage.setItem(irisKey, JSON.stringify(next)); } catch { /* full or blocked */ } }
+  }
+  const planDetails = ((result?.iris_plan as { details?: Detail[] } | undefined)?.details ?? []);
+  const irisAsks = planDetails.filter((d) => !d.default);
+  // Bank IBANs: IRIS fills the title and bank from them; leaving them blank only means the extension skips that line
+  const isBankId = (d: Detail) => /_iban$/.test(d.key);
+  const irisMissing = irisAsks.filter((d) => !d.optional && !isBankId(d) && !(irisDetails[d.key] ?? '').trim());
+  function planToSend(): Obj | undefined {
+    const plan = result?.iris_plan as (Obj & { details?: Detail[] }) | undefined;
+    if (!plan) return undefined;
+    return { ...plan, details: (plan.details ?? []).map((d) => (!d.default && (irisDetails[d.key] ?? '').trim()
+      ? { ...d, default: irisDetails[d.key].trim() } : d)) };
+  }
+
   // The user has checked the return: keep it (and its IRIS plan) in their account for the extension and for later years
   async function approve() {
     if (!result?.iris_plan) return;
     setSaved({ state: 'saving' });
     try {
       const form = { ...formToSend(draft, true), gates: intake.gates, answers: intake.answers };
-      await approveFiling(supabase, filingRow(TAX_YEAR, form, result as unknown as Obj,
+      await approveFiling(supabase, filingRow(TAX_YEAR, form, { ...result, iris_plan: planToSend() } as unknown as Obj,
         handover ? (handover as unknown as Obj) : null));
       setSaved({ state: 'saved', text: `Saved to your account. In IRIS, open the SAHARA extension, sign in with this ` +
         `account and press "Load my ${TAX_YEAR} plan".` });
@@ -171,7 +210,7 @@ export default function SaharaPage() {
 
   function downloadPlan() {
     if (!result?.iris_plan) return;
-    const url = URL.createObjectURL(new Blob([JSON.stringify(result.iris_plan, null, 2)], { type: 'application/json' }));
+    const url = URL.createObjectURL(new Blob([JSON.stringify(planToSend(), null, 2)], { type: 'application/json' }));
     const a = document.createElement('a');
     a.href = url; a.download = `sahara-iris-plan-${TAX_YEAR}.json`; a.click();
     URL.revokeObjectURL(url);
@@ -235,7 +274,8 @@ export default function SaharaPage() {
       {stage === 'board' && (
         <>
           <p className={styles.note}>Fill each section; SAHARA&apos;s reader can read the documents marked for it.{' '}
-            <button className={styles.link} onClick={() => setStage('questions')}>Change my answers</button></p>
+            <button className={styles.link} onClick={() => setStage('questions')}>Change my answers</button>
+            {' · '}<button className={styles.link} onClick={startOver}>Start a new return</button></p>
           <p className={reader.state === 'error' || reader.state === 'off' ? styles.error : styles.muted} aria-live="polite">
             {reader.state === 'waking' && 'Document reader: waking up (about 2–3 minutes the first time). You can type figures meanwhile.'}
             {reader.state === 'ready' && 'Document reader: ready. PDFs and photos are read by SAHARA’s own model.'}
@@ -325,6 +365,20 @@ export default function SaharaPage() {
                 <h2 className={styles.h2}>Check before you submit</h2>
                 <ul className={styles.list}>{result.draft.checks.map((l, i) => <li key={i}>{l}</li>)}</ul>
               </>)}
+            </section>
+          )}
+          {irisAsks.length > 0 && (
+            <section className={styles.card}>
+              <h2 className={styles.h2}>What IRIS will also ask</h2>
+              <p className={styles.note}>Your tax doesn&apos;t depend on these, but IRIS&apos;s forms ask for them. Fill them here once
+                and the extension fills IRIS without asking you anything.
+                {irisMissing.length > 0 ? ` ${irisMissing.length} still empty.` : ' All filled.'}</p>
+              {irisAsks.map((d) => (
+                <label key={d.key} className={styles.irisField}>
+                  {d.ask}{(d.optional || isBankId(d)) && <span className={styles.muted}> (optional)</span>}
+                  <input value={irisDetails[d.key] ?? ''} placeholder={d.hint ?? ''} onChange={(e) => setIrisDetail(d.key, e.target.value)} />
+                </label>
+              ))}
             </section>
           )}
           <section className={styles.card}>

@@ -1,4 +1,5 @@
 """Character-CNN, linear and interpretable baselines and statement-local inference policy."""
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 import json
@@ -24,7 +25,10 @@ PHRASES = {
     'gift_received': ('GIFT', 'EIDI'), 'loan_received': ('LOAN', 'QARZ', 'BORROWING'),
     'foreign_remittance': ('INWARD REMIT', 'INWARD REMITTANCE', 'HOME REMITTANCE', 'FOREIGN REMITTANCE', 'OVERSEAS FAMILY'),
     'refund': ('REFUND', 'REVERSAL', 'POS RETURN'),
-    'household_expense': ('GROCERY', 'GROCERIES', 'SUPERMARKET', 'HOUSE RENT'),
+    # Card and wallet purchases as NayaPay / SadaPay / bank apps word them ("POS Paid to ...", "Retail Payment Paid to
+    # ...", "Online Paid to ..."): spending at a shop, petrol pump, pharmacy or website
+    'household_expense': ('GROCERY', 'GROCERIES', 'SUPERMARKET', 'HOUSE RENT', 'POS PAID TO', 'RETAIL PAYMENT PAID TO',
+                          'ONLINE PAID TO', 'POS PURCHASE', 'CARD PURCHASE'),
     'utility_bill': ('ELECTRICITY BILL', 'TELEPHONE BILL', 'MOBILE BILL', 'INTERNET BILL', 'GAS BILL', 'KE BILL', 'IESCO', 'LESCO', 'SNGPL', 'PTCL', 'JAZZ BILL'),
     'tax_paid': ('WHT', 'WITHHOLDING TAX', 'WITH HOLDING TAX', 'TAX DED', 'INCOME TAX', 'ADVANCE TAX', 'FED', 'EXCISE DUTY'),
     'zakat': ('ZAKAT', 'ZAKAT DED'), 'donation': ('DONATION', 'CHARITY PAYMENT', 'RELIEF FUND'),
@@ -107,14 +111,36 @@ def _resolve_spelling(s: str) -> tuple[str, str|None]:
     return ' '.join(tokens[:start]+phrase.split()+tokens[start+size:]), phrase
 
 
+# Wallet apps print a zero fee on every posting ("Raast Service Fee Rs. 0"): not a fee, not a second purpose
+_ZERO_FEE = re.compile(r'\b(?:SERVICE\s+)?(?:FEES?|CHARGES?)\s*:?\s*RS\.?\s*0(?:\.0+)?(?![\d.,])', re.I)
+# A card payment abroad shows what the bank added on top: "Fees and Government Taxes Rs. 4,241.38"
+CARD_EXTRAS = re.compile(r'\bFEES?\s+AND\s+GOVERNMENT\s+TAX(?:ES)?\s*:?\s*RS\.?\s*([\d,]+(?:\.\d+)?)', re.I)
+
+
+# A shop's name, not two purposes: "Sharja cash and carry"
+_SHOP_AND = re.compile(r'\bCASH\s+(?:AND|&)\s+CARRY\b', re.I)
+
+
 def evidence(row:Transaction) -> tuple[str|None,str]:
+    narration=_SHOP_AND.sub('CASH-N-CARRY', _ZERO_FEE.sub(' ', row.narration))
+    extras=CARD_EXTRAS.search(narration)
+    if extras:
+        narration=CARD_EXTRAS.sub(' ', narration)
+        found=evidence(replace(row, narration=narration))
+        if found[0] == 'household_expense':
+            return found[0], (f'Card payment. Rs {extras.group(1)} of it is bank fees and government taxes on a payment '
+                              'abroad: keep the bank\'s tax certificate if you claim any of it as tax already paid.')
+        return found
+    if narration != row.narration:
+        return evidence(replace(row, narration=narration))
     original=normalize(row.narration)
     # A reference number may include the common abbreviation "NO.". Removing that
     # pair keeps "REF NO 123" distinct from an actual "NO TAX" instruction.
     checked=re.sub(r'\b(?:REF|REFERENCE|TXN|TRACE|INSTRUMENT|CHEQUE) NO\b',' REF ',original)
     if _REVIEW_ACTION.search(checked) or re.search(r'\b(?:NO|NON|POS RETURN)\b',checked):
         return None,_BLOCKED+'reversal, negation, or uncertain posting status.'
-    if _BUNDLE.search(checked) or re.search(r'[+&]',row.narration):
+    # "+" joining two things is a bundle; "+4416..." is a phone number in a card merchant's name
+    if _BUNDLE.search(checked) or re.search(r'&|\+(?!\d)',row.narration):
         return None,_BLOCKED+'a combined narration needs the separate amounts.'
     if _FEE.search(checked) and _TAX.search(checked):
         return None,_BLOCKED+'fee and tax may be bundled.'

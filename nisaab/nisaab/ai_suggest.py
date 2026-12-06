@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import urllib.request
 from typing import Callable
 
@@ -58,6 +59,11 @@ def _request(url: str, token: str, items: list[dict], timeout: int) -> list[dict
         return json.load(r).get("results", [])
 
 
+def _say(why: str) -> None:
+    """One line on the service's console when the AI gives nothing (no posting data in it)."""
+    print("Nisaab AI suggestions:", why, file=sys.stderr, flush=True)
+
+
 def remote_suggester(url: str | None = None, token: str | None = None, batch: int = 40,
                      timeout: int = 150) -> Suggester | None:
     """A function rows -> {id: {category, alternative, confidence}}, or None when no server is configured."""
@@ -84,8 +90,10 @@ def remote_suggester(url: str | None = None, token: str | None = None, batch: in
                     results = _request(url, token, items, timeout)
                     break
                 except TimeoutError:  # the server took too long (cold start): don't wait a second time
+                    _say(f"no answer within {timeout} s (the reader on Modal may still be starting): press Balance again")
                     break
-                except Exception:  # unreachable server: those postings simply go to review
+                except Exception as e:  # unreachable server: those postings simply go to review
+                    _say(f"could not reach the reader: {type(e).__name__}: {getattr(e, 'code', '') or e}"[:200])
                     results = []
             for r in results:
                 answers[str(r.get("id"))] = r

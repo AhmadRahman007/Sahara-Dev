@@ -13,6 +13,7 @@ import { nisaabStatus,
   analyseWealth, CATEGORY_NAMES, csvHeaders, guessColumns, importCsv, INFLOWS, money, OUTFLOWS,
   type Analysis, type CsvMapping, type Decision, type OffStatement, type Snapshot, type Statement,
 } from '@/lib/nisaab';
+import { balanceHints, bestGuess, groupQuestions, headline, spreadCash, type Hint, type QuestionGroup } from '@/lib/nisaabHints';
 import styles from './wealth.module.css';
 
 const DATE_FORMATS = [
@@ -96,6 +97,7 @@ export default function WealthPage() {
   const [decisions, setDecisions] = useState<Record<string, Decision>>({});
   const [cashSpent, setCashSpent] = useState<OffStatement[]>([]);
   const [spendInput, setSpendInput] = useState<Record<string, string>>({});
+  const [cashInput, setCashInput] = useState('');
   const [result, setResult] = useState<Analysis | null>(null);
   // What was sold, and its cost (by posting ID): the gain or loss is the sale money minus this cost.
   const [saleCosts, setSaleCosts] = useState<Record<string, { asset: string; cost: number }>>({});
@@ -110,6 +112,24 @@ export default function WealthPage() {
   const [error, setError] = useState<string | null>(null);
   const [service, setService] = useState<{ running: boolean; ai: boolean } | null>(null);
   useEffect(() => { nisaabStatus().then(setService); }, []);
+  // The user's own name, as on the CNIC and as signed up: a transfer to or from it is suggested as their own account
+  const [holderNames, setHolderNames] = useState<string[]>([]);
+  // The name as the banks print it (it may differ from the CNIC: "Ahmad" / "Ahmed"); starts as the profile name
+  const [statementName, setStatementName] = useState('');
+  useEffect(() => {
+    (async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data } = await supabase.from('profiles').select('full_name_on_cnic, first_name, last_name')
+        .eq('id', user.id).maybeSingle();
+      const m = user.user_metadata ?? {};
+      const names = [data?.full_name_on_cnic ?? m.full_name_on_cnic,
+        [data?.first_name ?? m.first_name, data?.last_name ?? m.last_name].filter(Boolean).join(' ')];
+      const found = [...new Set(names.filter((n): n is string => typeof n === 'string' && n.trim().split(/\s+/).length >= 2))];
+      setHolderNames(found);
+      setStatementName((v) => v || found[0] || '');
+    })().catch(() => setHolderNames([]));
+  }, []);
   const [showLedger, setShowLedger] = useState(false);
   const [sent, setSent] = useState(false);
   const [year, setYear] = useState(SAHARA_YEAR);
@@ -205,9 +225,12 @@ export default function WealthPage() {
       const r = await analyseWealth(statements, snapshot(openCash, openAssets, openDebts),
         snapshot(closeCash, closeAssets, closeDebts), closingDate, taxpayer, next, spent, year,
         { saleCosts: Object.fromEntries(Object.entries(costs).map(([id, c]) => [id, c.cost])), ownCash: own,
-          ownCashAmounts: amounts, ai: aiCache.current });
+          ownCashAmounts: amounts, ai: aiCache.current,
+          holderNames: [...new Set([statementName.trim(), ...holderNames].filter((n) => n.split(/\s+/).length >= 2))] });
       if (seq !== runSeq.current) return;                 // a newer click is on its way: drop this answer
-      if (aiCache.current === null) aiCache.current = r.ai_suggestions ?? {};
+      // Keep the AI's answers only if it gave some: an empty answer (Modal still starting, or unreachable) is asked
+      // again on the next click instead of being kept for good
+      if (aiCache.current === null && r.ai_suggestions && Object.keys(r.ai_suggestions).length) aiCache.current = r.ai_suggestions;
       setResult(r);
       setSent(false);
     } catch (e) {
@@ -216,16 +239,60 @@ export default function WealthPage() {
     } finally { if (seq === runSeq.current) setBusy(null); }
   }
 
-  function decide(id: string, fingerprint: string, category: string) {
-    // "My own cash put in the bank": still money in, but a move from the pocket to the bank, not income
-    const own = category === OWN_CASH;
-    const nextOwn = own ? [...ownCash.filter((x) => x !== id), id] : ownCash.filter((x) => x !== id);
-    const next = { ...decisions, [id]: { category: own ? 'other_in' : category, evidence_id: own ? `own-cash-${id}` : 'confirmed-in-nisaab', expected_posting: fingerprint } };
-    const costs = category === 'asset_sale_proceeds' ? saleCosts : Object.fromEntries(Object.entries(saleCosts).filter(([k]) => k !== id));
+  // One answer for a whole group ("12 payments to Bilal Ahmed"): every posting in it gets the same category.
+  // Several groups at once for "Accept all suggestions": one run of the analysis, not one per question.
+  function decideGroups(answers: [QuestionGroup, string][]) {
+    const next = { ...decisions };
+    let nextOwn = ownCash;
+    for (const [g, category] of answers) {
+      const own = category === OWN_CASH;
+      for (const p of g.postings) {
+        next[p.transaction_id] = { category: own ? 'other_in' : category, evidence_id: own ? `own-cash-${p.transaction_id}` : 'confirmed-in-nisaab',
+          expected_posting: p.posting_fingerprint };
+        nextOwn = own ? [...nextOwn.filter((x) => x !== p.transaction_id), p.transaction_id] : nextOwn.filter((x) => x !== p.transaction_id);
+      }
+    }
     setDecisions(next);
     setOwnCash(nextOwn);
-    setSaleCosts(costs);
-    run(next, cashSpent, costs, nextOwn);
+    run(next, cashSpent, saleCosts, nextOwn);
+  }
+  const decideGroup = (g: QuestionGroup, category: string) => decideGroups([[g, category]]);
+
+  // "How to balance" fixes that change what the user entered in section 2: applied, then the analysis runs again
+  const rerunAfterEdit = useRef(false);
+  useEffect(() => {
+    if (!rerunAfterEdit.current) return;
+    rerunAfterEdit.current = false;
+    run();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openAssets, closeAssets, openDebts, closeDebts]);
+
+  function applyHint(h: Hint) {
+    if (h.kind === 'debt_is_asset') {
+      const moved = (rows: Rows) => rows.filter((r) => r.name.trim() === h.name).map((r) => ({ ...r, head: 'investment' }));
+      rerunAfterEdit.current = true;
+      setCloseAssets([...closeAssets, ...moved(closeDebts)]);
+      setCloseDebts(closeDebts.filter((r) => r.name.trim() !== h.name));
+      if (openDebts.some((r) => r.name.trim() === h.name)) {
+        setOpenAssets([...openAssets, ...moved(openDebts)]);
+        setOpenDebts(openDebts.filter((r) => r.name.trim() !== h.name));
+      }
+    } else if (h.kind === 'same_asset') {
+      rerunAfterEdit.current = true;
+      setOpenAssets(openAssets.map((r) => (r.name.trim() === h.from ? { ...r, name: h.to } : r)));
+    } else if (h.kind === 'cash_spent') {
+      const amount = Number((cashInput || String(h.amount)).replace(/,/g, ''));
+      if (!(amount > 0)) return;
+      const { parts, left } = spreadCash(amount, h.withdrawals);
+      if (left > 0) { setError(`That is more than the cash withdrawn: Rs ${left.toLocaleString('en-US')} left over.`); return; }
+      const next = [...cashSpent.filter((e) => !parts.some((p) => e.id === `cash-spent-${p.id}`)),
+        ...parts.map((p): OffStatement => ({ id: `cash-spent-${p.id}`, date: p.date, evidence_id: `cashbook-${p.id}`, amount: p.amount, kind: 'cash_expense' }))];
+      setCashSpent(next);
+      setCashInput('');
+      run(decisions, next);
+    } else if (h.kind === 'question_closes_gap') {
+      document.getElementById(`q-${h.key}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
   }
 
   function setSold(id: string, asset: string, cost: number) {
@@ -258,6 +325,23 @@ export default function WealthPage() {
 
   const rec = result?.reconciliation;
   const balanced = rec && Math.abs(rec.gap) < 1;
+  const groups = result ? groupQuestions(result) : [];
+  const head = result ? headline(result, statements.length, groups.length) : null;
+  // Each question's best guess, shown chosen; "Accept all suggestions" confirms them all in one go
+  const guesses = new Map(groups.map((g) => [g.key, bestGuess(g, taxpayer)] as const));
+  const guessed = groups.filter((g) => guesses.get(g.key));
+  const ownCashIn = statements.flatMap((st) => st.transactions).filter((t) => ownCash.includes(t.id)).reduce((s, t) => s + t.credit, 0);
+  const hints = result ? balanceHints(result, { openCash, closeCash, openAssets, closeAssets, openDebts, closeDebts, cashSpent, ownCashIn }, groups) : [];
+  const asked = new Set(groups.flatMap((g) => g.postings.map((p) => p.transaction_id)));
+  // "Before you file": one line per open question is already a question above, and the gap line is the box at the top
+  const findings = (result?.risk.findings ?? []).filter((f) =>
+    ![...asked].some((id) => f.reason.startsWith(`${id}:`)) && !/^Observed closing wealth differs/.test(f.reason));
+  // Questions still open: a balance before they are answered can be luck (gold counted as spending, say)
+  const open = groups.length > 0;
+  // Already a question above, or covered by the cash hint: not listed again
+  const moreChecks = (result?.gap_explanations.documentation ?? []).filter((d, i, all) =>
+    d.kind !== 'cash_spent' && !(d.transaction_id && asked.has(d.transaction_id))
+    && all.findIndex((x) => x.transaction_id === d.transaction_id && x.kind === d.kind) === i);
 
   async function sendToSahara() {
     // Only a balanced statement goes, and only through this browser (no database): Sahara's board picks it up.
@@ -284,7 +368,7 @@ export default function WealthPage() {
   // Any change that re-runs the analysis clears `sent`, so a new balanced result is sent again.
   const autoSend = useRef<Analysis | null>(null);
   useEffect(() => {
-    if (!result || !balanced || result.period.interim || year !== SAHARA_YEAR || autoSend.current === result) return;
+    if (!result || !balanced || open || result.period.interim || year !== SAHARA_YEAR || autoSend.current === result) return;
     autoSend.current = result;
     sendToSahara();
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -409,6 +493,10 @@ export default function WealthPage() {
           <label className={styles.field}>Closing date
             <input type="date" min={FIRST} max={LAST} value={closingDate} onChange={(e) => setClosingDate(e.target.value)} />
           </label>
+          <label className={styles.field}>Your name as on your statements
+            <input value={statementName} onChange={(e) => setStatementName(e.target.value)} placeholder="e.g. Sana Iqbal"
+              title="Transfers to or from this name are treated as moves between your own accounts" />
+          </label>
         </div>
         <div className={styles.columns}>
           <div>
@@ -432,11 +520,27 @@ export default function WealthPage() {
 
       {result && rec && (
         <>
+          {/* What Nisaab did by itself, in one line */}
+          {head && (
+            <section className={styles.card}>
+              <p className={styles.headline}>
+                Nisaab read <b>{head.total}</b> postings from {head.statements} statement{head.statements === 1 ? '' : 's'} and
+                sorted <b>{head.byItself}</b> by itself{head.pairs > 0 && <>, paired <b>{head.pairs}</b> transfers between your own accounts</>}
+                {head.tax > 0 && <> and found <b>{money(head.tax)}</b> of tax already taken from you</>}.
+                {head.answered > 0 && <> You answered {head.answered}.</>}
+                {' '}{head.questions > 0
+                  ? <b>{head.questions} question{head.questions === 1 ? '' : 's'} left.</b>
+                  : balanced ? <b>Nothing left to ask.</b> : null}
+              </p>
+            </section>
+          )}
+
           {/* 3. the reconciliation */}
           <section className={styles.card}>
             <h2 className={styles.h2}>3. Your wealth reconciliation</h2>
-            <div className={balanced ? styles.ok : styles.gap}>
-              {balanced ? 'Balanced: your wealth statement reconciles.'
+            <div className={balanced && !open ? styles.ok : styles.gap}>
+              {balanced && !open ? 'Balanced: your wealth statement reconciles.'
+                : balanced ? `It adds up for now, but ${groups.length} question${groups.length === 1 ? ' is' : 's are'} still open below: until you answer, those postings count as plain money in or out, so the answers can change this.`
                 : `Unexplained difference: ${money(rec.gap)}. FBR expects this to be zero.`}
             </div>
             <table className={styles.table}><tbody>
@@ -446,8 +550,28 @@ export default function WealthPage() {
               <tr className={styles.total}><td>Expected net wealth at closing</td><td>{money(rec.closing_expected)}</td></tr>
               <tr><td>Net wealth you declared at closing</td><td>{money(rec.closing_actual)}</td></tr>
             </tbody></table>
+            {!balanced && hints.length > 0 && (
+              <div className={styles.hints}>
+                <h3 className={styles.h3}>How to balance it</h3>
+                {hints.map((h, i) => (
+                  <div key={i} className={styles.hint}>
+                    <div>{h.text}</div>
+                    {h.kind === 'debt_is_asset' && <button className={styles.choice} onClick={() => applyHint(h)}>Move it to assets</button>}
+                    {h.kind === 'same_asset' && <button className={styles.choice} onClick={() => applyHint(h)}>Same thing: use &ldquo;{h.to}&rdquo;</button>}
+                    {h.kind === 'cash_spent' && (
+                      <div className={styles.choices}>
+                        <input className={styles.amount} inputMode="decimal" placeholder={String(h.amount)} value={cashInput}
+                          onChange={(e) => setCashInput(e.target.value)} />
+                        <button className={styles.choice} onClick={() => applyHint(h)}>I spent {cashInput ? 'this' : money(h.amount)} in cash</button>
+                      </div>
+                    )}
+                    {h.kind === 'question_closes_gap' && <button className={styles.choice} onClick={() => applyHint(h)}>Show me that question</button>}
+                  </div>
+                ))}
+              </div>
+            )}
             {result.period.interim && <p className={styles.note}>Interim: the tax year isn&apos;t over, so these are figures to date.</p>}
-            {balanced && !result.period.interim && year === SAHARA_YEAR && (
+            {balanced && !open && !result.period.interim && year === SAHARA_YEAR && (
               <div className={styles.actions}>
                 {sent
                   ? <span className={styles.note}>Sent to Sahara. <Link href="/dashboard/chat">Open Sahara →</Link> Your wealth statement section fills in from it (anything you typed there stays).</span>
@@ -456,28 +580,54 @@ export default function WealthPage() {
             )}
           </section>
 
-          {/* 4. postings to confirm */}
-          {result.review_queue.posting_count > 0 && (
+          {/* 4. questions: one per counterparty ("12 payments to Bilal Ahmed" is one question) */}
+          {groups.length > 0 && (
             <section className={styles.card}>
-              <h2 className={styles.h2}>4. Confirm {result.review_queue.posting_count} posting{result.review_queue.posting_count === 1 ? '' : 's'}</h2>
-              <p className={styles.note}>Nisaab wasn&apos;t sure about these. Choose what each one was; the reconciliation updates straight away.</p>
-              {result.review_queue.groups.flatMap((g) => g.postings).map((p) => {
-                const credit = result.ledger.find((r) => r.transaction.id === p.transaction_id)?.transaction.credit;
-                const options = choicesFor(p, !!credit);
-                const all = credit ? INFLOWS : OUTFLOWS;
+              <h2 className={styles.h2}>4. {groups.length} question{groups.length === 1 ? '' : 's'} for you</h2>
+              <p className={styles.note}>Nisaab couldn&apos;t be sure what these were from the statement. Only you know: choose once for
+                each, and the reconciliation updates straight away.{guessed.length > 0 && ' Where Nisaab has a best guess it is already picked (outlined): check them, then accept them together.'}</p>
+              {guessed.length > 0 && (
+                <div className={styles.acceptAll}>
+                  <button className={styles.primary} disabled={!!busy}
+                    onClick={() => decideGroups(guessed.map((g) => [g, guesses.get(g.key)!.category]))}>
+                    Accept all {guessed.length} suggestion{guessed.length === 1 ? '' : 's'}
+                  </button>
+                  <span className={styles.muted}>
+                    {groups.length - guessed.length > 0
+                      ? `${groups.length - guessed.length} more ${groups.length - guessed.length === 1 ? 'needs' : 'need'} your answer: Nisaab has no good guess for ${groups.length - guessed.length === 1 ? 'it' : 'them'}.`
+                      : 'Change any of them first by choosing another answer.'}
+                  </span>
+                </div>
+              )}
+              {groups.map((g) => {
+                const p = g.postings[0];
+                const guess = guesses.get(g.key);
+                const offered = choicesFor({ narration: g.narration, amount: g.each ?? g.total, review_options: g.options.map((category) => ({ category })) }, g.credit);
+                const options = guess && !offered.includes(guess.category) ? [guess.category, ...offered].slice(0, 4) : offered;
+                const all = g.credit ? INFLOWS : OUTFLOWS;
+                const many = g.postings.length > 1;
                 return (
-                  <div key={p.transaction_id} className={styles.posting}>
-                    <div><b>{p.narration}</b> <span className={styles.muted}>{p.date} · {credit ? 'in' : 'out'} {money(p.amount)}</span></div>
-                    <div className={styles.muted}>{p.reason}</div>
+                  <div key={g.key} id={`q-${g.key}`} className={styles.posting}>
+                    <div><b>{g.narration}</b></div>
+                    <div className={styles.muted}>
+                      {many ? `${g.postings.length} times, ${g.postings[0].date} to ${g.postings[g.postings.length - 1].date} · ` : `${p.date} · `}
+                      {g.credit ? 'in' : 'out'} {many && g.each ? `${money(g.each)} each, ` : ''}{money(g.total)}{many ? ' in all' : ''}
+                    </div>
+                    {g.reason && !/insufficient evidence|No explicit purpose/i.test(g.reason) && <div className={styles.muted}>{g.reason}</div>}
                     <div className={styles.choices}>
-                      {options.map((c) => <button key={c} className={styles.choice} onClick={() => decide(p.transaction_id, p.posting_fingerprint, c)}>{CATEGORY_NAMES[c] ?? c}</button>)}
-                      <select defaultValue="" onChange={(e) => e.target.value && decide(p.transaction_id, p.posting_fingerprint, e.target.value)}>
+                      {options.map((c) => (
+                        <button key={c} className={`${styles.choice} ${guess?.category === c ? styles.guessed : ''}`} onClick={() => decideGroup(g, c)}
+                          title={guess?.category === c ? `Nisaab's best guess: ${guess.why}` : undefined}>
+                          {CATEGORY_NAMES[c] ?? c}{guess?.category === c ? ' (suggested)' : ''}
+                        </button>
+                      ))}
+                      <select defaultValue="" onChange={(e) => e.target.value && decideGroup(g, e.target.value)}>
                         <option value="">Something else…</option>
                         {all.map((c) => <option key={c} value={c}>{CATEGORY_NAMES[c]}</option>)}
-                        {!!credit && <option value={OWN_CASH}>My own cash put in the bank (not income)</option>}
+                        {g.credit && <option value={OWN_CASH}>My own cash put in the bank (not income)</option>}
                       </select>
-                      {!!credit && /\bCASH\b/i.test(p.narration) && (
-                        <button className={styles.choice} onClick={() => decide(p.transaction_id, p.posting_fingerprint, OWN_CASH)}>My own cash put in the bank</button>
+                      {g.credit && /\bCASH\b/i.test(g.narration) && (
+                        <button className={styles.choice} onClick={() => decideGroup(g, OWN_CASH)}>My own cash put in the bank</button>
                       )}
                     </div>
                   </div>
@@ -541,11 +691,11 @@ export default function WealthPage() {
             </section>
           )}
 
-          {!balanced && result.gap_explanations.alternatives.length === 0 && result.gap_explanations.documentation.length > 0 && (
+          {!balanced && result.gap_explanations.alternatives.length === 0 && moreChecks.length > 0 && (
             <section className={styles.card}>
-              <h2 className={styles.h2}>Where the difference may come from</h2>
+              <h2 className={styles.h2}>More things to check</h2>
               <p className={styles.note}>Check these. Add only what you can back up with receipts or your own records.</p>
-              {result.gap_explanations.documentation.map((d, i) => {
+              {moreChecks.map((d, i) => {
                 const tx = result.ledger.find((r) => r.transaction.id === d.transaction_id)?.transaction;
                 return (
                   <div key={i} className={styles.posting}>
@@ -581,7 +731,7 @@ export default function WealthPage() {
           <section className={styles.card}>
             <h2 className={styles.h2}>Before you file</h2>
             <p>Review level: <b className={result.risk.level === 'high' ? styles.warn : undefined}>{result.risk.level ?? 'low'}</b></p>
-            {result.risk.findings.length > 0 && <ul className={styles.list}>{result.risk.findings.map((f, i) => <li key={i}><span className={styles.muted}>[{f.severity}]</span> {f.reason}</li>)}</ul>}
+            {findings.length > 0 && <ul className={styles.list}>{findings.map((f, i) => <li key={i}><span className={styles.muted}>[{f.severity}]</span> {f.reason}</li>)}</ul>}
             {result.withholding.deductions.length > 0 && (
               <>
                 <p>Tax taken from you that Nisaab found in your statements (by section of the law):</p>

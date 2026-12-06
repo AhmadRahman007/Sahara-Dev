@@ -56,7 +56,8 @@ def assess(rows: list[CategorisedTransaction], rec: Reconciliation, context: dic
         refs = list(dict.fromkeys(asset.get("funding_ids", [])))
         invalid = [i for i in refs if i not in by_id or reference_counts[i] > 1]
         valid = [by_id[i] for i in refs if i not in invalid]
-        payments = sum(allocated_component(r, "capital") for r in valid if r.category in ("asset_purchase", "investment"))
+        payments = sum(allocated_component(r, "capital") for r in valid
+                       if r.category in ("asset_purchase", "investment", "loan_given_or_repaid"))
         loans = sum(allocated_component(r, "capital") for r in valid if r.category == "loan_received")
         if payments >= required and not invalid:
             continue

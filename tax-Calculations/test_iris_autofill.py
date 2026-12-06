@@ -491,11 +491,17 @@ def test_rent_deduction_rows_and_items_are_on_the_captured_screens():
         assert f'id=\\"{code}\\"' in rows and item in items, (code, item)
 
 
-def test_sold_property_register_line_is_set_to_zero_and_not_added_twice():
+def test_sold_property_register_line_keeps_its_cost_and_is_not_added_twice():
     p, _ = sold_plot_plan()
     reg = next(e for e in entries(p) if e["label"].startswith("Sold property for the register"))
-    assert reg["target"] == "new" and reg["new_code"] == "7109"
-    assert reg["cells"] == [{"col": 0, "value": 0, "label": "Plot F-17: value at 30 June 2026 (sold)"}]
+    # The register line keeps its cost: Capital Gain 4042 takes its cost from it (live 6 Dec 2026) ...
+    assert reg["target"] == "none" and not reg["cells"] and "new_code" not in reg
+    # ... and only after 4042 is that line set to 0 (IRIS keeps it in closing wealth otherwise)
+    i_cg = next(i for i, s in enumerate(p["steps"]) if s["screen"][0] == "Capital Gain")
+    later = p["steps"][i_cg + 1]
+    assert later["screen"] == ["116 - Wealth Statement", "Personal Assets / Liabilities"]
+    assert later["cells"] == [{"col": 0, "value": 0, "label": "Plot F-17: value at 30 June 2026 (sold)", "code": "7109",
+                               "has": reg["seen"]}]
     assert all(k in {d["key"] for d in p["details"]} for k in reg["seen"])
     owned = next(e for e in entries(p) if e["label"] == "Property: Plot")
     assert owned["target"] == "none" and owned["seen"]
