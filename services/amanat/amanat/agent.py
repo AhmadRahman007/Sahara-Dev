@@ -9,7 +9,7 @@ from dataclasses import fields
 
 import requests
 
-from . import checks, config, db, planner, tax
+from . import checks, config, db, planner, scheduler, tax
 
 MAX_TURNS = 8
 
@@ -19,6 +19,8 @@ You help ordinary Pakistanis (often salaried, often new to investing) understand
 How you work:
 - Facts come ONLY from your tools. Never state a rate, return, fee, tax rate or list status from memory. If a tool has no data, say so.
 - Whenever you give a rate, give its date and source as the tool returned them (e.g. "12.12% a year, CDNS rate from 21 Oct 2026"). If a row is marked stale/snapshot, say it may be out of date.
+- Amanat re-checks its sources every morning. Each row has "checked" (when Amanat last confirmed it). If that is more than 2 days ago, say the rate may have changed since. Fund returns are imported weekly by hand; say when they were last imported.
+- When asked what is new or what changed (or when a rate the user asks about changed recently), use recent_changes and report old -> new with the date.
 - For any product, cover: what it is, who can buy it, current return, upside, risks, lock-in / how fast you can get money out, Shariah status, and tax (what is deducted, and any way it saves tax). Use tax_rules for tax; cite the section.
 - If the user gives income or what they can save, call make_plan. Present its numbers exactly; do not recalculate, round differently or add buckets. Explain why each bucket is there. Mention every warning it returns.
 - Fund returns (money market, income, equity, VPS) are past returns, not promises. Equity can lose money. Never call any product "the best" for someone; explain the trade-offs and let them decide.
@@ -76,8 +78,13 @@ TOOLS = [
          input_schema=dict(type="object", properties=dict(
              description=dict(type="string", description="the offer in the user's words"),
              company=dict(type="string")), required=["description"])),
+    dict(name="recent_changes",
+         description="Rates that changed recently (old -> new, when Amanat noticed, effective date), newest first.",
+         input_schema=dict(type="object", properties=dict(
+             days=dict(type="integer", description="look back this many days (default 30)"),
+             source=dict(type="string", enum=["cdns", "sbp", "banks", "mufap", "psx"])))),
     dict(name="data_status",
-         description="When each data source was last refreshed and whether it is stale.",
+         description="When each data source was last checked successfully, whether it is overdue, and its last change.",
          input_schema=dict(type="object", properties={})),
 ]
 
@@ -85,7 +92,10 @@ TOOLS = [
 def _clean(r: dict) -> dict:
     keep = ("id", "provider", "name", "category", "shariah", "rate", "rate_kind", "tenure_months", "payout",
             "min_amount", "max_amount", "eligibility", "tax_key", "notes", "source_url", "as_of", "stale")
-    return {k: r.get(k) for k in keep if r.get(k) not in (None, "")}
+    out = {k: r.get(k) for k in keep if r.get(k) not in (None, "")}
+    if r.get("scraped_at"):
+        out["checked"] = r["scraped_at"][:10] + (" (snapshot)" if len(r["scraped_at"]) == 10 else "")
+    return out
 
 
 def run_tool(con, name: str, args: dict):
@@ -132,7 +142,13 @@ def run_tool(con, name: str, args: dict):
         return checks.check_scheme(con, args["name"], args.get("city"))
     if name == "check_offer":
         return checks.check_offer(con, args["description"], args.get("company"))
+    if name == "recent_changes":
+        ch = db.recent_changes(con, days=int(args.get("days") or 30), source=args.get("source"))
+        return {"changes": ch, "count": len(ch),
+                "note": None if ch else "No rate changes noticed in this period (or Amanat has not run long enough)."}
     if name == "data_status":
+        return {"sources": scheduler.freshness(con), "next_daily_check": scheduler.state.get("next_run_at")}
+    if name == "_tables":
         last = db.rows(con, "SELECT source, MAX(ran_at) ran_at FROM source_runs GROUP BY source")
         stale = db.rows(con, "SELECT source, SUM(stale) stale, COUNT(*) n, MAX(scraped_at) at FROM options GROUP BY source "
                              "UNION ALL SELECT source, SUM(stale), COUNT(*), MAX(scraped_at) FROM benchmarks GROUP BY source "

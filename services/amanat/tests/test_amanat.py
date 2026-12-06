@@ -576,3 +576,48 @@ def test_list_source_drops_rows_from_older_runs(tmp_path):
     ids = {r[0]: r[1] for r in c.execute("SELECT id, stale FROM options")}
     assert "bank_abl_islamic:old-name" not in ids and ids["bank_abl_islamic:new-name"] == 0
     assert ids["bank_hbl:pls"] == 1  # HBL refused this time: kept, marked stale
+
+
+# ---------------- change tracking and schedule ----------------
+def test_rate_change_recorded_between_live_runs(tmp_path):
+    c = db.connect(tmp_path / "c.db")
+    db.load_seed(c, DATA / "seed.json")
+    row = dict(id="cdns:ric", provider="National Savings (CDNS)", name="Regular Income Certificate", category="nss",
+               shariah=0, tax_key="nss_profit")
+    db.merge_source(c, "options", "cdns", [dict(row, rate=12.30, as_of="2026-12-01")])  # snapshot -> live: not a change
+    assert db.recent_changes(c) == []
+    db.merge_source(c, "options", "cdns", [dict(row, rate=12.30, as_of="2026-12-01")])  # same rate: nothing
+    db.merge_source(c, "options", "cdns", [dict(row, rate=12.12, as_of="2026-12-18")])  # live -> live change
+    ch = db.recent_changes(c)
+    assert len(ch) == 1 and ch[0]["old_value"] == 12.30 and ch[0]["new_value"] == 12.12 and ch[0]["as_of"] == "2026-12-18"
+    from amanat import agent
+    assert agent.run_tool(c, "recent_changes", {"source": "cdns"})["count"] == 1
+
+
+def test_schedule_due_and_next_run(tmp_path):
+    from datetime import datetime, timedelta, timezone
+    from amanat import scheduler
+    c = db.connect(tmp_path / "s.db")
+    assert set(scheduler.due(c)) == set(scheduler.SCHEDULE)  # never run: everything is due
+    now = datetime.now(timezone.utc)
+    for src, hours in (("cdns", 3), ("sbp", 30), ("banks", 3), ("psx", 3), ("property", 48)):
+        c.execute("INSERT INTO source_runs (source, ran_at, ok, rows) VALUES (?,?,1,1)",
+                  (src, (now - timedelta(hours=hours)).isoformat(), ))
+    c.commit()
+    assert scheduler.due(c, now) == ["sbp"]  # only sbp is older than a day; property is weekly
+    assert set(scheduler.due(c, now, daily_run=True)) == {"cdns", "sbp", "banks", "psx"}
+    assert scheduler.next_run(datetime(2026, 12, 6, 6, 30), 7) == datetime(2026, 12, 6, 7, 0)
+    assert scheduler.next_run(datetime(2026, 12, 6, 16, 0), 7) == datetime(2026, 12, 7, 7, 0)
+    f = {s["source"]: s for s in scheduler.freshness(c)}
+    assert not f["cdns"]["overdue"] and f["mufap"]["overdue"] and f["mufap"]["mode"] == "weekly import by hand"
+
+
+def test_status_endpoint(monkeypatch):
+    monkeypatch.setenv("AMANAT_AUTO_REFRESH", "0")
+    from fastapi.testclient import TestClient
+    import app as amanat_app
+    with TestClient(amanat_app.app) as client:
+        j = client.get("/api/status").json()
+        assert {s["source"] for s in j["sources"]} >= {"cdns", "banks", "mufap"}
+        assert j["refresh"]["auto"] is False and "changes" in j
+        assert client.post("/api/mufap-import", content=b"tiny").status_code == 400

@@ -359,21 +359,51 @@ async function loadRates() {
       <td>${o.tenure_months === 0 ? "none" : o.tenure_months ? (o.tenure_months % 12 ? o.tenure_months + " mo" : o.tenure_months / 12 + " yr") : "–"}</td><td>${esc(o.as_of || "–")}</td>
       <td>${o.source_url ? `<a href="${esc(o.source_url)}" target="_blank">source</a>` : ""}</td></tr>`).join("") + "</table>";
 }
+const ago = h => h == null ? "never" : h < 1 ? "under an hour ago" : h < 48 ? Math.round(h) + " h ago" : Math.round(h / 24) + " days ago";
 async function loadStatus() {
   const j = await (await fetch("/api/status")).json();
   chatEnabled = j.chat_enabled;
-  const last = Object.fromEntries((j.last_runs || []).map(r => [r.source, r.ran_at]));
   const rows = {};
-  for (const t of j.tables) { const r = rows[t.source] ||= {n: 0, stale: 0, at: ""}; r.n += t.n; r.stale += t.stale || 0; if ((t.at || "") > r.at) r.at = t.at; }
-  $("#dataOut").innerHTML = `<p class="small">Each source is read by <code>python refresh.py</code>. A source that fails keeps its last good data, marked as a snapshot.</p>
-    <table class="tbl"><tr><th>Source</th><th>Rows</th><th>Of which snapshot / stale</th><th>Data from</th><th>Last refresh attempt</th></tr>` +
-    Object.entries(rows).map(([s, r]) => `<tr><td>${esc(s)}</td><td>${r.n}</td><td>${r.stale ? `<span class="badge stale">${r.stale}</span>` : "0"}</td><td>${esc((r.at || "").slice(0, 10))}</td><td>${esc((last[s] || "never").slice(0, 16).replace("T", " "))}</td></tr>`).join("") +
-    `</table><button class="btn ghost" style="margin-top:12px" id="refBtn">${j.refresh.running ? "Refreshing…" : "Refresh data now"}</button>
-    ${j.refresh.last_report ? `<table class="tbl" style="margin-top:12px"><tr><th>Source</th><th>Result</th><th>Notes</th></tr>${j.refresh.last_report.map(r => `<tr><td>${esc(r.source)}</td><td>${r.ok ? "OK, " + r.fresh + " rows" : "failed (kept " + r.kept_stale + " old rows)"}</td><td class="small">${esc(r.notes.join("; "))}</td></tr>`).join("")}</table>` : ""}`;
-  $("#refBtn").onclick = async () => { await fetch("/api/refresh", {method: "POST"}); $("#refBtn").textContent = "Refreshing… (takes a minute)"; setTimeout(loadStatus, 30000); };
-  const total = Object.values(rows).reduce((a, r) => a + r.n, 0), stale = Object.values(rows).reduce((a, r) => a + r.stale, 0);
-  $("#dataWho").textContent = `${total} data rows · ${stale ? stale + " from snapshot" : "all fresh"}${chatEnabled ? " · " + (j.model || "") : " · chat off (no model in frontend/.env.local)"}`;
+  for (const t of j.tables) { const r = rows[t.source] ||= {n: 0, stale: 0}; r.n += t.n; r.stale += t.stale || 0; }
+  const rf = j.refresh;
+  const srcRows = j.sources.map(s => {
+    const c = s.last_change, r = rows[s.source] || {n: 0, stale: 0};
+    return `<tr><td><b>${esc(s.source)}</b><div class="small">${esc(s.mode)}</div></td><td>${r.n}${r.stale ? ` <span class="badge stale">${r.stale} old</span>` : ""}</td>
+      <td>${esc(ago(s.age_hours))}${s.overdue ? ' <span class="badge stale">overdue</span>' : ""}</td>
+      <td class="small">${c ? `${esc(c.name || "")}: ${fmt(c.old_value)} → <b>${fmt(c.new_value)}</b> (${esc((c.noticed_at || "").slice(0, 10))})` : "–"}</td></tr>`;
+  }).join("");
+  const mufap = j.sources.find(s => s.source === "mufap");
+  const changes = (j.changes || []).map(c => `<tr><td>${esc((c.noticed_at || "").slice(0, 10))}</td><td>${esc(c.provider || c.source)}</td><td>${esc(c.name || c.item_id)}</td><td>${fmt(c.old_value)} → <b>${fmt(c.new_value)}</b></td><td>${esc(c.as_of || "")}</td></tr>`).join("");
+  $("#dataOut").innerHTML = `
+    <p class="small">Amanat re-checks its sources ${rf.auto ? `every day at 7:00 while it runs${rf.next_run_at ? ` (next: ${esc(rf.next_run_at.replace("T", " "))})` : ""}` : "only when you press Refresh (automatic checks are switched off)"}.
+      ${rf.running ? "<b>Checking now…</b>" : rf.last_run_at ? `Last check: ${esc(rf.last_run_at.slice(0, 16).replace("T", " "))} UTC (${esc(rf.trigger || "")}).` : ""}</p>
+    <table class="tbl"><tr><th>Source</th><th>Rows</th><th>Last successful check</th><th>Latest change</th></tr>${srcRows}</table>
+    <button class="btn ghost" style="margin-top:12px" id="refBtn" ${rf.running ? "disabled" : ""}>${rf.running ? "Checking…" : "Check all sources now"}</button>
+    <section class="card" style="margin-top:16px;max-width:640px">
+      <h4>Weekly MUFAP import (fund and VPS returns)</h4>
+      <div class="small">MUFAP blocks scripts, so fund returns come from the page you save. Last import: <b>${esc(ago(mufap && mufap.age_hours))}</b>${mufap && mufap.overdue ? ' <span class="badge stale">due</span>' : ""}.<br>
+      1. Open <a href="https://www.mufap.com.pk/Industry/IndustryStatDaily?tab=1" target="_blank">MUFAP's performance summary</a> · 2. Ctrl+S (Webpage, Complete) · 3. choose the saved .html below.</div>
+      <input type="file" id="mufapFile" accept=".html,.htm,.xlsx,.csv" style="margin-top:8px"><button class="btn" id="mufapBtn" style="margin-top:8px">Import</button>
+      <div id="mufapOut" class="small" style="margin-top:6px"></div>
+    </section>
+    <h4 style="margin-top:18px">Rate changes Amanat noticed (last 60 days)</h4>
+    ${changes ? `<table class="tbl"><tr><th>Noticed</th><th>Provider</th><th>Product</th><th>Rate %</th><th>Effective</th></tr>${changes}</table>` : '<div class="small">None yet: changes show up once two daily checks have run.</div>'}
+    ${rf.last_report ? `<h4 style="margin-top:18px">Last check, per source</h4><table class="tbl"><tr><th>Source</th><th>Result</th><th>Notes</th></tr>${rf.last_report.map(r => `<tr><td>${esc(r.source)}</td><td>${r.ok ? "OK, " + r.fresh + " rows" : r.skipped ? "skipped" : "failed (kept " + r.kept_stale + " old rows)"}</td><td class="small">${esc(r.notes.join("; "))}</td></tr>`).join("")}</table>` : ""}`;
+  $("#refBtn").onclick = async () => { await fetch("/api/refresh", {method: "POST"}); $("#refBtn").textContent = "Checking… (about a minute)"; $("#refBtn").disabled = true; poll(); };
+  $("#mufapBtn").onclick = async () => {
+    const f = $("#mufapFile").files[0]; if (!f) { $("#mufapOut").textContent = "Choose the saved MUFAP page first."; return; }
+    $("#mufapOut").textContent = "Importing…";
+    const r = await fetch("/api/mufap-import", {method: "POST", headers: {"x-filename": f.name}, body: f});
+    const k = await r.json();
+    $("#mufapOut").innerHTML = r.ok ? `Imported <b>${k.funds}</b> funds.` : `<span style="color:var(--bad)">${esc(k.detail)}</span>`;
+    if (r.ok) setTimeout(loadStatus, 600);
+  };
+  const total = Object.values(rows).reduce((a, r) => a + r.n, 0);
+  const overdue = j.sources.filter(s => s.overdue && s.mode !== "not available (refuses scripts)").length;
+  $("#dataWho").textContent = `${total} data rows · ${overdue ? overdue + " source(s) overdue" : "all sources current"}${chatEnabled ? " · " + (j.model || "") : " · chat off (no model in frontend/.env.local)"}`;
+  return rf.running;
 }
+async function poll() { for (let i = 0; i < 40; i++) { await new Promise(r => setTimeout(r, 5000)); if (!(await loadStatus())) break; } }
 loadStatus();
 </script>
 </body>

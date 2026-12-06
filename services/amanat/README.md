@@ -21,6 +21,25 @@ uvicorn app:app --port 8005      # or .\start.ps1, or start-all.ps1 from the rep
 Open http://localhost:8005. Without a model set, the plan, today's rates, the scheme check and the offer check
 still work; only the chat is off.
 
+## Automatic daily re-check
+
+While Amanat runs, it keeps its data current by itself (`amanat/scheduler.py`):
+
+| Source | How often | How |
+|---|---|---|
+| National Savings, SBP, banks, PSX | every day at 07:00 | automatic |
+| CDA / RDA / LDA housing lists | weekly | automatic |
+| MUFAP (funds, VPS) | weekly | **by hand**: Data sources tab → choose the saved MUFAP page → Import |
+| SECP | – | refuses scripts; not loaded |
+
+- At startup it refreshes any source that's out of date. A source that fails is retried every 3 hours until it succeeds.
+- Each refresh compares new rates with the previous live ones and records changes (`rate_changes` table). The chat
+  can report them ("what changed?"), and the Data sources tab lists them.
+- The chat always gives a rate's date. If a source hasn't been confirmed in more than 2 days, it says the rate may
+  have changed since.
+- Settings: `AMANAT_REFRESH_HOUR=7` (local time) and `AMANAT_AUTO_REFRESH=0` (to switch it off). "Check all sources now" on
+  the Data sources tab, or `python refresh.py`, runs a refresh by hand.
+
 **MUFAP refuses automated requests (HTTP 403)**, and Amanat doesn't try to get around that. Instead, import the
 page you open yourself:
 1. Open https://www.mufap.com.pk/Industry/IndustryStatDaily?tab=1 in your browser.
@@ -54,7 +73,8 @@ Optional:
 | Checks | `amanat/checks.py` | Housing scheme vs authority lists; offer vs fraud red flags and SECP's list. |
 | Agent | `amanat/agent.py`, `amanat/config.py` | Vakil's model (Gemini via the OpenAI-compatible endpoint, or Claude) with 8 tools. Facts come only from tools. It presents plan numbers exactly as returned. |
 | Server + page | `app.py`, `web/index.html` | SAHARA look. Tabs: Ask Amanat, My plan, Today's rates, Data sources (with a Refresh button). |
-| Tests | `tests/test_amanat.py` | 33 tests: parsers on sample pages, tax maths, planner, checks, agent loop (Claude and Gemini paths), shared config, refresh fallback. `python -m pytest -q` |
+| Scheduler | `amanat/scheduler.py` | Daily 07:00 re-check, startup catch-up, 3-hour retries, freshness per source. |
+| Tests | `tests/test_amanat.py` | 45 tests: parsers on sample pages, tax maths, planner, checks, agent loop (Claude and Gemini paths), shared config, refresh fallback. `python -m pytest -q` |
 
 ## Personal plan rules
 

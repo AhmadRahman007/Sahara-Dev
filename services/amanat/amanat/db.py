@@ -57,6 +57,18 @@ CREATE TABLE IF NOT EXISTS schemes (
     scraped_at TEXT,
     stale INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS rate_changes (
+    n INTEGER PRIMARY KEY AUTOINCREMENT,
+    item_id TEXT NOT NULL,        -- options.id or benchmarks.id
+    source TEXT NOT NULL,
+    provider TEXT,
+    name TEXT,
+    old_value REAL,
+    new_value REAL,
+    unit TEXT,
+    as_of TEXT,                   -- the new rate's effective date, if the source gives one
+    noticed_at TEXT NOT NULL      -- when Amanat's refresh saw the change
+);
 CREATE TABLE IF NOT EXISTS source_runs (
     source TEXT,
     ran_at TEXT,
@@ -125,8 +137,22 @@ def merge_source(con, table: str, source: str, rows: list[dict], drop_seed: bool
     cols = _cols(con, table)
     ts = now()
     new_ids = {r["id"] for r in rows}
+    field = {"options": "rate", "benchmarks": "value"}.get(table)
+    before = {}
+    if field:
+        before = {r[0]: (r[1], r[2]) for r in con.execute(
+            f"SELECT id, {field}, scraped_at FROM {table} WHERE source = ?", (source,))}
     with con:
         for r in rows:
+            # record a change only between two live readings (a snapshot row being replaced is not a change)
+            old = before.get(r["id"])
+            new_val = r.get(field) if field else None
+            if old and old[0] is not None and new_val is not None and len(old[1] or "") > 10 \
+                    and abs(old[0] - new_val) >= 0.005:
+                con.execute("INSERT INTO rate_changes (item_id, source, provider, name, old_value, new_value, unit, "
+                            "as_of, noticed_at) VALUES (?,?,?,?,?,?,?,?,?)",
+                            (r["id"], source, r.get("provider"), r.get("name") or r.get("label"), old[0], new_val,
+                             r.get("unit") or "% p.a.", r.get("as_of"), ts))
             r = {**r, "source": source, "scraped_at": ts, "stale": 0}
             keys = [k for k in r if k in cols]
             con.execute(
@@ -187,3 +213,16 @@ def load_seed(con, seed_path: Path) -> None:
 
 def rows(con, sql: str, params=()) -> list[dict]:
     return [dict(r) for r in con.execute(sql, params)]
+
+
+def recent_changes(con, days: int = 30, source: str | None = None, limit: int = 50) -> list[dict]:
+    from datetime import datetime, timedelta, timezone
+    since = (datetime.now(timezone.utc) - timedelta(days=days)).replace(microsecond=0).isoformat()
+    sql = "SELECT * FROM rate_changes WHERE noticed_at >= ?"
+    params: list = [since]
+    if source:
+        sql += " AND source = ?"
+        params.append(source)
+    sql += " ORDER BY noticed_at DESC, n DESC LIMIT ?"
+    params.append(limit)
+    return rows(con, sql, params)

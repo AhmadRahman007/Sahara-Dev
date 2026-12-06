@@ -10,23 +10,37 @@ import os
 import threading
 from dataclasses import fields
 
-from fastapi import FastAPI, HTTPException
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
-from amanat import DATA, ROOT, agent, checks, config, db, planner
+from amanat import DATA, ROOT, agent, checks, config, db, planner, scheduler
 
 SOURCE = config.load()
 cfg = config.llm()
 print(f"Amanat: language model {'%s (%s)' % (cfg['model'], cfg['provider']) if cfg else 'not set'}"
       f"{' from ' + SOURCE if SOURCE else ''}; law KB at {config.kb_url()}")
 
-app = FastAPI(title="Amanat", docs_url=None, redoc_url=None)
+@asynccontextmanager
+async def lifespan(_app):
+    job = None
+    if scheduler.enabled():
+        job = scheduler.Scheduler()
+        job.start()
+        print(f"Amanat: daily re-check at {job.hour:02d}:00; stale sources refresh a few seconds after start")
+    yield
+    if job:
+        job.stop()
+
+
+app = FastAPI(title="Amanat", docs_url=None, redoc_url=None, lifespan=lifespan)
 ORIGINS = os.environ.get("ALLOWED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000").split(",")
 app.add_middleware(CORSMiddleware, allow_origins=ORIGINS, allow_methods=["POST", "GET"], allow_headers=["Content-Type"])
 _lock = threading.Lock()
-_refreshing = {"running": False, "report": None}
 
 
 def con():
@@ -100,29 +114,54 @@ def offer(body: OfferIn):
 @app.get("/api/status")
 def status():
     c = con()
-    out = agent.run_tool(c, "data_status", {})
-    out["refresh"] = {"running": _refreshing["running"], "last_report": _refreshing["report"]}
-    c = config.llm()
-    out["chat_enabled"] = c is not None
-    out["model"] = c["model"] if c else None
+    out = agent.run_tool(c, "_tables", {})
+    out["sources"] = scheduler.freshness(c)
+    out["changes"] = db.recent_changes(c, days=60, limit=30)
+    st = scheduler.state
+    out["refresh"] = {"running": st["running"], "last_report": st["last_report"], "last_run_at": st["last_run_at"],
+                      "next_run_at": st["next_run_at"], "trigger": st["trigger"], "auto": scheduler.enabled()}
+    m = config.llm()
+    out["chat_enabled"] = m is not None
+    out["model"] = m["model"] if m else None
     return out
 
 
+@app.get("/api/changes")
+def changes(days: int = 30, source: str | None = None):
+    return {"changes": db.recent_changes(con(), days=days, source=source)}
+
+
 @app.post("/api/refresh")
-def refresh():
-    if _refreshing["running"]:
-        return {"started": False, "message": "already running"}
+def refresh(source: str | None = None):
+    if scheduler.state["running"]:
+        return {"started": False, "message": "a refresh is already running"}
+    names = [source] if source else list(scheduler.SCHEDULE)
+    threading.Thread(target=scheduler.run, args=(names, "button"), daemon=True).start()
+    return {"started": True, "sources": names}
 
-    def job():
-        import refresh as r
-        _refreshing["running"] = True
-        try:
-            _refreshing["report"] = r.run(quiet=True)
-        finally:
-            _refreshing["running"] = False
 
-    threading.Thread(target=job, daemon=True).start()
-    return {"started": True}
+@app.post("/api/mufap-import")
+async def mufap_import(request: Request):
+    """Weekly MUFAP import: the page saved from the browser, sent as the request body."""
+    body = await request.body()
+    if len(body) < 1000:
+        raise HTTPException(400, "Empty file. Save the MUFAP performance page (Ctrl+S) and choose that file.")
+    if len(body) > 30_000_000:
+        raise HTTPException(400, "File too large.")
+    name = request.headers.get("x-filename", "mufap.html")
+    suffix = Path(name).suffix.lower() if Path(name).suffix.lower() in (".html", ".htm", ".xlsx", ".csv") else ".html"
+    tmp = DATA / f"mufap_upload{suffix}"
+    tmp.write_bytes(body)
+    try:
+        report = scheduler.run(["mufap"], "mufap import", mufap_file=str(tmp))
+    finally:
+        tmp.unlink(missing_ok=True)
+    if report is None:
+        raise HTTPException(409, "A refresh is running; try again in a minute.")
+    r = report[0]
+    if not r["ok"]:
+        raise HTTPException(400, "; ".join(r["notes"])[:400])
+    return {"ok": True, "funds": r["fresh"]}
 
 
 if __name__ == "__main__":
