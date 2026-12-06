@@ -5,15 +5,14 @@ Branch `Final_Ahmed_Rehman`: the one branch the whole app runs from. Brought tog
 (on-device voice, already merged into the rebuild) and `laiba-kb` (the law knowledge base, `DRAG/sqlite_build`).
 Those branches are unchanged.
 
-## The three assistants
+## The four assistants
 
 | | What it does | Code |
 |---|---|---|
 | **Sahara** | Files the TY2026 return: yes/no questions (each with why, read aloud, answered by tap or by voice in English or Urdu; a question about the question is answered from the law), then the board where SAHARA's reader reads each document, then the tax, the wealth check and the plan for the IRIS extension | `frontend/app/dashboard/chat`, `services/sahara_return`, `tax-Calculations` |
 | **Nisaab** | Balances the wealth statement from bank statements (CSV or PDF). Postings the rules can't sort get AI suggestions from the Modal reader. Once it balances it is sent to Sahara automatically and fills Sahara's wealth section | `frontend/app/dashboard/wealth`, `services/nisaab`, `nisaab/` |
 | **Vakil** | A chat about Pakistani tax law, answered from Laiba's knowledge base (the provisions are always shown, with Finance Act 2026 / SRO changes), plus the 5-year tax planner (PPO trained from scratch) | `frontend/app/dashboard/vakil`, `frontend/app/api/vakil/chat`, `frontend/lib/llm.ts`, `DRAG/sqlite_build`, `planner/`, `services/planner` |
-
-| **Amanat** | Savings and investment guide (standalone page). Scrapes National Savings, SBP, MUFAP, bank rate sheets, PSX and the CDA/RDA/SECP lists, explains each option (return, risk, lock-in, Shariah, tax) and builds a personal plan from income and what the user can spare; code computes every number, the model (same as Vakil's) only explains. Also checks housing schemes and investment offers | `services/amanat` (see its README) |
+| **Amanat** | Savings and investment guide. Re-checks National Savings, SBP, bank rate sheets, PSX and the CDA list every morning (MUFAP fund returns imported weekly), explains each option (return, risk, lock-in, Shariah, tax) and builds a personal plan from income and what the user can spare; code computes every number, the model (same as Vakil's) only explains. Also checks housing schemes and investment offers | `frontend/app/dashboard/amanat`, `services/amanat` (see its README) |
 
 Voice (Laiba): `frontend/lib/voice`, `components/VoiceButton.tsx`, `components/SpeakButton.tsx`; details in
 `frontend/lib/voice/README.md`. The audio never leaves the browser.
@@ -27,7 +26,7 @@ Voice (Laiba): `frontend/lib/voice`, `components/VoiceButton.tsx`, `components/S
 | Planner (TY2027 calculator + PPO model) | 8002 | `cd services\planner; uvicorn app:app --port 8002` |
 | Nisaab | 8003 | `cd services\nisaab; uvicorn app:app --port 8003` |
 | Sahara's return service (TY2026) | 8004 | `cd services\sahara_return; uvicorn app:app --port 8004` |
-| Amanat (savings guide, own page) | 8005 | `cd services\amanat; python refresh.py; uvicorn app:app --port 8005` |
+| Amanat's service (savings guide) | 8005 | `cd services\amanat; uvicorn app:app --port 8005` |
 | Document reader (Qwen3-VL-8B) | Modal | `services/reader_vlm/modal_app.py`, already deployed as `sahara-reader` |
 
 `.\start-all.ps1` starts the six local parts, each in its own window.

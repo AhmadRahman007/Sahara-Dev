@@ -2,7 +2,10 @@
 
 Amanat brings in Pakistan's published savings rates by itself, explains every option in plain words (what it pays, upside, risks, lock-in, Shariah status, tax), and builds a **personal plan** from what someone earns and can spare. All the numbers come from code. The language model only explains them.
 
-It's standalone: its own service and page. It doesn't change Sahara, Nisaab, Vakil or the extension. It only reads Laiba's KB over HTTP.
+It's SAHARA's fourth assistant: the page is `/dashboard/amanat` in the app (Home → Amanat), and this folder is its
+service on port 8005, which the page calls directly (`NEXT_PUBLIC_AMANAT_URL`, like Nisaab). The service also
+serves a bare page at http://localhost:8005 for testing without the app. It doesn't change Sahara, Nisaab, Vakil or
+the extension, and only reads Laiba's KB over HTTP.
 
 ## Run it (Windows)
 
@@ -18,7 +21,7 @@ cd services\amanat
 python refresh.py --save-raw     # first real scrape (raw copies go to data\raw for fixing parsers)
 uvicorn app:app --port 8005      # or .\start.ps1, or start-all.ps1 from the repo root
 ```
-Open http://localhost:8005. Without a model set, the plan, today's rates, the scheme check and the offer check
+Open the app and choose **Amanat** (or http://localhost:8005 for the bare test page). Without a model set, the plan, today's rates, the scheme check and the offer check
 still work; only the chat is off.
 
 ## Automatic daily re-check
@@ -72,9 +75,9 @@ Optional:
 | Planner | `amanat/planner.py` | Rules below. Deterministic. |
 | Checks | `amanat/checks.py` | Housing scheme vs authority lists; offer vs fraud red flags and SECP's list. |
 | Agent | `amanat/agent.py`, `amanat/config.py` | Vakil's model (Gemini via the OpenAI-compatible endpoint, or Claude) with 8 tools. Facts come only from tools. It presents plan numbers exactly as returned. |
-| Server + page | `app.py`, `web/index.html` | SAHARA look. Tabs: Ask Amanat, My plan, Today's rates, Data sources (with a Refresh button). |
+| Server + test page | `app.py`, `web/index.html` (the app's page is `frontend/app/dashboard/amanat`) | SAHARA look. Tabs: Ask Amanat, My plan, Today's rates, Data sources (with a Refresh button). |
 | Scheduler | `amanat/scheduler.py` | Daily 07:00 re-check, startup catch-up, 3-hour retries, freshness per source. |
-| Tests | `tests/test_amanat.py` | 45 tests: parsers on sample pages, tax maths, planner, checks, agent loop (Claude and Gemini paths), shared config, refresh fallback. `python -m pytest -q` |
+| Tests | `tests/test_amanat.py` | 47 tests: parsers on sample pages, tax maths, planner, checks, agent loop (Claude and Gemini paths), shared config, refresh fallback. `python -m pytest -q` |
 
 ## Personal plan rules
 

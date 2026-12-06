@@ -304,11 +304,24 @@ def make_plan(con, p: Profile) -> dict:
             b["monthly_later"] = b["monthly"]
         elif not ef_monthly:
             b["monthly_later"] = b["monthly"]
-    total_contrib = total_profit_after = 0.0
+    # Round each bucket to Rs 100, then give the rounding difference to the largest bucket, so the parts always add
+    # up exactly to what the user saves each month (and to the savings they have now).
     for b in buckets:
         b["monthly"] = roundr(b.get("monthly", 0))
         b["monthly_later"] = roundr(b.get("monthly_later", b["monthly"]))
         b["lump"] = roundr(b.get("lump", 0) or 0)
+    for field, target in (("monthly", spare if buckets else 0),
+                          ("monthly_later", spare if m2 else None),
+                          ("lump", p.savings_now)):
+        if target is None or not buckets:
+            continue
+        diff = round(target) - sum(b[field] for b in buckets)
+        if diff and abs(diff) <= 100 * len(buckets):
+            biggest = max(buckets, key=lambda b: b[field])
+            if biggest[field] + diff >= 0:
+                biggest[field] += diff
+    total_contrib = total_profit_after = 0.0
+    for b in buckets:
         t_rate = tax.rate_for(b["tax_key"], p.filer) if b["tax_key"] != "vps" else 0.0
         b["tax_rate"] = t_rate
         b["tax_rule"] = tax.TAX_RULES[b["tax_key"]]["section"]

@@ -639,3 +639,13 @@ def test_plan_button_explains_the_form_plan(con):
     assert out["plan"]["ok"] and any(b["key"] == "mf_equity" for b in out["plan"]["buckets"])
     last = sent[0]["messages"][-1]["content"]
     assert "Do not call make_plan again" in last and "Equity (stock) fund (Shariah)" in last
+
+
+def test_plan_parts_add_up_exactly(con):
+    for spare, now in ((30_000, 100_000), (27_350, 0), (12_345, 1_234_567)):
+        pl = make_plan(con, Profile(monthly_income=150_000, monthly_spare=spare, savings_now=now, goal="long", age=28,
+                                    shariah=True, filer=False))
+        assert sum(b["monthly"] for b in pl["buckets"]) == round(spare)
+        assert sum(b["lump"] for b in pl["buckets"]) == round(now)
+        if pl["phases"]["months_after"]:
+            assert sum(b["monthly_later"] for b in pl["buckets"]) == round(spare)

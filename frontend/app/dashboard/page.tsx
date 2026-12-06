@@ -57,6 +57,14 @@ const ACTIONS = [
     text: 'Any question about Pakistani income tax, or your own situation, in English or Roman Urdu. Vakil answers from the Income Tax Ordinance and shows the sections.',
     go: 'Ask Vakil',
   },
+  {
+    href: '/dashboard/amanat',
+    agent: 'Amanat',
+    role: 'Savings and investment guide',
+    title: 'Where should I keep my money?',
+    text: 'National Savings, bank deposits, mutual funds and pension funds compared from rates checked every morning, with the tax on each, a plan from what you can save, and checks for housing schemes and investment offers.',
+    go: 'Open Amanat',
+  },
 ];
 
 // Skeleton shown while the profile loads (keeps the page shape stable)
