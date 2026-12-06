@@ -3,8 +3,8 @@
 CDA (Islamabad): an HTML page of illegal / unauthorised schemes grouped by zone.
 RDA (Rawalpindi): its housing-societies page is a JavaScript app; it is read only if
 Playwright is installed (pip install playwright; playwright install chromium).
-LDA (Lahore): the list URL is not confirmed yet, so it is configurable and read with
-the same generic list reader.
+LDA (Lahore): its illegal-schemes portal is also a JavaScript app (lda.gop.pk/illegal-schemes); the page
+is the list of illegal schemes, so rows are read as "illegal" even without a heading. Read the same way as RDA.
 
 Amanat only reports what the authority's own list says. It never declares a scheme
 legal or illegal on its own."""
@@ -21,7 +21,7 @@ NAME = "property"
 
 CDA_URLS = ["https://cda.gov.pk/illegal-housing-schemes", "https://cda.gov.pk/housingSocieties"]
 RDA_URL = "https://rda.gop.pk/housing-societies-2/"
-LDA_URL = os.environ.get("AMANAT_LDA_URL", "")  # set when the LDA list page is confirmed
+LDA_URL = os.environ.get("AMANAT_LDA_URL", "https://lda.gop.pk/illegal-schemes")
 
 ZONE = re.compile(r"\bzone\s*[-:]?\s*(\d|i{1,3}|iv|v)\b", re.I)
 SKIP = re.compile(r"^(home|about|contact|tenders?|careers?|faqs?|gallery|procurement|news|downloads?|"
@@ -82,10 +82,11 @@ def _rendered_html(url: str) -> str:
     return html
 
 
-def parse_generic(html: str, url: str, authority: str, city: str) -> list[dict]:
-    """Tables or lists under headings that say approved / illegal / unapproved."""
+def parse_generic(html: str, url: str, authority: str, city: str, default_status: str | None = None) -> list[dict]:
+    """Tables or lists under headings that say approved / illegal / unapproved. default_status is for a page
+    that is itself one list (LDA's illegal-schemes page)."""
     soup = BeautifulSoup(html, "lxml")
-    out, status = [], None
+    out, status = [], default_status
     for el in soup.find_all(["h1", "h2", "h3", "h4", "h5", "strong", "li", "tr"]):
         txt = el.get_text(" ", strip=True)
         low = txt.lower()
@@ -131,18 +132,19 @@ def scrape(fetcher: Fetcher) -> dict:
             errors.append(f"RDA: only {len(rda)} schemes read")
     except Exception as e:  # playwright raises its own error types
         errors.append(f"RDA: {e}")
-    # LDA
+    # LDA (JavaScript page: the plain HTML is tried first in case the site starts serving the list directly)
     if LDA_URL:
+        lda = []
         try:
-            f = fetcher.get(LDA_URL)
-            lda = parse_generic(f.html, LDA_URL, "LDA", "Lahore")
-            out += lda if len(lda) >= 10 else []
+            lda = parse_generic(fetcher.get(LDA_URL).html, LDA_URL, "LDA", "Lahore", "illegal")
             if len(lda) < 10:
-                errors.append(f"LDA: only {len(lda)} schemes read")
-        except ScrapeError as e:
+                lda = parse_generic(_rendered_html(LDA_URL), LDA_URL, "LDA", "Lahore", "illegal")
+        except Exception as e:  # ScrapeError, or playwright's own error types
             errors.append(f"LDA: {e}")
-    else:
-        errors.append("LDA: list URL not configured (set AMANAT_LDA_URL)")
+        if len(lda) >= 10:
+            out += lda
+        elif lda:
+            errors.append(f"LDA: only {len(lda)} schemes read")
     if not out:
         raise ScrapeError("; ".join(errors))
     return {"schemes": out, "errors": errors}

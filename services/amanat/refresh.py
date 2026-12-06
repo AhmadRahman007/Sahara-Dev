@@ -4,6 +4,7 @@
     python refresh.py cdns mufap      # only some
     python refresh.py --save-raw      # also keep raw copies in data/raw/ (for fixing parsers)
     python refresh.py mufap --mufap-file page.html   # MUFAP blocks scripts: import the page saved in your browser
+    python refresh.py banks --bank-file hbl=sheet.pdf # same for a bank that blocks scripts (HBL): its saved rate sheet
 
 A source that fails keeps its last good rows, marked stale. The report at the end says
 what happened to each source."""
@@ -19,7 +20,7 @@ from amanat.scrapers.base import Fetcher, Refused, ScrapeError
 
 
 def run(names: list[str] | None = None, save_raw: bool = False, offline_dir=None, con=None, quiet=False,
-        mufap_file: str | None = None) -> list[dict]:
+        mufap_file: str | None = None, bank_file: tuple[str, str] | None = None) -> list[dict]:
     con = con or db.connect()
     db.load_seed(con, DATA / "seed.json")
     fetcher = Fetcher(save_raw=save_raw, offline_dir=offline_dir, delay=0 if offline_dir else 1.0)
@@ -31,13 +32,16 @@ def run(names: list[str] | None = None, save_raw: bool = False, offline_dir=None
         try:
             if mod.NAME == "mufap" and mufap_file:
                 result = mod.from_file(mufap_file)
+            elif mod.NAME == "banks" and bank_file:
+                result = mod.from_file(*bank_file)
             else:
                 result = mod.scrape(fetcher)
             for table in ("options", "benchmarks", "schemes"):
                 if table in result:
                     fresh, kept = db.merge_source(con, table, mod.NAME, result[table],
                                                   drop_seed=mod.NAME in ("mufap", "banks", "property", "secp"),
-                                                  keep_prefixes=tuple(result.get("keep_prefixes", ())))
+                                                  keep_prefixes=tuple(result.get("keep_prefixes", ())),
+                                                  untouched_prefixes=tuple(result.get("untouched_prefixes", ())))
                     entry["fresh"] += fresh
                     entry["kept_stale"] += kept
             entry["ok"] = True
@@ -76,6 +80,12 @@ if __name__ == "__main__":
     ap.add_argument("sources", nargs="*")
     ap.add_argument("--save-raw", action="store_true")
     ap.add_argument("--mufap-file", help="MUFAP performance page saved from your browser (.html) or its .xlsx/.csv")
+    ap.add_argument("--bank-file", metavar="BANK=FILE",
+                    help="one bank's rate sheet saved from your browser, e.g. hbl=Rate_Sheet.pdf (only that bank changes)")
     args = ap.parse_args()
-    rep = run(args.sources or None, save_raw=args.save_raw, mufap_file=args.mufap_file)
+    bank_file = tuple(args.bank_file.split("=", 1)) if args.bank_file else None
+    if args.bank_file and len(bank_file) != 2:
+        ap.error("--bank-file needs BANK=FILE, e.g. hbl=Rate_Sheet.pdf")
+    rep = run(args.sources or (["banks"] if bank_file else None), save_raw=args.save_raw, mufap_file=args.mufap_file,
+              bank_file=bank_file)
     sys.exit(0 if any(r["ok"] for r in rep) else 1)

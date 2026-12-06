@@ -189,6 +189,7 @@ a{color:var(--gold-d)}
 <script>
 const $ = s => document.querySelector(s);
 const fmt = n => n == null ? "–" : Number(n).toLocaleString("en-PK", {maximumFractionDigits: 2});
+const fmtu = (n, u) => n == null ? "–" : u === "Rs" ? "Rs " + Math.round(n).toLocaleString("en-PK") : u === "points" ? Math.round(n).toLocaleString("en-PK") : fmt(n) + "%";
 const rs = n => n == null ? "–" : "Rs " + Number(Math.round(n)).toLocaleString("en-PK");
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const CATS = {nss:"National Savings",nss_islamic:"National Savings (Sarwa Islamic)",bank_savings:"Bank savings",bank_term:"Bank term deposit",
@@ -382,10 +383,10 @@ async function loadStatus() {
     const c = s.last_change, r = rows[s.source] || {n: 0, stale: 0};
     return `<tr><td><b>${esc(s.source)}</b><div class="small">${esc(s.mode)}</div></td><td>${r.n}${r.stale ? ` <span class="badge stale">${r.stale} old</span>` : ""}</td>
       <td>${esc(ago(s.age_hours))}${s.overdue ? ' <span class="badge stale">overdue</span>' : ""}</td>
-      <td class="small">${c ? `${esc(c.name || "")}: ${fmt(c.old_value)} → <b>${fmt(c.new_value)}</b> (${esc((c.noticed_at || "").slice(0, 10))})` : "–"}</td></tr>`;
+      <td class="small">${c ? `${esc(c.name || "")}: ${fmtu(c.old_value, c.unit)} → <b>${fmtu(c.new_value, c.unit)}</b> (${esc((c.noticed_at || "").slice(0, 10))})` : "–"}</td></tr>`;
   }).join("");
   const mufap = j.sources.find(s => s.source === "mufap");
-  const changes = (j.changes || []).map(c => `<tr><td>${esc((c.noticed_at || "").slice(0, 10))}</td><td>${esc(c.provider || c.source)}</td><td>${esc(c.name || c.item_id)}</td><td>${fmt(c.old_value)} → <b>${fmt(c.new_value)}</b></td><td>${esc(c.as_of || "")}</td></tr>`).join("");
+  const changes = (j.changes || []).map(c => `<tr><td>${esc((c.noticed_at || "").slice(0, 10))}</td><td>${esc(c.provider || c.source)}</td><td>${esc(c.name || c.item_id)}</td><td>${fmtu(c.old_value, c.unit)} → <b>${fmtu(c.new_value, c.unit)}</b></td><td>${esc(c.as_of || "")}</td></tr>`).join("");
   $("#dataOut").innerHTML = `
     <p class="small">Amanat re-checks its sources ${rf.auto ? `every day at 7:00 while it runs${rf.next_run_at ? ` (next: ${esc(rf.next_run_at.replace("T", " "))})` : ""}` : "only when you press Refresh (automatic checks are switched off)"}.
       ${rf.running ? "<b>Checking now…</b>" : rf.last_run_at ? `Last check: ${esc(rf.last_run_at.slice(0, 16).replace("T", " "))} UTC (${esc(rf.trigger || "")}).` : ""}</p>

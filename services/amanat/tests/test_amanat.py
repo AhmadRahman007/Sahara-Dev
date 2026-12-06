@@ -600,12 +600,12 @@ def test_schedule_due_and_next_run(tmp_path):
     c = db.connect(tmp_path / "s.db")
     assert set(scheduler.due(c)) == set(scheduler.SCHEDULE)  # never run: everything is due
     now = datetime.now(timezone.utc)
-    for src, hours in (("cdns", 3), ("sbp", 30), ("banks", 3), ("psx", 3), ("property", 48)):
+    for src, hours in (("cdns", 3), ("sbp", 30), ("banks", 3), ("psx", 3), ("gold", 3), ("property", 48)):
         c.execute("INSERT INTO source_runs (source, ran_at, ok, rows) VALUES (?,?,1,1)",
                   (src, (now - timedelta(hours=hours)).isoformat(), ))
     c.commit()
     assert scheduler.due(c, now) == ["sbp"]  # only sbp is older than a day; property is weekly
-    assert set(scheduler.due(c, now, daily_run=True)) == {"cdns", "sbp", "banks", "psx"}
+    assert set(scheduler.due(c, now, daily_run=True)) == {"cdns", "sbp", "banks", "psx", "gold"}
     assert scheduler.next_run(datetime(2026, 12, 6, 6, 30), 7) == datetime(2026, 12, 6, 7, 0)
     assert scheduler.next_run(datetime(2026, 12, 6, 16, 0), 7) == datetime(2026, 12, 7, 7, 0)
     f = {s["source"]: s for s in scheduler.freshness(c)}
@@ -649,3 +649,173 @@ def test_plan_parts_add_up_exactly(con):
         assert sum(b["lump"] for b in pl["buckets"]) == round(now)
         if pl["phases"]["months_after"]:
             assert sum(b["monthly_later"] for b in pl["buckets"]) == round(spare)
+
+
+# ---------------- more banks (layouts taken from the published sheets) ----------------
+JS_TEXT = """JS Bank Limited
+Profit Payout Rates
+PKR Savings Product Profit Rate (per annum)
+JS Asaan Savings Account 10.00%
+Freelance Digital Account Savings 10.00%
+Term Deposit Rates (per annum)
+With effect from September 01, 2026
+Up to 1 Month 3 month 6 month 1 Year 2 Year 3 Year 5 Year
+At Maturity 8.49% 9.43% 9.62% 10.45% 9.62% 9.66% 9.65%
+Semi Annual Profit Payment 10.11% 9.18% 9.17% 9.13%
+Quarterly Profit Payment 9.31% 9.95% 9.11% 9.13% 9.10%
+Monthly Profit Intervals 9.04% 9.11% 9.84% 9.07% 9.10% 9.08%
+At Maturity 8.74% 9.68% 9.87% 10.70% 9.87% 9.91% 9.90%
+Monthly Profit Intervals 9.29% 9.36% 10.09% 9.32% 9.35% 9.33%
+For Institutional/Corporate Customers
+"""
+
+
+def test_bank_grid_js():
+    js = next(b for b in banks.BANKS if b["key"] == "js")
+    rows = {r["name"]: r for r in banks.parse_sheet(JS_TEXT, js, "u")}
+    assert rows["JS Term Deposit 1 Year (profit at maturity)"]["rate"] == 10.45   # first (smallest) balance block
+    assert rows["JS Term Deposit 1 Year (profit at maturity)"]["tenure_months"] == 12
+    assert rows["JS Term Deposit 3 month (monthly profit)"]["rate"] == 9.04      # 6 figures right-aligned from 3 months
+    assert rows["JS Term Deposit 5 Year (monthly profit)"]["rate"] == 9.08
+    assert rows["JS Asaan Savings Account"]["category"] == "bank_savings"
+    assert not any("Semi" in n or "Quarterly" in n for n in rows)
+
+
+NBP_TEXT = """Indicative Profit Rates on Remunerative Deposits w.e.f. 01st August 2026
+Checking Saving Accounts
+PLS Savings Account
+Profit Rate (Half Yearly) Effective Annual Rate
+10.00% p.a. 10.25% p.a.
+TSA Tagged Non – MDR Remunerative Checking Deposits
+8.01% p.a. 8.17% p.a.
+Term Deposits
+NBP Premium Aamdani Certificates
+Tenor Profit Rate (Monthly) Effective Annual Rate
+Year 1 9.80% p.a. 10.25% p.a.
+Year 5 10.00% p.a. 10.47% p.a.
+"""
+
+
+def test_bank_nbp_year_n_and_stated_rate():
+    nbp = next(b for b in banks.BANKS if b["key"] == "nbp")
+    rows = {r["name"]: r for r in banks.parse_sheet(NBP_TEXT, nbp, "u")}
+    assert rows["PLS Savings Account"]["rate"] == 10.00
+    assert rows["NBP Premium Aamdani Certificates (1 Year)"]["rate"] == 9.80
+    assert rows["NBP Premium Aamdani Certificates (5 Year)"]["tenure_months"] == 60
+    assert not any("MDR" in n for n in rows)
+
+
+BOK_TEXT = """Revised PLS Deposit Profit Rates Effective from 01-05-2026
+PLS DEPOSITS Revised Rates
+PLS Saving Account 10.00%
+Special Deposits Account (SDA) 10.00%
+Deposit from Financial Institutions, Public Sector Entities & Public Limited Companies 7.00%
+TERM DEPOSITS Revised Rates
+3 Months TDR 6.25%
+1 Year TDR 6.50%
+5 Years TDR 6.75%
+"""
+
+
+def test_bank_term_in_product_name():
+    bok = next(b for b in banks.BANKS if b["key"] == "bok")
+    rows = {r["name"]: r for r in banks.parse_sheet(BOK_TEXT, bok, "u")}
+    assert rows["3 Months TDR"]["rate"] == 6.25 and rows["3 Months TDR"]["tenure_months"] == 3
+    assert rows["5 Years TDR"]["tenure_months"] == 60
+    assert rows["PLS Saving Account"]["rate"] == 10.00
+    assert not any("Financial" in n or "PLS Saving Account (" in n for n in rows)
+
+
+SONERI_HTML = """<html><body><table>
+<tr><td>Deposit Category</td><td>Profit Rates (% p.a.)</td></tr>
+<tr><td>Saving Deposits</td></tr>
+<tr><td>PLS Savings Account / Pensioner's Saving Account</td><td>10.00</td></tr>
+<tr><td>Soneri Roshan Savings Account</td><td>10.10</td></tr>
+<tr><td>Profit rate on Saving Deposits from Financial Institutions will be at 7.50%</td></tr>
+<tr><td>Soneri Monthly Munafa Account (Term Deposit offering monthly profit payments)</td><td>Profit Rates (% p.a.)</td></tr>
+<tr><td>1 Year</td><td>10.70</td></tr>
+<tr><td>3 Years</td><td>9.75</td></tr>
+</table></body></html>"""
+
+
+def test_bank_html_table_soneri():
+    son = next(b for b in banks.BANKS if b["key"] == "soneri")
+    rows = {r["name"]: r for r in banks.parse_sheet(banks.html_lines(SONERI_HTML), son, "u")}
+    assert rows["PLS Savings Account / Pensioner's Saving Account"]["rate"] == 10.00
+    assert not any("Roshan" in n for n in rows)  # Roshan accounts are for overseas Pakistanis
+    mm = [r for n, r in rows.items() if n.startswith("Soneri Monthly Munafa Account")]
+    assert {r["rate"] for r in mm} == {10.70, 9.75} and {r["tenure_months"] for r in mm} == {12, 36}
+    assert not any("Financial" in n for n in rows)
+
+
+def test_bank_month_patterns_cover_recent_months():
+    from datetime import date
+    ubl = next(b for b in banks.BANKS if b["key"] == "ubl")
+    urls = ubl["patterns"](date(2026, 1, 3))
+    assert urls[0].endswith("Projected-Rate-Sheet-January-2026.pdf") and urls[1].endswith("December-2025.pdf")
+    mcb = next(b for b in banks.BANKS if b["key"] == "mcb")
+    assert mcb["patterns"](date(2026, 11, 20))[0].endswith("14-Provisional-Rates-A4-Nov.pdf")
+
+
+def test_bank_index_page_finds_newest_sheet(tmp_path):
+    from amanat.scrapers.base import Fetcher
+    page = ('<a href="https://prodbaf.blob.core.windows.net/data/BAFL%20-%20Deposit%20Rate%20Sheet%20-%203rd%20November'
+            '%202026.pdf">Download</a><a href="https://x/BAFL%20-%20Deposit%20Rate%20Sheet%20-%20old.pdf">Download</a>')
+    (tmp_path / Fetcher._slug("https://bankalfalah.com/personal-banking/rate-sheet/")).write_text(page)
+    alf = next(b for b in banks.BANKS if b["key"] == "alfalah")
+    urls = banks.candidates(Fetcher(offline_dir=tmp_path, delay=0), alf)
+    assert "November%202026" in urls[0]
+
+
+# ---------------- gold ----------------
+def test_gold_tola_price_from_table_and_text():
+    from amanat.scrapers import gold
+    html = ("<table><tr><th>Karat</th><th>Per tola</th><th>Per 10 g</th><th>Per gram</th></tr>"
+            "<tr><td>24 karat</td><td>Rs 401,936</td><td>Rs 344,595</td><td>Rs 34,460</td></tr>"
+            "<tr><td>22 karat</td><td>Rs 368,441</td><td>Rs 315,879</td><td>Rs 31,588</td></tr></table>")
+    assert gold.tola_price(html, "") == 401936
+    text = "Today Gold Rates in Pakistan\n24 Karat\nper tola Gold Price\nRs. 408800\nper 10 gram Rs. 350486"
+    assert gold.tola_price("<p>x</p>", text) == 408800
+    assert gold.tola_price("<p>x</p>", "Gold rate 24k per gram Rs 34,460") is None  # gram price is not a tola
+
+
+def test_gold_scrape_falls_back_to_second_source(tmp_path):
+    from amanat.scrapers import gold
+    from amanat.scrapers.base import Fetcher
+    html = "<table><tr><td>24 karat</td><td>Per tola</td><td>Rs 401,936</td></tr></table>"
+    (tmp_path / Fetcher._slug(gold.SOURCES[1][0])).write_text(html)
+    out = gold.scrape(Fetcher(offline_dir=tmp_path, delay=0))
+    b = {r["key"]: r for r in out["benchmarks"]}
+    assert b["gold_tola_24k"]["value"] == 401936 and "UrduPoint" in b["gold_tola_24k"]["label"]
+    assert b["gold_10g_24k"]["value"] == round(401936 * 10 / 11.6638)
+    assert out["errors"]  # the first source was tried and reported
+
+
+def test_refused_bank_rows_stay_as_they_are(tmp_path):
+    c = db.connect(tmp_path / "u.db")
+    row = dict(provider="X", category="bank_savings", shariah=0, tax_key="bank_profit")
+    db.merge_source(c, "options", "banks", [dict(row, id="bank_hbl:pls", name="PLS Savings", rate=10.0),
+                                            dict(row, id="bank_bahl:a", name="A Savings", rate=9.5)], drop_seed=True)
+    db.merge_source(c, "options", "banks", [dict(row, id="bank_bahl:a", name="A Savings", rate=9.75)],
+                    drop_seed=True, untouched_prefixes=("bank_hbl:",))
+    ids = {r[0]: r[1] for r in c.execute("SELECT id, stale FROM options")}
+    assert ids["bank_hbl:pls"] == 0  # refused, not failed: kept as it is, not marked old
+
+
+def test_bank_file_import_changes_only_that_bank(tmp_path):
+    import refresh
+    c = db.connect(tmp_path / "i.db")
+    row = dict(provider="X", category="bank_savings", shariah=0, tax_key="bank_profit")
+    db.merge_source(c, "options", "banks", [dict(row, id="bank_bahl:a", name="A Savings", rate=9.5),
+                                            dict(row, id="bank_hbl:old", name="Old HBL", rate=11.0)], drop_seed=True)
+    f = tmp_path / "hbl.txt"
+    f.write_text(HBL_TEXT * 20)  # long enough to look like a real file
+    rep = refresh.run(["banks"], con=c, quiet=True, bank_file=("hbl", str(f)))
+    assert rep[0]["ok"] and rep[0]["fresh"] >= 2
+    ids = {r[0]: r[1] for r in c.execute("SELECT id, stale FROM options")}
+    assert ids["bank_bahl:a"] == 0                      # other banks untouched
+    assert "bank_hbl:old" not in ids                     # HBL's list replaced by the imported sheet
+    notes = c.execute("SELECT notes FROM options WHERE id LIKE 'bank_hbl:%' LIMIT 1").fetchone()[0]
+    assert "Imported by hand" in notes
+    with pytest.raises(Exception):
+        __import__("amanat.scrapers.banks", fromlist=["x"]).from_file("nobank", str(f))

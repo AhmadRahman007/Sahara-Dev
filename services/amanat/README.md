@@ -30,9 +30,10 @@ While Amanat runs, it keeps its data current by itself (`amanat/scheduler.py`):
 
 | Source | How often | How |
 |---|---|---|
-| National Savings, SBP, banks, PSX | every day at 07:00 | automatic |
-| CDA / RDA / LDA housing lists | weekly | automatic |
+| National Savings, SBP, banks, PSX, gold | every day at 07:00 | automatic |
+| CDA / RDA / LDA housing lists | weekly | automatic (RDA and LDA need Playwright, below) |
 | MUFAP (funds, VPS) | weekly | **by hand**: Data sources tab → choose the saved MUFAP page → Import |
+| HBL | when HBL publishes a new sheet (quarterly) | **by hand**: download its rate sheet PDF → Data sources tab → Banks covered → Import |
 | SECP | – | refuses scripts; not loaded |
 
 - At startup it refreshes any source that's out of date. A source that fails is retried every 3 hours until it succeeds.
@@ -60,15 +61,23 @@ Certificates: some `.gov.pk` sites (e.g. savings.gov.pk) send an incomplete cert
 installed (it is in requirements), requests use Windows' certificate store, which completes the chain; certificates
 are still verified.
 
+Banks read automatically from their own published sheets: Meezan, Bank AL Habib (and its Islamic sheet),
+HabibMetro, ABL Islamic, UBL, MCB, NBP, Bank Alfalah, JS Bank, Soneri and Bank of Khyber. HBL blocks scripts:
+import its sheet by hand (Data sources tab, or `python refresh.py banks --bank-file hbl=Rate_Sheet.pdf`). Only
+that bank changes, and a refused bank's rows are never marked old by the daily check.
+
+Gold: the 24-karat price per tola from the Sarafa association (gold.pk, then UrduPoint), kept as a market figure.
+It is shown on Today's rates and the chat can explain it, but gold is never put in a plan.
+
 Optional:
-- `$env:AMANAT_LDA_URL` sets LDA's list page once you find it.
-- RDA's page is a JavaScript app. To read it: `pip install playwright` then `python -m playwright install chromium`.
+- RDA and LDA (lda.gop.pk/illegal-schemes) are JavaScript apps. To read them: `pip install playwright` then
+  `python -m playwright install chromium`. `$env:AMANAT_LDA_URL` overrides LDA's page.
 
 ## What's where
 
 | Part | File | Notes |
 |---|---|---|
-| Scrapers | `amanat/scrapers/` | `cdns` (National Savings, via its WordPress media API), `sbp` (policy rate, corridor, KIBOR / T-bill / CPI if shown), `mufap` (every fund and VPS sub-fund, plus category medians), `banks` (HBL, Meezan, Bank AL Habib, HabibMetro, ABL Islamic), `psx` (KSE-100), `property` (CDA; RDA with Playwright; LDA when URL set), `secp` (unauthorised-entities list) |
+| Scrapers | `amanat/scrapers/` | `cdns` (National Savings, via its WordPress media API), `sbp` (policy rate, corridor, KIBOR / T-bill / CPI if shown), `mufap` (every fund and VPS sub-fund, plus category medians), `banks` (13 banks; one sheet each, see above), `psx` (KSE-100), `gold` (Sarafa price per tola), `property` (CDA; RDA and LDA with Playwright), `secp` (unauthorised-entities list) |
 | Refresh | `refresh.py` | A failed source keeps its last good rows, marked **stale**. A report prints per source. |
 | Snapshot | `data/seed.json` (built by `tools/build_seed.py`) | Rates Claude collected on 6 Dec 2026, so the app works before the first scrape. Always shown as "snapshot". |
 | Tax rules | `amanat/tax.py` | TY2027: s.151 (NSS 15/30, banks 20/40), s.150/37A (funds), s.63 VPS credit, Behbood/Pensioners'. Each rule carries its section. |

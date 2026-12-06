@@ -13,8 +13,8 @@ import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'reac
 import { supabase } from '@/lib/supabaseClient';
 import { newChatId, parseChats, removeChat, saveChats, upsertChat, type Chat } from '@/lib/vakil/chats';
 import {
-  AMANAT_URL, CATEGORIES, GOALS, RATE_KIND, ago, amanat, amanatChatsKey, pct, rs, tenure,
-  type Bucket, type OfferResult, type Option, type Plan, type Profile, type SchemeResult, type Status,
+  AMANAT_URL, CATEGORIES, GOALS, RATE_KIND, ago, amanat, amanatChatsKey, pct, fig, rs, tenure,
+  type Benchmark, type Bucket, type OfferResult, type Option, type Plan, type Profile, type SchemeResult, type Status,
 } from '@/lib/amanat';
 import Markdown from '@/components/Markdown';
 import s from '../chat/sahara.module.css';
@@ -338,6 +338,7 @@ function Rates() {
   const [text, setText] = useState('');
   const [shariah, setShariah] = useState(false);
   const [rows, setRows] = useState<Option[] | null>(null);
+  const [marks, setMarks] = useState<Benchmark[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   function load(c = cat, sh = shariah) {
@@ -349,11 +350,27 @@ function Rates() {
       .then((r) => { setError(null); setRows(r.options); })
       .catch((e) => setError(e instanceof Error ? e.message : String(e)));
   }
+  useEffect(() => {
+    load();
+    amanat<{ benchmarks: Benchmark[] }>('/api/benchmarks').then((r) => setMarks(r.benchmarks)).catch(() => setMarks([]));
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { load(); }, []);
+  }, []);
+  const MARKS = ['policy_rate', 'kse100', 'kse100_1y', 'gold_tola_24k'];
+  const shown = MARKS.map((k) => marks.find((m) => m.key === k)).filter((m): m is Benchmark => !!m);
 
   return (
     <>
+      {shown.length > 0 && (
+        <div className={a.marks}>
+          {shown.map((m) => (
+            <div key={m.key} className={a.mark}>
+              <div className={s.muted}>{m.label}</div>
+              <strong>{fig(m.value, m.unit)}</strong>{m.stale ? <span className={v.tag}>old</span> : null}
+              <div className={s.muted}>{m.as_of ?? ''}{m.source_url && <> · <a href={m.source_url} target="_blank" rel="noopener noreferrer">source</a></>}</div>
+            </div>
+          ))}
+        </div>
+      )}
       <form className={a.filters} onSubmit={(e) => { e.preventDefault(); load(); }}>
         <select className={v.input} value={cat} onChange={(e) => { setCat(e.target.value); load(e.target.value); }} aria-label="Type">
           <option value="">All types</option>
@@ -472,7 +489,10 @@ function Checks() {
 // ------------------------------------------------------------------------------------------ data sources
 function Data({ status, reload }: { status: Status | null; reload: () => Promise<Status | null> }) {
   const [msg, setMsg] = useState<string | null>(null);
+  const [bankMsg, setBankMsg] = useState<string | null>(null);
+  const [bankKey, setBankKey] = useState('hbl');
   const file = useRef<HTMLInputElement>(null);
+  const bankFile = useRef<HTMLInputElement>(null);
   if (!status) return <p className={s.muted}>Loading…</p>;
   const rows: Record<string, { n: number; stale: number }> = {};
   for (const t of status.tables) {
@@ -502,6 +522,18 @@ function Data({ status, reload }: { status: Status | null; reload: () => Promise
     } catch (e) { setMsg(e instanceof Error ? e.message : String(e)); }
   }
 
+  async function importBank() {
+    const f = bankFile.current?.files?.[0];
+    if (!f) { setBankMsg("Choose the bank's saved rate sheet first."); return; }
+    setBankMsg('Importing…');
+    try {
+      const r = await amanat<{ products: number }>(`/api/bank-import?bank=${encodeURIComponent(bankKey)}`, { method: 'POST', body: f });
+      setBankMsg(`Imported ${r.products} products.`);
+      reload();
+    } catch (e) { setBankMsg(e instanceof Error ? e.message : String(e)); }
+  }
+  const banks = status.banks ?? [];
+
   return (
     <>
       <p className={s.note}>Amanat re-checks its sources {rf.auto ? <>every morning at 7:00 while it runs{rf.next_run_at ? <> (next: {rf.next_run_at.replace('T', ' ')})</> : null}</>
@@ -519,7 +551,7 @@ function Data({ status, reload }: { status: Status | null; reload: () => Promise
                   <td><strong>{x.source}</strong><div className={s.muted}>{x.mode}</div></td>
                   <td>{r.n}{r.stale ? <span className={v.tag}>{r.stale} old</span> : null}</td>
                   <td>{ago(x.age_hours)}{x.overdue && x.mode !== 'not available (refuses scripts)' ? <span className={v.tag}>overdue</span> : null}</td>
-                  <td className={s.muted}>{c ? <>{c.name}: {pct(c.old_value)} → <strong>{pct(c.new_value)}</strong> ({c.noticed_at.slice(0, 10)})</> : '–'}</td>
+                  <td className={s.muted}>{c ? <>{c.name}: {fig(c.old_value, c.unit)} → <strong>{fig(c.new_value, c.unit)}</strong> ({c.noticed_at.slice(0, 10)})</> : '–'}</td>
                 </tr>
               );
             })}
@@ -548,14 +580,38 @@ function Data({ status, reload }: { status: Status | null; reload: () => Promise
         <div className={s.h2}>Rate changes Amanat noticed</div>
         {status.changes.length === 0 ? <p className={s.why}>None yet: changes show up once two daily checks have run.</p> : (
           <table className={a.rates}>
-            <thead><tr><th>Noticed</th><th>Provider</th><th>Product</th><th>Rate</th><th>Effective</th></tr></thead>
+            <thead><tr><th>Noticed</th><th>Provider</th><th>Product</th><th>Change</th><th>Effective</th></tr></thead>
             <tbody>{status.changes.map((c, i) => (
               <tr key={i}><td>{c.noticed_at.slice(0, 10)}</td><td>{c.provider ?? c.source}</td><td>{c.name ?? c.item_id}</td>
-                <td>{pct(c.old_value)} → <strong>{pct(c.new_value)}</strong></td><td>{c.as_of ?? ''}</td></tr>))}
+                <td>{fig(c.old_value, c.unit)} → <strong>{fig(c.new_value, c.unit)}</strong></td><td>{c.as_of ?? ''}</td></tr>))}
             </tbody>
           </table>
         )}
       </div>
+      {banks.length > 0 && (
+        <div className={s.card}>
+          <div className={s.h2}>Banks covered ({banks.filter((b) => b.products > 0).length} of {banks.length} with rates)</div>
+          <p className={s.why}>Each bank&apos;s PKR savings and term deposit rates are read from its own published rate sheet every morning.</p>
+          <table className={a.rates}>
+            <thead><tr><th>Bank</th><th>Products</th><th>Last read</th></tr></thead>
+            <tbody>{banks.map((b) => (
+              <tr key={b.key}><td>{b.provider}</td>
+                <td>{b.products || '–'}{b.stale ? <span className={v.tag}>{b.stale} old</span> : null}</td>
+                <td className={s.muted}>{b.checked ? b.checked.slice(0, 10) : 'not read yet'}</td></tr>))}
+            </tbody>
+          </table>
+          <div className={s.h2} style={{ marginTop: 14 }}>Import a bank&apos;s sheet by hand</div>
+          <p className={s.why}>For a bank whose site blocks automatic checks (HBL does): download its PKR deposit rate sheet in your browser and choose the PDF here. Only that bank&apos;s rates change.</p>
+          <div className={s.actions}>
+            <select className={v.input} value={bankKey} onChange={(e) => setBankKey(e.target.value)} aria-label="Bank">
+              {banks.map((b) => <option key={b.key} value={b.key}>{b.provider}</option>)}
+            </select>
+            <input ref={bankFile} type="file" accept=".pdf,.html,.htm" />
+            <button className={s.primary} onClick={importBank}>Import</button>
+            {bankMsg && <span className={s.status}>{bankMsg}</span>}
+          </div>
+        </div>
+      )}
     </>
   );
 }

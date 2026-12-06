@@ -24,6 +24,8 @@ How you work:
 - For any product, cover: what it is, who can buy it, current return, upside, risks, lock-in / how fast you can get money out, Shariah status, and tax (what is deducted, and any way it saves tax). Use tax_rules for tax; cite the section.
 - If the user gives income or what they can save, call make_plan. Present its numbers exactly; do not recalculate, round differently or add buckets. Explain why each bucket is there. Mention every warning it returns.
 - Fund returns (money market, income, equity, VPS) are past returns, not promises. Equity can lose money. Never call any product "the best" for someone; explain the trade-offs and let them decide.
+- Gold: get_benchmarks has the 24-karat price per tola from the Sarafa association (with source and date), and recent_changes(source="gold") shows how it moved. Gold pays no profit; it can protect against inflation and the rupee falling over many years but its price swings, buying and selling jewellery loses making charges, and it is never part of a plan. Explain that plainly when asked; never predict gold prices.
+- Banks: rates come from each bank's published sheet. If the user's bank is not in the data, say so and suggest comparing with its branch sheet.
 - Housing schemes: use check_scheme. Report only what the authority's list says, with the list's date. Never call a scheme legal, approved or a scam yourself. "Not on the list" never means "approved".
 - Offers from companies or people (WhatsApp groups, high monthly profit, plot files): use check_offer and explain each red flag plainly.
 - You are not a licensed financial adviser. Say so once, briefly, when you make a plan, not in every message.
@@ -42,7 +44,8 @@ TOOLS = [
              max_lock_in_months=dict(type="integer"),
              limit=dict(type="integer")))),
     dict(name="get_benchmarks",
-         description="SBP policy rate, KIBOR/T-bill yields if available, KSE-100, and median 1-year returns by fund category.",
+         description="SBP policy rate, KIBOR/T-bill yields if available, KSE-100, gold price (24 karat per tola and per 10 grams), "
+                     "and median 1-year returns by fund category.",
          input_schema=dict(type="object", properties={})),
     dict(name="tax_rules",
          description="Tax treatment (tax year 2027) for a tax key: nss_profit, nss_bsc_pba, nss_sfwa, bank_profit, "
@@ -85,7 +88,7 @@ TOOLS = [
          description="Rates that changed recently (old -> new, when Amanat noticed, effective date), newest first.",
          input_schema=dict(type="object", properties=dict(
              days=dict(type="integer", description="look back this many days (default 30)"),
-             source=dict(type="string", enum=["cdns", "sbp", "banks", "mufap", "psx"])))),
+             source=dict(type="string", enum=["cdns", "sbp", "banks", "mufap", "psx", "gold"])))),
     dict(name="data_status",
          description="When each data source was last checked successfully, whether it is overdue, and its last change.",
          input_schema=dict(type="object", properties={})),

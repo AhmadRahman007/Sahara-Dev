@@ -120,6 +120,13 @@ def status():
     out = agent.run_tool(c, "_tables", {})
     out["sources"] = scheduler.freshness(c)
     out["changes"] = db.recent_changes(c, days=60, limit=30)
+    from amanat.scrapers import banks as bank_scraper
+    out["banks"] = []
+    for b in bank_scraper.BANKS:
+        n, stale, last = c.execute("SELECT COUNT(*), COALESCE(SUM(stale), 0), MAX(scraped_at) FROM options "
+                                   "WHERE id LIKE ?", (f"bank_{b['key']}:%",)).fetchone()
+        out["banks"].append({"key": b["key"], "provider": b["provider"], "products": n, "stale": stale,
+                             "checked": last})
     st = scheduler.state
     out["refresh"] = {"running": st["running"], "last_report": st["last_report"], "last_run_at": st["last_run_at"],
                       "next_run_at": st["next_run_at"], "trigger": st["trigger"], "auto": scheduler.enabled()}
@@ -165,6 +172,32 @@ async def mufap_import(request: Request):
     if not r["ok"]:
         raise HTTPException(400, "; ".join(r["notes"])[:400])
     return {"ok": True, "funds": r["fresh"]}
+
+
+@app.post("/api/bank-import")
+async def bank_import(request: Request, bank: str):
+    """A bank that blocks scripts (HBL): its PKR rate sheet saved from the browser (PDF or page), as the body.
+    Only that bank's rows change."""
+    from amanat.scrapers import banks as bank_scraper
+    if bank not in {b["key"] for b in bank_scraper.BANKS}:
+        raise HTTPException(400, f"Unknown bank '{bank}'.")
+    body = await request.body()
+    if len(body) < 1000:
+        raise HTTPException(400, "Empty file. Download the bank's rate sheet PDF and choose that file.")
+    if len(body) > 30_000_000:
+        raise HTTPException(400, "File too large.")
+    tmp = DATA / f"bank_upload_{bank}{'.pdf' if body[:4] == b'%PDF' else '.html'}"
+    tmp.write_bytes(body)
+    try:
+        report = scheduler.run(["banks"], f"{bank} import", bank_file=(bank, str(tmp)))
+    finally:
+        tmp.unlink(missing_ok=True)
+    if report is None:
+        raise HTTPException(409, "A refresh is running; try again in a minute.")
+    r = report[0]
+    if not r["ok"]:
+        raise HTTPException(400, "; ".join(r["notes"])[:400])
+    return {"ok": True, "products": r["fresh"]}
 
 
 if __name__ == "__main__":

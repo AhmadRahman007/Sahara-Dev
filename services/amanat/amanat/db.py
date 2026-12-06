@@ -130,10 +130,11 @@ def replace_source(con, table: str, source: str, rows: list[dict]) -> int:
 
 
 def merge_source(con, table: str, source: str, rows: list[dict], drop_seed: bool = False,
-                 keep_prefixes: tuple[str, ...] = ()) -> tuple[int, int]:
+                 keep_prefixes: tuple[str, ...] = (), untouched_prefixes: tuple[str, ...] = ()) -> tuple[int, int]:
     """Fresh rows replace old ones by id; old rows of this source that the scraper did
     not return this time are kept but marked stale (e.g. one bank PDF failed to parse).
-    Returns (fresh, kept_stale)."""
+    untouched_prefixes: parts not checked this time (a bank that refuses scripts, or the other banks during
+    a one-bank file import) keep their rows exactly as they are. Returns (fresh, kept_stale)."""
     cols = _cols(con, table)
     ts = now()
     new_ids = {r["id"] for r in rows}
@@ -167,10 +168,10 @@ def merge_source(con, table: str, source: str, rows: list[dict], drop_seed: bool
             # list sources: a row the source no longer lists (renamed, withdrawn, or from an older parser) is
             # removed, except rows of a part that failed or refused this time (e.g. HBL), kept as stale below
             gone = [r[0] for r in con.execute(f"SELECT id FROM {table} WHERE source = ?", (source,))
-                    if r[0] not in new_ids and not r[0].startswith(tuple(keep_prefixes))]
+                    if r[0] not in new_ids and not r[0].startswith(tuple(keep_prefixes) + tuple(untouched_prefixes))]
             con.executemany(f"DELETE FROM {table} WHERE id = ?", [(i,) for i in gone])
         old = [r[0] for r in con.execute(f"SELECT id FROM {table} WHERE source = ?", (source,))]
-        stale_ids = [i for i in old if i not in new_ids]
+        stale_ids = [i for i in old if i not in new_ids and not i.startswith(tuple(untouched_prefixes) or ("\0",))]
         con.executemany(f"UPDATE {table} SET stale = 1 WHERE id = ?", [(i,) for i in stale_ids])
     return len(rows), len(stale_ids)
 

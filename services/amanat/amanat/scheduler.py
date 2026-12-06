@@ -18,7 +18,7 @@ from datetime import datetime, timedelta, timezone
 from . import db
 
 # source -> days between checks
-SCHEDULE = {"cdns": 1, "sbp": 1, "banks": 1, "psx": 1, "property": 7}
+SCHEDULE = {"cdns": 1, "sbp": 1, "banks": 1, "psx": 1, "gold": 1, "property": 7}
 MANUAL = {"mufap": 7}          # imported by hand; remind after this many days
 NOT_AVAILABLE = ("secp",)      # refuses scripts; run by hand only
 
@@ -62,14 +62,15 @@ def next_run(now_local: datetime, hour: int) -> datetime:
     return target if now_local < target else target + timedelta(days=1)
 
 
-def run(names: list[str] | None, trigger: str, mufap_file: str | None = None) -> list[dict] | None:
+def run(names: list[str] | None, trigger: str, mufap_file: str | None = None,
+        bank_file: tuple[str, str] | None = None) -> list[dict] | None:
     """Run a refresh unless one is already running. Returns the report, or None if busy."""
     if not _lock.acquire(blocking=False):
         return None
     state.update(running=True, trigger=trigger)
     try:
         import refresh  # the command-line runner in the service folder
-        report = refresh.run(names, quiet=True, mufap_file=mufap_file)
+        report = refresh.run(names, quiet=True, mufap_file=mufap_file, bank_file=bank_file)
         state.update(last_report=report, last_run_at=db.now())
         return report
     finally:
@@ -87,7 +88,7 @@ def freshness(con) -> list[dict]:
         limit_days = SCHEDULE.get(source) or MANUAL.get(source)
         overdue = limit_days is not None and (age_h is None or age_h > (2 * 24 * limit_days if source in SCHEDULE
                                                                         else 24 * limit_days))
-        ch = db.rows(con, "SELECT name, old_value, new_value, as_of, noticed_at FROM rate_changes WHERE source = ? "
+        ch = db.rows(con, "SELECT name, old_value, new_value, unit, as_of, noticed_at FROM rate_changes WHERE source = ? "
                           "ORDER BY noticed_at DESC, n DESC LIMIT 1", (source,))
         out.append(dict(source=source,
                         mode="daily" if SCHEDULE.get(source) == 1 else ("weekly" if source in SCHEDULE else

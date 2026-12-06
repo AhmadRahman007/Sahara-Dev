@@ -38,11 +38,12 @@ export interface Profile {
 
 export interface SourceState {
   source: string; mode: string; last_success: string | null; age_hours: number | null; overdue: boolean;
-  last_change: { name: string; old_value: number; new_value: number; as_of: string | null; noticed_at: string } | null;
+  last_change: { name: string; old_value: number; new_value: number; unit?: string | null; as_of: string | null; noticed_at: string } | null;
 }
 
 export interface Change {
   item_id: string; source: string; provider: string | null; name: string | null; old_value: number; new_value: number;
+  unit?: string | null;
   as_of: string | null; noticed_at: string;
 }
 
@@ -51,6 +52,7 @@ export interface Status {
   refresh: { running: boolean; last_run_at: string | null; next_run_at: string | null; trigger: string | null; auto: boolean;
     last_report: { source: string; ok: boolean; skipped?: boolean; fresh: number; kept_stale: number; notes: string[] }[] | null };
   chat_enabled: boolean; model: string | null;
+  banks?: { key: string; provider: string; products: number; stale: number; checked: string | null }[];
 }
 
 export interface SchemeResult {
@@ -88,6 +90,14 @@ export const RATE_KIND: Record<string, string> = {
 
 export const rs = (n: number | null | undefined) => (n == null ? '–' : 'Rs ' + Math.round(n).toLocaleString('en-PK'));
 export const pct = (n: number | null | undefined) => (n == null ? '–' : `${Number(n.toFixed(2))}%`);
+/** A figure in its own unit: rupees (gold), index points (KSE-100) or a percentage (rates, returns). */
+export const fig = (n: number | null | undefined, unit?: string | null) =>
+  n == null ? '–' : unit === 'Rs' ? rs(n) : unit === 'points' ? Math.round(n).toLocaleString('en-PK') : pct(n);
+
+export interface Benchmark {
+  key: string; label: string; value: number | null; unit: string | null; as_of: string | null;
+  source_url: string | null; stale: number;
+}
 export const tenure = (m: number | null | undefined) =>
   m === 0 ? 'none' : m == null ? '–' : m % 12 ? `${m} mo` : `${m / 12} yr`;
 export const ago = (h: number | null) =>
