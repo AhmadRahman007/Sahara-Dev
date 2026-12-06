@@ -5,8 +5,7 @@
 //    sources, tax rules with sections, plans worked out in code). Chats are kept in this browser, per account.
 //  - My plan: the user's numbers go to the planner (code, not AI): emergency fund first, the s.63 VPS credit, then
 //    products matched to when the money is needed, with profit after tax. "Explain in chat" sends that exact plan.
-//  - Today's rates, Safety checks (housing scheme lists, investment offers) and Data sources (freshness, rate
-//    changes, the weekly MUFAP import, since MUFAP blocks scripts).
+//  - Today's rates and Data sources (freshness, rate changes, the weekly MUFAP import, since MUFAP blocks scripts).
 'use client';
 
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
@@ -14,14 +13,14 @@ import { supabase } from '@/lib/supabaseClient';
 import { newChatId, parseChats, removeChat, saveChats, upsertChat, type Chat } from '@/lib/vakil/chats';
 import {
   AMANAT_URL, CATEGORIES, GOALS, RATE_KIND, ago, amanat, amanatChatsKey, pct, fig, rs, tenure,
-  type Benchmark, type Bucket, type OfferResult, type Option, type Plan, type Profile, type SchemeResult, type Status,
+  type Benchmark, type Bucket, type Option, type Plan, type Profile, type Status,
 } from '@/lib/amanat';
 import Markdown from '@/components/Markdown';
 import s from '../chat/sahara.module.css';
 import v from '../vakil/vakil.module.css';
 import a from './amanat.module.css';
 
-type Tab = 'ask' | 'plan' | 'rates' | 'checks' | 'data';
+type Tab = 'ask' | 'plan' | 'rates' | 'data';
 interface Msg { role: 'user' | 'assistant'; text: string; error?: string; plan?: boolean }
 
 const EXAMPLES = [
@@ -151,7 +150,7 @@ function Ask({ handle, status }: { handle: Ref<AskHandle>; status: Status | null
           not licensed financial advice.</p>
         {status && !status.chat_enabled && (
           <p className={s.muted}>No language model is set up (SAHARA_LLM_* in frontend/.env.local, the same as Vakil), so the
-            chat is off. My plan, Today&apos;s rates and the safety checks still work.</p>
+            chat is off. My plan and Today&apos;s rates still work.</p>
         )}
         {msgs.length === 0 && (
           <div className={v.examples}>
@@ -408,84 +407,6 @@ function Rates() {
   );
 }
 
-// ------------------------------------------------------------------------------------------ safety checks
-function Checks() {
-  const [name, setName] = useState('');
-  const [scheme, setScheme] = useState<SchemeResult | null>(null);
-  const [offerText, setOfferText] = useState('');
-  const [company, setCompany] = useState('');
-  const [offer, setOffer] = useState<OfferResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  async function checkScheme(e: React.FormEvent) {
-    e.preventDefault();
-    if (name.trim().length < 3) return;
-    try { setError(null); setScheme(await amanat<SchemeResult>(`/api/scheme?name=${encodeURIComponent(name.trim())}`)); }
-    catch (err) { setError(err instanceof Error ? err.message : String(err)); }
-  }
-  async function checkOffer(e: React.FormEvent) {
-    e.preventDefault();
-    if (offerText.trim().length < 5) return;
-    try {
-      setError(null);
-      setOffer(await amanat<OfferResult>('/api/offer', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ description: offerText, company: company.trim() || null }) }));
-    } catch (err) { setError(err instanceof Error ? err.message : String(err)); }
-  }
-
-  return (
-    <>
-      {error && <p className={s.error}>{error}</p>}
-      <form className={s.card} onSubmit={checkScheme}>
-        <div className={s.h2}>Is this housing scheme on an authority&apos;s list?</div>
-        <p className={s.why}>Amanat matches the name against the development authorities&apos; own lists (CDA for Islamabad). Not being
-          listed is not approval: always ask the authority for the scheme&apos;s NOC and approved layout plan before paying.</p>
-        <div className={v.ask}>
-          <input className={v.input} value={name} onChange={(e) => setName(e.target.value)} placeholder="Scheme name, e.g. Gulberg Town" />
-          <button className={s.primary}>Check</button>
-        </div>
-        {scheme && scheme.ok && (
-          <div style={{ marginTop: 12 }}>
-            {scheme.matches.length ? scheme.matches.map((m) => (
-              <div key={m.name + m.location} className={a.flag}>
-                <strong>{m.name}</strong>{m.location ? `, ${m.location}` : ''}<br />
-                Listed as <strong>{m.status}</strong> by {m.authority} ({m.city}) · list read {m.list_date}{m.snapshot ? ' (snapshot)' : ''} ·{' '}
-                <a href={m.source_url} target="_blank" rel="noopener noreferrer">source</a>
-              </div>
-            )) : <div className={a.clear}>No match for &ldquo;{name}&rdquo;.</div>}
-            {scheme.notes.map((n) => <p key={n} className={s.muted}>{n}</p>)}
-            <p className={s.muted}>Lists checked: {scheme.lists_checked.map((c) => `${c.authority} (${c.schemes})`).join(', ') || 'none'}
-              {scheme.authorities_not_loaded.length ? `. Not loaded yet: ${scheme.authorities_not_loaded.join(', ')}` : ''}.</p>
-          </div>
-        )}
-      </form>
-      <form className={s.card} onSubmit={checkOffer}>
-        <div className={s.h2}>Check an investment offer</div>
-        <p className={s.why}>Paste what someone is offering you (a WhatsApp message, an ad). Amanat looks for the signs of
-          fraud SECP warns about and checks SECP&apos;s list of companies in unauthorised business.</p>
-        <div className={v.grid}>
-          <label>Company or person (optional)<input value={company} onChange={(e) => setCompany(e.target.value)} /></label>
-        </div>
-        <textarea className={a.textarea} dir="auto" value={offerText} onChange={(e) => setOfferText(e.target.value)}
-          placeholder="e.g. Invest 1 lakh, get 8% monthly profit, guaranteed. Refer 5 friends for a bonus." />
-        <div className={s.actions}><button className={s.primary}>Check offer</button></div>
-        {offer && (
-          <div style={{ marginTop: 12 }}>
-            {offer.red_flags.length ? offer.red_flags.map((f) => <div key={f} className={a.flag}>{f}</div>)
-              : <div className={a.clear}>No common warning signs in this text. That does not make it safe.</div>}
-            {offer.secp_list_matches.map((m) => (
-              <div key={m.name} className={a.flag}>On SECP&apos;s list of entities in unauthorised business: <strong>{m.name}</strong>{' '}
-                <a href={m.source_url} target="_blank" rel="noopener noreferrer">source</a></div>
-            ))}
-            {!offer.secp_list_loaded && <p className={s.muted}>SECP&apos;s list could not be loaded (SECP blocks scripts).</p>}
-            <p className={s.muted}>{offer.advice}</p>
-          </div>
-        )}
-      </form>
-    </>
-  );
-}
-
 // ------------------------------------------------------------------------------------------ data sources
 function Data({ status, reload }: { status: Status | null; reload: () => Promise<Status | null> }) {
   const [msg, setMsg] = useState<string | null>(null);
@@ -630,7 +551,7 @@ export default function AmanatPage() {
   }
   useEffect(() => { reload(); }, []);
 
-  const TABS: [Tab, string][] = [['ask', 'Ask Amanat'], ['plan', 'My plan'], ['rates', "Today's rates"], ['checks', 'Safety checks'], ['data', 'Data sources']];
+  const TABS: [Tab, string][] = [['ask', 'Ask Amanat'], ['plan', 'My plan'], ['rates', "Today's rates"], ['data', 'Data sources']];
   const overdue = status?.sources.filter((x) => x.overdue && x.mode !== 'not available (refuses scripts)').length ?? 0;
 
   return (
@@ -653,7 +574,6 @@ export default function AmanatPage() {
       {tab === 'plan' && <PlanTab chatEnabled={!!status?.chat_enabled}
         onExplain={(text, p) => { setTab('ask'); chat.current?.ask(text, p); }} />}
       {tab === 'rates' && <Rates />}
-      {tab === 'checks' && <Checks />}
       {tab === 'data' && <Data status={status} reload={reload} />}
       <p className={s.note}>Data comes from the Amanat service at {AMANAT_URL}. It is not licensed financial advice; rates change and
         fund returns are not guaranteed.</p>

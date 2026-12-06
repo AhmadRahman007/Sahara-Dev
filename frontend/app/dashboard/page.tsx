@@ -62,7 +62,7 @@ const ACTIONS = [
     agent: 'Amanat',
     role: 'Savings and investment guide',
     title: 'Where should I keep my money?',
-    text: 'National Savings, bank deposits, mutual funds and pension funds compared from rates checked every morning, with the tax on each, a plan from what you can save, and checks for housing schemes and investment offers.',
+    text: 'National Savings, bank deposits, mutual funds and pension funds compared from rates checked every morning, with the tax on each and a plan from what you can save.',
     go: 'Open Amanat',
   },
 ];
