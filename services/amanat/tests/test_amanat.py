@@ -621,3 +621,21 @@ def test_status_endpoint(monkeypatch):
         assert {s["source"] for s in j["sources"]} >= {"cdns", "banks", "mufap"}
         assert j["refresh"]["auto"] is False and "changes" in j
         assert client.post("/api/mufap-import", content=b"tiny").status_code == 400
+
+
+def test_plan_button_explains_the_form_plan(con):
+    """The chat must explain the plan computed from the form, not one the model re-derives."""
+    from amanat import agent
+    sent = []
+
+    def post(url, json=None, headers=None, timeout=None):
+        sent.append(json)
+        return FakeResp({"choices": [{"message": {"role": "assistant", "content": "Here is your plan."}}]})
+
+    cfg = {"provider": "openai", "key": "k", "model": "m", "reasoning": "minimal", "base_url": "https://x/v1"}
+    prof = dict(monthly_income=150000, monthly_spare=30000, savings_now=100000, age=28, goal="long", risk="medium",
+                shariah=True, filer=False)
+    out = agent.explain_plan(con, [{"role": "user", "content": "Explain my savings plan."}], prof, cfg=cfg, post=post)
+    assert out["plan"]["ok"] and any(b["key"] == "mf_equity" for b in out["plan"]["buckets"])
+    last = sent[0]["messages"][-1]["content"]
+    assert "Do not call make_plan again" in last and "Equity (stock) fund (Shariah)" in last

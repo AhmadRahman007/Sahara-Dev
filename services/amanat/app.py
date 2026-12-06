@@ -51,6 +51,7 @@ def con():
 
 class ChatIn(BaseModel):
     messages: list[dict]
+    profile: dict | None = None   # sent by "Make my plan": the plan is computed here, the model only explains it
 
 
 class OfferIn(BaseModel):
@@ -73,6 +74,8 @@ def chat(body: ChatIn):
     with _lock:
         c = con()
         try:
+            if body.profile:
+                return agent.explain_plan(c, msgs, body.profile)
             return agent.chat(c, msgs)
         except Exception as e:  # surface API errors to the page instead of a blank 500
             raise HTTPException(502, f"{e.__class__.__name__}: {e}")

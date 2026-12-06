@@ -61,8 +61,11 @@ TOOLS = [
              monthly_spare=dict(type="number", description="what they can save each month, Rs"),
              savings_now=dict(type="number", description="lump sum available now, Rs"),
              monthly_expenses=dict(type="number"),
-             goal=dict(type="string", enum=list(planner.GOALS)),
-             horizon_years=dict(type="number"),
+             goal=dict(type="string", enum=list(planner.GOALS),
+                       description="emergency = build an emergency fund; short = needs the money within 1 year; "
+                                   "medium = needs it in 1 to 3 years; long = grow it over 3 or more years "
+                                   "('3+ years' is long); retirement; income = monthly income from savings"),
+             horizon_years=dict(type="number", description="only if the user gave a number of years"),
              risk=dict(type="string", enum=["low", "medium", "high"]),
              shariah=dict(type="boolean"), filer=dict(type="boolean"), age=dict(type="integer"),
              only_earner=dict(type="boolean"), salaried=dict(type="boolean"),
@@ -171,6 +174,24 @@ def _tool_json(con, name: str, args: dict, trace: list, holder: dict) -> str:
         holder["plan"] = out
     trace.append({"tool": name, "input": args})
     return json.dumps(out, ensure_ascii=False, default=str)[:60000]
+
+
+def explain_plan(con, messages: list[dict], profile: dict, **kw) -> dict:
+    """The plan button: compute the plan from the form's exact profile, then let the model explain THAT plan,
+    so the chat and the My plan tab always show the same numbers."""
+    plan = run_tool(con, "make_plan", profile)
+    if not plan.get("ok"):
+        return {"reply": "I could not make a plan from those numbers: " + "; ".join(plan.get("errors", [])),
+                "trace": [], "plan": None}
+    note = ("\n\n[Amanat's planner already computed this plan from the form. Explain exactly this plan, bucket by "
+            "bucket, with its numbers, dates and warnings. Do not call make_plan again.]\n"
+            + json.dumps(plan, ensure_ascii=False, default=str)[:50000])
+    msgs = [dict(m) for m in messages]
+    msgs[-1] = dict(msgs[-1], content=msgs[-1]["content"] + note)
+    out = chat(con, msgs, **kw)
+    out["plan"] = plan
+    out["trace"] = [{"tool": "make_plan", "input": profile, "by": "planner (form)"}] + out["trace"]
+    return out
 
 
 def chat(con, messages: list[dict], client=None, cfg: dict | None = None, post=None) -> dict:

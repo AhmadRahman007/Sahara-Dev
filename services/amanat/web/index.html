@@ -60,6 +60,7 @@ button{font:inherit;border:0;border-radius:4px;padding:8px 12px;cursor:pointer}
 .msg.user .b{display:inline-block;background:var(--bar);color:#f3ead8;border-radius:12px 12px 2px 12px;padding:8px 13px;text-align:left;max-width:85%}
 .msg.bot .b{background:var(--paper);border:1px solid var(--line);border-radius:2px 12px 12px 12px;padding:12px 16px}
 .msg.bot .b p{margin:.4em 0}
+.msg.bot .b ul,.msg.bot .b ol{margin:.3em 0;padding-left:1.4em}.msg.bot .b li{margin:.15em 0}
 .msg.bot table,.tbl{border-collapse:collapse;margin:8px 0;font-size:13px;width:100%}
 .msg.bot th,.msg.bot td,.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
 .tbl th{font-weight:600;color:var(--muted);font-size:12px;position:sticky;top:0;background:var(--cream)}
@@ -220,9 +221,20 @@ function md(src) {
       continue;
     }
     if (/^\s*([-*]|\d+\.)\s+/.test(l)) {
-      const ordered = /^\s*\d+\./.test(l), items = [];
-      while (i < lines.length && /^\s*([-*]|\d+\.)\s+/.test(lines[i])) items.push(inline(lines[i++].replace(/^\s*([-*]|\d+\.)\s+/, "")));
-      out.push((ordered ? "<ol>" : "<ul>") + items.map(x => `<li>${x}</li>`).join("") + (ordered ? "</ol>" : "</ul>"));
+      // lists, with nesting by indentation (2+ spaces deeper = a sub-list of the item above)
+      const isItem = x => /^\s*([-*]|\d+\.)\s+/.test(x);
+      const ind = x => x.match(/^\s*/)[0].replace(/\t/g, "    ").length;
+      const build = (start, base) => {
+        const ordered = /^\s*\d+\./.test(lines[start]);
+        let html = ordered ? "<ol>" : "<ul>", j = start;
+        while (j < lines.length && isItem(lines[j]) && ind(lines[j]) >= base) {
+          if (ind(lines[j]) > base) { const [sub, nj] = build(j, ind(lines[j])); html = html.replace(/<\/li>$/, sub + "</li>"); j = nj; continue; }
+          html += `<li>${inline(lines[j].replace(/^\s*([-*]|\d+\.)\s+/, ""))}</li>`; j++;
+          while (j < lines.length && lines[j].trim() === "" && j + 1 < lines.length && isItem(lines[j + 1]) && ind(lines[j + 1]) > base) j++;
+        }
+        return [html + (ordered ? "</ol>" : "</ul>"), j];
+      };
+      const [html, nj] = build(i, ind(l)); out.push(html); i = nj;
       continue;
     }
     if (/^#{1,4}\s/.test(l)) { out.push(`<p><b>${inline(l.replace(/^#+\s/, ""))}</b></p>`); i++; continue; }
@@ -248,7 +260,7 @@ function addMsg(role, html) {
   d.innerHTML = role === "bot" ? `<div class="who-tag">Amanat</div><div class="b">${html}</div>` : `<div class="b">${html}</div>`;
   $("#log").appendChild(d); $("#log").scrollTop = 1e9; return d;
 }
-async function ask(text) {
+async function ask(text, profile) {
   text = text.trim(); if (!text) return;
   show("chatPane");
   addMsg("user", esc(text));
@@ -256,7 +268,7 @@ async function ask(text) {
   const wait = addMsg("bot", '<span class="typing">Reading the latest rates…</span>');
   $("#send").disabled = true;
   try {
-    const r = await fetch("/api/chat", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({messages: history})});
+    const r = await fetch("/api/chat", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(profile ? {messages: history, profile} : {messages: history})});
     const j = await r.json();
     if (!r.ok) throw new Error(j.detail || r.statusText);
     history.push({role: "assistant", content: j.reply});
@@ -289,7 +301,7 @@ $("#planBtn").onclick = async () => {
   renderPlan(j);
   if (chatEnabled) {
     const g = $("#p_goal").selectedOptions[0].text.toLowerCase();
-    ask(`Explain my savings plan. I take home Rs ${fmt(p.monthly_income)} a month, can save Rs ${fmt(p.monthly_spare)} a month, have Rs ${fmt(p.savings_now)} saved, I'm ${p.age}, goal: ${g}, risk: ${p.risk}${p.shariah ? ", Shariah-compliant only" : ""}${p.filer ? ", tax filer" : ", not a filer"}${p.only_earner ? ", only earner" : ""}${p.special.length ? ", " + p.special.join(", ") : ""}${p.annual_taxable_salary ? `, taxable salary Rs ${fmt(p.annual_taxable_salary)} a year` : ""}.`);
+    ask(`Explain my savings plan. I take home Rs ${fmt(p.monthly_income)} a month, can save Rs ${fmt(p.monthly_spare)} a month, have Rs ${fmt(p.savings_now)} saved, I'm ${p.age}, goal: ${g}, risk: ${p.risk}${p.shariah ? ", Shariah-compliant only" : ""}${p.filer ? ", tax filer" : ", not a filer"}${p.only_earner ? ", only earner" : ""}${p.special.length ? ", " + p.special.join(", ") : ""}${p.annual_taxable_salary ? `, taxable salary Rs ${fmt(p.annual_taxable_salary)} a year` : ""}.`, p);
   }
 };
 function badge(o) {
