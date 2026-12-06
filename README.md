@@ -1,6 +1,7 @@
 # SAHARA — AI tax assistant for Pakistan (final, consolidated)
 
-Branch `Final_Ahmed_Rehman`: the one branch the whole app runs from. Brought together on 2 Dec 2026 from
+Branch `AmanatFIrst`: the cleaned-up app, built on `Final_Ahmed_Rehman` with Amanat added and dev leftovers removed.
+Originally `Final_Ahmed_Rehman`, the one branch the whole app runs from. Brought together on 2 Dec 2026 from
 `Ahmed-Rehman-Rebuild` (accounts, Sahara, Nisaab, Vakil, planner, tax calculator, Modal reader), `laiba-voice`
 (on-device voice, already merged into the rebuild) and `laiba-kb` (the law knowledge base, `DRAG/sqlite_build`).
 Those branches are unchanged.
@@ -63,10 +64,14 @@ cd DRAG\sqlite_build; python -m pytest -q tests         # the real-data tests ne
 cd nisaab; python -m pytest -q
 ```
 
-## Not in this branch (still on Ahmed-Rehman-Rebuild)
+## Not in this branch
 
-- `extension/`: the IRIS autofill extension (Sahara already produces the plan file it reads).
-- `training/documents`: the old field-tagger experiments (replaced by the Modal reader), and the
+- On `Ahmed-Rehman-Rebuild`: `extension/`, the IRIS autofill extension (Sahara already produces the plan file it reads).
+- On `Ahmed-Rehman-Rebuild`: `training/documents`, the old field-tagger experiments (replaced by the Modal reader), and the
   `/dashboard/reader` and `/dashboard/evaluate` test pages.
-- `planner/results`: only the deployed model (`run_v3_s2/best.zip`) and every log and score file are kept; the
-  other seeds' checkpoints are on the rebuild branch.
+- `planner/results`: only the deployed model (`run_v3_s2/best.zip`) and the final scores (`baselines_vs_exact.json`,
+  `search_test.json/.txt`) are kept; every run's logs and learning curves are on `Final_Ahmed_Rehman`, the other
+  seeds' checkpoints on the rebuild branch.
+- Experiments that were switched off or replaced, also kept on `Final_Ahmed_Rehman`: the KB reranker
+  (`DRAG/sqlite_build/reranker`, left off; its RESULTS.md says why), the planner's pilot / expert-iteration /
+  small-model scripts, the old Python wealth check (Nisaab does it now) and Amanat's bare test page.

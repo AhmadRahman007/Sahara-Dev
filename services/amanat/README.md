@@ -3,9 +3,8 @@
 Amanat brings in Pakistan's published savings rates by itself, explains every option in plain words (what it pays, upside, risks, lock-in, Shariah status, tax), and builds a **personal plan** from what someone earns and can spare. All the numbers come from code. The language model only explains them.
 
 It's SAHARA's fourth assistant: the page is `/dashboard/amanat` in the app (Home → Amanat), and this folder is its
-service on port 8005, which the page calls directly (`NEXT_PUBLIC_AMANAT_URL`, like Nisaab). The service also
-serves a bare page at http://localhost:8005 for testing without the app. It doesn't change Sahara, Nisaab, Vakil or
-the extension, and only reads Laiba's KB over HTTP.
+service on port 8005, which the page calls directly (`NEXT_PUBLIC_AMANAT_URL`, like Nisaab). It doesn't change
+Sahara, Nisaab, Vakil or the extension, and only reads Laiba's KB over HTTP.
 
 ## Run it (Windows)
 
@@ -19,9 +18,9 @@ read from `frontend/.env.local`:
 pip install -r services\amanat\requirements.txt
 cd services\amanat
 python refresh.py --save-raw     # first real scrape (raw copies go to data\raw for fixing parsers)
-uvicorn app:app --port 8005      # or .\start.ps1, or start-all.ps1 from the repo root
+uvicorn app:app --port 8005      # or start-all.ps1 from the repo root
 ```
-Open the app and choose **Amanat** (or http://localhost:8005 for the bare test page). Without a model set, the plan, today's rates, the scheme check and the offer check
+Open the app and choose **Amanat**. Without a model set, the plan, today's rates, the scheme check and the offer check
 still work; only the chat is off.
 
 ## Automatic daily re-check
@@ -79,14 +78,14 @@ Optional:
 |---|---|---|
 | Scrapers | `amanat/scrapers/` | `cdns` (National Savings, via its WordPress media API), `sbp` (policy rate, corridor, KIBOR / T-bill / CPI if shown), `mufap` (every fund and VPS sub-fund, plus category medians), `banks` (13 banks; one sheet each, see above), `psx` (KSE-100), `gold` (Sarafa price per tola), `property` (CDA; RDA and LDA with Playwright), `secp` (unauthorised-entities list) |
 | Refresh | `refresh.py` | A failed source keeps its last good rows, marked **stale**. A report prints per source. |
-| Snapshot | `data/seed.json` (built by `tools/build_seed.py`) | Rates Claude collected on 6 Dec 2026, so the app works before the first scrape. Always shown as "snapshot". |
+| Snapshot | `data/seed.json` | Rates Claude collected on 6 Dec 2026, so the app works before the first scrape. Always shown as "snapshot". |
 | Tax rules | `amanat/tax.py` | TY2027: s.151 (NSS 15/30, banks 20/40), s.150/37A (funds), s.63 VPS credit, Behbood/Pensioners'. Each rule carries its section. |
 | Planner | `amanat/planner.py` | Rules below. Deterministic. |
 | Checks | `amanat/checks.py` | Housing scheme vs authority lists; offer vs fraud red flags and SECP's list. |
 | Agent | `amanat/agent.py`, `amanat/config.py` | Vakil's model (Gemini via the OpenAI-compatible endpoint, or Claude) with 8 tools. Facts come only from tools. It presents plan numbers exactly as returned. |
-| Server + test page | `app.py`, `web/index.html` (the app's page is `frontend/app/dashboard/amanat`) | SAHARA look. Tabs: Ask Amanat, My plan, Today's rates, Data sources (with a Refresh button). |
+| Server | `app.py` (the page is `frontend/app/dashboard/amanat`: Ask Amanat, My plan, Today's rates, Safety checks, Data sources) | JSON API on port 8005. |
 | Scheduler | `amanat/scheduler.py` | Daily 07:00 re-check, startup catch-up, 3-hour retries, freshness per source. |
-| Tests | `tests/test_amanat.py` | 47 tests: parsers on sample pages, tax maths, planner, checks, agent loop (Claude and Gemini paths), shared config, refresh fallback. `python -m pytest -q` |
+| Tests | `tests/test_amanat.py` | 77 tests: parsers on the real bank sheets (`tests/fixtures/banks`) and sample pages, tax maths, planner, checks, agent loop (Claude and Gemini paths), shared config, refresh fallback. `python -m pytest -q` |
 
 ## Personal plan rules
 

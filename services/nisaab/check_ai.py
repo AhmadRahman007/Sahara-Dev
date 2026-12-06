@@ -38,4 +38,4 @@ if not raw:
 for t in rows:
     s = checked(t, raw.get(t.id))
     print(f"  {t.narration:<32} -> " + (f"{s['category']} ({s['confidence']:.2f}), else {s['alternative']}" if s else "no usable answer"))
-print("\nAI suggestions work. Start Nisaab with .\\start.ps1")
+print("\nAI suggestions work. Start Nisaab with start-all.ps1 from the repo root")

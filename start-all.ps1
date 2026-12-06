@@ -10,5 +10,5 @@ Start-Part 'Nisaab :8003'             'services\nisaab'        'uvicorn app:app 
 Start-Part 'Sahara return :8004'      'services\sahara_return' 'uvicorn app:app --port 8004'
 Start-Part 'Amanat :8005'             'services\amanat'        'uvicorn app:app --port 8005'
 Start-Part 'SAHARA web :3000'         'frontend'               'npm run dev'
-Write-Host 'Started. Open http://localhost:3000 once the web window says Ready. Amanat: http://localhost:8005'
+Write-Host 'Started. Open http://localhost:3000 once the web window says Ready.'
 Write-Host 'The document reader runs on Modal; it wakes by itself when Sahara opens (2-3 minutes the first time).'
