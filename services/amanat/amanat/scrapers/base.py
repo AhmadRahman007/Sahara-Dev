@@ -163,6 +163,20 @@ def pdf_text(content: bytes) -> str:
     return "\n".join(out)
 
 
+def pdf_halves(content: bytes) -> str:
+    """Text of a PDF whose pages print two tables side by side (Bank Alfalah): each page's left half, then its
+    right half, separated by a marker line so the reader does not carry a heading across."""
+    import pdfplumber
+    out = []
+    with pdfplumber.open(io.BytesIO(content)) as pdf:
+        for page in pdf.pages:
+            w, h = page.width, page.height
+            for box in ((0, 0, w / 2, h), (w / 2, 0, w, h)):
+                out.append(page.crop(box).extract_text() or "")
+                out.append("<<column>>")
+    return "\n".join(out)
+
+
 def docx_text(content: bytes) -> str:
     import docx  # python-docx
     d = docx.Document(io.BytesIO(content))

@@ -774,8 +774,13 @@ def test_gold_tola_price_from_table_and_text():
             "<tr><td>24 karat</td><td>Rs 401,936</td><td>Rs 344,595</td><td>Rs 34,460</td></tr>"
             "<tr><td>22 karat</td><td>Rs 368,441</td><td>Rs 315,879</td><td>Rs 31,588</td></tr></table>")
     assert gold.tola_price(html, "") == 401936
-    text = "Today Gold Rates in Pakistan\n24 Karat\nper tola Gold Price\nRs. 408800\nper 10 gram Rs. 350486"
+    # gold.pk (6 Dec 2026): the figure above its label, and a sentence naming every karat
+    text = "Rs. 408800.00\n24 Karat Gold Rate\n(1 Tola)\nRs. 350490.00\n24 Karat Gold Rate\n(10 Gram)"
     assert gold.tola_price("<p>x</p>", text) == 408800
+    sentence = ("1 tola Gold Rate in Pakistan for 24 karat is Rs. 408800, 22 Karat Gold price for today is Rs. 374731, "
+                "21 karat rate for per tola is Rs. 357700")
+    assert gold.tola_price("<p>x</p>", sentence) == 408800       # never the 21-karat figure
+    assert gold.tola_price("<p>x</p>", "21 karat per tola Rs. 357700") is None
     assert gold.tola_price("<p>x</p>", "Gold rate 24k per gram Rs 34,460") is None  # gram price is not a tola
 
 
@@ -819,3 +824,51 @@ def test_bank_file_import_changes_only_that_bank(tmp_path):
     assert "Imported by hand" in notes
     with pytest.raises(Exception):
         __import__("amanat.scrapers.banks", fromlist=["x"]).from_file("nobank", str(f))
+
+
+# ---------------- real sheets (text extracted from the files the banks published, Nov 2026) ----------------
+from pathlib import Path
+REAL = Path(__file__).parent / "fixtures" / "banks"
+
+
+def _real(key):
+    bank = next(b for b in banks.BANKS if b["key"] == key)
+    return {r["name"]: r for r in banks.parse_sheet((REAL / f"{key}.txt").read_text(), bank, "u")}
+
+
+@pytest.mark.parametrize("key,name,rate", [
+    ("ubl", "UBL Savings Account (balance up to Rs 10 million)", 10.50),           # individual column, MDR tier
+    ("ubl", "UBL Mahana Aamdani Term Deposit (1 year)", 9.50),                     # name printed over two lines
+    ("ubl", "UBL Certificate of Deposit, profit at maturity (10 years)", 7.31),    # effective, not 5.50% simple
+    ("ubl", "UBL Certificate of Deposit, monthly profit (1 year)", 9.50),
+    ("mcb", "PLS Savings Account", 10.50),                                         # newest period, serial number gone
+    ("mcb", "MCB Term Deposit (Rs 100,000 to 499,999) (12 Months, profit at maturity)", 7.66),  # 3-decimal rates
+    ("nbp", "NBP Asaan Savings Account (MDR)", 10.00),
+    ("nbp", "PLS TDR (3 years)", 8.65),                                             # "Three years"
+    ("nbp", "NBP Plus Term Deposit Certificate (profit at maturity) (10 Year)", 7.49),  # effective annual rate
+    ("alfalah", "Alfalah Kifayat Account (5 Mn - 10 Mn)", 10.80),                  # right half of the page
+    ("alfalah", "Alfalah Term Deposit (profit at maturity) (1 Year)", 11.25),
+    ("alfalah", "Alfalah Mahana Amdan (1 Year)", 10.95),
+    ("alfalah", "Alfalah Weekly Profit Term Deposit (1 Year)", 10.95),
+    ("js", "JS Savings Accounts (PLS, Asaan, Her, digital) (Up to Rs 10 million)", 10.00),
+    ("js", "JS Term Deposit 1 Year (profit at maturity)", 10.45),
+    ("soneri", "Soneri Term Deposit (profit at maturity) (1 Year)", 10.75),
+    ("soneri", "Soneri Monthly Munafa Account (1 Year)", 10.75),
+    ("bok", "1 Year TDR", 6.50),
+    ("bahl_islamic", "AL Habib Savings Deposit", 7.50),                            # newest month (Nov 2026) first
+])
+def test_real_sheets(key, name, rate):
+    rows = _real(key)
+    assert name in rows, sorted(rows)[:15]
+    assert rows[name]["rate"] == rate
+
+
+def test_real_sheets_leave_out_the_wrong_rows():
+    names = " | ".join(n for k in ("ubl", "mcb", "nbp", "alfalah", "js", "soneri", "bok") for n in _real(k))
+    for bad in ("Institutional", "Roshan", "Remittance", "Non-MDR", "Checking", "Negotiated", "Floating Term",
+                "LOCAL CURRENCY", "Deposit Accounts (", "None (", "USD", "Sarmaya"):
+        assert bad not in names, bad
+    mcb = _real("mcb")
+    assert not any("Semi" in n or "Quarterly" in n for n in mcb)    # MCB: maturity and monthly payouts only
+    assert _real("ubl")["UBL Savings Account (balance up to Rs 10 million)"]["as_of"] == "2026-11-01"
+    assert _real("bok")["1 Year TDR"]["as_of"] == "2026-05-01"        # an old sheet says so

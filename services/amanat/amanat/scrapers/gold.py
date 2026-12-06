@@ -21,7 +21,8 @@ SOURCES = [
 ]
 TOLA_GRAMS = 11.6638
 LO, HI = 100_000, 3_000_000  # sane range for a tola of 24-karat gold in rupees
-NUM = re.compile(r"(?<![\d.,])(\d{1,3}(?:,\d{3})+|\d{6,7})(?![\d.,])")
+NUM = re.compile(r"(?<![\d.,])(\d{1,3}(?:,\d{3})+|\d{6,7})(?:\.\d{1,2})?(?!\d|,\d)")
+OTHER_KARAT = re.compile(r"\b(?:2[0-3]|1\d)\s*(?:k\b|kt\b|karat|carat)", re.I)
 K24 = re.compile(r"24\s*(?:k\b|kt\b|karat|carat|ct\b)", re.I)
 
 
@@ -33,29 +34,43 @@ def _n(s: str) -> float | None:
     return v if LO <= v <= HI else None
 
 
+def _after_24k(line: str) -> float | None:
+    """The first tola-sized figure after "24 karat" on this line, before any other karat is named
+    ("1 tola ... for 24 karat is Rs. 408800, 22 Karat ... Rs. 374731")."""
+    for k in K24.finditer(line):
+        rest = line[k.end():]
+        stop = OTHER_KARAT.search(rest)
+        for m in NUM.finditer(rest[: stop.start()] if stop else rest):
+            if (v := _n(m.group(1))):
+                return v
+    return None
+
+
 def tola_price(html: str, text: str) -> float | None:
-    """The 24-karat price per tola: a table row or line that names 24 karat and tola, else the first
-    tola-sized number after the first mention of 24 karat."""
+    """The 24-karat price per tola. Only a figure tied to a 24-karat label is taken; a page that names
+    several karats in one sentence is read up to the next karat, never beyond."""
+    lines = [l.strip() for l in (text or "").splitlines() if l.strip()]
+    for i, line in enumerate(lines):
+        nxt = lines[i + 1] if i + 1 < len(lines) and len(lines[i + 1]) < 20 else ""  # "(1 Tola)" on its own line
+        if K24.search(line) and re.search(r"tola", line + " " + nxt, re.I):
+            if (v := _after_24k(line)):
+                return v
+            # gold.pk prints the figure on the line above its label: "Rs. 408800.00" / "24 Karat Gold Rate (1 Tola)"
+            prev = [m for m in NUM.finditer(lines[i - 1])] if i else []
+            if len(prev) == 1 and not OTHER_KARAT.search(lines[i - 1]) and (v := _n(prev[0].group(1))):
+                return v
     for table in BeautifulSoup(html or "", "lxml").find_all("table"):
-        trs = [" ".join(c.get_text(" ", strip=True) for c in tr.find_all(["td", "th"])) for tr in table.find_all("tr")]
-        head = trs[0] if trs else ""
-        for line in trs:
-            if K24.search(line) and re.search(r"tola", line + " " + head, re.I):
-                # the tola column comes first in these tables (tola, 10 grams, gram)
-                for m in NUM.finditer(line):
-                    if (v := _n(m.group(1))):
-                        return v
-    for line in text.splitlines():
-        if K24.search(line) and re.search(r"tola", line, re.I):
-            for m in NUM.finditer(line):
-                if (v := _n(m.group(1))):
+        rows = [[c.get_text(" ", strip=True) for c in tr.find_all(["td", "th"])] for tr in table.find_all("tr")]
+        head = rows[0] if rows else []
+        col = next((j for j, c in enumerate(head) if K24.search(c)), None)
+        for n, r in enumerate(rows):
+            line = " ".join(r)
+            if n and col is not None and len(r) > col and re.search(r"tola", r[0], re.I):
+                m = NUM.search(r[col])       # karats across, a "per tola" row down
+                if m and (v := _n(m.group(1))):
                     return v
-    k = K24.search(text)
-    if k:
-        window = text[k.start(): k.start() + 600]
-        if re.search(r"tola", window, re.I):
-            for m in NUM.finditer(window):
-                if (v := _n(m.group(1))):
+            if K24.search(line) and re.search(r"tola", line + " " + " ".join(head), re.I):
+                if (v := _after_24k(line)):  # karats down, the tola column first
                     return v
     return None
 

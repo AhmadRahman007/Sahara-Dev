@@ -342,7 +342,7 @@ function Rates() {
   const [error, setError] = useState<string | null>(null);
 
   function load(c = cat, sh = shariah) {
-    const u = new URLSearchParams({ limit: '400' });
+    const u = new URLSearchParams({ limit: '1500' });
     if (c) u.set('category', c);
     if (text.trim()) u.set('q', text.trim());
     if (sh) u.set('shariah', 'true');

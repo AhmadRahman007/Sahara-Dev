@@ -18,23 +18,36 @@ from .base import Fetcher, Refused, ScrapeError, slug, wp_media
 
 NAME = "banks"
 
-INCLUDE = re.compile(r"sav|munafa|deposit|certificate|term|tdr|account|amdani|aamdan|bachat|plus|rozana|scheme|saver",
+INCLUDE = re.compile(r"sav|munafa|deposit|certificate|term|tdr|account|amdan|aamdan|bachat|plus|rozana|scheme|saver",
                      re.I)
 EXCLUDE = re.compile(
     r"foreign|fcy|usd|\$|gbp|eur|dollar|pound|euro|yuan|riyal|dirham|\bsar\b|\baed\b|roshan|non[- ]?resident|nrp|"
     r"financial institution|\bfis?\b|pse|plc|public sector|business|karobari|current|corporate|"
     r"refinanc|financing|sbp|institution|margin|wallet|remittance|employer|treasur|call|pool|weightage|"
-    r"non[- ]?mdr|exceeding|above\s*(?:pkr|rs\.?)?\s*\d|over\s*rs\.?\s*500|\b(?:50|100|250|500)\s*m\b|million|"
-    r"textile|facility|discontinued|notice period|green banking|sukuk|tier i|finance\b|\bsme\b|non[- ]?individual|"
-    r"\b[1-9]\d{1,2},\d{3},\d{3}\b|\b\d{2,3}(?:\.\d+)?\s*m\s+\d", re.I)   # last two: balance tiers from Rs 10 million
-PCT = re.compile(r"(?<![\d.])(\d{1,2}\.\d{1,2})\s*%")
+    r"non\s*[-–]?\s*mdr|exceeding|above\s*(?:pkr|rs\.?)?\s*\d|over\s*rs\.?\s*500|\b(?:50|100|250|500)\s*m\b|"
+    r"textile|facility|discontinued|notice period|green banking|sukuk|tier i\b|finance\b|\bsme\b|non[- ]?individual|"
+    r"\b\d{2,3}(?:\.\d+)?\s*m\s+\d|existing accounts|remunerative checking", re.I)  # balance tiers from Rs 10 million: see _big_tier
+PCT = re.compile(r"(?<![\d.])(\d{1,2}\.\d{1,4})\s*%")
 TENURE = re.compile(r"(\d{1,2}(?:\.\d)?)\s*[- ]?\s*(months?|mths?|years?|yrs?|days?)\b", re.I)
-SECTION_SKIP = re.compile(r"foreign|fcy|\busd\b|\bgbp\b|\beuro?\b|non[- ]?mdr|exceeding|financial institution|"
-                          r"public sector|non[- ]?resident", re.I)
-TIER = re.compile(r"^(?:up\s*to|upto|over|above|rs\.?|from|for\s+\d|\d|first|second|third|coii|\(|-)", re.I)
-TENOR_ONLY = re.compile(r"^(?:for\s+)?(?:\d{1,2}(?:\.\d)?\s*[- ]?\s*(?:days?|months?|mths?|years?|yrs?)|"
+SECTION_SKIP = re.compile(r"foreign|fcy|\busd\b|\bgbp\b|\beuro?\b|non\s*[-–]?\s*mdr|exceeding|financial institution|"
+                          r"public sector|non[- ]?resident|^(?:\w+\s+)?institutional\b|corporate customers", re.I)
+TIER = re.compile(r"^(?:up\s*to|upto|over|above|rs\.?|from|for\s+\d|\d|first|second|third|coii|\(|-|less than|"
+                  r"all tiers|pkr\s*\d|for (?:monthly |daily )?(?:average )?(?:deposit )?balances?)", re.I)
+GENERIC = {"account", "accounts", "deposit", "deposits", "term deposits", "savings", "products", "deposit accounts",
+           "local currency accounts"}
+JOIN_NEXT = re.compile(r"^(?:\(|account\b|deposits?\b|receipt\b|certificate\b|scheme\b|plan\b|maturity option|"
+                       r"monthly profit|senior citizen)", re.I)
+HEADER_NOT = re.compile(r"profit\s+rates?|^(?:profit\s+)?rates?\b|per annum|^profit\b|rate sheet|^effective|^tenor\b|"
+                        r"^(?:negotiated|all rates|minimum investment|please|profits on|note\b)|"
+                        r"^deposit tiers|^[\w\s/-]{0,25}profit\s+(?:payment|payout|distribution|calculation)", re.I)
+WORD_NUM = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9,
+            "ten": 10, "twelve": 12}
+EFFECTIVE = re.compile(r"(?:w\.?\s?e\.?\s?f\.?|with effect from|effective(?: date)?(?: from)?)\s*:?\s*"
+                       r"(\d{1,2}(?:st|nd|rd|th)?[- ./]?\s*[A-Za-z]{3,9}\.?,?[- ]\s*\d{4}|[A-Za-z]{3,9}\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}|"
+                       r"\d{1,2}[-./]\d{1,2}[-./]\d{4})", re.I)
+TENOR_ONLY = re.compile(r"^(?:for\s+)?(?:\d{1,2}\s*to\s*\d{1,2}\s*days|\d{1,2}(?:\.\d)?\s*[- ]?\s*(?:days?|months?|mths?|years?|yrs?)|"
                         r"first year|second year|third year)\b", re.I)
-FREQ_ONLY = re.compile(r"^(?:-|monthly|quarterly|half[- ]yearly|semi[- ]annually|yearly|annually|six[- ]monthly|"
+FREQ_ONLY = re.compile(r"^(?:-|monthly|quarterly|half[- ]yearly|semi[- ]annual(?:ly)?|yearly|annually|six[- ]monthly|"
                        r"maturity|at maturity|\(?p\.?\s?a\.?\)?)?$", re.I)
 URDU = re.compile(r"[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]+")
 MONTH_COL = re.compile(r"\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*[- ](\d{2,4})\b")
@@ -97,32 +110,53 @@ BANKS = [
          patterns=None,
          direct=["https://www.abl.com/wp-content/uploads/2026/11/10-Profit-Rates-for-Islamic-Banking-October-2026.pdf"]),
     # month history tables, newest month last ("Jan 01,2026-Jan 31,2026 ... Effective from Nov 01,2026")
-    dict(key="ubl", provider="UBL", shariah=0, column="last",
+    # (individual, non-individual) on savings; (simple, effective) on maturity certificates: the first figure
+    dict(key="ubl", provider="UBL", shariah=0, column="first",
+         # maturity certificates pay the effective annualised rate (UBL's note 3): the second figure there
+         header_columns=[(r"COD\) at Maturity Option", "last")],
+         rename=[(r"^Certificate of Deposit \(COD\) at Maturity Option", "UBL Certificate of Deposit, profit at maturity"),
+                 (r"^Certificate of Deposit \(COD\) at Monthly Profit", "UBL Certificate of Deposit, monthly profit")],
          patterns=_monthly("https://www.ubldigital.com/portals/0/Pdf/Projected-Rate-Sheet-{Month}-{yyyy}.pdf"),
          direct=["https://www.ubldigital.com/portals/0/Pdf/Projected-Rate-Sheet-July-2026.pdf"]),
-    # (simple, effective) for the earlier period, then for the current one: the last figure is today's effective rate
-    dict(key="mcb", provider="MCB Bank", shariah=0, column="last",
+    # savings: three periods, the newest last; term deposits: (simple, effective) for the earlier period, then
+    # for the current one: the last figure is today's effective rate
+    dict(key="mcb", provider="MCB Bank", shariah=0, column="last", payouts="maturity_monthly",
+         sections=[(r"^Products \(PKR Term Deposits\) Range Rs\. 100,000", "MCB Term Deposit (Rs 100,000 to 499,999)", None),
+                   (r"^Products \(PKR Term Deposits\) Range Rs\. 500,000", "MCB Term Deposit (Rs 500,000 and above)", None),
+                   (r"FOREIGN CURRENCY ACCOUNTS", None, None)],
          patterns=_monthly("https://www.mcb.com.pk/assets/documents/14-Provisional-Rates-A4-{Mon}.pdf"),
          direct=["https://www.mcb.com.pk/assets/documents/14-Provisional-Rates-A4-Nov.pdf"]),
     # "Profit Rate (Half Yearly)  Effective Annual Rate": the first figure is the stated rate
     dict(key="nbp", provider="National Bank (NBP)", shariah=0, column="first",
+         # profit paid only at maturity: the effective annual rate (second figure) is the honest comparison
+         sections=[(r"^NBP Plus Term Deposit Certificate", "NBP Plus Term Deposit Certificate (profit at maturity)", 1)],
          index=("https://nbp.com.pk/IndicativeProfitRates/index.aspx", r"indicative.*profit.*rates.*\.pdf"),
          patterns=None,
          direct=["https://nbp.com.pk/IndicativeProfitRates/files%5CIndicative-Profit-Rates-W.e.f%2001-08-2026.pdf"]),
-    # "Tenor | Monthly | Annually / Maturity" with the smallest balance tier first
-    dict(key="alfalah", provider="Bank Alfalah", shariah=0, column="first",
+    # two tables side by side on each page (read as halves); savings: (individuals, non-individuals);
+    # term deposits: (monthly, maturity), smallest balance tier on the left
+    dict(key="alfalah", provider="Bank Alfalah", shariah=0, column="first", split_columns=True,
+         sections=[(r"^Alfalah Term Deposits$", "Alfalah Term Deposit (profit at maturity)", "last"),
+                   (r"^Alfa Term Deposits \(Digital\)", "Alfa Digital Term Deposit, app only (profit at maturity)", "last"),
+                   (r"^Alfalah Floating Term Deposits", None, None)],
          index=("https://bankalfalah.com/personal-banking/rate-sheet/", r"deposit(?:%20| )rate(?:%20| )sheet"),
          patterns=None,
          direct=["https://prodbaf.blob.core.windows.net/data/BAFL%20-%20Deposit%20Rate%20Sheet%20-%203rd%20November%202026.pdf"]),
     # a grid: one column per term (1 month ... 5 years), one row per payout; first block = smallest balances
     dict(key="js", provider="JS Bank", shariah=0, column="first", grid="JS Term Deposit",
+         sections=[(r"^For Institutional/Corporate Customers", None, None),
+                   (r"^For Individual Customers", "JS Savings Accounts (PLS, Asaan, Her, digital)", None)],
          wp=("https://www.jsbl.com", "LCY Rack Rates"),
          patterns=None,
          direct=["https://www.jsbl.com/wp-content/uploads/2023/01/LCY-Rack-Rates-01-Sep-26.pdf"]),
     # a web page with tables; term deposits list (monthly, quarterly, six-monthly, yearly, at maturity)
     dict(key="soneri", provider="Soneri Bank", shariah=0, column="first",
+         sections=[(r"^Term Deposits\s*[–-]", "Soneri Term Deposit (profit at maturity)", "last"),
+                   (r"^Soneri Sarmaya Account", None, None)],
          patterns=None, direct=["https://soneribank.com/personal/news-update/rate-sheets/pak-rupee"]),
     dict(key="bok", provider="Bank of Khyber", shariah=0, column="last",
+         # Khyber Friendly Deposit: a 5-year deposit whose rate steps up each year
+         rename=[(r"^(5 Years Khyber Friendly Deposit Scheme \(KFD\) for [^()]+) \((\d+) Year\)$", r"\1 (rate in year \2)")],
          patterns=_monthly("https://www.bok.com.pk/sites/default/files/downloads/pdf/"
                            "Profit%20Rates%20%28{Month}%20{yyyy}%29.pdf", n=6),
          direct=["https://www.bok.com.pk/sites/default/files/downloads/pdf/Profit%20Rates%20%28May%202026%29.pdf"]),
@@ -135,6 +169,13 @@ BANKS = [
 GRID_TENOR = re.compile(r"(?:up\s*to\s*)?\d{1,2}\s*(?:months?|mths?|years?|yrs?|days?)\b", re.I)
 GRID_FREQ = re.compile(r"maturity|monthly|quarterly|semi[- ]?annual|half[- ]?year|six[- ]?month|annual|yearly", re.I)
 GRID_KEEP = ("maturity", "monthly")  # one row for profit at maturity and one for monthly profit per term
+
+
+def sheet_text(content: bytes, html: str, text: str, bank: dict) -> str:
+    if bank.get("split_columns") and content[:4] == b"%PDF":
+        from .base import pdf_halves
+        return pdf_halves(content)
+    return html_lines(html) if html else text
 
 
 def html_lines(html: str) -> str:
@@ -165,25 +206,106 @@ def _month_order(lines: list[str]) -> str | None:
 
 
 def _clean(name: str) -> str:
-    name = URDU.sub(" ", name)
+    name = URDU.sub(" ", name).replace("—", " ").replace("’", "'")
+    # a serial number in front of a product ("1 PLS Savings Account", "3- Asaan Saving Account"), not a term ("3 Months")
+    name = re.sub(r"^\s*\d{1,2}(?:\s*[-.)]\s*|\s+)(?!(?:days?|months?|mths?|years?|yrs?|to|mn|m|million|k|lacs?|lakhs?|bn)\b)(?=[A-Za-z])", "", name, flags=re.I)
+    name = re.sub(r"^\s*\d{1,2}\s+(?=\d{1,2}\s*(?:to\s*\d{1,2}\s*)?(?:days?|months?|mths?|years?|yrs?)\b)", "", name, flags=re.I)  # MCB "1 1 Month"
+    name = re.sub(r"\b(" + "|".join(WORD_NUM) + r")\s+(months?|years?)\b",
+                  lambda m: f"{WORD_NUM[m.group(1).lower()]} {m.group(2)}", name, flags=re.I)
     name = re.sub(r"\bYear\s+(\d{1,2})\b(?!\s*(?:years?|months?))", r"\1 Year", name, flags=re.I)  # NBP/BOK "Year 3"
     # payout words are dropped when they are a column label ("... Monthly 10.00%"), kept inside a name ("Monthly Munafa")
-    freq = r"(?:Monthly|Quarterly|Half Yearly|Six[- ]Monthly|Semi[- ]Annually|Annually|Yearly|At Maturity|Maturity|Monthly Basis)"
+    freq = (r"(?:Monthly|Quarterly|Half[- ]Yearly|Six[- ]Monthly|Semi[- ]Annual(?:ly)?|Annually|Yearly|At Maturity|Maturity|"
+            r"Monthly Basis)")
     name = re.sub(rf"(?:^|\s){freq}(?=\s*(?:$|[|:•–-]|{freq}\b))", " ", name, flags=re.I)
+    name = re.sub(r"\(?\s*profit\s+(?:frequency|payment)\b[^)]*\)?", " ", name, flags=re.I)  # "(Profit Frequency - Monthly)"
     name = re.sub(r"\s*\([^()]{30,}\)", " ", name)  # long explanations in brackets
-    name = re.sub(r"\(\s*\)|[|:•–]+", " ", name)
-    return re.sub(r"\s+", " ", name).strip(" -")
+    name = re.sub(r"\(\s*p\.?\s?a\.?\s*\)", " ", name, flags=re.I)
+    name = re.sub(r"\(\s*\)|[|:•–*]+", " ", name)
+    name = re.sub(r"\s+Rate$", "", re.sub(r"\s+", " ", name).strip(" -"))
+    return name
+
+
+def _amounts(s: str) -> list[float]:
+    """Rupee amounts in a label: 10,000,000 / 10 Mn / 10 million / 2.5 Million / 500K."""
+    out = []
+    for m in re.finditer(r"(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(mn|million|m\b|k\b|bn|billion)?", s, re.I):
+        v = float(m.group(1).replace(",", ""))
+        unit = (m.group(2) or "").lower()
+        v *= {"mn": 1e6, "million": 1e6, "m": 1e6, "k": 1e3, "bn": 1e9, "billion": 1e9}.get(unit, 1)
+        if v >= 1000:
+            out.append(v)
+    return out
+
+
+def _big_tier(label: str) -> bool:
+    """A balance tier that starts at Rs 10 million or more (individuals up to Rs 10 million get the minimum rate)."""
+    a = _amounts(label)
+    return bool(a) and min(a) >= 10e6 and not re.search(r"up\s*to|upto|less than|below|till", label, re.I)
+
+
+def _tier_label(label: str) -> str:
+    label = re.sub(r"for (?:monthly |daily )?(?:average )?(?:deposit )?balances?\s*", "balance ", label, flags=re.I)
+    label = re.sub(r"(?:rs\.?|pkr)?\s*(\d{2,3}(?:,\d{3}){2,})(?:/-)?",  # 10,000,000 and up, as "Rs 10 million"
+                   lambda m: f" Rs {float(m.group(1).replace(',', '')) / 1e6:g} million", label, flags=re.I)
+    return re.sub(r"\s+", " ", label.replace("upto", "up to").replace("Upto", "Up to")).strip()
+
+
+def _short(header: str) -> str:
+    """'A Account / B Account / C Account /' -> 'A Account' (one name per product row)."""
+    if "/" in header and len(header) > 55:
+        return header.split("/")[0].strip()
+    return header
+
+
+def effective_date(text: str) -> str | None:
+    from .base import parse_date
+    m = EFFECTIVE.search(text)
+    if not m:
+        return None
+    raw = re.sub(r"(\d)(st|nd|rd|th)\b", r"\1", m.group(1))
+    return parse_date(raw)
+
+
+def _pick(vals: list[float], column) -> float:
+    if isinstance(column, int):
+        return vals[column] if len(vals) > column else vals[-1]
+    return vals[0] if column == "first" else vals[-1]
 
 
 def parse_sheet(text: str, bank: dict, url: str) -> list[dict]:
     out, seen = [], set()
     lines = [re.sub(r"[ \t]+", " ", l).strip() for l in text.splitlines()]
-    column = bank.get("column", "last")
-    if column == "month":
-        column = "first" if _month_order(lines) == "newest_first" else "last"
-    header, tenor, skip, grid = None, None, False, None
+    base_column = bank.get("column", "last")
+    if base_column == "month":
+        base_column = "first" if _month_order(lines) == "newest_first" else "last"
+    as_of = effective_date(text)
+    sections = [(re.compile(rx, re.I), name, col) for rx, name, col in bank.get("sections", [])]
+    header_columns = [(re.compile(rx, re.I), col) for rx, col in bank.get("header_columns", [])]
+    header, tenor, skip, grid, column, header_i = None, None, False, None, base_column, -9
+
+    def emit(name: str, rate: float):
+        for rx, repl in bank.get("rename", []):
+            name = re.sub(rx, repl, name)
+        if not name or len(name) > 120 or not INCLUDE.search(name) or EXCLUDE.search(name) or _big_tier(name):
+            return
+        if not (3 <= rate <= 20) or name.lower() in seen:
+            return
+        seen.add(name.lower())
+        out.append(_row(bank, name, rate, url, as_of))
+
     for i, line in enumerate(lines):
+        if line == "<<column>>":
+            header, tenor, skip, grid, column = None, None, False, None, base_column
+            continue
         vals = [float(v) for v in PCT.findall(line)]
+        if not vals:
+            hit = next(((n, c) for rx, n, c in sections if rx.search(line)), None)
+            if hit:
+                # a heading this bank's settings name: start that product (or switch rows off when name is None)
+                header, tenor, grid, header_i = hit[0], None, None, i
+                skip = hit[0] is None
+                column = hit[1] or base_column
+                continue
         if bank.get("grid") and not vals:
             tenors = GRID_TENOR.findall(line)
             if len(tenors) >= 3:
@@ -195,57 +317,71 @@ def parse_sheet(text: str, bank: dict, url: str) -> list[dict]:
                 kept = next((k for k in GRID_KEEP if k in label.lower()), None)
                 # rows list fewer figures when a payout does not apply to short terms: right-align them
                 for t, v in zip(grid[len(grid) - len(vals):], vals) if kept and len(vals) <= len(grid) else ():
-                    name = f"{bank['grid']} {t} ({'profit at maturity' if kept == 'maturity' else 'monthly profit'})"
-                    if name.lower() in seen or not (3 <= v <= 20):
-                        continue
-                    seen.add(name.lower())
-                    out.append(_row(bank, name, v, url))
+                    emit(f"{bank['grid']} {t} ({'profit at maturity' if kept == 'maturity' else 'monthly profit'})", v)
                 continue
         if not vals:
             # a section header (product name) or a tenor label above a block of rates; a section for foreign
             # currency, institutions or balances above Rs 10 million switches rows off until the next section
             core = _clean(line)
+            if line.startswith("*"):
+                continue  # a footnote
+            joins = core and header and not skip and i == header_i + 1 and len(header) + len(core) < 120 and (
+                JOIN_NEXT.match(core) or re.search(r"(?:\b(?:at|of|for|and|term)|[&/])$", header, re.I))
+            if core.lower() in GENERIC and not joins:
+                skip = False  # a page title like "LOCAL CURRENCY ACCOUNTS" ends a foreign-currency section
+                continue
             if TENOR_ONLY.match(core) and len(core) < 25:
                 tenor = core
+            elif core and header and not skip and i == header_i + 1 and header.endswith("/"):
+                header_i = i  # more names in an "A / B / C /" list that runs onto this line: the first name is used
+            elif joins:
+                header, header_i = f"{header} {core}", i  # a product name printed over two lines
             elif core and len(core) <= 120 and SECTION_SKIP.search(core):
                 skip, header, tenor = True, None, None
-            elif core and len(core) <= 90 and INCLUDE.search(core) and not re.search(
-                    r"profit\s+rates?|\brates?\b|per annum|^profit\b|^[\w\s/-]{0,25}profit\s+(?:payment|payout|distribution|calculation)",
-                    core, re.I):
-                header, tenor, skip = core, None, False
+            elif core and len(core) <= 90 and INCLUDE.search(core) and core.lower() not in GENERIC \
+                    and not HEADER_NOT.search(core):
+                header, tenor, skip, header_i, column = core, None, False, i, base_column
             continue
-        if skip or any(re.search(r"exceeding|non[- ]?mdr", nxt, re.I) and not PCT.search(nxt) for nxt in lines[i + 1:i + 3]):
+        if skip or any(re.search(r"exceeding", nxt, re.I) and not PCT.search(nxt) for nxt in lines[i + 1:i + 3]) \
+                or re.match(r"^\(?\s*non\s*[-–]?\s*mdr\s*\)?$", lines[i + 1] if i + 1 < len(lines) else "", re.I):
             continue  # e.g. HabibMetro's "... exceeding PKR 10 Mn" note on the line after the rate
-        before = _clean(line[: PCT.search(line).start()])
+        raw_before = URDU.sub(" ", line[: PCT.search(line).start()])
+        if column == "first" and re.search(r"(?:^|\s)[-–—]\s*$", raw_before):
+            continue  # the first column (individuals) is empty for this row: "... - 8.00%"
+        before = _clean(raw_before)
+        rate = _pick(vals, next((c for rx, c in header_columns if header and rx.search(header)), column))
         tm = TENOR_ONLY.match(before)
         tenor_label = bool(tm) and (not before[tm.end():].strip() or FREQ_ONLY.match(before[tm.end():].strip()))
         if (tm and not tenor_label and not header) or (tm and not tenor_label and INCLUDE.search(before[tm.end():])):
-            name = before  # "3 Months TDR 6.25%": the term is part of the product's own name
+            emit(before, rate)  # "3 Months TDR 6.25%": the term is part of the product's own name
         elif tenor_label or (TIER.match(before) and header):
+            if not header:
+                continue
             # "1 Year 10.75%" or "Up to Rs. 250,000/- 10.00%" under a product header
             label = before if not FREQ_ONLY.match(before) else (tenor or "")
-            name = f"{header} ({label})" if label else header
-        elif FREQ_ONLY.match(before) and header:
-            name = f"{header} ({tenor})" if tenor else header
+            if _big_tier(label):
+                continue
+            label = _tier_label(label) if not tenor_label else label
+            emit(f"{_short(header)} ({label})" if label else _short(header), rate)
+        elif header and (FREQ_ONLY.match(before) or (tenor and before.lower() == header.lower())):
+            # a payout row in a term block; some sheets repeat the product name on one of these rows
+            freq = re.search(r"maturity|monthly|quarterly|semi|half|six|yearly|annual", raw_before, re.I)
+            f = freq.group(0).lower() if freq else None
+            if f and tenor and bank.get("payouts") == "maturity_monthly" and f not in ("maturity", "monthly"):
+                continue  # a bank that lists every payout for every term: keep maturity and monthly only
+            how = {"maturity": "profit at maturity", "monthly": "monthly profit", "quarterly": "quarterly profit",
+                   "yearly": "yearly profit", "annual": "yearly profit"}.get(f, "half-yearly profit") if f else None
+            label = ", ".join(x for x in (tenor, how if tenor else None) if x)
+            emit(f"{_short(header)} ({label})" if label else _short(header), rate)
         else:
-            name = before
-            header, tenor = before, None
-        for rx, repl in bank.get("rename", []):
-            name = re.sub(rx, repl, name)
-        if not name or len(name) > 110 or not INCLUDE.search(name) or EXCLUDE.search(name):
-            continue
-        rate = vals[0] if column == "first" else vals[-1]
-        if not (3 <= rate <= 20):
-            continue
-        key = name.lower()
-        if key in seen:
-            continue
-        seen.add(key)
-        out.append(_row(bank, name, rate, url))
+            # a product on one line ("PLS Savings Account 10.00%"): it also heads any tier lines that follow
+            bad = EXCLUDE.search(before) or HEADER_NOT.search(before) or _big_tier(before)
+            header, tenor, header_i = (None if bad else before), None, i
+            emit(_short(before), rate)
     return out
 
 
-def _row(bank: dict, name: str, rate: float, url: str) -> dict:
+def _row(bank: dict, name: str, rate: float, url: str, as_of: str | None = None) -> dict:
     t = TENURE.search(name)
     tenure = None
     if t:
@@ -265,7 +401,7 @@ def _row(bank: dict, name: str, rate: float, url: str) -> dict:
         notes=("Islamic (Mudarabah) rate declared for the latest month; it changes monthly."
                if bank["shariah"] else "Indicative rate from the bank's published sheet")
               + (" (balance up to Rs 10 million)." if bank["key"] == "bahl" else "."),
-        source_url=url, as_of=None)
+        source_url=url, as_of=as_of)
 
 
 def candidates(fetcher: Fetcher, bank: dict) -> list[str]:
@@ -300,7 +436,7 @@ def scrape_bank(fetcher: Fetcher, bank: dict) -> list[dict]:
     for url in candidates(fetcher, bank):
         try:
             f = fetcher.get(url)
-            rows = parse_sheet(html_lines(f.html) if f.html else f.text, bank, url)
+            rows = parse_sheet(sheet_text(f.content, f.html, f.text, bank), bank, url)
             if len(rows) >= 2:
                 return rows
             errs.append(f"{url}: only {len(rows)} products read")
@@ -341,7 +477,7 @@ def from_file(key: str, path: str) -> dict:
         raise ScrapeError(f"unknown bank '{key}'; known: {', '.join(b['key'] for b in BANKS)}")
     content = Path(path).read_bytes()
     if content[:4] == b"%PDF":
-        text = pdf_text(content)
+        text = sheet_text(content, "", pdf_text(content), bank)
     else:
         raw = content.decode("utf-8", "replace")
         text = html_lines(raw) if "<t" in raw.lower() else raw  # a saved page, or plain text copied from the sheet
