@@ -39,7 +39,7 @@ async def lifespan(_app):
 
 app = FastAPI(title="Amanat", docs_url=None, redoc_url=None, lifespan=lifespan)
 ORIGINS = os.environ.get("ALLOWED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000").split(",")
-app.add_middleware(CORSMiddleware, allow_origins=ORIGINS, allow_methods=["POST", "GET"], allow_headers=["Content-Type"])
+app.add_middleware(CORSMiddleware, allow_origins=ORIGINS, allow_methods=["POST", "GET"], allow_headers=["Content-Type", "X-Filename"])
 _lock = threading.Lock()
 
 
