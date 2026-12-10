@@ -1,77 +1,135 @@
-# SAHARA — AI tax assistant for Pakistan (final, consolidated)
+# SAHARA: AI-Powered Tax Consultant for Pakistan
 
-Branch `AmanatFIrst`: the cleaned-up app, built on `Final_Ahmed_Rehman` with Amanat added and dev leftovers removed.
-Originally `Final_Ahmed_Rehman`, the one branch the whole app runs from. Brought together on 2 Dec 2026 from
-`Ahmed-Rehman-Rebuild` (accounts, Sahara, Nisaab, Vakil, planner, tax calculator, Modal reader), `laiba-voice`
-(on-device voice, already merged into the rebuild) and `laiba-kb` (the law knowledge base, `DRAG/sqlite_build`).
-Those branches are unchanged.
+SAHARA helps salaried people in Pakistan file their income tax return, balance their wealth statement, understand the tax law and plan their savings. It reads their documents, calculates the tax with deterministic code, explains the law from the actual text of the Ordinance, and prepares the return for FBR's IRIS portal. A Chrome extension then fills the return in for them.
+
+Final Year Project, BS Artificial Intelligence, COMSATS University Islamabad (2026).
+Team: Muhammad Ahmed Rehman, Laiba Amjad. Supervisor: Ms. Zahida Walayat.
+
+> **Status:** complete and evaluated (December 2026). Scope: salaried individuals, tax year 2026. Freelancers and businesses are future work.
+
+---
+
+## Why SAHARA
+
+Filing in Pakistan means working through the Income Tax Ordinance 2001, its Rules, each year's Finance Act and a stream of SROs, then typing everything into IRIS by hand and making the wealth statement reconcile to the rupee. Most salaried people pay someone to do it or don't file at all. SAHARA is built to take a salaried person from their documents to a filled IRIS return, with every figure traceable to a document and every rule traceable to a section of the law.
 
 ## The four assistants
 
-| | What it does | Code |
-|---|---|---|
-| **Sahara** | Files the TY2026 return: yes/no questions (each with why, read aloud, answered by tap or by voice in English or Urdu; a question about the question is answered from the law), then the board where SAHARA's reader reads each document, then the tax, the wealth check and the plan for the IRIS extension | `frontend/app/dashboard/chat`, `services/sahara_return`, `tax-Calculations` |
-| **Nisaab** | Balances the wealth statement from bank statements (CSV or PDF). Postings the rules can't sort get AI suggestions from the Modal reader. Once it balances it is sent to Sahara automatically and fills Sahara's wealth section | `frontend/app/dashboard/wealth`, `services/nisaab`, `nisaab/` |
-| **Vakil** | A chat about Pakistani tax law, answered from Laiba's knowledge base (the provisions are always shown, with Finance Act 2026 / SRO changes), plus the 5-year tax planner (PPO trained from scratch) | `frontend/app/dashboard/vakil`, `frontend/app/api/vakil/chat`, `frontend/lib/llm.ts`, `DRAG/sqlite_build`, `planner/`, `services/planner` |
-| **Amanat** | Savings and investment guide. Re-checks National Savings, SBP, bank rate sheets, PSX and the CDA list every morning (MUFAP fund returns imported weekly), explains each option (return, risk, lock-in, Shariah, tax) and builds a personal plan from income and what the user can spare; code computes every number, the model (same as Vakil's) only explains. Also checks housing schemes and investment offers | `frontend/app/dashboard/amanat`, `services/amanat` (see its README) |
+| Assistant | What it does |
+|---|---|
+| **Sahara** (filing) | Asks short yes/no questions, each with a reason and read aloud. Builds an upload board from the answers and reads each document with a vision-language model. The user checks every figure. Calculates the TY2026 tax, refund or payable, checks the wealth statement, then produces the plan the IRIS extension fills from. |
+| **Nisaab** (wealth statement) | Reads bank statements (CSV or PDF), matches transfers between the user's own accounts, collects withholding tax evidence, explains gaps and flags audit risks. Once the statement balances, it goes to Sahara automatically. |
+| **Vakil** (tax law) | A chat about Pakistani tax law, answered from the knowledge base. The provisions are always shown, with Finance Act 2026 and SRO changes marked. You can ask in English, Urdu or Roman Urdu, by text or voice. Also contains the **5-year tax planner**, a reinforcement-learning model trained from scratch. |
+| **Amanat** (savings) | A savings and investment guide. Re-checks National Savings, SBP, bank rate sheets, PSX and the CDA housing-scheme list every day. Explains each option (return, risk, lock-in, Shariah status, tax) and builds a personal plan from income and what the user can spare. Code computes every number; the model only explains. |
 
-Voice (Laiba): `frontend/lib/voice`, `components/VoiceButton.tsx`, `components/SpeakButton.tsx`; details in
-`frontend/lib/voice/README.md`. The audio never leaves the browser.
+**IRIS autofill extension** (`extension/`): a Chrome extension that logs into SAHARA, fetches the approved draft and fills the return on FBR's IRIS portal. It never clicks Save, Submit or Pay; the user reviews and submits. In a live test on IRIS it filled 38 lines for a salaried return, and the capital gain on a sold property matched SAHARA's calculation.
 
-## What runs where
+## Architecture
+
+```
+Browser (Next.js 16)
+  Sahara · Nisaab · Vakil · Amanat pages, on-device voice (Whisper), Supabase login
+        |
+        +-- Document reader ........ Qwen3-VL-8B on Modal (GPU), reads payslips, certificates, scans
+        +-- Sahara return service .. FastAPI, TY2026 tax engine, wealth check, IRIS plan
+        +-- Nisaab service ......... FastAPI, bank statement reconciliation
+        +-- Planner service ........ FastAPI, TY2027 calculator + PPO policy + look-ahead search
+        +-- Amanat service ......... FastAPI, daily scrapers + SQLite rate store
+        +-- Law knowledge base ..... FastAPI over SQLite (FTS5/BM25 + concept table + dense search)
+        +-- LLM API ................ writes Vakil's and Amanat's answers from the retrieved text only
+                                       (Claude by default; any OpenAI-compatible model works)
+
+Chrome extension  <-- approved draft --  Supabase  <-- user approves the draft in Sahara
+```
+
+### Design principles
+
+- **The model never decides the law or the numbers.** Tax, wealth and savings figures come from deterministic, unit-tested calculators. The language model only writes a plain-language answer from provisions the knowledge base retrieved, and must cite them. With no model configured, Vakil still works and shows the law itself.
+- **Every figure has a source.** Each value on the filing board shows the document it came from, and the user confirms the board before anything is calculated.
+- **Knowledge base built without an LLM.** The law is extracted from FBR PDFs with PyMuPDF, parsed with regular expressions and tagged by rules. Every row in the database traces back to a source PDF (SHA-256) and a page.
+- **Privacy.** Voice audio never leaves the browser. Personal details are redacted before any text reaches the LLM API. Only the draft the user approves is stored for the extension.
+
+## Highlights
+
+### Law knowledge base (`DRAG/sqlite_build`)
+- Sources: Income Tax Ordinance 2001, Income Tax Rules 2002, Finance Act 2026 (amendments attached to their sections, not merged), Withholding Tax Rate Card and an SRO register.
+- Retrieval order: exact section reference first, then a hand-curated concept table (English and Roman Urdu), then BM25 to fill up. Dense search is used for Urdu questions.
+- Each amendment is marked as in force, future or unknown for the tax year asked about.
+
+### Tax planner (`planner/`): reinforcement learning from scratch
+- **Problem:** plan five years of decisions month by month: VPS pension contributions (s.63), Zakat timing (s.60), donation timing (s.61), PSX share sales (s.37A) and open plot sales (s.37(1A)). The goal is to minimise total tax in today's rupees without running out of cash.
+- **Environment:** a custom Gymnasium simulator (60 monthly steps) with an exact tax calculator for every year, random income and expense shocks, and a shortfall penalty. The agent sees only expected values, never future shocks.
+- **Model:** MaskablePPO (Stable-Baselines3) with separate actor and critic MLPs (44 inputs → 256 → 256 → 13 action logits / 1 value), warm-started by behaviour cloning from a rule-of-thumb policy, trained for 4M steps over 5 seeds.
+- **Safety:** a shield cuts optional payments if the 12-month cash forecast drops below two months of living costs. A look-ahead search tries one-change alternatives at each month.
+- **Results (500 unseen profiles, each test set used once):**
+  - PPO alone beats the hand-written rule by about **Rs 11.5k–13.6k per person**.
+  - Look-ahead search adds about **Rs 36.5k**. With look-ahead on both, PPO and the rule are statistically tied (+Rs 1,855, 95% CI [−3,099, 6,802]).
+  - On small cases with a computable exact optimum, PPO reaches **95.8%** of the possible gain (rule: 88.8%), with a median regret of 0.5–1.4%.
+  - Zero invalid actions.
+
+### Document reading
+Qwen3-VL-8B-Instruct, deployed on Modal, reads payslips, salary certificates, bank tax certificates and scans. A label guard drops values labelled as sales tax, GST or excise. An ownership check confirms the document belongs to the user. Plain, text-based bank statement PDFs are parsed directly, without a model.
+
+### Voice
+Whisper runs in the browser for English and Urdu. Urdu questions are translated to English for retrieval, and the answer is translated back. Answers can be read aloud in English, Urdu or Roman Urdu.
+
+## Tech stack
+
+**Frontend:** Next.js 16, TypeScript, Supabase (auth + approved drafts), on-device Whisper
+**Backend:** Python, FastAPI, SQLite (FTS5), Gymnasium, Stable-Baselines3 / sb3-contrib, PyTorch
+**Models:** Qwen3-VL-8B (Modal), MaskablePPO (trained from scratch), Claude API (answer writing)
+**Extension:** Chrome Manifest V3
+
+## Repository layout
+
+```
+frontend/            Next.js app: dashboard, Sahara (chat), Nisaab (wealth), Vakil, Amanat, voice
+services/
+  sahara_return/     TY2026 return service and IRIS plan
+  nisaab/            Nisaab API
+  planner/           Planner API (POST /plan)
+  amanat/            Savings guide: scrapers, rate store, plan builder
+  reader_vlm/        Document reader deployed on Modal
+tax-Calculations/    Deterministic tax engine (form, calculator, tables, wealth)
+nisaab/              Reconciliation package (rules, withholding, gap explainer, risk checks)
+planner/             RL planner: simulator, calculator, baselines, shield, look-ahead, training, tests
+DRAG/sqlite_build/   Law knowledge base build pipeline and read-only API
+extension/           IRIS autofill Chrome extension (Manifest V3, v0.4.7)
+supabase/            Database schema
+start-all.ps1        Starts every local service (Windows)
+```
+
+## Running locally
 
 | Part | Port | Start |
 |---|---|---|
-| Web app (Next.js) | 3000 | `cd frontend; npm run dev` |
-| Law knowledge base (`kb_api.py`, reads `sahara.db`) | 8010 | `cd DRAG\sqlite_build; python kb_api.py --port 8010` |
-| Planner (TY2027 calculator + PPO model) | 8002 | `cd services\planner; uvicorn app:app --port 8002` |
-| Nisaab | 8003 | `cd services\nisaab; uvicorn app:app --port 8003` |
-| Sahara's return service (TY2026) | 8004 | `cd services\sahara_return; uvicorn app:app --port 8004` |
-| Amanat's service (savings guide) | 8005 | `cd services\amanat; uvicorn app:app --port 8005` |
-| Document reader (Qwen3-VL-8B) | Modal | `services/reader_vlm/modal_app.py`, already deployed as `sahara-reader` |
+| Web app | 3000 | `cd frontend && npm install && npm run dev` |
+| Law knowledge base | 8010 | `cd DRAG/sqlite_build && python kb_api.py --port 8010` |
+| Planner | 8002 | `cd services/planner && uvicorn app:app --port 8002` |
+| Nisaab | 8003 | `cd services/nisaab && uvicorn app:app --port 8003` |
+| Sahara return service | 8004 | `cd services/sahara_return && uvicorn app:app --port 8004` |
+| Amanat | 8005 | `cd services/amanat && uvicorn app:app --port 8005` |
 
-`.\start-all.ps1` starts the six local parts, each in its own window.
+On Windows, `.\start-all.ps1` starts them all.
 
-## First-time setup (Windows)
+**Setup notes:**
+- Copy `frontend/.env.example` to `frontend/.env.local` and add your Supabase keys and the reader token.
+- For Vakil's written answers, set `SAHARA_LLM_PROVIDER`, `SAHARA_LLM_API_KEY` and `SAHARA_LLM_MODEL` (see `frontend/lib/llm.ts`).
+- The law database (`sahara.db`) is not committed. Build it from the FBR PDFs with the stages in `DRAG/sqlite_build/README.md`.
 
-1. **Web app**: `cd frontend`, `npm install`, then copy `.env.example` to `.env.local` and fill in the Supabase keys
-   and `SAHARA_READER_TOKEN` (the Modal secret). For voice: `npm run voice:models` (Whisper, ~1.7 GB) and
-   `npm run tts:models` (read-aloud voices).
-2. **Python** (one venv for all services):
-   ```
-   pip install -r DRAG\sqlite_build\requirements.txt sentence-transformers
-   pip install -r services\planner\requirements.txt -r services\nisaab\requirements.txt -r services\sahara_return\requirements.txt
-   pip install -e nisaab
-   ```
-3. **The law database**: `sahara.db` is not in git. Copy Laiba's built `sahara.db` into `DRAG\sqlite_build\`, or
-   build it from the PDFs in `DRAG\source_docs2026-08\` with the stages in `DRAG\sqlite_build\README.md`. Then
-   `python 05_build_dense.py` (meaning-based search for Urdu) and `python 03_check_retrieval.py` (the gate).
-4. **Vakil's written answers**: add a language model to `frontend/.env.local` (see `frontend/lib/llm.ts`), e.g. Claude:
-   `SAHARA_LLM_PROVIDER=anthropic`, `SAHARA_LLM_API_KEY=...`, `SAHARA_LLM_MODEL=claude-sonnet-5-5`.
-   Without one, Vakil shows the law itself.
-5. **Modal reader**: already deployed. To redeploy: `cd services\reader_vlm`, `modal deploy modal_app.py`.
-   `python services\nisaab\check_ai.py` checks that Nisaab reaches it.
+**IRIS extension:** open `chrome://extensions`, turn on Developer mode, click **Load unpacked** and pick the `extension/` folder. On first use the popup asks for the Supabase URL and anon key (or put them in `extension/config.js`). Sign in with your SAHARA account, open IRIS, and the extension fills the return from your approved draft. Review it and submit it yourself.
 
 ## Tests
 
-```
-cd frontend; npm test                                   # voice, Sahara, statements, document ownership
-cd tax-Calculations; python -m pytest -q
-cd services\sahara_return; python -m pytest -q
-cd services\reader_vlm; python -m pytest -q
-cd planner; python -m pytest -q
-cd DRAG\sqlite_build; python -m pytest -q tests         # the real-data tests need sahara.db
-cd nisaab; python -m pytest -q
-```
+Each part has its own suite: `npm test` in `frontend/`, and `python -m pytest -q` in `tax-Calculations/`, `services/sahara_return/`, `services/reader_vlm/`, `planner/`, `nisaab/` and `DRAG/sqlite_build/tests`. The planner suite alone has over 200 tests, including 40 hand-checked tax calculations.
 
-## Not in this branch
+## Limitations
 
-- On `Ahmed-Rehman-Rebuild`: `extension/`, the IRIS autofill extension (Sahara already produces the plan file it reads).
-- On `Ahmed-Rehman-Rebuild`: `training/documents`, the old field-tagger experiments (replaced by the Modal reader), and the
-  `/dashboard/reader` and `/dashboard/evaluate` test pages.
-- `planner/results`: only the deployed model (`run_v3_s2/best.zip`) and the final scores (`baselines_vs_exact.json`,
-  `search_test.json/.txt`) are kept; every run's logs and learning curves are on `Final_Ahmed_Rehman`, the other
-  seeds' checkpoints on the rebuild branch.
-- Experiments that were switched off or replaced, also kept on `Final_Ahmed_Rehman`: the KB reranker
-  (`DRAG/sqlite_build/reranker`, left off; its RESULTS.md says why), the planner's pilot / expert-iteration /
-  small-model scripts, the old Python wealth check (Nisaab does it now) and Amanat's bare test page.
+- Salaried individuals and tax year 2026 only. The planner uses TY2027 rules and assumes later years are unchanged.
+- The planner was trained and tested on simulated profiles, not real taxpayers.
+- Tax rules were checked against FBR's published texts and summaries, not the official Gazette.
+- Bank accounts with IBANs that IRIS's own lookup rejects cannot be filled by the extension.
+
+## Disclaimer
+
+SAHARA gives guidance based on published tax law. It is not legal or professional tax advice and does not cover case law. Users must review every draft before submitting it to FBR.
