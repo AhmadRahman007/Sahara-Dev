@@ -1,0 +1,45 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+ body{font:13px system-ui;width:300px;margin:12px;color:#1e293b}
+ h1{font-size:15px;margin:0 0 6px;color:#0f766e} h2{font-size:13px;margin:12px 0 4px}
+ p{margin:6px 0;color:#475569}
+ label.btn,button{display:block;width:100%;box-sizing:border-box;text-align:center;padding:8px;margin:6px 0;border-radius:6px;
+   border:0;background:#0f766e;color:#fff;font-weight:600;cursor:pointer}
+ button.sec,label.sec{background:#e2e8f0;color:#1e293b}
+ input[type=email],input[type=password],input[type=text]{width:100%;box-sizing:border-box;padding:7px;margin:3px 0;
+   border:1px solid #cbd5e1;border-radius:6px;font:inherit}
+ #out,#acctMsg{font-size:12px;white-space:pre-wrap} #acctMsg.err{color:#b91c1c}
+ .yr{display:flex;justify-content:space-between;align-items:center;gap:8px} .yr button{width:auto;padding:6px 10px;margin:3px 0}
+ hr{border:0;border-top:1px solid #e2e8f0;margin:10px 0}
+</style></head><body>
+<h1>SAHARA IRIS Autofill</h1>
+<div id="out">Checking…</div>
+
+<h2>Your SAHARA account</h2>
+<div id="setup" hidden>
+  <p>Connect the extension to SAHARA once: paste the two values from <code>frontend/.env.local</code>.</p>
+  <input id="cfgUrl" type="text" placeholder="NEXT_PUBLIC_SUPABASE_URL (https://….supabase.co)">
+  <input id="cfgKey" type="text" placeholder="NEXT_PUBLIC_SUPABASE_ANON_KEY">
+  <button id="saveCfg">Save connection</button>
+</div>
+<form id="login" hidden>
+  <input id="email" type="email" placeholder="Email" autocomplete="username" required>
+  <input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
+  <button type="submit">Sign in</button>
+</form>
+<div id="account" hidden>
+  <p id="who"></p>
+  <div id="years"></div>
+  <button class="sec" id="signout">Sign out</button>
+</div>
+<div id="acctMsg"></div>
+
+<hr>
+<label class="btn sec">Or load a plan file (.json)<input id="file" type="file" accept=".json,application/json" hidden></label>
+<button class="sec" id="open">Open IRIS</button>
+<button class="sec" id="clear">Remove plan</button>
+<p>Your figures and the details you type (NTNs, IBAN, CNICs) stay in this browser; "Remove plan" deletes them. SAHARA never presses Save or Submit on IRIS.</p>
+<script src="config.js"></script>
+<script src="db.js"></script>
+<script src="popup.js"></script>
+</body></html>
