@@ -1,207 +1,132 @@
-# SAHARA— AI Tax Assistant for Pakistan
+# SAHARA: AI-Powered Tax Consultant for Pakistan
 
-SAHARA is a privacy-first, AI-powered tax assistant built for Pakistani taxpayers. It reads a user's payslip or income documents, validates the extracted data with the user, grounds its answers in the Income Tax Ordinance 2001 and related tax law via a RAG pipeline, computes a slab-tax estimate with deterministic code, and (in progress) helps draft an FBR filing. Documents and chat history are stored locally on the user's device rather than on a server.
+SAHARA helps salaried people in Pakistan file their income tax return, balance their wealth statement, understand the tax law and plan their savings. It reads their documents, calculates the tax with deterministic code, explains the law from the actual text of the Ordinance, and prepares the return for FBR's IRIS portal. A Chrome extension then fills the return in for them.
 
-This is a Final Year Project (FYP). Development is ongoing. See [Status](#status) for what is built, in progress, and planned.
+Final Year Project, BS Artificial Intelligence, COMSATS University Islamabad (2026).
+Team: Muhammad Ahmed Rehman, Laiba Amjad. Supervisor: Ms. Zahida Walayat.
+
+> **Status:** complete and evaluated (December 2026). Scope: salaried individuals, tax year 2026. Freelancers and businesses are future work.
+
+---
 
 ## Why SAHARA
 
-Filing taxes in Pakistan means navigating the Income Tax Ordinance 2001, its Rules, annual Finance Act amendments, and a stream of SROs, spread across multiple documents that rarely get consolidated in one place for an individual taxpayer. SAHARA's goal is to take a photo of a payslip and turn it into a clear, law-grounded answer about what is owed, what can be deducted, and how to file, without sending sensitive salary or CNIC data to a third-party server.
+Filing in Pakistan means working through the Income Tax Ordinance 2001, its Rules, each year's Finance Act and a stream of SROs, then typing everything into IRIS by hand and making the wealth statement reconcile to the rupee. Most salaried people pay someone to do it or don't file at all. SAHARA is built to take a salaried person from their documents to a filled IRIS return, with every figure traceable to a document and every rule traceable to a section of the law.
 
-## Architecture at a glance
+## The four assistants
 
-- **Frontend:** Next.js (App Router), Supabase for auth
-- **Client-side storage:** IndexedDB. Documents, structured data, and chat history stay on-device
-- **OCR:** Tesseract.js, running in-browser
-- **LLM and embeddings:** Ollama, self-hosted (chat model configurable, default `qwen2.5:3b`; embeddings `nomic-embed-text`)
-- **Knowledge base:** Python pipeline (`DRAG/`) that parses, tags, embeds and loads the tax law into ChromaDB
-- **Agent service:** Python FastAPI service (`DRAG/agents/`) that routes each question to a specialist agent, retrieves law, computes tax, and returns a cited answer
-
-```
-Next.js chat UI  ->  /api/chat  ->  FastAPI agent service (127.0.0.1:8000)
-                                      |
-                                      +-- Orchestrator (rule-based routing)
-                                      |     +-- Salaried agent
-                                      |     +-- Freelancer agent
-                                      |     +-- Business agent
-                                      |
-                                      +-- Calculators  (deterministic slab tax)
-                                      +-- Retriever    (vector + keyword search over ChromaDB)
-                                      +-- Ollama       (explains the law from retrieved sources)
-```
-
-```
-sahara-tax-ai/
-├── docs/                  Project documentation (SRS, SDS, scope doc, pitch deck)
-├── DRAG/
-│   ├── agents/            Agent service: orchestrator, specialist agents, retriever,
-│   │                      calculators, API server, tests
-│   ├── parse_*.py         Page extraction and parsing (Ordinance, Rules, Finance Act, WHT card)
-│   ├── tagger_agent.py    Applicability tagging
-│   ├── merge_tagged_sources.py, load_chroma.py    Merge and embed into ChromaDB
-│   ├── tools/             Finance Act / WHT preparation helpers
-│   ├── source_docs2026-08/   Source PDFs (not part of the build output)
-│   ├── processed/         Parsed and tagged output, audit reports, slab tables (CSV)
-│   └── chroma_db/         Generated vector store (not committed)
-└── sahara-frontend/       Next.js frontend
-    ├── lib/               Supabase client, IndexedDB helpers (docs + chat)
-    └── app/
-        ├── auth/          Login / signup
-        └── dashboard/
-            ├── chat/      Chatbot UI
-            ├── upload/    OCR upload + processing
-            └── documents/ Editable OCR validation form
-```
-
-## How the agent service works
-
-**Routing.** The orchestrator uses plain rules, not an LLM, because small local models are unreliable at routing. Filer-type keywords in the question come first (for example "freelance", "my shop", "my salary"), then the filer types in the user's profile, then a salaried default. At most two specialists run per question. If two give the same answer it is shown once, otherwise the sections are merged with renumbered citations.
-
-**Two answer paths.**
-
-1. **Calculation questions** ("How much tax do I pay?") are answered by code. The calculator produces the figure and the step-by-step working, and cites the slab table it used. No language model is involved, so the numbers cannot be garbled.
-2. **Law questions** go through retrieval, then the model. The model only explains the law from numbered sources and must cite them. An answer that cites nothing is retried once and withheld if it still cites nothing, in which case the closest matching sections are returned instead.
-
-**Calculators.** Slab tables are loaded from the First Schedule data and checked on startup: each row's fixed amount must equal the tax accumulated through the previous rows, which catches OCR digit errors. An individual is taxed on the salaried table when salary is at least 75% of total taxable income, and on the non-salaried individual/AOP table otherwise. The tax year follows the Pakistani July to June convention (October 2026 falls in tax year 2027).
-
-**Retrieval.** Vector search over ChromaDB is combined with an in-memory keyword (BM25) search on the user's own words, because legal questions often depend on exact terms. Reranking prefers recent law (Finance Act, then SROs, then Rules, then the Ordinance), reserves slots for the best recent-law and keyword matches, pins known-critical tables, collapses split chunks, and carries `needs_verification` through to the response.
-
-**Guardrails.** Every response includes `warnings`: calculation assumptions, things the calculator does not model, and sources flagged for verification. Salary on file must be gross, not net. If only net pay is available, no tax estimate is produced.
-
-### Agent service files (`DRAG/agents/`)
-
-| File | Purpose |
+| Assistant | What it does |
 |---|---|
-| `server.py` | FastAPI service (`/chat`, `/health`), bound to localhost |
-| `orchestrator.py` | Routing and merging of specialist answers |
-| `base_agent.py` | Shared pipeline: calculate, retrieve, prompt, cite |
-| `salaried_agent.py`, `freelancer_agent.py`, `business_agent.py` | Specialists with their own prompts and retrieval wording |
-| `income_calc.py` | Combines salary, business and other income into one tax estimate |
-| `calculators.py` | Validated slab tables and tax arithmetic |
-| `retriever.py` | Hybrid retrieval, reranking and pinned lookups. Also a CLI for inspecting results |
-| `schemas.py` | The request/response contract with the frontend |
-| `test_*.py` | Unit tests (run without Ollama or ChromaDB) |
+| **Sahara** (filing) | Asks short yes/no questions, each with a reason and read aloud. Builds an upload board from the answers and reads each document with a vision-language model. The user checks every figure. Calculates the TY2026 tax, refund or payable, checks the wealth statement, then produces the plan the IRIS extension fills from. |
+| **Nisaab** (wealth statement) | Reads bank statements (CSV or PDF), matches transfers between the user's own accounts, collects withholding tax evidence, explains gaps and flags audit risks. Once the statement balances, it goes to Sahara automatically. |
+| **Vakil** (tax law) | A chat about Pakistani tax law, answered from the knowledge base. The provisions are always shown, with Finance Act 2026 and SRO changes marked. You can ask in English, Urdu or Roman Urdu, by text or voice. Also contains the **5-year tax planner**, a reinforcement-learning model trained from scratch. |
+| **Amanat** (savings) | A savings and investment guide. Re-checks National Savings, SBP, bank rate sheets, PSX and the CDA housing-scheme list every day. Explains each option (return, risk, lock-in, Shariah status, tax) and builds a personal plan from income and what the user can spare. Code computes every number; the model only explains. |
 
-## Status
+**IRIS autofill extension:** a Chrome extension that logs into SAHARA, fetches the approved draft and fills the return on FBR's IRIS portal. It never clicks Save, Submit or Pay; the user reviews and submits. In a live test on IRIS it filled 38 lines for a salaried return, and the capital gain on a sold property matched SAHARA's calculation.
 
-**Built:**
+## Architecture
 
-- User authentication, session handling, protected routes (Supabase)
-- Responsive landing, auth, and dashboard pages
-- Document upload with Tesseract.js OCR, currently extracting name, ID, salary, pay period
-- Human-in-the-loop validation form for correcting OCR output
-- IndexedDB storage for documents, structured data, and chat history
-- Knowledge base: Ordinance, Rules, Finance Act amendments, Withholding Tax Card and SROs parsed, tagged, embedded and loaded into ChromaDB (6,078 chunks), with load and retrieval audit reports
-- Agent service: orchestrator, salaried, freelancer and business specialists, hybrid retriever, deterministic slab-tax calculators, local API, and unit tests
+```
+Browser (Next.js 16)
+  Sahara · Nisaab · Vakil · Amanat pages, on-device voice (Whisper), Supabase login
+        |
+        +-- Document reader ........ Qwen3-VL-8B on Modal (GPU), reads payslips, certificates, scans
+        +-- Sahara return service .. FastAPI, TY2026 tax engine, wealth check, IRIS plan
+        +-- Nisaab service ......... FastAPI, bank statement reconciliation
+        +-- Planner service ........ FastAPI, TY2027 calculator + PPO policy + look-ahead search
+        +-- Amanat service ......... FastAPI, daily scrapers + SQLite rate store
+        +-- Law knowledge base ..... FastAPI over SQLite (FTS5/BM25 + concept table + dense search)
+        +-- LLM API ................ writes Vakil's and Amanat's answers from the retrieved text only
+                                       (Claude by default; any OpenAI-compatible model works)
 
-**In progress:**
-
-- Connecting the chat UI to the agent service so answers show citations, warnings, and the step-by-step calculation
-- End-to-end evaluation against a set of reference questions with answers checked against the law
-- Capturing gross salary at upload (tax must be computed on gross, and OCR currently reads net pay)
-- Retrieval quality on topics beyond slabs, such as credits and deductions
-
-**Planned:**
-
-- Broader OCR extraction schema (gross/net salary, allowances, deductions on slip, tax withheld, employer, CNIC, dates) and support for PDF/spreadsheet uploads, not just images
-- Tax computation extensions: surcharge, credits, rebates, deductions, company rates, special regimes (for example small shopkeepers, export of services), computation reports, and a draft mapped to FBR's filing fields
-- Full document/chat history view and encrypted export
-- AES-256 encryption for all locally stored documents and chat data
-- Guided Filing Assistant walking the user through IRIS using the generated draft
-- Chrome extension to auto-populate (not auto-submit) IRIS filing fields from the draft
-
-Explicitly out of scope for this build: Urdu bilingual voice/text interface, Whisper voice-to-text, RL-based tax optimization. These are noted as future work rather than FYP deliverables.
-
-### Known limitations
-
-- **Tax estimates are slab tax only.** Surcharge, credits, rebates and deductions are not applied. Estimates are not available for companies or trusts.
-- **Tax year coverage.** The salaried table loaded is the Finance Act 2026 table, treated as applying from tax year 2027 (pending confirmation against the Act's commencement clause). Salaried estimates for earlier years are not loaded. The non-salaried table (Finance Act 2025) applies from tax year 2026.
-- **Small local models.** The default chat model is small, so explanations of the law can be weak. Calculation answers do not depend on it.
-- **Source quality.** Some scanned SRO tables are heavily OCR-garbled and are down-ranked in retrieval. Two draft SRO notifications were found in the vector store and are scheduled for removal.
-
-## Knowledge base sources
-
-The pipeline is built from five categories of source law, each tagged so retrieval can resolve conflicts when sources speak to the same question:
-
-- Income Tax Ordinance 2001 (consolidated up to 31 July 2025)
-- Income Tax Rules, 2002 (up to 24 November 2023)
-- Finance Act 2026 (income tax amendments, including the First Schedule slabs)
-- Withholding Tax Rate Card, tax year 2026
-- Selected Income Tax SROs for 2026. Draft or proposed notifications are not intended to be part of the knowledge base
-
-The Ordinance and Rules are parsed page by page, the Finance Act and Withholding Card as structured items, and SROs as single chunks. Each chunk is tagged with applicability metadata (entity type, income type, filer status, province, priority, whether it needs verification) before being embedded with `nomic-embed-text` and loaded into ChromaDB.
-
-## Getting started
-
-### Frontend
-
-```bash
-cd sahara-frontend
-npm install
-npm run dev
+Chrome extension  <-- approved draft --  Supabase  <-- user approves the draft in Sahara
 ```
 
-Requires a `.env.local` with Supabase project keys (see the file in the repo for expected variable names, not committed).
+### Design principles
 
-### Agent service
+- **The model never decides the law or the numbers.** Tax, wealth and savings figures come from deterministic, unit-tested calculators. The language model only writes a plain-language answer from provisions the knowledge base retrieved, and must cite them. With no model configured, Vakil still works and shows the law itself.
+- **Every figure has a source.** Each value on the filing board shows the document it came from, and the user confirms the board before anything is calculated.
+- **Knowledge base built without an LLM.** The law is extracted from FBR PDFs with PyMuPDF, parsed with regular expressions and tagged by rules. Every row in the database traces back to a source PDF (SHA-256) and a page.
+- **Privacy.** Voice audio never leaves the browser. Personal details are redacted before any text reaches the LLM API. Only the draft the user approves is stored for the extension.
 
-Requires [Ollama](https://ollama.com) running locally.
+## Highlights
 
-```bash
-ollama pull qwen2.5:3b
-ollama pull nomic-embed-text
+### Law knowledge base (`DRAG/sqlite_build`)
+- Sources: Income Tax Ordinance 2001, Income Tax Rules 2002, Finance Act 2026 (amendments attached to their sections, not merged), Withholding Tax Rate Card and an SRO register.
+- Retrieval order: exact section reference first, then a hand-curated concept table (English and Roman Urdu), then BM25 to fill up. Dense search is used for Urdu questions.
+- Each amendment is marked as in force, future or unknown for the tax year asked about.
 
-cd DRAG/agents
-pip install -r requirements.txt
-uvicorn server:app --host 127.0.0.1 --port 8000
+### Tax planner (`planner/`): reinforcement learning from scratch
+- **Problem:** plan five years of decisions month by month: VPS pension contributions (s.63), Zakat timing (s.60), donation timing (s.61), PSX share sales (s.37A) and open plot sales (s.37(1A)). The goal is to minimise total tax in today's rupees without running out of cash.
+- **Environment:** a custom Gymnasium simulator (60 monthly steps) with an exact tax calculator for every year, random income and expense shocks, and a shortfall penalty. The agent sees only expected values, never future shocks.
+- **Model:** MaskablePPO (Stable-Baselines3) with separate actor and critic MLPs (44 inputs → 256 → 256 → 13 action logits / 1 value), warm-started by behaviour cloning from a rule-of-thumb policy, trained for 4M steps over 5 seeds.
+- **Safety:** a shield cuts optional payments if the 12-month cash forecast drops below two months of living costs. A look-ahead search tries one-change alternatives at each month.
+- **Results (500 unseen profiles, each test set used once):**
+  - PPO alone beats the hand-written rule by about **Rs 11.5k–13.6k per person**.
+  - Look-ahead search adds about **Rs 36.5k**. With look-ahead on both, PPO and the rule are statistically tied (+Rs 1,855, 95% CI [−3,099, 6,802]).
+  - On small cases with a computable exact optimum, PPO reaches **95.8%** of the possible gain (rule: 88.8%), with a median regret of 0.5–1.4%.
+  - Zero invalid actions.
+
+### Document reading
+Qwen3-VL-8B-Instruct, deployed on Modal, reads payslips, salary certificates, bank tax certificates and scans. A label guard drops values labelled as sales tax, GST or excise. An ownership check confirms the document belongs to the user. Plain, text-based bank statement PDFs are parsed directly, without a model.
+
+### Voice
+Whisper runs in the browser for English and Urdu. Urdu questions are translated to English for retrieval, and the answer is translated back. Answers can be read aloud in English, Urdu or Roman Urdu.
+
+## Tech stack
+
+**Frontend:** Next.js 16, TypeScript, Supabase (auth + approved drafts), on-device Whisper
+**Backend:** Python, FastAPI, SQLite (FTS5), Gymnasium, Stable-Baselines3 / sb3-contrib, PyTorch
+**Models:** Qwen3-VL-8B (Modal), MaskablePPO (trained from scratch), Claude API (answer writing)
+**Extension:** Chrome Manifest V3
+
+## Repository layout
+
+```
+frontend/            Next.js app: dashboard, Sahara (chat), Nisaab (wealth), Vakil, Amanat, voice
+services/
+  sahara_return/     TY2026 return service and IRIS plan
+  nisaab/            Nisaab API
+  planner/           Planner API (POST /plan)
+  amanat/            Savings guide: scrapers, rate store, plan builder
+  reader_vlm/        Document reader deployed on Modal
+tax-Calculations/    Deterministic tax engine (form, calculator, tables, wealth)
+nisaab/              Reconciliation package (rules, withholding, gap explainer, risk checks)
+planner/             RL planner: simulator, calculator, baselines, shield, look-ahead, training, tests
+DRAG/sqlite_build/   Law knowledge base build pipeline and read-only API
+supabase/            Database schema
+start-all.ps1        Starts every local service (Windows)
 ```
 
-Check `http://127.0.0.1:8000/health`, and try requests at `http://127.0.0.1:8000/docs`.
+## Running locally
 
-The service needs the vector store at `DRAG/chroma_db/`. It is not committed, so build it once from the tagged chunks:
+| Part | Port | Start |
+|---|---|---|
+| Web app | 3000 | `cd frontend && npm install && npm run dev` |
+| Law knowledge base | 8010 | `cd DRAG/sqlite_build && python kb_api.py --port 8010` |
+| Planner | 8002 | `cd services/planner && uvicorn app:app --port 8002` |
+| Nisaab | 8003 | `cd services/nisaab && uvicorn app:app --port 8003` |
+| Sahara return service | 8004 | `cd services/sahara_return && uvicorn app:app --port 8004` |
+| Amanat | 8005 | `cd services/amanat && uvicorn app:app --port 8005` |
 
-```bash
-cd DRAG
-python load_chroma.py
-```
+On Windows, `.\start-all.ps1` starts them all.
 
-Optional environment variables: `SAHARA_LLM` (chat model, for example `qwen2.5:7b`), `OLLAMA_URL`, `CHROMA_PATH`, `SAHARA_PORT`.
+**Setup notes:**
+- Copy `frontend/.env.example` to `frontend/.env.local` and add your Supabase keys and the reader token.
+- For Vakil's written answers, set `SAHARA_LLM_PROVIDER`, `SAHARA_LLM_API_KEY` and `SAHARA_LLM_MODEL` (see `frontend/lib/llm.ts`).
+- The law database (`sahara.db`) is not committed. Build it from the FBR PDFs with the stages in `DRAG/sqlite_build/README.md`.
 
-### Try it from the command line
+## Tests
 
-```bash
-cd DRAG/agents
-python orchestrator.py "How much tax do I pay on my salary?" --salary 200000
-python orchestrator.py "How much tax do I owe?" --types salaried freelancer --salary 150000 --business 800000
-python retriever.py query "tax credit for charitable donations" --text
-python -m pytest -q
-```
+Each part has its own suite: `npm test` in `frontend/`, and `python -m pytest -q` in `tax-Calculations/`, `services/sahara_return/`, `services/reader_vlm/`, `planner/`, `nisaab/` and `DRAG/sqlite_build/tests`. The planner suite alone has over 200 tests, including 40 hand-checked tax calculations.
 
-## API
+## Limitations
 
-`POST /chat` takes a question plus only the figures the agents need:
-
-```json
-{
-  "question": "How much tax do I pay on my salary?",
-  "profile": { "filer_types": ["salaried"], "tax_year": 2027 },
-  "salary_context": { "amount": 200000, "basis": "gross", "period": "monthly" },
-  "business_income_annual": 0,
-  "other_income_annual": 0,
-  "history": []
-}
-```
-
-The response contains `answer`, `citations` (with a `cited` flag, false for closest matches shown for reference), `calculations` (including the step-by-step working), `warnings` and `agent_used`. The full contract is in `DRAG/agents/schemas.py`. Invalid input returns 422, and an unreachable model returns 503.
-
-## Privacy
-
-Documents, extracted structured data, and chat history are stored client-side in IndexedDB, not on a remote server. The agent service runs on the user's own machine, listens on localhost only, and does not log request bodies. By design the request contract has no fields for name, employee ID or CNIC: only salary and income figures are sent. The tax law knowledge base is public legal text (Ordinance, Rules, Finance Act, SROs) and contains no user data.
-
-## Project documentation
-
-See `docs/` for the full Software Requirements Specification, Scope Document, and pitch materials.
+- Salaried individuals and tax year 2026 only. The planner uses TY2027 rules and assumes later years are unchanged.
+- The planner was trained and tested on simulated profiles, not real taxpayers.
+- Tax rules were checked against FBR's published texts and summaries, not the official Gazette.
+- Bank accounts with IBANs that IRIS's own lookup rejects cannot be filled by the extension.
 
 ## Disclaimer
 
-SAHARA provides statutory guidance based on published tax law and does not constitute legal or professional tax advice. It does not incorporate case law or tribunal/court interpretations. Tax estimates are simplified and may omit credits, deductions and special regimes. Users should verify computations and filing drafts before submission, and consult a tax professional for complex situations.
+SAHARA gives guidance based on published tax law. It is not legal or professional tax advice and does not cover case law. Users must review every draft before submitting it to FBR.
