@@ -34,7 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import reader_env  # noqa: E402
 
 AI_FROM = reader_env.load()
-from nisaab import analyse  # noqa: E402
+from nisaab import analyse_wealth_statement  # noqa: E402
 from nisaab.ai_suggest import remote_suggester  # noqa: E402
 from nisaab.import_csv import import_statement  # noqa: E402
 
@@ -76,7 +76,7 @@ class AnalyseRequest(BaseModel):
 
 
 @app.post("/analyse")
-def run(req: AnalyseRequest) -> dict:
+def analyse_bank_statements(req: AnalyseRequest) -> dict:
     if req.ai_suggestions is not None:
         known = req.ai_suggestions
         suggester = lambda rows: {t.id: known[t.id] for t in rows if t.id in known}  # noqa: E731
@@ -90,7 +90,7 @@ def run(req: AnalyseRequest) -> dict:
             used.update(answers)
             return answers
     try:
-        result = analyse(req.statements, req.opening_wealth, req.documents, suggester=suggester)
+        result = analyse_wealth_statement(req.statements, req.opening_wealth, req.documents, suggester=suggester)
     except (ValueError, KeyError, TypeError) as e:  # Nisaab's validation messages are about the input, not secrets
         raise HTTPException(422, str(e)) from None
     result["ai_suggestions"] = used

@@ -92,7 +92,7 @@ def test_an_urdu_question_reaches_the_concept_table_through_the_glossary(glossar
     conn = sqlite3.connect(glossary_db)
     q = "کیا میرے بونس پر ٹیکس لگتا ہے؟"
     assert ("بونس", "bonus") in L.glossary_english(conn, q)
-    hits = L.retrieve(conn, q, dense=False)
+    hits = L.retrieve_law_sections(conn, q, dense=False)
     assert hits[0].prov_id == "ITO/s12" and hits[0].via == "concept" and "glossary" in hits[0].snippet
 
 
@@ -107,8 +107,8 @@ def test_english_questions_are_unchanged(glossary_db):
     with_g = sqlite3.connect(glossary_db)
     without = sqlite3.connect(f"file:{REAL_DB.as_posix()}?mode=ro", uri=True)
     for q in ["is my bonus taxable", "withholding tax on payments to a supplier", "section 149"]:
-        assert [h.prov_id for h in L.retrieve(with_g, q, dense=False)] == \
-               [h.prov_id for h in L.retrieve(without, q, dense=False)], q
+        assert [h.prov_id for h in L.retrieve_law_sections(with_g, q, dense=False)] == \
+               [h.prov_id for h in L.retrieve_law_sections(without, q, dense=False)], q
 
 
 def test_urdu_sentence_forms():

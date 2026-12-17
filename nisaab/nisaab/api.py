@@ -11,19 +11,19 @@ from .period import first, last, tax_year, year
 from .decisions import posting_fingerprint, resolve_decisions
 from .review import review_queue
 from .ai_suggest import checked, remote_suggester
-from .classifier import decide
-from .explain_gap import account_coverage, explain
+from .classifier import choose_transaction_category
+from .explain_gap import check_bank_account_coverage, explain_wealth_gap
 from .ledger import CategorisedTransaction, Transaction, identifier, paisa
-from .reconcile import reconcile
-from .risk import assess
-from .transfers import match_with_review
-from .withholding import collect
+from .reconcile import reconcile_bank_statements_with_wealth
+from .risk import assess_audit_risk
+from .transfers import match_own_account_transfers
+from .withholding import collect_withholding_tax
 
 FIRST = date(2026, 7, 1)
 LAST = date(2027, 6, 30)
 
 
-def _read_statements(statements, closing_date):
+def _read_bank_statements(statements, closing_date):
     rows, opening, closing = [], {}, {}
     incomplete, discrepancies = [], defaultdict(list)
     for statement in statements:
@@ -85,7 +85,7 @@ def _pairs(rows, context):
     candidates = [t for t in rows if t.id not in confirmed and t.id not in allocated
                   and overrides.get(t.id, 'own_transfer') == 'own_transfer']
     names = [n for n in context.get('holder_names', []) if isinstance(n, str)]
-    pairs, review = match_with_review(candidates, (lambda text: _own_name(text, names)) if names else None)
+    pairs, review = match_own_account_transfers(candidates, (lambda text: _own_name(text, names)) if names else None)
     return confirmation_evidence, confirmed | dict(pairs) | {c:d for d,c in pairs}, review
 
 
@@ -113,7 +113,7 @@ OWN_NAME_REASON = ('To or from an account in your own name. If it is yours, conf
                    '(or its balances) so both sides are counted.')
 
 
-def _classify(rows, context, suggester):
+def _categorise_transactions(rows, context, suggester):
     confirmed, pairs, review = _pairs(rows, context)
     overrides = context.get('category_overrides', {})
     pending = [t for t in rows if t.id not in overrides and t.id not in pairs]
@@ -127,7 +127,7 @@ def _classify(rows, context, suggester):
         if t.id in own_name:
             raw[t.id] = {'category': 'own_transfer', 'alternative': 'other_in' if t.credit else 'other_out',
                          'confidence': 0.95}
-    suggestions = {t.id: decide(t, checked(t, raw.get(t.id))) for t in pending}
+    suggestions = {t.id: choose_transaction_category(t, checked(t, raw.get(t.id))) for t in pending}
     ledger, detail, alternatives = [], [], {}
     for t in rows:
         if t.id in pairs:
@@ -158,14 +158,14 @@ def _classify(rows, context, suggester):
     return ledger, detail, alternatives, review
 
 
-def analyse(statements: list[dict], opening_wealth: dict, documents: list[dict], suggester=None) -> dict:
+def analyse_wealth_statement(statements: list[dict], opening_wealth: dict, documents: list[dict], suggester=None) -> dict:
     """suggester: rows -> {id: {category, alternative, confidence}}. Defaults to the Qwen server named in
     NISAAB_AI_URL / NISAAB_AI_TOKEN; with neither, postings without clear keyword evidence go to review."""
     with tax_year(opening_wealth.get('tax_year', 2027)):
-        return _analyse(statements, opening_wealth, documents, suggester)
+        return _run_wealth_analysis(statements, opening_wealth, documents, suggester)
 
 
-def _analyse(statements: list[dict], opening_wealth: dict, documents: list[dict], suggester=None) -> dict:
+def _run_wealth_analysis(statements: list[dict], opening_wealth: dict, documents: list[dict], suggester=None) -> dict:
     if suggester is None:
         suggester = remote_suggester()
     context = dict(opening_wealth.get('context',{}))
@@ -183,7 +183,7 @@ def _analyse(statements: list[dict], opening_wealth: dict, documents: list[dict]
                 facts = doc.get('facts', {})
                 if facts.get('annual_profit_complete') or facts.get('annual_bills_complete'):
                     raise ValueError('Full-year totals cannot be asserted in an interim report')
-    rows, ob, cb, incomplete, discrepancies = _read_statements(statements,closing_date)
+    rows, ob, cb, incomplete, discrepancies = _read_bank_statements(statements,closing_date)
     if any('banks' in opening_wealth[k] for k in ('opening','closing')):
         raise ValueError('Supply bank balances once, in statements')
     opening = dict(opening_wealth['opening'], banks=ob)
@@ -192,8 +192,8 @@ def _analyse(statements: list[dict], opening_wealth: dict, documents: list[dict]
         if not first() <= date.fromisoformat(entry['date']) <= closing_date:
             raise ValueError('Off-statement entry falls outside the reporting period')
     context = resolve_decisions(rows, context)
-    ledger, detail, alternatives, review = _classify(rows,context,suggester)
-    coverage = account_coverage(ledger,ob,cb,incomplete_accounts=incomplete,running_discrepancies=discrepancies)
+    ledger, detail, alternatives, review = _categorise_transactions(rows,context,suggester)
+    coverage = check_bank_account_coverage(ledger,ob,cb,incomplete_accounts=incomplete,running_discrepancies=discrepancies)
     acquisitions = list(context.get('acquisitions',[]))
     declared = {identifier(a['asset_id'], 'acquisition asset ID'): paisa(a['amount']) for a in acquisitions}
     if len(declared) != len(acquisitions):
@@ -215,14 +215,14 @@ def _analyse(statements: list[dict], opening_wealth: dict, documents: list[dict]
                           f"the PKR {increase/100:,.2f} carrying-value increase. Check all additions and valuations.")
     context.update(acquisitions=acquisitions,alternatives=alternatives,account_coverage=coverage)
     allocated = context.get('posting_allocations',{})
-    rec = reconcile(ledger,opening,closing,context.get('sale_costs'),posting_allocations=allocated,
+    rec = reconcile_bank_statements_with_wealth(ledger,opening,closing,context.get('sale_costs'),posting_allocations=allocated,
                     off_statement_entries=context.get('off_statement_entries'))
     rec.review.extend(review)
     rec.review.extend(f"{item['account_id']}: {', '.join(item['reasons'])}" for item in coverage)
     if closing_date < last():
         rec.review.append('Interim figures: full-year bank balances, expenses and certificates remain necessary.')
     gap_rows = [r for r in ledger if r.transaction.id not in allocated]
-    return dict(ledger=detail,review_queue=review_queue(detail),reconciliation=rec.to_dict(),withholding=collect(ledger,documents),
-                risk=assess(ledger,rec,context),gap_explanations=explain(gap_rows,rec,context),
+    return dict(ledger=detail,review_queue=review_queue(detail),reconciliation=rec.to_dict(),withholding=collect_withholding_tax(ledger,documents),
+                risk=assess_audit_risk(ledger,rec,context),gap_explanations=explain_wealth_gap(gap_rows,rec,context),
                 bank_coverage=coverage,period=dict(tax_year=year(),start=first().isoformat(),
                 end=closing_date.isoformat(),interim=closing_date<last()))

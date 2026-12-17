@@ -34,7 +34,7 @@ Analysis accepts an interim closing date and marks its output accordingly. Provi
 |Gap explanations|Compare evidence-backed hypotheses and their residuals. An incomplete statement directs the user back to the bank evidence.|
 |Bank coverage and period|Check missing statement movements or running-balance discrepancies and distinguish interim figures from the year-end reporting date.|
 
-For integration use `from nisaab import analyse`. Pass the three keys in examples/input.json as keyword arguments. See api_contract.md for the request and response, and LEGAL.md for the official sources, case-specific facts and evidence required before a deduction enters the documented total. The package prepares information for review. Filing in IRIS and verifying originals remain separate steps.
+For integration use `from nisaab import analyse_wealth_statement`. Pass the three keys in examples/input.json as keyword arguments. See api_contract.md for the request and response, and LEGAL.md for the official sources, case-specific facts and evidence required before a deduction enters the documented total. The package prepares information for review. Filing in IRIS and verifying originals remain separate steps.
 
 ## Reproduce the evaluation
 

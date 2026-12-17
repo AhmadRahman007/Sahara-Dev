@@ -4,7 +4,7 @@ Reads   checks/retrieval_questions_<scope>.csv (salaried, business) (question, e
         checked_by: the person who confirmed the expected provisions against the law)
 Writes  build_run / build_issue, reports/03_retrieval.json and reports/03_retrieval.txt (top 3 per question)
 
-A question passes when every expected provision is in the top 3 of lookup.retrieve(). A hit on a sub-provision counts
+A question passes when every expected provision is in the top 3 of lookup.retrieve_law_sections(). A hit on a sub-provision counts
 for its parent (ITO/s13/ss7 answers ITO/s13).
   - ERROR retrieval_miss          an expected provision is not in the top 3
   - ERROR question_not_checked    checked_by is empty (results are still printed, so the expected answers can be judged)
@@ -108,7 +108,7 @@ def main() -> int:
         for w in want:
             if w not in known:
                 issues.append(("ERROR", "question_expect_unknown", f"line {n}: {q!r} expects {w}, not in the database"))
-        hits = L.retrieve(conn, q, dense=use_dense)[:TOP]
+        hits = L.retrieve_law_sections(conn, q, dense=use_dense)[:TOP]
         ids = [h.prov_id for h in hits]
         missing = [w for w in want if not any(covers(i, w) for i in ids)]
         via = hits[0].via if hits else "none"

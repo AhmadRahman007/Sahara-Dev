@@ -5,7 +5,7 @@ import unittest
 import joblib
 import numpy as np
 
-from nisaab import analyse
+from nisaab import analyse_wealth_statement
 from nisaab.advisor import reviewer_options
 from nisaab.classifier import directed, linear_probabilities, linear_text
 from nisaab.categories import CATEGORIES
@@ -34,7 +34,7 @@ class ReviewWorkflow(unittest.TestCase):
         fake_ai = lambda rows: {t.id: dict(category='salary', alternative='business_receipt', confidence=.5) for t in rows}
         args = dict(statements=[dict(account_id='A',opening_balance=0,closing_balance=100,transactions=transactions)],
                     opening_wealth=dict(opening=snapshot,closing=snapshot),documents=[],suggester=fake_ai)
-        result = analyse(**args)
+        result = analyse_wealth_statement(**args)
         queue = result['review_queue']
         self.assertEqual((queue['group_count'],queue['posting_count']),(1,2))
         first = queue['groups'][0]['postings'][0]
@@ -42,11 +42,11 @@ class ReviewWorkflow(unittest.TestCase):
         self.assertEqual(result['ledger'][0]['category'], 'other_in')
         args['opening_wealth']['context'] = dict(category_decisions={'one':dict(category='salary',evidence_id='payslip-1',
                                                         expected_posting=first['posting_fingerprint'])})
-        confirmed = analyse(**args)
+        confirmed = analyse_wealth_statement(**args)
         self.assertEqual(confirmed['review_queue']['posting_count'], 1)
         self.assertEqual(confirmed['ledger'][0]['evidence_id'], 'payslip-1')
         self.assertEqual(confirmed['ledger'][0]['category'], 'salary')
         stale = deepcopy(args)
         stale['statements'][0]['transactions'][0]['credit'] = 60
         with self.assertRaisesRegex(ValueError, 'expected_posting'):
-            analyse(**stale)
+            analyse_wealth_statement(**stale)

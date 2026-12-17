@@ -4,7 +4,7 @@ from collections import Counter
 from .ledger import paisa, CategorisedTransaction, Reconciliation
 
 
-def assess(rows: list[CategorisedTransaction], rec: Reconciliation, context: dict) -> dict:
+def assess_audit_risk(rows: list[CategorisedTransaction], rec: Reconciliation, context: dict) -> dict:
     flags = []
     def flag(check, severity, reason, ids, **extra):
         flags.append(dict(check=check, severity=severity, reason=reason,

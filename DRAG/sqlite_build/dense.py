@@ -14,7 +14,7 @@ How it works
   SROs are not embedded: their text is OCR and largely garbled ("Government ofPrkislaI Revenu€ Divhion"), and such
   pieces came out on top for unrelated Urdu questions (2026-12-02 dev run). They stay reachable by exact reference
   and BM25, and their amendments travel with the provisions they change.
-  rrf(...)         merges rankings (reciprocal rank fusion, k=60): lookup.retrieve uses it to merge BM25 and this.
+  rrf(...)         merges rankings (reciprocal rank fusion, k=60): lookup.retrieve_law_sections uses it to merge BM25 and this.
 The model runs only where the database is read (the server or Laiba's laptop); nothing is sent anywhere.
 Deterministic given the model and the stored vectors.
 """

@@ -52,7 +52,7 @@ def make_db(tmp_path):
 
 def test_exact_lookup_by_legal_address(tmp_path):
     _, conn = make_db(tmp_path)
-    ids = lambda q: [h.prov_id for h in L.exact(conn, q)]
+    ids = lambda q: [h.prov_id for h in L.find_exact_section(conn, q)]
     assert ids("what does s.149(1) say?") == ["ITO/s149/ss1"]
     assert ids("section 149") == ["ITO/s149"]
     assert ids("sec. 12(7)") == ["ITO/s12"]                  # (7) is not a row: falls back to the section
@@ -67,10 +67,10 @@ def test_concept_then_bm25(tmp_path):
     _, conn = make_db(tmp_path)
     conn.execute("INSERT INTO concept VALUES ('car', 'ITR/s5', 'salaried', 'test')")
     conn.commit()
-    assert [h.prov_id for h in L.retrieve(conn, "my company gives me a car")] == ["ITR/s5"]   # concept
-    hits = L.retrieve(conn, "value of accommodation provided by employer")                  # no concept: BM25
+    assert [h.prov_id for h in L.retrieve_law_sections(conn, "my company gives me a car")] == ["ITR/s5"]   # concept
+    hits = L.retrieve_law_sections(conn, "value of accommodation provided by employer")                  # no concept: BM25
     assert hits and hits[0].via == "bm25" and hits[0].prov_id == "ITR/s4"
-    assert L.retrieve(conn, "s.149")[0].via == "exact"                                     # exact wins
+    assert L.retrieve_law_sections(conn, "s.149")[0].via == "exact"                                     # exact wins
 
 
 def test_fts_query_cannot_inject_operators():
@@ -96,4 +96,4 @@ def test_build_index_stage_checks_every_address(tmp_path):
 
 def test_rate_tables_are_searchable(tmp_path):
     _, conn = make_db(tmp_path)
-    assert "ITO/sch1/pI/divI" in [h.prov_id for h in L.bm25(conn, "rates of tax for individuals", k=3)]
+    assert "ITO/sch1/pI/divI" in [h.prov_id for h in L.search_by_keywords_bm25(conn, "rates of tax for individuals", k=3)]

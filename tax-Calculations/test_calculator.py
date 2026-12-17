@@ -4,15 +4,15 @@ from decimal import Decimal
 
 import pytest
 
-from calculator import (Arrear, Employer, HandOff, Property, Receipt, TaxCase, Vehicle, calculate,
-                        single, slab_tax, slab_tax_for_year)
+from calculator import (Arrear, Employer, HandOff, Property, Receipt, TaxCase, Vehicle, calculate_income_tax,
+                        single, calculate_slab_tax, slab_tax_for_year)
 
 
 def golden(**changes):
     base = dict(gross_salary=3_060_000, basic_salary=1_800_000, medical_allowance=180_000,
                 zakat_deducted=9_500, employer_tax=272_400, other_tax_paid=45_000)
     base.update(changes)
-    return calculate(single(**base))
+    return calculate_income_tax(single(**base))
 
 
 # --- Golden person -----------------------------------------------------------
@@ -49,21 +49,21 @@ def test_no_medical_allowance():
     (4_100_000, 616_000), (6_000_000, 1_281_000), (10_000_000, 2_681_000),
 ])
 def test_slabs(income, tax):
-    assert slab_tax(Decimal(income))[0] == tax
+    assert calculate_slab_tax(Decimal(income))[0] == tax
 
 
 def test_one_rupee_over_threshold():
-    assert slab_tax(Decimal(600_001))[0] == Decimal("0.01")
+    assert calculate_slab_tax(Decimal(600_001))[0] == Decimal("0.01")
 
 
 # --- Surcharge ---------------------------------------------------------------
 def test_no_surcharge_at_exactly_10m():
-    r = calculate(single(gross_salary=10_000_000, basic_salary=10_000_000))
+    r = calculate_income_tax(single(gross_salary=10_000_000, basic_salary=10_000_000))
     assert r.surcharge == 0 and r.total_tax == 2_681_000
 
 
 def test_surcharge_above_10m():
-    r = calculate(single(gross_salary=12_000_000, basic_salary=12_000_000))
+    r = calculate_income_tax(single(gross_salary=12_000_000, basic_salary=12_000_000))
     assert r.slab_tax == 3_381_000
     assert r.surcharge == 304_290
     assert r.total_tax == 3_685_290
@@ -81,7 +81,7 @@ def test_nil():
 
 
 def test_below_threshold_gets_full_refund():
-    r = calculate(single(gross_salary=640_000, basic_salary=400_000,
+    r = calculate_income_tax(single(gross_salary=640_000, basic_salary=400_000,
                          medical_allowance=40_000, other_tax_paid=1_500))
     assert r.taxable_income == 600_000 and r.total_tax == 0
     assert r.outcome == "refund" and r.balance == -1_500
@@ -110,7 +110,7 @@ def job_change(**b_changes):
 
 
 def test_job_change_combines_salaries():
-    r = calculate(job_change())
+    r = calculate_income_tax(job_change())
     assert r.gross_salary == 2_800_000
     assert r.exempt_medical == 160_000
     assert r.taxable_income == 2_640_000
@@ -119,34 +119,34 @@ def test_job_change_combines_salaries():
 
 
 def test_job_change_tax_payable_with_note():
-    r = calculate(job_change())
+    r = calculate_income_tax(job_change())
     assert r.outcome == "payable" and r.balance == 97_200
     assert any("higher slab" in n for n in r.notes)
 
 
 def test_job_change_combined_income_crosses_slab():
     # Each job alone sits in a lower slab; combined lands in the 23% slab
-    a, b = calculate(job_change()).employers
-    assert slab_tax(a.salary_income)[0] < 116_000 and slab_tax(b.salary_income)[0] < 116_000
-    assert calculate(job_change()).taxable_income > 2_200_000
+    a, b = calculate_income_tax(job_change()).employers
+    assert calculate_slab_tax(a.salary_income)[0] < 116_000 and calculate_slab_tax(b.salary_income)[0] < 116_000
+    assert calculate_income_tax(job_change()).taxable_income > 2_200_000
 
 
 def test_medical_cap_is_per_employer():
     # Employer B pays more medical than 10% of its basic: only 90,000 of it is exempt
-    r = calculate(job_change(medical_allowance=150_000))
+    r = calculate_income_tax(job_change(medical_allowance=150_000))
     assert r.employers[1].exempt_medical == 90_000
     assert r.exempt_medical == 160_000
 
 
 def test_job_change_with_enough_tax_deducted_gets_refund():
-    r = calculate(job_change(tax_deducted=250_000))
+    r = calculate_income_tax(job_change(tax_deducted=250_000))
     assert r.outcome == "refund" and r.balance == -52_800
     assert r.notes == []
 
 
 def test_two_employers_same_as_one_when_totals_match():
     # Same totals split across two employers give the same tax as one employer
-    two = calculate(TaxCase(employers=[Employer(1_530_000, 900_000, 90_000, 136_200),
+    two = calculate_income_tax(TaxCase(employers=[Employer(1_530_000, 900_000, 90_000, 136_200),
                                        Employer(1_530_000, 900_000, 90_000, 136_200)],
                             zakat_deducted=9_500, other_tax_paid=45_000))
     one = golden()
@@ -164,7 +164,7 @@ def credits_case(**changes):
     base = dict(gross_salary=2_400_000, basic_salary=1_500_000, medical_allowance=150_000,
                 employer_tax=125_000, zakat_deducted=25_000)
     base.update(changes)
-    return calculate(single(**base))
+    return calculate_income_tax(single(**base))
 
 
 def test_donation_and_vps_credits():
@@ -206,13 +206,13 @@ def test_vps_capped_at_20pct():
 
 
 def test_no_credit_when_no_tax():
-    r = calculate(single(gross_salary=600_000, basic_salary=400_000, donations=50_000,
+    r = calculate_income_tax(single(gross_salary=600_000, basic_salary=400_000, donations=50_000,
                          vps_contribution=50_000))
     assert r.donation_credit == 0 and r.vps_credit == 0 and r.total_tax == 0
 
 
 def test_credit_uses_slab_tax_not_surcharge():
-    r = calculate(single(gross_salary=12_000_000, basic_salary=12_000_000, donations=1_200_000))
+    r = calculate_income_tax(single(gross_salary=12_000_000, basic_salary=12_000_000, donations=1_200_000))
     # 3,381,000 / 12,000,000 x 1,200,000 = 338,100 (surcharge left out of A)
     assert r.donation_credit == 338_100
     assert r.total_tax == 3_685_290 - 338_100
@@ -255,11 +255,11 @@ def test_rent_loss_not_below_zero():
 def test_hand_off_when_salary_exactly_75pct():
     # salary income 1,500,000; rent income 500,000 -> salary is exactly 75% of 2,000,000
     with pytest.raises(HandOff, match="75%"):
-        calculate(single(gross_salary=1_500_000, basic_salary=1_000_000, rent_received=625_000))
+        calculate_income_tax(single(gross_salary=1_500_000, basic_salary=1_000_000, rent_received=625_000))
 
 
 def test_salaried_just_above_75pct():
-    r = calculate(single(gross_salary=1_500_000, basic_salary=1_000_000, rent_received=624_000))
+    r = calculate_income_tax(single(gross_salary=1_500_000, basic_salary=1_000_000, rent_received=624_000))
     assert r.property_income == 499_200
     assert r.taxable_income == 1_999_200
 
@@ -319,7 +319,7 @@ def test_everything_together():
 
 # --- Medical allowance when employer also reimburses medical bills ------------------
 def test_medical_allowance_taxable_when_employer_reimburses():
-    r = calculate(TaxCase(employers=[Employer(3_060_000, 1_800_000, 180_000, 272_400,
+    r = calculate_income_tax(TaxCase(employers=[Employer(3_060_000, 1_800_000, 180_000, 272_400,
                                               medical_reimbursed=True)],
                           zakat_deducted=9_500, other_tax_paid=45_000))
     assert r.exempt_medical == 0
@@ -352,7 +352,7 @@ def test_electricity_counts_as_paid_when_tax_is_higher():
 
 
 def test_electricity_minimum_tax_is_never_refunded():
-    r = calculate(single(gross_salary=1_000_000, basic_salary=600_000, medical_allowance=60_000,
+    r = calculate_income_tax(single(gross_salary=1_000_000, basic_salary=600_000, medical_allowance=60_000,
                          employer_tax=3_000, telecom_tax_paid=6_000,
                          electricity_bills=[(40_000, 3_000)] * 4 + [(26_000, 1_950)] * 2))
     assert r.slab_tax == 3_400
@@ -364,7 +364,7 @@ def test_electricity_minimum_tax_is_never_refunded():
 
 def test_electricity_below_threshold_person():
     # No slab tax at all: the minimum-tax part still stays as tax, only the adjustable part comes back
-    r = calculate(single(gross_salary=500_000, basic_salary=300_000,
+    r = calculate_income_tax(single(gross_salary=500_000, basic_salary=300_000,
                          electricity_bills=[(40_000, 3_000)]))
     assert r.total_tax == 2_250 and r.balance == -750
 
@@ -413,7 +413,7 @@ def test_property_sold_236c_adjustable_with_capital_gain_note():
 
 def test_property_bought_and_sold_same_year_236c_is_minimum_tax():
     # Low earner: the 236C becomes a floor on tax and is not refunded
-    r = calculate(single(gross_salary=900_000, basic_salary=600_000, employer_tax=3_000,
+    r = calculate_income_tax(single(gross_salary=900_000, basic_salary=600_000, employer_tax=3_000,
                          properties=[Property("sold", cost=4_000_000, sale_price=4_500_000,
                                               advance_tax_236c=200_000, bought_this_year=True)]))
     assert r.slab_tax == 3_000
@@ -432,7 +432,7 @@ def test_same_year_236c_counts_fully_when_tax_is_higher():
 
 def test_minimum_taxes_add_up():
     # Electricity minimum tax and same-year 236C together set the floor
-    r = calculate(single(gross_salary=500_000, basic_salary=300_000,
+    r = calculate_income_tax(single(gross_salary=500_000, basic_salary=300_000,
                          electricity_bills=[(26_000, 1_950)],
                          properties=[Property("sold", advance_tax_236c=10_000, bought_this_year=True)]))
     assert r.total_tax == 11_950 and r.balance == 0
@@ -450,7 +450,7 @@ def test_bad_asset_state_rejected():
 def low_earner(**changes):
     base = dict(gross_salary=1_300_000, basic_salary=800_000, medical_allowance=80_000, employer_tax=10_000)
     base.update(changes)
-    return calculate(single(**base))
+    return calculate_income_tax(single(**base))
 
 
 def test_school_fee_allowance_5pct_of_fees():
@@ -516,7 +516,7 @@ def test_bank_loan_through_bank_not_income():
 
 def test_taxable_gift_counts_in_75pct_test():
     with pytest.raises(HandOff):
-        calculate(single(gross_salary=1_500_000, basic_salary=1_000_000,
+        calculate_income_tax(single(gross_salary=1_500_000, basic_salary=1_000_000,
                          receipts=[Receipt("gift", 500_000, from_relative=False)]))
 
 
@@ -529,7 +529,7 @@ def test_prior_year_tables():
 
 
 def test_arrears_election_used_when_it_saves_tax():
-    r = calculate(single(gross_salary=3_060_000, basic_salary=1_800_000, medical_allowance=180_000,
+    r = calculate_income_tax(single(gross_salary=3_060_000, basic_salary=1_800_000, medical_allowance=180_000,
                          employer_tax=272_400,
                          arrears=[Arrear(2025, 400_000, that_year_taxable_income=900_000)]))
     assert r.arrears_elected
@@ -542,7 +542,7 @@ def test_arrears_election_used_when_it_saves_tax():
 
 def test_arrears_election_skipped_when_it_does_not_help():
     # Earlier year was already in a high bracket: electing would cost more
-    r = calculate(single(gross_salary=1_000_000, basic_salary=600_000,
+    r = calculate_income_tax(single(gross_salary=1_000_000, basic_salary=600_000,
                          arrears=[Arrear(2025, 200_000, that_year_taxable_income=5_000_000)]))
     assert not r.arrears_elected
     assert r.total_tax == 4_000                  # 1% of (1,000,000 - 600,000): arrears taxed this year
@@ -561,10 +561,10 @@ def test_arrears_more_than_salary_rejected():
 
 def test_shares_sold_are_a_separate_block_settled_by_the_tax_deducted():
     base = single(1_800_000, 1_000_000, 100_000, employer_tax=50_000)
-    r0 = calculate(base)
+    r0 = calculate_income_tax(base)
     with_shares = single(1_800_000, 1_000_000, 100_000, employer_tax=50_000,
                          securities_gain=300_000, securities_tax_deducted=45_000)
-    r = calculate(with_shares)
+    r = calculate_income_tax(with_shares)
     assert r.taxable_income == r0.taxable_income            # not added to the slab income
     assert r.total_tax == r0.total_tax + 45_000
     assert r.tax_paid == r0.tax_paid + 45_000

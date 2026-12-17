@@ -25,7 +25,7 @@ def _evidence(t: Transaction, own_name=None) -> tuple[set[str], bool, bool]:
     return refs, own, bool(_RAIL.search(text)) or own or bool(refs)
 
 
-def match_with_review(rows: list[Transaction], own_name=None) -> tuple[list[tuple[str, str]], list[str]]:
+def match_own_account_transfers(rows: list[Transaction], own_name=None) -> tuple[list[tuple[str, str]], list[str]]:
     """Assign evidence-backed edges, allowing unmatched rows and withholding tied alternatives.
     own_name: narration -> bool, True when it names the account holder (then it counts like "SELF")."""
     if len({t.id for t in rows}) != len(rows):
@@ -99,4 +99,4 @@ def match_with_review(rows: list[Transaction], own_name=None) -> tuple[list[tupl
 
 
 def match(rows: list[Transaction]) -> list[tuple[str, str]]:
-    return match_with_review(rows)[0]
+    return match_own_account_transfers(rows)[0]

@@ -77,7 +77,7 @@ def gate_questions(checks: Path) -> list[dict]:
 def snapshot(conn, checks: Path, dense) -> dict:
     snap = {}
     for g in gate_questions(checks):
-        ids = [h.prov_id for h in L.retrieve(conn, g["question"], k=DEEP, dense=dense)]
+        ids = [h.prov_id for h in L.retrieve_law_sections(conn, g["question"], k=DEEP, dense=dense)]
         snap[g["question"]] = {"top5": ids[:5], "ranks": {w: rank_of(ids, w) for w in g["expect"]}}
     return snap
 
@@ -138,7 +138,7 @@ def main() -> int:
                 continue
             q = r["question"].strip()
             want = [w.strip() for w in r["expect"].split(";") if w.strip()]
-            hits = L.retrieve(conn, q, k=DEEP, dense=args.dense)
+            hits = L.retrieve_law_sections(conn, q, k=DEEP, dense=args.dense)
             ids = [h.prov_id for h in hits]
             grounded = L.grounded(hits, conn, q)
             row = {"id": r["id"], "question": q, "expect": want, "topic": (r.get("topic") or "").strip() or "-",

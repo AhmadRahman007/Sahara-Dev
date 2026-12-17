@@ -55,7 +55,7 @@ def expected_profile(seed):
 def _run(task):
     from sahara_planner.baselines import BASELINES, run_policy
     from sahara_planner.lookahead import with_lookahead
-    from sahara_planner.search import improve, record
+    from sahara_planner.search import improve_plan_by_search, record
     from sahara_planner.shield import shielded
     from sahara_planner.sim import PlannerEnv
     from sahara_planner.train import as_policy
@@ -78,7 +78,7 @@ def _run(task):
         out[name] = summary(env)
         st = {}
         t0 = time.time()
-        _, _, e = improve(p, plan, seed, budget_s=1e9, max_tries=tries, stats=st)
+        _, _, e = improve_plan_by_search(p, plan, seed, budget_s=1e9, max_tries=tries, stats=st)
         out[f"{'rule' if name == 'rule_of_thumb' else 'ppo'}+search"] = {**summary(e), "tried": st["tried"],
                                                                         "accepted": st["accepted"],
                                                                         "seconds": round(time.time() - t0, 1)}

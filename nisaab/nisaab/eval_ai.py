@@ -19,7 +19,7 @@ from collections import Counter
 from pathlib import Path
 
 from .ai_suggest import checked, remote_suggester
-from .classifier import decide, evidence, keyword
+from .classifier import choose_transaction_category, evidence, keyword
 from .corpus import read_records, to_rows
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,7 +30,7 @@ def evaluate(path: Path, suggester) -> dict:
     rows, truth = to_rows(read_records(path))
     unsettled = [t for t in rows if evidence(t)[0] is None]
     raw = suggester(unsettled) if unsettled else {}
-    decided = [decide(t, checked(t, raw.get(t.id))) for t in rows]
+    decided = [choose_transaction_category(t, checked(t, raw.get(t.id))) for t in rows]
     rules = [keyword(t) for t in rows]
     auto = [(d, y) for d, y in zip(decided, truth) if not d["review_required"]]
     errors = Counter((y, d["suggested_category"]) for d, y in zip(decided, truth) if d["suggested_category"] != y)

@@ -75,7 +75,7 @@ def main() -> int:
         if not q:
             continue
         tried += 1
-        got = [h.prov_id for h in L.exact(conn, q)]
+        got = [h.prov_id for h in L.find_exact_section(conn, q)]
         if got[:1] != [pid]:
             failed += 1
             issue("ERROR", "exact_lookup_failed", f"'{q}' returned {got or 'nothing'}, expected {pid}", doc, page, pid)
@@ -89,10 +89,10 @@ def main() -> int:
             continue
         heading, doc, page = row
         q = address(pid)
-        got = [h.prov_id for h in L.exact(conn, q)] if q else []
+        got = [h.prov_id for h in L.find_exact_section(conn, q)] if q else []
         if q and got[:1] != [pid]:
             issue("ERROR", "scope_lookup_failed", f"'{q}' returned {got or 'nothing'}, expected {pid}", doc, page, pid)
-        top = [h.prov_id for h in L.bm25(conn, heading, k=3)] if heading else []
+        top = [h.prov_id for h in L.search_by_keywords_bm25(conn, heading, k=3)] if heading else []
         if heading and pid not in top:
             issue("WARN", "scope_heading_not_top3", f"searching its heading '{heading}' gave {top}", doc, page, pid)
         scope_results[pid] = {"address": q, "exact": got[:1], "heading_search_top3": top}

@@ -1,7 +1,7 @@
 """Real wallet statements (NayaPay, Nov 2026): card and retail purchases, zero fees, card payments abroad, own name."""
 import unittest
 
-from nisaab.api import _own_name, _classify
+from nisaab.api import _own_name, _categorise_transactions
 from nisaab.classifier import evidence
 from nisaab.ledger import Transaction
 
@@ -46,7 +46,7 @@ class OwnName(unittest.TestCase):
         rows = [t("Raast Out Outgoing fund transfer to Muhammad Ahmad Rehman SadaPay-0961", debit=2000, i="a"),
                 t("Raast Out Outgoing fund transfer to Jawad Ahmed easypaisa Bank-5011", debit=250, i="b")]
         asked = []
-        ledger, detail, _, _ = _classify(rows, {"holder_names": self.NAMES, "category_decisions": {}},
+        ledger, detail, _, _ = _categorise_transactions(rows, {"holder_names": self.NAMES, "category_decisions": {}},
                                          lambda rs: asked.extend(r.id for r in rs) or {})
         by_id = {d["transaction"]["id"]: d for d in detail}
         self.assertEqual(by_id["a"]["suggested_category"], "own_transfer")
@@ -62,10 +62,10 @@ if __name__ == "__main__":
 
 class OwnNamePairs(unittest.TestCase):
     def test_transfers_in_the_holders_name_pair_across_accounts_without_the_word_self(self):
-        from nisaab.transfers import match_with_review
+        from nisaab.transfers import match_own_account_transfers
         out = Transaction("ubl-1", "UBL", "2025-07-02", "RAAST OUT TO SANA IQBAL NAYAPAY 03214567890", 20000, 0)
         into = Transaction("nyp-1", "NayaPay", "2025-07-02", "Raast In Incoming fund transfer from Sana Iqbal UBL-6789", 0, 20000)
-        self.assertEqual(match_with_review([out, into])[0], [])                      # no SELF: not paired
+        self.assertEqual(match_own_account_transfers([out, into])[0], [])                      # no SELF: not paired
         names = ["Sana Iqbal"]
-        pairs, _ = match_with_review([out, into], lambda n: _own_name(n, names))
+        pairs, _ = match_own_account_transfers([out, into], lambda n: _own_name(n, names))
         self.assertEqual(pairs, [("ubl-1", "nyp-1")])

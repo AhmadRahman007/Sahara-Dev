@@ -15,7 +15,7 @@ Rules:
   6. Code checks for contradictions (block) and unusual figures (warnings shown on the
      confirm screen) before calculating.
 
-Main entry point:  run(form) -> dict  (JSON-ready; the API returns it as-is)
+Main entry point:  process_tax_return(form) -> dict  (JSON-ready; the API returns it as-is)
     status: "handoff" | "invalid" | "incomplete" | "needs_confirmation" | "calculated"
 """
 from __future__ import annotations
@@ -28,9 +28,9 @@ from typing import Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 import tables as T
-from calculator import (Arrear, Employer, HandOff, Property, Receipt, TaxCase, Vehicle, calculate,
-                        exempt_medical, fmt, slab_tax, whole)
-from wealth import ASSET_HEADS, EXPENSE_HEADS, LIABILITY_HEADS, WealthInput, WealthItem, reconcile
+from calculator import (Arrear, Employer, HandOff, Property, Receipt, TaxCase, Vehicle, calculate_income_tax,
+                        calculate_exempt_medical, fmt, calculate_slab_tax, whole)
+from wealth import ASSET_HEADS, EXPENSE_HEADS, LIABILITY_HEADS, WealthInput, WealthItem, reconcile_wealth_statement
 
 
 # ---------------------------------------------------------------------------------------
@@ -375,7 +375,7 @@ class Check:
         self.warnings.append(Issue(field, message))
 
 
-def check(form: TaxForm) -> Check:
+def check_tax_form(form: TaxForm) -> Check:
     c = Check()
     for key, (question, stop_when, reason) in GATES.items():
         answer = getattr(form.gates, key)
@@ -402,7 +402,7 @@ def check(form: TaxForm) -> Check:
     _check_loans(form, c)
     _check_gifts(form, c)
     _check_bills(form, c)
-    _check_wealth(form, c)
+    _check_wealth_section(form, c)
     return c
 
 
@@ -437,8 +437,8 @@ def _check_employers(form, c):
     if len(emps) == 1:
         e = emps[0]
         if None not in (e.gross_salary, e.basic_salary, e.medical_allowance, e.tax_deducted):
-            exempt = exempt_medical(e.medical_allowance.value, e.basic_salary.value, bool(e.medical_reimbursed))
-            expected = whole(slab_tax(e.gross_salary.value - exempt)[0])
+            exempt = calculate_exempt_medical(e.medical_allowance.value, e.basic_salary.value, bool(e.medical_reimbursed))
+            expected = whole(calculate_slab_tax(e.gross_salary.value - exempt)[0])
             deducted = e.tax_deducted.value
             if abs(deducted - expected) > max(Decimal("5000"), expected * Decimal("0.2")):
                 c.warn("employers[0].tax_deducted",
@@ -682,7 +682,7 @@ def _check_bills(form, c):
         c.err("bills.electricity_bills", "You said no electricity tax was charged, but bills with tax are entered.")
 
 
-def _check_wealth(form, c):
+def _check_wealth_section(form, c):
     w = form.wealth
     if w is None:
         c.wealth_missing.append(Issue("wealth", "Fill in your wealth statement: what you owned and owed on "
@@ -738,7 +738,7 @@ def _check_wealth(form, c):
 # ---------------------------------------------------------------------------------------
 # Form -> calculator inputs
 # ---------------------------------------------------------------------------------------
-def to_case(form: TaxForm) -> TaxCase:
+def convert_form_to_tax_case(form: TaxForm) -> TaxCase:
     a = form.answers
     oi = form.other_income or OtherIncome()
     rent = oi.rent or RentForm()
@@ -797,9 +797,9 @@ def to_case(form: TaxForm) -> TaxCase:
     )
 
 
-def to_wealth(form: TaxForm) -> WealthInput:
+def convert_form_to_wealth_input(form: TaxForm) -> WealthInput:
     w = form.wealth
-    assert w is not None, "to_wealth needs a wealth section"
+    assert w is not None, "convert_form_to_wealth_input needs a wealth section"
     g = form.gifts or Gifts()
     oi = form.other_income or OtherIncome()
     item = lambda x: WealthItem(x.head or "other", x.description, val(x.opening), val(x.closing))
@@ -834,7 +834,7 @@ NO_LABELS = {
 STATE_WORDS = {"owned": "owned since before July 2025", "bought": "bought this year", "sold": "sold this year"}
 
 
-def summary(form: TaxForm) -> list[str]:
+def write_return_summary(form: TaxForm) -> list[str]:
     a, lines = form.answers, []
     lines.append("Lived in Pakistan for most of the year; not retired; no business, freelance or large "
                  "foreign income.")
@@ -952,8 +952,8 @@ def _plain(x):
     return x
 
 
-def run(form: TaxForm) -> dict:
-    c = check(form)
+def process_tax_return(form: TaxForm) -> dict:
+    c = check_tax_form(form)
     out = {"status": None, "missing": _plain(c.missing), "wealth_missing": _plain(c.wealth_missing),
            "errors": _plain(c.errors), "warnings": _plain(c.warnings), "handoff_reason": c.handoff,
            "summary": [], "tax": None, "wealth": None, "draft": None}
@@ -967,14 +967,14 @@ def run(form: TaxForm) -> dict:
         out["status"] = "incomplete"
         return out
 
-    out["summary"] = summary(form)
+    out["summary"] = write_return_summary(form)
     if not form.confirmed:
         out["status"] = "needs_confirmation"
         return out
 
     try:
-        case = to_case(form)
-        result = calculate(case)
+        case = convert_form_to_tax_case(form)
+        result = calculate_income_tax(case)
     except HandOff as e:
         out["status"], out["handoff_reason"] = "handoff", str(e)
         return out
@@ -986,9 +986,9 @@ def run(form: TaxForm) -> dict:
     out["status"] = "calculated"
     out["tax"] = _plain(result)
     if not c.wealth_missing:
-        out["wealth"] = _plain(reconcile(case, result, to_wealth(form)))
-    from iris import filing_draft      # the IRIS filing draft, built from the figures above
-    out["draft"] = filing_draft(form, out)
+        out["wealth"] = _plain(reconcile_wealth_statement(case, result, convert_form_to_wealth_input(form)))
+    from iris import build_iris_draft      # the IRIS filing draft, built from the figures above
+    out["draft"] = build_iris_draft(form, out)
     return out
 
 
@@ -997,7 +997,7 @@ if __name__ == "__main__":
     import pathlib
 
     form = TaxForm.model_validate_json(pathlib.Path(__file__).with_name("golden_form.json").read_text())
-    r = run(form)
+    r = process_tax_return(form)
     print("Status:", r["status"])
     print("\nConfirm screen:")
     for line in r["summary"]:

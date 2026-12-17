@@ -2,7 +2,7 @@
 from copy import deepcopy
 import json
 
-from nisaab import analyse
+from nisaab import analyse_wealth_statement
 
 
 def main():
@@ -16,7 +16,7 @@ def main():
         "opening_wealth": {"opening": snapshot, "closing": snapshot, "closing_date": "2026-07-31"},
         "documents": [],
     }
-    before = analyse(**request)
+    before = analyse_wealth_statement(**request)
     pending = before["review_queue"]["groups"][0]["postings"]
     item = next(p for p in pending if p["transaction_id"] == "credit-1")
     # The example assumes the filer has just checked the July payslip for this posting.
@@ -24,7 +24,7 @@ def main():
     checked["opening_wealth"]["context"] = {"category_decisions": {"credit-1": {
         "category": "salary", "evidence_id": "july-payslip", "expected_posting": item["posting_fingerprint"],
     }}}
-    after = analyse(**checked)
+    after = analyse_wealth_statement(**checked)
     print(json.dumps({"pending_before": before["review_queue"]["posting_count"],
                       "confirmed": after["ledger"][0],
                       "pending_after": after["review_queue"]["posting_count"]}, indent=2))

@@ -12,7 +12,7 @@ OFF_STATEMENT_SIGNS = {
 }
 
 
-def net(snapshot: dict) -> int:
+def calculate_net_wealth(snapshot: dict) -> int:
     """Bank overdrafts are negative. Non-bank positions use positive carrying values."""
     if not isinstance(snapshot, dict):
         raise ValueError("Wealth snapshot must be an object")
@@ -28,10 +28,10 @@ def net(snapshot: dict) -> int:
     return sum(balances["banks"].values()) + cash + sum(balances["assets"].values()) - sum(balances["liabilities"].values())
 
 
-def reconcile(rows: list[CategorisedTransaction], opening: dict, closing: dict,
+def reconcile_bank_statements_with_wealth(rows: list[CategorisedTransaction], opening: dict, closing: dict,
               sale_costs: dict | None = None, *, posting_allocations: dict | None = None,
               off_statement_entries: list[dict] | None = None) -> Reconciliation:
-    start, actual = net(opening), net(closing)
+    start, actual = calculate_net_wealth(opening), calculate_net_wealth(closing)
     costs = {} if sale_costs is None else sale_costs
     allocations = {} if posting_allocations is None else posting_allocations
     by_id = {r.transaction.id: r for r in rows}

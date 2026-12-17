@@ -32,13 +32,13 @@ def all_questions():
 def test_fill_never_moves_what_worked_before(conn):
     """For every signed question (and the known gaps), the old result list is the start of the new one."""
     for q in all_questions():
-        old = [h.prov_id for h in L.retrieve(conn, q, 5, fill=False)]
-        new = [h.prov_id for h in L.retrieve(conn, q, 5, fill=True)]
+        old = [h.prov_id for h in L.retrieve_law_sections(conn, q, 5, fill=False)]
+        new = [h.prov_id for h in L.retrieve_law_sections(conn, q, 5, fill=True)]
         assert new[:len(old)] == old, q
 
 
 def test_fill_adds_bm25_after_concept_hits_without_repeats(conn):
-    hits = L.retrieve(conn, "is my bonus taxable", 5)
+    hits = L.retrieve_law_sections(conn, "is my bonus taxable", 5)
     assert hits[0].prov_id == "ITO/s12" and hits[0].via == "concept"
     assert all(h.via in ("bm25", "xref") for h in hits[1:]) and len(hits) <= 5   # xref: provisions s.12's text names
     ids = [h.prov_id for h in hits]
@@ -50,9 +50,9 @@ def test_fill_adds_bm25_after_concept_hits_without_repeats(conn):
 def test_fill_finds_what_a_partial_concept_match_used_to_hide(conn):
     # 'registration' (s.181, NTN) used to be the only answer; s.231B (motor vehicles) is now in the top 3 (BM25 fill-up
     # since 2026-11-28; concept rows 'car registration' since 2026-12-02, which put it first once loaded).
-    ids = [h.prov_id for h in L.retrieve(conn, "tax at car registration", 5)][:3]
+    ids = [h.prov_id for h in L.retrieve_law_sections(conn, "tax at car registration", 5)][:3]
     assert "ITO/s181" in ids and "ITO/s231B" in ids
 
 
 def test_exact_lookup_is_unchanged(conn):
-    assert [h.via for h in L.retrieve(conn, "section 153", 5)] == ["exact"]
+    assert [h.via for h in L.retrieve_law_sections(conn, "section 153", 5)] == ["exact"]

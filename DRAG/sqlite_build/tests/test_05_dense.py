@@ -1,4 +1,4 @@
-"""Meaning-based search (dense.py) and its place in lookup.retrieve(dense=True). A small stand-in encoder replaces the
+"""Meaning-based search (dense.py) and its place in lookup.retrieve_law_sections(dense=True). A small stand-in encoder replaces the
 real model, so these run without downloading anything; what the model actually finds is measured by
 05_eval_retrieval.py --dense, not here."""
 
@@ -120,15 +120,15 @@ def conn_with_index(monkeypatch, tmp_path):
 
 def test_urdu_question_with_no_shared_words_finds_provisions_only_with_dense(conn_with_index):
     q = "کیا مجھے اپنی بیوی کا سونا بھی بتانا ہوگا؟"
-    assert L.retrieve(conn_with_index, q, dense=False) == []
-    hits = L.retrieve(conn_with_index, q, dense=True)
+    assert L.retrieve_law_sections(conn_with_index, q, dense=False) == []
+    hits = L.retrieve_law_sections(conn_with_index, q, dense=True)
     assert hits and hits[0].prov_id == "ITO/s116" and hits[0].via == "dense"
 
 
 def test_exact_and_concept_hits_never_move(conn_with_index):
     for q in ["section 149", "is my bonus taxable", "tax deducted by employer"]:
-        before = L.retrieve(conn_with_index, q, dense=False)
-        after = L.retrieve(conn_with_index, q, dense=True)
+        before = L.retrieve_law_sections(conn_with_index, q, dense=False)
+        after = L.retrieve_law_sections(conn_with_index, q, dense=True)
         lead = [h for h in before if h.via in ("exact", "concept")]
         assert [h.prov_id for h in after[:len(lead)]] == [h.prov_id for h in lead], q
 
@@ -139,7 +139,7 @@ def test_without_vectors_dense_behaves_like_today(monkeypatch):
     conn = sqlite3.connect(f"file:{REAL_DB.as_posix()}?mode=ro", uri=True)
     monkeypatch.setattr(D, "index_for", lambda c: None)
     for q in ["withholding tax on payments to a supplier", "what counts as business income"]:
-        assert [h.prov_id for h in L.retrieve(conn, q, dense=True)] == [h.prov_id for h in L.retrieve(conn, q)]
+        assert [h.prov_id for h in L.retrieve_law_sections(conn, q, dense=True)] == [h.prov_id for h in L.retrieve_law_sections(conn, q)]
 
 
 def test_gate_questions_still_pass_when_dense_adds_nothing(monkeypatch):
@@ -157,7 +157,7 @@ def test_gate_questions_still_pass_when_dense_adds_nothing(monkeypatch):
         for r in csv.DictReader(open(f, encoding="utf-8-sig")):
             if not (r.get("checked_by") or "").strip():          # unsigned: the gate reports it; not a result yet
                 continue
-            ids = [h.prov_id for h in L.retrieve(conn, r["question"], dense=True)[:3]]
+            ids = [h.prov_id for h in L.retrieve_law_sections(conn, r["question"], dense=True)[:3]]
             for w in [w.strip() for w in r["expect"].split(";") if w.strip()]:
                 assert any(covers(h, w) for h in ids), (r["question"], w, ids)
 
@@ -210,10 +210,10 @@ def test_dense_is_on_by_default_and_sahara_dense_0_switches_it_off(conn_with_ind
     q = "کیا مجھے اپنی بیوی کا سونا بھی بتانا ہوگا؟"
     monkeypatch.delenv("SAHARA_DENSE", raising=False)
     assert D.enabled_by_default()
-    hits = L.retrieve(conn_with_index, q)
+    hits = L.retrieve_law_sections(conn_with_index, q)
     assert hits and hits[0].prov_id == "ITO/s116" and hits[0].via == "dense"
     monkeypatch.setenv("SAHARA_DENSE", "0")
-    assert not D.enabled_by_default() and L.retrieve(conn_with_index, q) == []
+    assert not D.enabled_by_default() and L.retrieve_law_sections(conn_with_index, q) == []
 
 
 def test_a_model_that_cannot_load_falls_back_to_bm25(monkeypatch):
@@ -227,10 +227,10 @@ def test_a_model_that_cannot_load_falls_back_to_bm25(monkeypatch):
     monkeypatch.setattr(D, "index_for", lambda c: Broken())
     monkeypatch.setattr(L, "_DENSE_BROKEN", False)
     q = "withholding tax on payments to a supplier"
-    want = [h.prov_id for h in L.retrieve(conn, q, dense=False)]
-    assert [h.prov_id for h in L.retrieve(conn, q, dense=True)] == want      # no exception, same as BM25
+    want = [h.prov_id for h in L.retrieve_law_sections(conn, q, dense=False)]
+    assert [h.prov_id for h in L.retrieve_law_sections(conn, q, dense=True)] == want      # no exception, same as BM25
     assert L._DENSE_BROKEN                                                  # and not retried per question
-    assert [h.prov_id for h in L.retrieve(conn, q, dense=True)] == want
+    assert [h.prov_id for h in L.retrieve_law_sections(conn, q, dense=True)] == want
 
 
 def test_vectors_from_older_text_are_ignored(tmp_path, monkeypatch):

@@ -76,19 +76,19 @@ def chat(body: ChatIn):
         try:
             if body.profile:
                 return agent.explain_plan(c, msgs, body.profile)
-            return agent.chat(c, msgs)
+            return agent.answer_savings_question(c, msgs)
         except Exception as e:  # surface API errors to the page instead of a blank 500
             raise HTTPException(502, f"{e.__class__.__name__}: {e}")
 
 
 @app.post("/api/plan")
-def plan(profile: dict):
+def create_savings_plan(profile: dict):
     allowed = {f.name for f in fields(planner.Profile)}
     try:
         p = planner.Profile(**{k: v for k, v in profile.items() if k in allowed})
     except TypeError as e:
         raise HTTPException(400, str(e))
-    out = planner.make_plan(con(), p)
+    out = planner.build_savings_plan(con(), p)
     if not out.get("ok"):
         return JSONResponse(out, status_code=400)
     return out

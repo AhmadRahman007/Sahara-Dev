@@ -6,15 +6,15 @@ from datetime import date
 
 import pytest
 
-from sahara_planner.calculator import (AssetSale, Unsupported, YearInput, compute_year, holding_band,
-                                       load_rules, slab_tax)
+from sahara_planner.calculator import (AssetSale, Unsupported, YearInput, calculate_yearly_tax, holding_band,
+                                       load_rules, calculate_slab_tax)
 from fractions import Fraction
 
 R = load_rules(2027)
 
 
 def tax(**kw):
-    return compute_year(YearInput(tax_year=2027, **kw), R).total_tax
+    return calculate_yearly_tax(YearInput(tax_year=2027, **kw), R).total_tax
 
 
 # 1-12: slabs --------------------------------------------------------------------------------------
@@ -48,7 +48,7 @@ def test_13_vps_within_cap():
 
 
 def test_14_vps_capped_at_20_percent():
-    r = compute_year(YearInput(2027, "salaried", 2_200_000, vps=500_000), R)
+    r = calculate_yearly_tax(YearInput(2027, "salaried", 2_200_000, vps=500_000), R)
     assert r.vps_credit == 23_200 and r.total_tax == 92_800
 
 
@@ -57,12 +57,12 @@ def test_15_donation_capped_at_30_percent():
 
 
 def test_16_both_credits_use_pre_credit_tax():
-    r = compute_year(YearInput(2027, "salaried", 2_200_000, vps=440_000, donation=440_000), R)
+    r = calculate_yearly_tax(YearInput(2027, "salaried", 2_200_000, vps=440_000, donation=440_000), R)
     assert r.vps_credit == 23_200 and r.donation_credit == 23_200 and r.total_tax == 69_600
 
 
 def test_17_zakat_reduces_taxable_income():
-    r = compute_year(YearInput(2027, "salaried", 2_200_000, zakat=100_000), R)
+    r = calculate_yearly_tax(YearInput(2027, "salaried", 2_200_000, zakat=100_000), R)
     assert r.taxable_income == 2_100_000 and r.total_tax == 105_000
 
 
@@ -89,18 +89,18 @@ def plot(sold):
 
 
 def test_21_plot_exactly_six_years():
-    r = compute_year(YearInput(2027, "salaried", 0, plot=plot(date(2027, 3, 1))), R)
+    r = calculate_yearly_tax(YearInput(2027, "salaried", 0, plot=plot(date(2027, 3, 1))), R)
     assert r.plot_tax == 25_000 and r.advance_tax_on_plot_sale == 137_500
     assert r.payable_at_filing == -112_500          # s.236C(2): adjustable, the excess is refundable
 
 
 def test_21b_advance_tax_adjusts_against_salary_tax_too():
-    r = compute_year(YearInput(2027, "salaried", 2_200_000, plot=plot(date(2027, 3, 1))), R)
+    r = calculate_yearly_tax(YearInput(2027, "salaried", 2_200_000, plot=plot(date(2027, 3, 1))), R)
     assert r.total_tax == 141_000 and r.payable_at_filing == 3_500
 
 
 def test_22_plot_more_than_six_years():
-    r = compute_year(YearInput(2027, "salaried", 0, plot=plot(date(2027, 3, 2))), R)
+    r = calculate_yearly_tax(YearInput(2027, "salaried", 0, plot=plot(date(2027, 3, 2))), R)
     assert r.plot_tax == 0 and r.advance_tax_on_plot_sale == 137_500
 
 
@@ -120,8 +120,8 @@ def test_24_zakat_in_the_valid_year():
 def test_slab_edges_are_continuous(kind):
     rows = R["slabs"][kind]["rows"]
     for (lo, base, rate), nxt in zip(rows, rows[1:] + [None]):
-        assert slab_tax(Fraction(lo), rows) == base                       # exactly on the edge
-        assert slab_tax(Fraction(lo + 1), rows) == base + Fraction(str(rate))  # one rupee above
+        assert calculate_slab_tax(Fraction(lo), rows) == base                       # exactly on the edge
+        assert calculate_slab_tax(Fraction(lo + 1), rows) == base + Fraction(str(rate))  # one rupee above
         if nxt:                                                          # the table's bases agree with its rates
             assert base + Fraction(str(rate)) * (nxt[0] - lo) == nxt[1]
 
@@ -131,7 +131,7 @@ def test_zero_income():
 
 
 def test_credits_never_make_tax_negative():
-    r = compute_year(YearInput(2027, "salaried", 700_000, vps=140_000, donation=210_000), R)
+    r = calculate_yearly_tax(YearInput(2027, "salaried", 700_000, vps=140_000, donation=210_000), R)
     assert r.total_tax >= 0 and r.vps_credit + r.donation_credit <= r.tax_before_credits
 
 
@@ -166,4 +166,4 @@ def test_holding_bands():
 def test_unsupported(why, kw):
     ty = kw.pop("tax_year")
     with pytest.raises(Unsupported):
-        compute_year(YearInput(tax_year=ty, **kw))
+        calculate_yearly_tax(YearInput(tax_year=ty, **kw))

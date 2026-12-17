@@ -6,7 +6,7 @@ behind an HTTP API, for Sahara's filing page. TY2026 (1 July 2025 - 30 June 2026
     uvicorn app:app --port 8004
 
 GET  /health
-POST /run  {"form": <TaxForm>}  ->  everything tax-Calculations' run(form) returns:
+POST /run  {"form": <TaxForm>}  ->  everything tax-Calculations' process_tax_return(form) returns:
        status: "handoff" | "invalid" | "incomplete" | "needs_confirmation" | "calculated"
        missing / wealth_missing / errors / warnings: [{field, message}] (field paths match the form)
        summary: the plain-language lines the user confirms
@@ -27,8 +27,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ValidationError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tax-Calculations"))
-from form import TaxForm, run  # noqa: E402
-from iris_autofill import autofill_plan  # noqa: E402
+from form import TaxForm, process_tax_return  # noqa: E402
+from iris_autofill import build_iris_autofill_plan  # noqa: E402
 
 ORIGINS = os.environ.get("ALLOWED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000").split(",")
 logging.getLogger("uvicorn.access").disabled = True
@@ -47,14 +47,14 @@ def health() -> dict:
 
 
 @app.post("/run")
-def run_form(body: RunIn) -> dict:
+def check_and_calculate_return(body: RunIn) -> dict:
     try:
         form = TaxForm.model_validate(body.form)
     except ValidationError as e:
         errors = [{"field": ".".join(str(x) for x in err["loc"]), "message": err["msg"]} for err in e.errors()]
         return {"status": "invalid", "missing": [], "wealth_missing": [], "errors": errors, "warnings": [],
                 "handoff_reason": None, "summary": [], "tax": None, "wealth": None, "draft": None}
-    result = run(form)
+    result = process_tax_return(form)
     if result["status"] == "calculated":
-        result["iris_plan"] = autofill_plan(form, result)
+        result["iris_plan"] = build_iris_autofill_plan(form, result)
     return result

@@ -10,7 +10,7 @@ from .categories import INFLOWS, OUTFLOWS
 from .ledger import CategorisedTransaction, Reconciliation, paisa
 
 
-def account_coverage(
+def check_bank_account_coverage(
     rows: list[CategorisedTransaction],
     opening_banks: Mapping[str, float],
     closing_banks: Mapping[str, float],
@@ -180,7 +180,7 @@ def _compatible(path: tuple[Hypothesis, ...], new: Hypothesis) -> bool:
     return abs(new.effect) + sum(abs(h.effect) for h in used) <= abs(new.candidate.effect)
 
 
-def explain(rows: list[CategorisedTransaction], rec: Reconciliation, context: dict, width: int = 128) -> dict:
+def explain_wealth_gap(rows: list[CategorisedTransaction], rec: Reconciliation, context: dict, width: int = 128) -> dict:
     """Search only independent evidence amounts. Never estimate spending from a residual."""
     if type(width) is not int or not 1 <= width <= 4096:
         raise ValueError("Search width must be an integer between 1 and 4096")
@@ -229,7 +229,7 @@ def evaluate(seed: int = 19000, count: int = 120) -> dict:
     """Independent synthetic omission study, using known categories to isolate the search."""
     from random import Random
     from .synth import person
-    from .reconcile import reconcile
+    from .reconcile import reconcile_bank_statements_with_wealth
 
     modes = ("cash_with_receipt", "cash_without_receipt", "omitted_asset_with_invoice",
              "missing_bank_statement", "unlabelled_gift", "joint_cash_and_asset",
@@ -292,11 +292,11 @@ def evaluate(seed: int = 19000, count: int = 120) -> dict:
             incomplete.append(missing)
         if mode == "unrelated_gap":
             closing["cash"] += rng.randint(1, 50000)
-        context["account_coverage"] = account_coverage(rows, profile.opening["banks"], closing["banks"])
+        context["account_coverage"] = check_bank_account_coverage(rows, profile.opening["banks"], closing["banks"])
         active_sale_ids = {r.transaction.id for r in rows if r.category == "asset_sale_proceeds"}
         context["sale_costs"] = {k: v for k, v in profile.costs.items() if k in active_sale_ids}
-        rec = reconcile(rows, profile.opening, closing, context["sale_costs"])
-        out = explain(rows, rec, context)
+        rec = reconcile_bank_statements_with_wealth(rows, profile.opening, closing, context["sale_costs"])
+        out = explain_wealth_gap(rows, rec, context)
         alternatives = out["alternatives"]
         actual = [{(it["kind"], it["transaction_id"], paisa(it["effect"])) for it in a["items"]} for a in alternatives]
         stats["cases"] += 1

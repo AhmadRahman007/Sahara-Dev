@@ -57,7 +57,7 @@ nothing for them (baseline on `checks/eval_retrieval.csv`: Urdu script 0/29, mix
   laptop). The model runs where the database is read; the law text is never sent anywhere.
 - SROs are not embedded: their OCR text is largely garbled, and in the first dev run such pieces came out on top
   for unrelated Urdu questions. They stay reachable by exact reference and BM25.
-- `lookup.retrieve` keeps exact and concept hits first, unchanged. The places after them are filled from BM25 and
+- `lookup.retrieve_law_sections` keeps exact and concept hits first, unchanged. The places after them are filled from BM25 and
   meaning-based search merged by reciprocal rank fusion (k=60), at section level.
 
 ```
@@ -91,7 +91,7 @@ concept table, and one in two English paraphrases. These are the reranker's star
 
 The concept table and BM25 read only a-z words, so a question in Urdu script reached neither, even when the same
 question in English was answered by the concept table. `checks/glossary_urdu.csv` maps Urdu-script and Roman Urdu
-tax words to English (بونس -> bonus, کاٹا گیا -> deducted, kat gaya -> deducted). `lookup.retrieve` appends the
+tax words to English (بونس -> bonus, کاٹا گیا -> deducted, kat gaya -> deducted). `lookup.retrieve_law_sections` appends the
 English of every glossary term in the question; concept hits found that way come after the question's own, and
 BM25 reads the question plus the English. Meaning-based search still reads the question as asked.
 

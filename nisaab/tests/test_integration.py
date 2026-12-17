@@ -1,14 +1,14 @@
 import json,unittest
 from pathlib import Path
 import numpy as np
-from nisaab import analyse
+from nisaab import analyse_wealth_statement
 from nisaab.numpy_cnn import initialize,gradients,forward,softmax
 from nisaab.classifier import encode
 from tests.test_core import tx
 class Integration(unittest.TestCase):
     def test_example(self):
         args=json.loads((Path(__file__).resolve().parents[1]/'examples/input.json').read_text())
-        result=analyse(**args)
+        result=analyse_wealth_statement(**args)
         self.assertEqual(result['reconciliation']['gap'],-5000)
         self.assertEqual(result['withholding']['claimable'],150)
         self.assertEqual(result['gap_explanations']['alternatives'][0]['items'][0]['effect'],-5000)

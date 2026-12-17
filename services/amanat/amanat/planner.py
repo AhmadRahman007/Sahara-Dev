@@ -176,7 +176,7 @@ def _horizon_key(p: Profile) -> str:
     return "long"  # retirement
 
 
-def make_plan(con, p: Profile) -> dict:
+def build_savings_plan(con, p: Profile) -> dict:
     errs = p.validate()
     if errs:
         return {"ok": False, "errors": errs}

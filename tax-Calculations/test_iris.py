@@ -3,7 +3,7 @@ import copy
 import json
 from pathlib import Path
 
-from form import TaxForm, run
+from form import TaxForm, process_tax_return
 
 GOLDEN = json.loads((Path(__file__).parent / "golden_form.json").read_text())
 
@@ -12,7 +12,7 @@ def draft(changes=None):
     f = copy.deepcopy(GOLDEN)
     for k, v in (changes or {}).items():
         f[k] = v
-    r = run(TaxForm.model_validate(f))
+    r = process_tax_return(TaxForm.model_validate(f))
     assert r["status"] == "calculated", (r["missing"], r["errors"])
     return r["draft"], r
 
@@ -27,7 +27,7 @@ def lines(d, sid):
 
 
 def test_draft_only_after_calculation():
-    r = run(TaxForm.model_validate(dict(GOLDEN, confirmed=False)))
+    r = process_tax_return(TaxForm.model_validate(dict(GOLDEN, confirmed=False)))
     assert r["status"] == "needs_confirmation" and r["draft"] is None
 
 

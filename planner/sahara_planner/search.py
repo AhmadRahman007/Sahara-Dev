@@ -129,7 +129,7 @@ def _moves(plan: Plan, start: int):
                     yield with_([(i, 0, lvl)])
 
 
-def improve(profile, plan: Plan, seed: int = 0, budget_s: float = 8.0, min_gain: float = 1.0,
+def improve_plan_by_search(profile, plan: Plan, seed: int = 0, budget_s: float = 8.0, min_gain: float = 1.0,
             env_kw: dict | None = None, stats: dict | None = None, max_tries: int | None = None):
     """Hill climbing over whole plans: take the first change that improves the objective by at least `min_gain`
     rupees, then look again from the new plan, until no change helps or the budget runs out. `max_tries` caps the

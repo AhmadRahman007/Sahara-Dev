@@ -2,8 +2,8 @@
 # pyright: reportArgumentType=false
 import pytest
 
-from calculator import Property, Receipt, Vehicle, calculate, single
-from wealth import DONATION_HEAD, FAMILY_HEAD, WealthInput, WealthItem, reconcile
+from calculator import Property, Receipt, Vehicle, calculate_income_tax, single
+from wealth import DONATION_HEAD, FAMILY_HEAD, WealthInput, WealthItem, reconcile_wealth_statement
 
 
 def golden_case(**changes):
@@ -40,7 +40,7 @@ def run(case=None, **wealth_changes):
     case = case or golden_case()
     w = dict(assets=assets(), expenses=dict(EXPENSES))
     w.update(wealth_changes)
-    return reconcile(case, calculate(case), WealthInput(**w))
+    return reconcile_wealth_statement(case, calculate_income_tax(case), WealthInput(**w))
 
 
 # --- Golden person -------------------------------------------------------------
@@ -212,9 +212,9 @@ def test_bill_tax_comes_out_of_other_when_bills_are_not_split():
 def test_vps_listed_as_an_investment_is_not_also_an_outflow():
     case = golden_case(vps_contribution=120_000)
     pension = WealthItem("investment", "VPS Meezan pension", 0, 120_000)
-    r = run(case, assets=assets(bank_close=2_613_500 - 120_000 + calculate(case).tax_paid - 317_400) + [pension])
+    r = run(case, assets=assets(bank_close=2_613_500 - 120_000 + calculate_income_tax(case).tax_paid - 317_400) + [pension])
     assert "Voluntary pension contribution" not in r.outflows
-    assert r.iris_expenses[DONATION_HEAD] == calculate(case).tax_paid + 9_500
+    assert r.iris_expenses[DONATION_HEAD] == calculate_income_tax(case).tax_paid + 9_500
     assert r.status == "balanced"
 
 

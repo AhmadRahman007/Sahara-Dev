@@ -2,7 +2,7 @@
 Monthly simulation of one person's money over five tax years, for training and testing the planner.
 
 Month index m: 0 = July 2026 (start of TY2027), 59 = June 2031 (end of TY2031). Tax is always worked out by
-calculator.compute_year; this file only keeps the ledger. Years without an enacted rules file use the latest
+calculator.calculate_yearly_tax; this file only keeps the ledger. Years without an enacted rules file use the latest
 one, copied and marked projected ("assuming unchanged law").
 
 Each month, in this order:
@@ -41,8 +41,8 @@ import gymnasium as gym
 import numpy as np
 from gymnasium import spaces
 
-from .calculator import (AssetSale, Unsupported, YearInput, compute_year, holding_band, load_rules,
-                         slab_tax, tax_year_of, _f)
+from .calculator import (AssetSale, Unsupported, YearInput, calculate_yearly_tax, holding_band, load_rules,
+                         calculate_slab_tax, tax_year_of, _f)
 
 START_YEAR = 2026            # m = 0 is July of this calendar year
 FIRST_TY = START_YEAR + 1
@@ -284,7 +284,7 @@ class PlannerEnv(gym.Env):
 
     def _withholding(self, yi):
         r = self._rules(FIRST_TY + yi)
-        return float(slab_tax(_f(round(self.year_income[yi], 2)), r["slabs"][self.p.kind]["rows"])) / 12
+        return float(calculate_slab_tax(_f(round(self.year_income[yi], 2)), r["slabs"][self.p.kind]["rows"])) / 12
 
     def _yi(self):
         return self.m // 12
@@ -337,7 +337,7 @@ class PlannerEnv(gym.Env):
             return 0.0
         ty = ty_of_month(self.m)
         try:
-            r = compute_year(YearInput(ty, self.p.kind, 0.0, **{which: s}), self._rules(ty))
+            r = calculate_yearly_tax(YearInput(ty, self.p.kind, 0.0, **{which: s}), self._rules(ty))
         except Unsupported:
             return 0.0
         return r.share_tax if which == "shares" else r.plot_tax
@@ -529,7 +529,7 @@ class PlannerEnv(gym.Env):
                       zakat=self.y["zakat"] + self.p.zakat_amount * len(due), vps=self.y["vps"], donation=donation,
                       shares=self.y["shares"], plot=self.y["plot"])
         try:
-            return -compute_year(y, self._rules(y.tax_year)).total_tax * self._d(ty_end + 3)
+            return -calculate_yearly_tax(y, self._rules(y.tax_year)).total_tax * self._d(ty_end + 3)
         except Unsupported:
             return 0.0
 
@@ -537,7 +537,7 @@ class PlannerEnv(gym.Env):
         yi = ty - FIRST_TY
         y = YearInput(ty, self.p.kind, round(self.y["income"], 2), zakat=self.y["zakat"], vps=self.y["vps"],
                       donation=self.y["donation"], shares=self.y["shares"], plot=self.y["plot"])
-        res = compute_year(y, self._rules(ty))
+        res = calculate_yearly_tax(y, self._rules(ty))
         settle = self.y["withheld"] + res.advance_tax_on_plot_sale - res.total_tax
         self.pending.append((self.m + 3, settle))      # refund (+) or payment (-) at filing in September
         self.totals["tax"] += res.total_tax
@@ -563,8 +563,8 @@ class PlannerEnv(gym.Env):
         r = self._rules(ty_of_month(m))
         rows = r["slabs"][p.kind]["rows"]
         B = self._expected_B()
-        A = float(slab_tax(_f(round(B, 2)), rows))
-        marg = (float(slab_tax(_f(round(B + 1000, 2)), rows)) - A) / 1000   # marginal rate
+        A = float(calculate_slab_tax(_f(round(B, 2)), rows))
+        marg = (float(calculate_slab_tax(_f(round(B + 1000, 2)), rows)) - A) / 1000   # marginal rate
         upcoming = [self.expected_outflow(m + k) for k in range(1, 13)]   # never the random shocks
         known_next = [self.known[m + 1: m + 1 + k].sum() if m + 1 < self.H else 0.0 for k in (3, 6, 12)]
         opens = self._zakat_open()

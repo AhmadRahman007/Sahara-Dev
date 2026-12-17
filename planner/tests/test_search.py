@@ -3,7 +3,7 @@ from dataclasses import replace
 from datetime import date
 
 from sahara_planner.baselines import BASELINES, run_policy
-from sahara_planner.search import improve, record, replay
+from sahara_planner.search import improve_plan_by_search, record, replay
 from sahara_planner.sim import Asset, PlannerEnv, Profile
 
 
@@ -42,7 +42,7 @@ def test_search_never_makes_a_plan_worse_and_finds_the_holding_band():
     p = tight_profile()
     f, plan = record(BASELINES["rule_of_thumb"])
     start = run_policy(PlannerEnv(), f, 0, p)["reward"]
-    best, new_plan, env = improve(p, plan, 0, budget_s=60, max_tries=600)
+    best, new_plan, env = improve_plan_by_search(p, plan, 0, budget_s=60, max_tries=600)
     assert best >= start
     again, _, _ = replay(p, new_plan, 0)
     assert abs(again - best) < 1e-6                      # the returned plan really scores what was reported
@@ -53,5 +53,5 @@ def test_do_nothing_is_improved_by_search():
     p = tight_profile()
     f, plan = record(BASELINES["do_nothing"])
     start = run_policy(PlannerEnv(), f, 0, p)["reward"]
-    best, _, _ = improve(p, plan, 0, budget_s=60, max_tries=400)
+    best, _, _ = improve_plan_by_search(p, plan, 0, budget_s=60, max_tries=400)
     assert best > start + 10_000                         # pension and sale timing alone are worth far more

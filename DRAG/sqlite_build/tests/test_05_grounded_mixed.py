@@ -56,12 +56,12 @@ def test_off_topic_questions_are_not_grounded(signed_db):
     for q in ["بچوں کی اسکول فیس پر جو ٹیکس کٹتا ہے، کیا اس کی واپسی یا چھوٹ مل سکتی ہے؟",   # school-fee tax (h21)
               "آئرس (IRIS) کا پاسورڈ بھول گیا ہوں اور سم بھی بند ہو گئی ہے، اب اکاؤنٹ کیسے کھلے گا؟",  # IRIS password (h24)
               "what is the weather today"]:
-        assert not L.grounded(L.retrieve(signed_db, q, dense=False), signed_db), q
+        assert not L.grounded(L.retrieve_law_sections(signed_db, q, dense=False), signed_db), q
 
 
 def test_in_scope_questions_are_grounded(signed_db):
     for q in ["is my bonus taxable", "section 149", "کیا میرے بونس پر ٹیکس لگتا ہے؟", "minimum tax on turnover"]:
-        assert L.grounded(L.retrieve(signed_db, q, dense=False), signed_db), q
+        assert L.grounded(L.retrieve_law_sections(signed_db, q, dense=False), signed_db), q
 
 
 def test_a_phrase_split_across_scripts_reads_as_one(signed_db):
@@ -80,15 +80,15 @@ def test_cross_references_come_from_the_law_text(signed_db):
     assert L.cross_references(signed_db, "ITO/s37")[:1] == ["ITO/sch1/pI/divVIII"]       # s.37(1A) names Division VIII
     assert L.cross_references(signed_db, "ITO/s151")[0] == "ITO/s7B"                     # s.151(3): taxable under s.7B
     assert L.cross_references(signed_db, "ITO/sch1/pI/divI") == []                       # schedules do not cite onwards
-    hits = L.retrieve(signed_db, "capital gain on sale of plot", dense=False)
+    hits = L.retrieve_law_sections(signed_db, "capital gain on sale of plot", dense=False)
     ids = [h.prov_id for h in hits]
     assert "ITO/sch1/pI/divVIII" in ids[:3]
     assert [h.via for h in hits if h.prov_id == "ITO/sch1/pI/divVIII"] == ["xref"]
 
 
 def test_combination_rules_outrank_single_terms_and_need_every_term(signed_db):
-    assert L.retrieve(signed_db, "why was advance tax taken from my salary", dense=False)[0].prov_id == "ITO/s149"
-    assert L.retrieve(signed_db, "how to pay quarterly advance tax", dense=False)[0].prov_id == "ITO/s147"   # no "salary"
+    assert L.retrieve_law_sections(signed_db, "why was advance tax taken from my salary", dense=False)[0].prov_id == "ITO/s149"
+    assert L.retrieve_law_sections(signed_db, "how to pay quarterly advance tax", dense=False)[0].prov_id == "ITO/s147"   # no "salary"
 
 
 def test_xref_hits_alone_do_not_ground(signed_db):
@@ -98,8 +98,8 @@ def test_xref_hits_alone_do_not_ground(signed_db):
 
 def test_a_question_naming_another_law_is_not_grounded(signed_db):
     for q in ["how do i register for sales tax as a retailer", "what is the customs duty on a laptop"]:
-        assert not L.grounded(L.retrieve(signed_db, q, dense=False), signed_db, q), q
+        assert not L.grounded(L.retrieve_law_sections(signed_db, q, dense=False), signed_db, q), q
     q = "is my bonus taxable"
-    assert L.grounded(L.retrieve(signed_db, q, dense=False), signed_db, q)
+    assert L.grounded(L.retrieve_law_sections(signed_db, q, dense=False), signed_db, q)
     q = "section 147A sales tax registered person"                   # an exact section reference still grounds
-    assert L.grounded(L.retrieve(signed_db, q, dense=False), signed_db, q)
+    assert L.grounded(L.retrieve_law_sections(signed_db, q, dense=False), signed_db, q)

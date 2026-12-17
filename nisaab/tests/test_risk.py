@@ -1,13 +1,13 @@
 import unittest
 from nisaab.ledger import CategorisedTransaction
-from nisaab.reconcile import reconcile
-from nisaab.risk import assess
+from nisaab.reconcile import reconcile_bank_statements_with_wealth
+from nisaab.risk import assess_audit_risk
 from tests.test_core import tx,snapshot
 
 class Risk(unittest.TestCase):
     def check(self,code,rows=(),ctx=None,close=1000):
-        rec=reconcile(list(rows),snapshot(),snapshot(close))
-        r=assess(list(rows),rec,ctx or {})
+        rec=reconcile_bank_statements_with_wealth(list(rows),snapshot(),snapshot(close))
+        r=assess_audit_risk(list(rows),rec,ctx or {})
         self.assertIn(code,[f['check'] for f in r['findings']])
     def test_gap(self): self.check('gap',close=5000)
     def test_deposit(self): self.check('cash_deposit',[CategorisedTransaction(tx('d',c=120000,n='CASH DEP'),'other_in',1)])
@@ -22,19 +22,19 @@ class Risk(unittest.TestCase):
 class AssetEvidence(unittest.TestCase):
     def test_spending_and_the_loan_that_financed_it_are_not_additive(self):
         rows=[CategorisedTransaction(tx('d',60),'asset_purchase',1),CategorisedTransaction(tx('c',c=60),'loan_received',1)]
-        r=reconcile(rows,snapshot(),snapshot())
-        findings=assess(rows,r,{'acquisitions':[dict(asset_id='car',amount=100,funding_ids=['d','c'])]})['findings']
+        r=reconcile_bank_statements_with_wealth(rows,snapshot(),snapshot())
+        findings=assess_audit_risk(rows,r,{'acquisitions':[dict(asset_id='car',amount=100,funding_ids=['d','c'])]})['findings']
         self.assertEqual(findings[0]['check'],'asset_funding')
         self.assertEqual(findings[0]['linked_payment'],60)
 
     def test_same_outflow_applied_to_two_assets(self):
         rows=[CategorisedTransaction(tx('d',100),'asset_purchase',1)]
-        r=reconcile(rows,snapshot(),snapshot())
+        r=reconcile_bank_statements_with_wealth(rows,snapshot(),snapshot())
         acquisitions=[dict(asset_id=i,amount=100,funding_ids=['d']) for i in ('car','bike')]
-        findings=assess(rows,r,{'acquisitions':acquisitions})['findings']
+        findings=assess_audit_risk(rows,r,{'acquisitions':acquisitions})['findings']
         self.assertEqual([f['check'] for f in findings],['asset_funding','asset_funding'])
 
     def test_one_paisa_still_unreconciled(self):
-        rec=reconcile([],snapshot(),snapshot(1000.01))
-        self.assertEqual(assess([],rec,{})['findings'][0]['check'],'gap')
+        rec=reconcile_bank_statements_with_wealth([],snapshot(),snapshot(1000.01))
+        self.assertEqual(assess_audit_risk([],rec,{})['findings'][0]['check'],'gap')
         self.assertEqual(rec.to_dict()['arithmetic_status'],'unreconciled')

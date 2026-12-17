@@ -4,11 +4,11 @@ so the concept table and BM25 read them too.
 No LLM, no reranker. Optional (dense=True): meaning-based search merged with BM25 after the concept hits (dense.py).
 Every hit carries its provision id, page and needs_verification flag.
 
-  exact(conn, "s.149(1)")              -> [ITO/s149/ss1]          (falls back to ITO/s149 if (1) is not a row)
-  exact(conn, "rule 4")                -> [ITR/s4]
-  exact(conn, "First Schedule, Part I, Division I") -> [ITO/sch1/pI/divI]
-  bm25(conn, "value of conveyance provided by employer", k=5)
-  retrieve(conn, question)             -> exact hits, else concept hits followed by BM25 hits (up to k)
+  find_exact_section(conn, "s.149(1)")              -> [ITO/s149/ss1]          (falls back to ITO/s149 if (1) is not a row)
+  find_exact_section(conn, "rule 4")                -> [ITR/s4]
+  find_exact_section(conn, "First Schedule, Part I, Division I") -> [ITO/sch1/pI/divI]
+  search_by_keywords_bm25(conn, "value of conveyance provided by employer", k=5)
+  retrieve_law_sections(conn, question)             -> exact hits, else concept hits followed by BM25 hits (up to k)
 """
 
 from __future__ import annotations
@@ -71,7 +71,7 @@ def _sub_ids(base: str, subs: str) -> list[str]:
     return ids
 
 
-def exact(conn: sqlite3.Connection, question: str) -> list[Hit]:
+def find_exact_section(conn: sqlite3.Connection, question: str) -> list[Hit]:
     """Every provision the question names by its legal address (section, rule, schedule part, division)."""
     hits, seen = [], set()
 
@@ -188,7 +188,7 @@ def lexical_query(conn: sqlite3.Connection, question: str) -> tuple[str, list[tu
     return (question + " " + " ".join(e for _, e in found)).strip() if found else question, found
 
 
-def concept(conn: sqlite3.Connection, question: str) -> list[Hit]:
+def find_by_tax_concept(conn: sqlite3.Connection, question: str) -> list[Hit]:
     """Provisions listed in the hand-entered concept table for a term that occurs in the question."""
     q = " " + re.sub(r"[^a-z0-9]+", " ", question.lower()) + " "
     rows = conn.execute(
@@ -273,7 +273,7 @@ SEARCHABLE_KINDS = "('section', 'subsection', 'schedule_part', 'division', 'clau
 # in-force SROs (stage 4b) are searched too; their text is OCR, so every SRO hit carries needs_verification
 
 
-def bm25(conn: sqlite3.Connection, question: str, k: int = 5, doc_ids: tuple[str, ...] = ("ITO2001", "RULES2002"),
+def search_by_keywords_bm25(conn: sqlite3.Connection, question: str, k: int = 5, doc_ids: tuple[str, ...] = ("ITO2001", "RULES2002"),
          include_sro: bool = True) -> list[Hit]:
     """BM25 over provisions in force (sections, subsections, schedule parts, divisions, clauses), headings 5x the text."""
     q = fts_query(question)
@@ -290,7 +290,7 @@ def bm25(conn: sqlite3.Connection, question: str, k: int = 5, doc_ids: tuple[str
     return [Hit(*r[:6], via="bm25", score=r[6], snippet=r[7]) for r in rows]
 
 
-def retrieve(conn: sqlite3.Connection, question: str, k: int = 5, fill: bool = True,
+def retrieve_law_sections(conn: sqlite3.Connection, question: str, k: int = 5, fill: bool = True,
              dense: bool | None = None) -> list[Hit]:
     """Exact lookup first; if the question names no provision, the concept table, then BM25.
     Concept hits always come first, in their own order. With fill=True (default since 2026-11-28) BM25 hits are
@@ -303,15 +303,15 @@ def retrieve(conn: sqlite3.Connection, question: str, k: int = 5, fill: bool = T
     moved. It behaves as dense=False when the database has no vectors, when they are older than the text, or when
     the model cannot be loaded (said once on stderr; 03_check_retrieval.py reports all three)."""
     global _DENSE_BROKEN
-    found = exact(conn, question)
+    found = find_exact_section(conn, question)
     if found:
         return found
-    hits = concept(conn, question)
+    hits = find_by_tax_concept(conn, question)
     lexical, found = lexical_query(conn, question)
     if found:                                   # concept hits from the English reading come after the question's own
         seen = {h.prov_id for h in hits}
         terms = ", ".join(t for t, _ in found)
-        for h in concept(conn, render_english(conn, question)[0]):
+        for h in find_by_tax_concept(conn, render_english(conn, question)[0]):
             if h.prov_id not in seen:
                 seen.add(h.prov_id)
                 h.snippet += f" (glossary: {terms})"
@@ -336,7 +336,7 @@ def retrieve(conn: sqlite3.Connection, question: str, k: int = 5, fill: bool = T
             print(f"lookup: meaning-based search unavailable ({type(e).__name__}: {e}); using BM25 only",
                   file=sys.stderr)
     seen = [h.prov_id for h in hits]
-    for h in bm25(conn, lexical, k + len(hits)):
+    for h in search_by_keywords_bm25(conn, lexical, k + len(hits)):
         if len(hits) >= k:
             break
         if not any(h.prov_id == s or h.prov_id.startswith(s + "/") for s in seen):
@@ -358,7 +358,7 @@ def _fill_fused(conn: sqlite3.Connection, question: str, hits: list[Hit], k: int
     import dense as D
     covered = [h.prov_id for h in hits]
     is_covered = lambda pid: any(pid == c or pid.startswith(c + "/") or c.startswith(pid + "/") for c in covered)
-    lexical = bm25(conn, lexical_q or question, DENSE_POOL)
+    lexical = search_by_keywords_bm25(conn, lexical_q or question, DENSE_POOL)
     first_bm25: dict[str, Hit] = {}
     for h in lexical:
         first_bm25.setdefault(D.family(h.prov_id), h)
@@ -385,9 +385,9 @@ def _fill_fused(conn: sqlite3.Connection, question: str, hits: list[Hit], k: int
 
 def candidates(conn: sqlite3.Connection, question: str, k: int = 30) -> list[Hit]:
     """The pool a reranker reorders: concept hits in today's order, then BM25's top k, without duplicates.
-    retrieve() is unchanged; this is only used when reranking is switched on."""
+    retrieve_law_sections() is unchanged; this is only used when reranking is switched on."""
     out, seen = [], set()
-    for h in concept(conn, question) + bm25(conn, question, k):
+    for h in find_by_tax_concept(conn, question) + search_by_keywords_bm25(conn, question, k):
         if h.prov_id not in seen:
             seen.add(h.prov_id)
             out.append(h)

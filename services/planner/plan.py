@@ -127,15 +127,15 @@ def _summary(r: dict) -> dict:
             "score": _num(r["reward"])}
 
 
-def make_plan(req: dict, today: date | None = None, budget_s: float | None = None) -> dict:
+def build_five_year_tax_plan(req: dict, today: date | None = None, budget_s: float | None = None) -> dict:
     """The trained planner proposes the plan, then the plan-level search improves it (planner/sahara_planner/search.py).
     Both run on the same simulator and calculator; the search keeps a change only if the plan gets better."""
-    from sahara_planner.search import improve, record
+    from sahara_planner.search import improve_plan_by_search, record
     p = build_profile(req, today)
     policy, proposed = record(ppo_policy())
     run_policy(PlannerEnv(), policy, 0, p)
     stats: dict = {}
-    _, _, env = improve(p, proposed, 0, budget_s=SEARCH_SECONDS if budget_s is None else budget_s, stats=stats)
+    _, _, env = improve_plan_by_search(p, proposed, 0, budget_s=SEARCH_SECONDS if budget_s is None else budget_s, stats=stats)
     t = env.totals
     r = {"reward": t["reward"], "tax": t["tax"] + t["sale_tax_end"], "shortfall_months": t["shortfall_months"],
          "wealth": env._info()["wealth"]}

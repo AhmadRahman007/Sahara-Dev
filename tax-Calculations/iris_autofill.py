@@ -36,7 +36,7 @@ from typing import Any, Optional
 from decimal import Decimal
 
 import tables as T
-from form import TaxForm, to_case, val
+from form import TaxForm, convert_form_to_tax_case, val
 from wealth import EXPENSE_HEADS, DONATION_HEAD, FAMILY_HEAD
 
 SCHEMA = "sahara-iris-autofill/2"
@@ -189,7 +189,7 @@ def _f(label: Optional[str] = None, value: Any = None, detail: Optional[str] = N
     return out
 
 
-def autofill_plan(form: TaxForm, result: dict) -> dict:
+def build_iris_autofill_plan(form: TaxForm, result: dict) -> dict:
     tax: dict = result["tax"]
     wealth: Optional[dict] = result.get("wealth")
     steps: list[dict] = []
@@ -292,7 +292,7 @@ def autofill_plan(form: TaxForm, result: dict) -> dict:
     # ── Other sources: gifts / loans taxed as income (s.39) ──
     # A plain row added through + Other Income (live 4 Dec 2026): the amount goes in Total Amount
     if tax["other_sources_income"]:
-        taxed = [r for r in to_case(form).receipts if r.taxable_reason()]
+        taxed = [r for r in convert_form_to_tax_case(form).receipts if r.taxable_reason()]
         by_line: dict = {}
         for r in taxed:
             line = OTHER_RECEIPTS if r.through_bank else OTHER_CASH
@@ -794,7 +794,7 @@ def _wealth_steps(form: TaxForm, wealth: dict, step, entry, ask, manual: list[st
         rec_entries.append(entry(
             "Loss on assets sold", "Adjustments in Outflows", [_f("Description", f"Loss on sale of {what}")],
             [_cell(None, 0, loss, f"Loss on sale of {what}")], code="7098", confirm="user"))
-    taxed_loans = sum(r.amount for r in to_case(form).receipts if r.kind == "loan" and r.taxable_reason())
+    taxed_loans = sum(r.amount for r in convert_form_to_tax_case(form).receipts if r.kind == "loan" and r.taxable_reason())
     still_owed = sum(_n(x["closing"]) for x in wealth.get("liabilities_by_head", {}).values())
     if taxed_loans and still_owed:
         twice = _n(taxed_loans)

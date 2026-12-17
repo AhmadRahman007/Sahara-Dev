@@ -1,6 +1,6 @@
 """Stage 5b: load the Urdu glossary (Urdu-script and Roman Urdu tax words -> English). Deterministic; no LLM.
 
-The concept table and BM25 read only a-z words, so a question in Urdu script reached neither. lookup.retrieve
+The concept table and BM25 read only a-z words, so a question in Urdu script reached neither. lookup.retrieve_law_sections
 appends the glossary's English for every glossary term in the question before the concept table and BM25 run
 (dense search still reads the question as asked). "کیا میرے بونس پر ٹیکس لگتا ہے" -> + "bonus tax" -> concept bonus -> s.12.
 

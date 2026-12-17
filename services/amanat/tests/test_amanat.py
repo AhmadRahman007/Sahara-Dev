@@ -6,7 +6,7 @@ import pytest
 
 from amanat import DATA, db, tax
 from amanat.checks import check_offer, check_scheme
-from amanat.planner import Profile, make_plan
+from amanat.planner import Profile, build_savings_plan
 from amanat.scrapers import banks, cdns, mufap, property as prop, sbp
 from amanat.scrapers.base import Fetcher
 
@@ -283,7 +283,7 @@ def test_rate_for():
 def test_plan_emergency_first_and_totals(con):
     p = Profile(monthly_income=150_000, monthly_spare=30_000, savings_now=100_000, goal="long", age=28,
                 annual_taxable_salary=2_400_000)
-    pl = make_plan(con, p)
+    pl = build_savings_plan(con, p)
     assert pl["ok"]
     assert pl["emergency"]["target"] == 360_000 and pl["emergency"]["gap"] == 260_000
     assert pl["buckets"][0]["key"] == "emergency"
@@ -295,7 +295,7 @@ def test_plan_emergency_first_and_totals(con):
 
 
 def test_plan_shariah_only(con):
-    pl = make_plan(con, Profile(monthly_income=200_000, monthly_spare=50_000, savings_now=1_000_000, goal="medium",
+    pl = build_savings_plan(con, Profile(monthly_income=200_000, monthly_spare=50_000, savings_now=1_000_000, goal="medium",
                                 shariah=True, age=40))
     for b in pl["buckets"]:
         for e in b.get("examples", []):
@@ -305,13 +305,13 @@ def test_plan_shariah_only(con):
 
 
 def test_plan_senior_gets_behbood(con):
-    pl = make_plan(con, Profile(monthly_income=90_000, monthly_spare=20_000, savings_now=1_000_000, goal="income",
+    pl = build_savings_plan(con, Profile(monthly_income=90_000, monthly_spare=20_000, savings_now=1_000_000, goal="income",
                                 risk="low", age=63))
     assert any((b.get("product") or {}).get("id") == "cdns:bsc" for b in pl["buckets"])
 
 
 def test_plan_nonfiler_warning(con):
-    pl = make_plan(con, Profile(monthly_income=100_000, monthly_spare=20_000, savings_now=500_000, goal="long",
+    pl = build_savings_plan(con, Profile(monthly_income=100_000, monthly_spare=20_000, savings_now=500_000, goal="long",
                                 filer=False, age=30))
     assert pl["nonfiler_extra_tax"] > 0
     assert any("non-filer" in w for w in pl["warnings"])
@@ -319,12 +319,12 @@ def test_plan_nonfiler_warning(con):
 
 
 def test_plan_rejects_bad_input(con):
-    assert not make_plan(con, Profile(monthly_income=50_000, monthly_spare=80_000))["ok"]
+    assert not build_savings_plan(con, Profile(monthly_income=50_000, monthly_spare=80_000))["ok"]
 
 
 def test_plan_projection_math(con):
     # no emergency gap, short goal: NSS 1-year certificate projection checks against the formula
-    pl = make_plan(con, Profile(monthly_income=100_000, monthly_spare=10_000, savings_now=10_000_000,
+    pl = build_savings_plan(con, Profile(monthly_income=100_000, monthly_spare=10_000, savings_now=10_000_000,
                                 monthly_expenses=50_000, goal="short", age=30))
     b = next(b for b in pl["buckets"] if b["key"] == "nss")
     r, m = b["rate"], 12
@@ -371,7 +371,7 @@ class FakeClient:
 
 def test_agent_loop(con):
     from amanat import agent
-    out = agent.chat(con, [{"role": "user", "content": "I save 30k"}], client=FakeClient())
+    out = agent.answer_savings_question(con, [{"role": "user", "content": "I save 30k"}], client=FakeClient())
     assert out["reply"] == "Here is your plan." and out["plan"]["ok"]
     assert [t["tool"] for t in out["trace"]] == ["make_plan", "search_options"]
     res = agent.run_tool(con, "search_options", {"text": "behbood"})
@@ -442,7 +442,7 @@ def test_agent_gemini_openai_compatible(con):
 
     cfg = {"provider": "openai", "key": "k", "model": "gemini-x", "reasoning": "minimal",
            "base_url": "https://generativelanguage.googleapis.com/v1beta/openai"}
-    out = agent.chat(con, [{"role": "user", "content": "behbood?"}], cfg=cfg, post=post)
+    out = agent.answer_savings_question(con, [{"role": "user", "content": "behbood?"}], cfg=cfg, post=post)
     assert out["reply"] == "Behbood pays 12.96%." and out["trace"][0]["tool"] == "search_options"
     first, second = sent
     assert first["reasoning_effort"] == "minimal" and first["tools"][0]["type"] == "function"
@@ -456,7 +456,7 @@ def test_agent_reports_provider_error(con):
     from amanat import agent
     cfg = {"provider": "openai", "key": "k", "model": "m", "reasoning": "minimal", "base_url": "https://x/v1"}
     with pytest.raises(RuntimeError, match="429"):
-        agent.chat(con, [{"role": "user", "content": "hi"}], cfg=cfg,
+        agent.answer_savings_question(con, [{"role": "user", "content": "hi"}], cfg=cfg,
                    post=lambda *a, **k: FakeResp([{"error": {"message": "quota"}}], 429))
 
 
@@ -643,7 +643,7 @@ def test_plan_button_explains_the_form_plan(con):
 
 def test_plan_parts_add_up_exactly(con):
     for spare, now in ((30_000, 100_000), (27_350, 0), (12_345, 1_234_567)):
-        pl = make_plan(con, Profile(monthly_income=150_000, monthly_spare=spare, savings_now=now, goal="long", age=28,
+        pl = build_savings_plan(con, Profile(monthly_income=150_000, monthly_spare=spare, savings_now=now, goal="long", age=28,
                                     shariah=True, filer=False))
         assert sum(b["monthly"] for b in pl["buckets"]) == round(spare)
         assert sum(b["lump"] for b in pl["buckets"]) == round(now)

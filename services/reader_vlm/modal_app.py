@@ -122,7 +122,7 @@ INCOME_TAX = re.compile(r"income|advance|i\.?\s*tax|wht|withholding|w\.h\.t|u/s|
 NOT_INCOME_TAX = re.compile(r"sales|gst|g\.s\.t|fed|excise|vehicle|surcharge|total deduction|zakat|duty|tv fee|stax", re.I)
 
 
-def check(label: str, value: str, printed: str) -> tuple[str | None, str | None]:
+def check_extracted_value(label: str, value: str, printed: str) -> tuple[str | None, str | None]:
     """Code-level guard on top of the prompt. Returns (value, reason it was dropped)."""
     if label in NEEDS_DIGITS and not re.search(r"\d", value):
         return None, "no digits"
@@ -265,7 +265,7 @@ class Reader:
                 value, printed = v, ""
             if value in (None, "", "null"):
                 continue
-            value, why = check(k, str(value).strip(), printed)
+            value, why = check_extracted_value(k, str(value).strip(), printed)
             if value is None:
                 dropped[k] = why
                 continue

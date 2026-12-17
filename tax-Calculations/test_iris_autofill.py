@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from form import TaxForm, run
-from iris_autofill import autofill_plan, EXPENSE_ITEMS, FINAL_TAX_ITEMS
+from form import TaxForm, process_tax_return
+from iris_autofill import build_iris_autofill_plan, EXPENSE_ITEMS, FINAL_TAX_ITEMS
 
 HERE = Path(__file__).parent
 FIXTURES = HERE.parent / ("ext" if (HERE.parent / "ext").exists() else "extension") / "fixtures"
@@ -23,9 +23,9 @@ def plan(changes=None):
     for k, v in (changes or {}).items():
         f[k] = v
     form = TaxForm.model_validate(f)
-    r = run(form)
+    r = process_tax_return(form)
     assert r["status"] == "calculated", (r["missing"], r["errors"])
-    return autofill_plan(form, r), r
+    return build_iris_autofill_plan(form, r), r
 
 
 def cells(p, screen_last):
@@ -130,9 +130,9 @@ def full_plan(changes=None):
     for k, v in (changes or {}).items():
         f[k] = v
     form = TaxForm.model_validate(f)
-    r = run(form)
+    r = process_tax_return(form)
     assert r["status"] == "calculated", (r["missing"], r["errors"])
-    return autofill_plan(form, r), r
+    return build_iris_autofill_plan(form, r), r
 
 
 def entries(p):

@@ -7,7 +7,7 @@ from datetime import date
 import numpy as np
 import pytest
 
-from sahara_planner.calculator import compute_year, load_rules
+from sahara_planner.calculator import calculate_yearly_tax, load_rules
 from sahara_planner.sim import (HORIZON, NVEC, Asset, PlannerEnv, Profile, month_date, ty_of_month,
                                 zakat_due_months)
 
@@ -156,7 +156,7 @@ def test_random_episode_invariants(seed):
     # every year's tax recomputes to the same figure from its recorded inputs
     for y in env.years:
         rules = env._rules(y["tax_year"])
-        assert compute_year(y["input"], rules).total_tax == y["result"].total_tax
+        assert calculate_yearly_tax(y["input"], rules).total_tax == y["result"].total_tax
         assert y["projected"] == (y["tax_year"] != 2027)
     assert info["tax"] == pytest.approx(sum(y["result"].total_tax for y in env.years))
     assert len(env.years) == 5

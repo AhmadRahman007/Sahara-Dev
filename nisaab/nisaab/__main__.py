@@ -3,7 +3,7 @@ import argparse
 import json
 from pathlib import Path
 
-from . import analyse
+from . import analyse_wealth_statement
 from .import_csv import import_statement
 
 
@@ -25,7 +25,7 @@ def main() -> None:
                 result = import_statement(source, json.loads(args.mapping.read_text(encoding="utf-8")),
                                           args.account, args.opening, args.closing)
         else:
-            result = analyse(**json.loads(args.input.read_text(encoding="utf-8-sig")))
+            result = analyse_wealth_statement(**json.loads(args.input.read_text(encoding="utf-8-sig")))
     except (KeyError, ValueError, TypeError, OSError) as exc:
         parser.exit(2, f"Nisaab: {exc}\n")
     print(json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2))

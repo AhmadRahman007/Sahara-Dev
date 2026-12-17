@@ -144,7 +144,7 @@ export default function SaharaPage() {
     } else setNotice('Nothing new to fill from Nisaab: your wealth statement already has these figures.');
   }
 
-  async function check(confirmed: boolean) {
+  async function checkTaxReturn(confirmed: boolean) {
     setError(null);
     setBusy(confirmed ? 'Working out your tax…' : 'Checking your board…');
     try {
@@ -194,7 +194,7 @@ export default function SaharaPage() {
   }
 
   // The user has checked the return: keep it (and its IRIS plan) in their account for the extension and for later years
-  async function approve() {
+  async function approveAndSaveReturn() {
     if (!result?.iris_plan) return;
     setSaved({ state: 'saving' });
     try {
@@ -299,7 +299,7 @@ export default function SaharaPage() {
             warnings={boardIssues?.warnings ?? []}
             checked={checked}
             busy={!!busy}
-            onCheck={() => check(false)}
+            onCheck={() => checkTaxReturn(false)}
             notice={notice}
             nisaab={handover}
             onUseNisaab={fillFromNisaab}
@@ -319,7 +319,7 @@ export default function SaharaPage() {
             </>
           )}
           <div className={styles.actions}>
-            <button className={styles.primary} disabled={!!busy} onClick={() => check(true)}>Yes, this is right. Work out my tax</button>
+            <button className={styles.primary} disabled={!!busy} onClick={() => checkTaxReturn(true)}>Yes, this is right. Work out my tax</button>
             <button className={styles.link} onClick={() => setStage('board')}>Back to my board</button>
           </div>
         </section>
@@ -384,7 +384,7 @@ export default function SaharaPage() {
           <section className={styles.card}>
             <p className={styles.why}>{result.draft.disclaimer}</p>
             <div className={styles.actions}>
-              <button className={styles.primary} onClick={approve} disabled={!result.iris_plan || saved.state === 'saving'}>
+              <button className={styles.primary} onClick={approveAndSaveReturn} disabled={!result.iris_plan || saved.state === 'saving'}>
                 {saved.state === 'saved' ? 'Saved again (replace)' : saved.state === 'saving' ? 'Saving…' : 'Approve and save for the IRIS extension'}
               </button>
               <button className={styles.link} onClick={downloadPlan} disabled={!result.iris_plan}>Download the plan file instead</button>

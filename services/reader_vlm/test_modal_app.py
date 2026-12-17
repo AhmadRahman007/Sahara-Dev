@@ -38,20 +38,20 @@ def test_json_from_plain_fenced_and_trailing_comma():
 
 
 def test_amount_without_digits_is_dropped():
-    assert m.check("TAX", "Nil", "Income tax") == (None, "no digits")
+    assert m.check_extracted_value("TAX", "Nil", "Income tax") == (None, "no digits")
 
 
 def test_sales_tax_is_never_income_tax():
-    value, why = m.check("TAX", "1,200", "Sales Tax")
+    value, why = m.check_extracted_value("TAX", "1,200", "Sales Tax")
     assert value is None and "not income tax" in why
-    assert m.check("TAX", "1,200", "Advance Income Tax") == ("1,200", None)
+    assert m.check_extracted_value("TAX", "1,200", "Advance Income Tax") == ("1,200", None)
     # a label naming both keeps the value (income tax wins)
-    assert m.check("TAX", "500", "WHT / GST")[0] == "500"
+    assert m.check_extracted_value("TAX", "500", "WHT / GST")[0] == "500"
 
 
 def test_section_number_is_cut_out():
-    assert m.check("SECTION", "u/s 236A of ITO", "Section") == ("236A", None)
-    assert m.check("SECTION", "149", "") == ("149", None)
+    assert m.check_extracted_value("SECTION", "u/s 236A of ITO", "Section") == ("236A", None)
+    assert m.check_extracted_value("SECTION", "149", "") == ("149", None)
 
 
 def test_every_type_has_a_description():

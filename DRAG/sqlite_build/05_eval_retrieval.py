@@ -5,7 +5,7 @@ Reads   checks/eval_retrieval.csv: id, question, expect (prov_ids separated by '
         split (dev = may be looked at while tuning; test = only for the final comparison), checked_by
 Writes  reports/05_eval_retrieval.json and reports/05_eval_retrieval.txt
 
-Per question: the rank of the first expected provision in the top K of lookup.retrieve() (a hit on a sub-provision
+Per question: the rank of the first expected provision in the top K of lookup.retrieve_law_sections() (a hit on a sub-provision
 counts for its parent, as in 03_check_retrieval.py), and whether every expected provision is in the top 3.
 Per language and split: top-3 pass rate, hit@1, MRR@K. Unchecked rows (checked_by empty) are measured but listed
 separately, so numbers on expected answers nobody has confirmed are never quoted as results.
@@ -115,7 +115,7 @@ def main() -> int:
             continue
         want = [w.strip() for w in r["expect"].split(";") if w.strip()]
         if want == ["OUT_OF_SCOPE"]:             # not scored: shows what Sahara returns for a question it cannot answer
-            hits = L.retrieve(conn, r["question"].strip(), k=3, fill=not args.no_fill, dense=args.dense)
+            hits = L.retrieve_law_sections(conn, r["question"].strip(), k=3, fill=not args.no_fill, dense=args.dense)
             out_of_scope.append({"id": r["id"], "question": r["question"].strip(), "lang": r["lang"].strip(),
                                  "kind": r["kind"].strip(), "grounded": L.grounded(hits, conn, r["question"].strip()),
                                  "hits": [{"prov_id": h.prov_id, "via": h.via} for h in hits]})
@@ -123,7 +123,7 @@ def main() -> int:
         unknown = [w for w in want if w not in known]
         if unknown:
             raise SystemExit(f"{r['id']}: expected {unknown} not in the database")
-        hits = L.retrieve(conn, r["question"].strip(), k=K, fill=not args.no_fill, dense=args.dense)
+        hits = L.retrieve_law_sections(conn, r["question"].strip(), k=K, fill=not args.no_fill, dense=args.dense)
         ids = [h.prov_id for h in hits]
         results.append({
             "id": r["id"], "question": r["question"].strip(), "expect": want, "lang": r["lang"].strip(),

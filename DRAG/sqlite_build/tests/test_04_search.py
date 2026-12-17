@@ -35,15 +35,15 @@ def conn_with(tmp_path):
 
 def test_exact_sro_number_finds_drafts_too(tmp_path):
     conn = conn_with(tmp_path)
-    assert [h.prov_id for h in L.exact(conn, "what does SRO 17(I)/2026 say")] == ["SRO/17(I)/2026"]
-    assert [h.prov_id for h in L.exact(conn, "is SRO 545 in force")] == ["SRO/545(I)/2026"]      # shown, marked omitted
-    assert L.exact(conn, "S.R.O. 999(I)/2026") == []
+    assert [h.prov_id for h in L.find_exact_section(conn, "what does SRO 17(I)/2026 say")] == ["SRO/17(I)/2026"]
+    assert [h.prov_id for h in L.find_exact_section(conn, "is SRO 545 in force")] == ["SRO/545(I)/2026"]      # shown, marked omitted
+    assert L.find_exact_section(conn, "S.R.O. 999(I)/2026") == []
 
 
 def test_bm25_searches_in_force_sros_not_drafts(tmp_path):
     conn = conn_with(tmp_path)
-    hits = L.bm25(conn, "active taxpayers list Gilgit-Baltistan")
+    hits = L.search_by_keywords_bm25(conn, "active taxpayers list Gilgit-Baltistan")
     assert hits[0].prov_id == "SRO/17(I)/2026" and hits[0].needs_verification == 1
-    assert L.bm25(conn, "remunerative social media content") == []                 # the draft is never searched
-    assert L.bm25(conn, "active taxpayers Gilgit", include_sro=False) == []
-    assert [h.prov_id for h in L.retrieve(conn, "tax from salary")][:1] == ["ITO/s149"]
+    assert L.search_by_keywords_bm25(conn, "remunerative social media content") == []                 # the draft is never searched
+    assert L.search_by_keywords_bm25(conn, "active taxpayers Gilgit", include_sro=False) == []
+    assert [h.prov_id for h in L.retrieve_law_sections(conn, "tax from salary")][:1] == ["ITO/s149"]

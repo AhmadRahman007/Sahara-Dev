@@ -5,7 +5,7 @@ import re
 import unittest
 from pathlib import Path
 
-from nisaab import analyse
+from nisaab import analyse_wealth_statement
 
 
 def _shift_year(obj, years=-1):
@@ -25,8 +25,8 @@ class TaxYear2026(unittest.TestCase):
                 doc["tax_year"] = 2026
 
     def test_same_reconciliation_one_year_earlier(self):
-        a = analyse(**copy.deepcopy(self.ty2027))
-        b = analyse(**copy.deepcopy(self.ty2026))
+        a = analyse_wealth_statement(**copy.deepcopy(self.ty2027))
+        b = analyse_wealth_statement(**copy.deepcopy(self.ty2026))
         self.assertEqual(b["period"]["tax_year"], 2026)
         self.assertEqual(b["period"]["start"], "2025-07-01")
         self.assertEqual(a["reconciliation"], b["reconciliation"])
@@ -35,18 +35,18 @@ class TaxYear2026(unittest.TestCase):
         args = copy.deepcopy(self.ty2026)
         args["statements"][0]["transactions"][-1]["date"] = "2026-07-02"
         with self.assertRaisesRegex(ValueError, "inconsistent"):
-            analyse(**args)
+            analyse_wealth_statement(**args)
 
     def test_unsupported_year(self):
         args = copy.deepcopy(self.ty2026)
         args["opening_wealth"]["tax_year"] = 2025
         with self.assertRaisesRegex(ValueError, "covers tax years"):
-            analyse(**args)
+            analyse_wealth_statement(**args)
 
     def test_default_is_still_ty2027(self):
         args = copy.deepcopy(self.ty2027)
         args["opening_wealth"].pop("tax_year", None)
-        self.assertEqual(analyse(**args)["period"]["tax_year"], 2027)
+        self.assertEqual(analyse_wealth_statement(**args)["period"]["tax_year"], 2027)
 
 
 if __name__ == "__main__":

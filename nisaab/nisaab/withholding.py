@@ -154,7 +154,7 @@ def _year_docs(documents: list[dict]) -> list[dict]:
     return selected
 
 
-def collect(rows: list[CategorisedTransaction], documents: list[dict], rules: dict | None = None) -> dict:
+def collect_withholding_tax(rows: list[CategorisedTransaction], documents: list[dict], rules: dict | None = None) -> dict:
     """Count documented adjustable components. See LEGAL.md for input evidence semantics."""
     if rules is None:
         rules = json.loads(resources.files("nisaab").joinpath("withholding_rules.json").read_text(encoding="utf8"))

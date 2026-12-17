@@ -13,7 +13,7 @@ from .classifier import linear_model,linear_text,train,export_and_check,fit_poli
 from .eval_real import ROOT,evaluate_entries,score,pair_metrics,operational
 from .transfers import match
 from .ledger import CategorisedTransaction
-from .reconcile import reconcile,net
+from .reconcile import reconcile_bank_statements_with_wealth,calculate_net_wealth
 
 SPLITS={'train':(1000,48),'validation':(5000,10),'test':(9000,16)}
 SEEDS=(17,31,73)
@@ -56,8 +56,8 @@ def run(folder=ROOT,with_torch=True):
         true+=len(p.pairs)
         lookup=dict(p.pairs)|{c:d for d,c in p.pairs}
         rows=[CategorisedTransaction(t,c,1,lookup.get(t.id),'user') for t,c in zip(p.rows,p.labels)]
-        r=reconcile(rows,p.opening,p.closing,p.costs)
-        assert r.closing_expected==p.expected==net(p.closing)/100
+        r=reconcile_bank_statements_with_wealth(rows,p.opening,p.closing,p.costs)
+        assert r.closing_expected==p.expected==calculate_net_wealth(p.closing)/100
         gaps.append(r.gap)
     out.update(transfer=pair_metrics(tp,proposed,true),truth_max_abs_gap=max(map(abs,gaps)))
     if with_torch is not None:

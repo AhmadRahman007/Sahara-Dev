@@ -203,7 +203,7 @@ function PlanTab({ onExplain, chatEnabled }: { onExplain: (text: string, p: Prof
   const flag = (k: keyof typeof flags, label: string) => (
     <label className={v.check}><input type="checkbox" checked={flags[k]} onChange={(e) => setFlags({ ...flags, [k]: e.target.checked })} />{label}</label>);
 
-  async function run(e: React.FormEvent) {
+  async function makeSavingsPlan(e: React.FormEvent) {
     e.preventDefault();
     const p: Profile = {
       monthly_income: num(f.monthly_income), monthly_spare: num(f.monthly_spare), savings_now: num(f.savings_now),
@@ -230,7 +230,7 @@ function PlanTab({ onExplain, chatEnabled }: { onExplain: (text: string, p: Prof
     <>
       <p className={s.note}>Tell Amanat what you earn and what you can put aside. The split and every number are worked out
         by code from today&apos;s published rates; nothing here is guessed by AI.</p>
-      <form onSubmit={run} className={s.card}>
+      <form onSubmit={makeSavingsPlan} className={s.card}>
         <div className={s.h2}>Your money</div>
         <div className={v.grid}>
           {money('monthly_income', 'Take-home pay per month', true)}

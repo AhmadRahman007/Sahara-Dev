@@ -10,7 +10,7 @@ Checks
                                    (lookup.concept matches whole words of the normalised question)
   - ERROR concept_date_bad         approved_on is not YYYY-MM-DD (Excel rewrites dates as 25-11-26, which reads either way)
   - ERROR concept_duplicate        the same (term, prov_id) twice
-  - ERROR concept_lookup_failed    after loading, lookup.retrieve(term) does not return the row's provision
+  - ERROR concept_lookup_failed    after loading, lookup.retrieve_law_sections(term) does not return the row's provision
   - WARN  scope_without_concept    a salaried-scope provision no term points at (reachable by exact lookup and BM25 only)
   - ERROR rule_bad / rule_target_missing   a row of checks/concept_rules.csv with fewer than 2 terms or no such provision
   - WARN  rule_not_approved        a combination rule without approved_by (not used)
@@ -90,7 +90,7 @@ def main() -> int:
                              [(t, p, s, f"approved by {a} (checks/{f})") for t, p, a, s, f in good])
         loaded = len(good)
         for term, pid, *_ in good:
-            got = [h.prov_id for h in L.retrieve(conn, term)]
+            got = [h.prov_id for h in L.retrieve_law_sections(conn, term)]
             if pid not in got:
                 issues.append(("ERROR", "concept_lookup_failed", f"{term!r}: expected {pid}, got {got[:5]}"))
         # weak terms: concept words too generic to ground an answer on their own (lookup.grounded)

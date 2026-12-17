@@ -110,7 +110,7 @@ class YearResult:
     rules_version: str = ""
 
 
-def slab_tax(income: Fraction, rows: list) -> Fraction:
+def calculate_slab_tax(income: Fraction, rows: list) -> Fraction:
     base, lower, rate = Fraction(0), Fraction(0), Fraction(0)
     for lo, b, r in rows:
         if income > lo or lo == 0:
@@ -138,7 +138,7 @@ def _gain_tax(sale: AssetSale, block: dict, tax_year: int, what: str) -> tuple[F
     return rate, f"held {held}"
 
 
-def compute_year(y: YearInput, rules: dict | None = None) -> YearResult:
+def calculate_yearly_tax(y: YearInput, rules: dict | None = None) -> YearResult:
     rules = rules or load_rules(y.tax_year)
     if rules["tax_year"] != y.tax_year:
         raise Unsupported("rules file is for a different tax year")
@@ -159,7 +159,7 @@ def compute_year(y: YearInput, rules: dict | None = None) -> YearResult:
         lines.append(Line("Less Zakat paid", -float(zakat), rules["zakat"]["ref"]))
 
     slabs = rules["slabs"][y.kind]
-    A = slab_tax(B, slabs["rows"])
+    A = calculate_slab_tax(B, slabs["rows"])
     lines.append(Line("Tax on taxable income (before credits)", float(A), slabs["ref"]))
 
     vps_credit = don_credit = Fraction(0)

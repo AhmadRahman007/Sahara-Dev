@@ -5,7 +5,7 @@ from .eval_real import ROOT
 from .experiment import run,SEEDS
 from .categories import CATEGORIES
 from .explain_gap import evaluate
-from . import analyse
+from . import analyse_wealth_statement
 
 def render(r,parity,bench,logs,torch_mode,runner):
     lines=['# Nisaab evaluation','',f"CNN training backend: {'PyTorch' if torch_mode else 'NumPy'}. Seeds: {list(SEEDS)}. Sample SD across independent initializations. Checkpoint fixed to first seed before evaluation.",
@@ -109,7 +109,7 @@ def main():
     bench=evaluate()
     Path('gap_metrics.json').write_text(json.dumps(bench,indent=2))
     sample=json.loads(Path('examples/input.json').read_text())
-    Path('examples/output.json').write_text(json.dumps(analyse(**sample),indent=2))
+    Path('examples/output.json').write_text(json.dumps(analyse_wealth_statement(**sample),indent=2))
     runner='pytest' if importlib.util.find_spec('pytest') else 'unittest'
     logs={}
     for file in sorted((ROOT/'tests').glob('test_*.py')):

@@ -3,13 +3,13 @@
 ```python
 import json
 from pathlib import Path
-from nisaab import analyse
+from nisaab import analyse_wealth_statement
 
 request = json.loads(Path("examples/input.json").read_text(encoding="utf-8"))
-result = analyse(**request)
+result = analyse_wealth_statement(**request)
 ```
 
-`analyse(statements, opening_wealth, documents)` accepts JSON-compatible Python values for one owner. Monetary values are PKR with up to two decimal places. Use distinct masked identifiers to link records. Names, identity numbers and full bank account numbers are unnecessary. Preserve source documents in the calling application so each evidence reference can be inspected.
+`analyse_wealth_statement(statements, opening_wealth, documents)` accepts JSON-compatible Python values for one owner. Monetary values are PKR with up to two decimal places. Use distinct masked identifiers to link records. Names, identity numbers and full bank account numbers are unnecessary. Preserve source documents in the calling application so each evidence reference can be inspected.
 
 ## Statements and wealth
 

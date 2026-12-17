@@ -359,14 +359,14 @@ class Result:
     notes: list[str] = field(default_factory=list)
 
 
-def exempt_medical(medical_allowance: Decimal, basic_salary: Decimal, reimbursed: bool = False) -> Decimal:
+def calculate_exempt_medical(medical_allowance: Decimal, basic_salary: Decimal, reimbursed: bool = False) -> Decimal:
     if reimbursed:
         return Decimal("0")
     limit = basic_salary * T.MEDICAL_EXEMPT_PCT_OF_BASIC / 100
     return min(medical_allowance, limit)
 
 
-def slab_tax(taxable_income: Decimal) -> tuple[Decimal, str]:
+def calculate_slab_tax(taxable_income: Decimal) -> tuple[Decimal, str]:
     """Tax from the TY2026 salaried slab table. Returns (tax, explanation)."""
     if taxable_income <= T.SALARIED_SLABS[1][0]:
         return Decimal("0"), f"Taxable income does not exceed {fmt(T.SALARIED_SLABS[1][0])}, so slab tax is Rs 0"
@@ -375,13 +375,13 @@ def slab_tax(taxable_income: Decimal) -> tuple[Decimal, str]:
     return tax, f"Slab tax = {fmt(fixed)} + {rate}% of ({fmt(taxable_income)} - {fmt(above)}) = {fmt(tax)}"
 
 
-def surcharge(taxable_income: Decimal, tax: Decimal) -> Decimal:
+def calculate_surcharge(taxable_income: Decimal, tax: Decimal) -> Decimal:
     if taxable_income > T.SURCHARGE_THRESHOLD:
         return tax * T.SURCHARGE_RATE / 100
     return Decimal("0")
 
 
-def average_rate_credit(tax: Decimal, taxable_income: Decimal, amount: Decimal, cap: Decimal) -> Decimal:
+def calculate_average_rate_credit(tax: Decimal, taxable_income: Decimal, amount: Decimal, cap: Decimal) -> Decimal:
     """(A / B) x C, where C is the lesser of the amount paid and the cap."""
     if taxable_income <= 0 or tax <= 0:
         return Decimal("0")
@@ -433,7 +433,7 @@ def property_gain_rate(pr: "Property") -> tuple[Decimal, str] | None:
     return None
 
 
-def calculate(case: TaxCase) -> Result:
+def calculate_income_tax(case: TaxCase) -> Result:
     """Full calculation. With arrears, also tries the s.12(7) election and keeps the lower tax."""
     full = _calculate(case)
     if not case.arrears:
@@ -489,7 +489,7 @@ def _calculate(case: TaxCase, exclude_salary: Decimal = Decimal("0")) -> Result:
     # 1. Salary income, employer by employer
     lines = []
     for e in case.employers:
-        exempt = exempt_medical(e.medical_allowance, e.basic_salary, e.medical_reimbursed)
+        exempt = calculate_exempt_medical(e.medical_allowance, e.basic_salary, e.medical_reimbursed)
         line = EmployerLine(e.label, e.gross_salary, exempt, e.gross_salary - exempt, e.tax_deducted)
         lines.append(line)
         prefix = f"{e.label}: " if several else ""
@@ -585,9 +585,9 @@ def _calculate(case: TaxCase, exclude_salary: Decimal = Decimal("0")) -> Result:
                       "as normal income rather than at the flat rate. Please consult a tax adviser.")
 
     # 4. Tax on taxable income
-    tax, how = slab_tax(taxable)
+    tax, how = calculate_slab_tax(taxable)
     steps.append(how)
-    extra = surcharge(taxable, tax)
+    extra = calculate_surcharge(taxable, tax)
     if extra:
         steps.append(f"Surcharge 9% (taxable income above {fmt(T.SURCHARGE_THRESHOLD)}): {fmt(extra)}")
     before_credits = whole(tax + extra)
@@ -600,7 +600,7 @@ def _calculate(case: TaxCase, exclude_salary: Decimal = Decimal("0")) -> Result:
     if case.donations or case.donations_to_associate:
         assoc = min(case.donations_to_associate, pct(T.DONATION_CAP_ASSOCIATE_PCT))
         allowed = min(case.donations + assoc, pct(T.DONATION_CAP_PCT))
-        donation_credit = whole(average_rate_credit(tax, taxable, allowed, allowed))
+        donation_credit = whole(calculate_average_rate_credit(tax, taxable, allowed, allowed))
         paid_total = case.donations + case.donations_to_associate
         steps.append(f"Donation credit: donations {fmt(paid_total)}, allowed {fmt(allowed)} "
                      f"(cap 30% of taxable income = {fmt(pct(T.DONATION_CAP_PCT))}"
@@ -612,7 +612,7 @@ def _calculate(case: TaxCase, exclude_salary: Decimal = Decimal("0")) -> Result:
                          "because of the legal cap.")
     if case.vps_contribution:
         allowed = min(case.vps_contribution, pct(T.VPS_CAP_PCT))
-        vps_credit = whole(average_rate_credit(tax, taxable, allowed, allowed))
+        vps_credit = whole(calculate_average_rate_credit(tax, taxable, allowed, allowed))
         steps.append(f"Voluntary pension credit: contribution {fmt(case.vps_contribution)}, allowed "
                      f"{fmt(allowed)} (cap 20% of taxable income = {fmt(pct(T.VPS_CAP_PCT))}); "
                      f"credit = {fmt(tax)} / {fmt(taxable)} x {fmt(allowed)} = {fmt(vps_credit)}")
@@ -622,7 +622,7 @@ def _calculate(case: TaxCase, exclude_salary: Decimal = Decimal("0")) -> Result:
     home_credit = Decimal("0")
     if case.home_loan_markup:
         allowed = min(case.home_loan_markup, pct(T.HOME_LOAN_CAP_PCT))
-        home_credit = whole(average_rate_credit(tax, taxable, allowed, allowed))
+        home_credit = whole(calculate_average_rate_credit(tax, taxable, allowed, allowed))
         steps.append(f"Home-loan markup credit: markup {fmt(case.home_loan_markup)}, allowed {fmt(allowed)} "
                      f"(cap 30% of taxable income = {fmt(pct(T.HOME_LOAN_CAP_PCT))}); credit = {fmt(tax)} / "
                      f"{fmt(taxable)} x {fmt(allowed)} = {fmt(home_credit)}")

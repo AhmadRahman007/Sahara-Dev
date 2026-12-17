@@ -4,7 +4,7 @@ of one's own cash, sold assets with their cost, and the AI asked once per distin
 import unittest
 from unittest import mock
 
-from nisaab import analyse
+from nisaab import analyse_wealth_statement
 from nisaab import ai_suggest
 from nisaab.classifier import evidence
 from nisaab.ledger import Transaction
@@ -48,7 +48,7 @@ class NetOfTax(unittest.TestCase):
     def test_net_of_tax_credit_is_not_a_tax_reversal(self):
         s = statement([tx("a", "2025-08-01", "FBR CPR PAYMENT ADVANCE TAX 236C PSID 102938475610", debit=427500),
                        tx("b", "2025-11-15", "DIVIDEND ENGRO NET OF WHT U/S 150", credit=42500)])
-        w = analyse([s], wealth({"cash": 0, "assets": {"Plot": 6_000_000}, "liabilities": {}},
+        w = analyse_wealth_statement([s], wealth({"cash": 0, "assets": {"Plot": 6_000_000}, "liabilities": {}},
                                 {"cash": 0, "assets": {"Plot": 6_000_000}, "liabilities": {}}), [],
                     suggester=lambda rows: {})["withholding"]
         d = [e for e in w["deductions"] if e["deduction_id"] == "bank:a"][0]
@@ -65,7 +65,7 @@ class SectionsInNarrations(unittest.TestCase):
 
     def test_deductions_carry_the_runs_tax_year(self):
         s = statement([tx("a", "2025-08-01", "FBR CPR PAYMENT ADVANCE TAX 236C", debit=427500)])
-        w = analyse([s], wealth({"cash": 0, "assets": {"Plot": 6_000_000}, "liabilities": {}},
+        w = analyse_wealth_statement([s], wealth({"cash": 0, "assets": {"Plot": 6_000_000}, "liabilities": {}},
                                 {"cash": 0, "assets": {"Plot": 6_000_000}, "liabilities": {}}), [],
                     suggester=lambda rows: {})["withholding"]
         d = w["deductions"][0]
@@ -79,11 +79,11 @@ class UserConfirmations(unittest.TestCase):
                             tx("fee", "2026-04-12", "SMS ALERT CHARGES", debit=1200)])
 
     def run_with(self, context, opening, closing):
-        r = analyse([self.s], wealth(opening, closing, {}), [], suggester=lambda rows: {})
+        r = analyse_wealth_statement([self.s], wealth(opening, closing, {}), [], suggester=lambda rows: {})
         fp = {e["transaction"]["id"]: e["posting_fingerprint"] for e in r["ledger"]}
         cats = {"fee": "other_out", "dep": "other_in", "car": "asset_sale_proceeds"}
         decisions = {k: {"category": v, "evidence_id": "e-" + k, "expected_posting": fp[k]} for k, v in cats.items()}
-        return analyse([self.s], wealth(opening, closing, {"category_decisions": decisions, **context}), [],
+        return analyse_wealth_statement([self.s], wealth(opening, closing, {"category_decisions": decisions, **context}), [],
                        suggester=lambda rows: {})
 
     def test_everything_confirmed_balances_with_sale_cost_and_own_cash(self):

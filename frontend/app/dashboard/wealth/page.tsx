@@ -214,7 +214,7 @@ export default function WealthPage() {
     } finally { setBusy(null); }
   }
 
-  async function run(next: Record<string, Decision> = decisions, spent: OffStatement[] = cashSpent,
+  async function balanceWealthStatement(next: Record<string, Decision> = decisions, spent: OffStatement[] = cashSpent,
     costs: Record<string, { asset: string; cost: number }> = saleCosts, own: string[] = ownCash) {
     const seq = ++runSeq.current;
     setError(null);
@@ -254,7 +254,7 @@ export default function WealthPage() {
     }
     setDecisions(next);
     setOwnCash(nextOwn);
-    run(next, cashSpent, saleCosts, nextOwn);
+    balanceWealthStatement(next, cashSpent, saleCosts, nextOwn);
   }
   const decideGroup = (g: QuestionGroup, category: string) => decideGroups([[g, category]]);
 
@@ -263,7 +263,7 @@ export default function WealthPage() {
   useEffect(() => {
     if (!rerunAfterEdit.current) return;
     rerunAfterEdit.current = false;
-    run();
+    balanceWealthStatement();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openAssets, closeAssets, openDebts, closeDebts]);
 
@@ -289,7 +289,7 @@ export default function WealthPage() {
         ...parts.map((p): OffStatement => ({ id: `cash-spent-${p.id}`, date: p.date, evidence_id: `cashbook-${p.id}`, amount: p.amount, kind: 'cash_expense' }))];
       setCashSpent(next);
       setCashInput('');
-      run(decisions, next);
+      balanceWealthStatement(decisions, next);
     } else if (h.kind === 'question_closes_gap') {
       document.getElementById(`q-${h.key}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
@@ -298,7 +298,7 @@ export default function WealthPage() {
   function setSold(id: string, asset: string, cost: number) {
     const costs = { ...saleCosts, [id]: { asset, cost } };
     setSaleCosts(costs);
-    run(decisions, cashSpent, costs);
+    balanceWealthStatement(decisions, cashSpent, costs);
   }
 
   function recordCashSpent(txId: string) {
@@ -309,7 +309,7 @@ export default function WealthPage() {
     const entry: OffStatement = { id: `cash-spent-${txId}`, date: tx.date, evidence_id: `cashbook-${txId}`, amount, kind: 'cash_expense' };
     const next = [...cashSpent.filter((e) => e.id !== entry.id), entry];
     setCashSpent(next);
-    run(decisions, next);
+    balanceWealthStatement(decisions, next);
   }
 
   // Suggested answers for a posting to confirm: the model's two, without those that cannot fit (a salaried person
@@ -512,7 +512,7 @@ export default function WealthPage() {
             <Register title="Loans and other debts" rows={closeDebts} set={setCloseDebts} heads={LIABILITY_HEADS} />
           </div>
         </div>
-        <button className={styles.primary} disabled={!statements.length || !!busy} onClick={() => run()}>Balance my wealth statement</button>
+        <button className={styles.primary} disabled={!statements.length || !!busy} onClick={() => balanceWealthStatement()}>Balance my wealth statement</button>
       </section>
 
       {busy && <p className={styles.status} aria-live="polite">{busy}</p>}
@@ -720,7 +720,7 @@ export default function WealthPage() {
               <table className={styles.table}><tbody>
                 {cashSpent.map((e) => (
                   <tr key={e.id}><td>{e.date} · from {result.ledger.find((r) => `cash-spent-${r.transaction.id}` === e.id)?.transaction.narration ?? 'a withdrawal'}</td>
-                    <td>{money(e.amount)} <button className={styles.link} onClick={() => { const next = cashSpent.filter((x) => x !== e); setCashSpent(next); run(decisions, next); }}>Remove</button></td></tr>
+                    <td>{money(e.amount)} <button className={styles.link} onClick={() => { const next = cashSpent.filter((x) => x !== e); setCashSpent(next); balanceWealthStatement(decisions, next); }}>Remove</button></td></tr>
                 ))}
               </tbody></table>
               <p className={styles.note}>Keep the receipts or a cashbook for these amounts: FBR can ask for them.</p>

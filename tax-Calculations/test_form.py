@@ -7,7 +7,7 @@ import pathlib
 import pytest
 from pydantic import ValidationError
 
-from form import TaxForm, run
+from form import TaxForm, process_tax_return
 
 GOLDEN = json.loads(pathlib.Path(__file__).with_name("golden_form.json").read_text())
 
@@ -24,7 +24,7 @@ def form(**changes) -> dict:
 
 
 def go(data: dict) -> dict:
-    return run(TaxForm.model_validate(data))
+    return process_tax_return(TaxForm.model_validate(data))
 
 
 def fields(issues) -> set:
@@ -279,7 +279,7 @@ def test_tax_figure_that_does_not_fit_the_vehicle_is_refused():
     # e.g. "bought" was picked first, 231B typed in, then changed to "owned": it must not count as tax paid
     f = copy.deepcopy(GOLDEN)
     f["vehicles"][0]["advance_tax_231b"] = 45000
-    r = run(TaxForm.model_validate(f))
+    r = process_tax_return(TaxForm.model_validate(f))
     assert r["status"] == "invalid"
     assert [e["field"] for e in r["errors"]] == ["vehicles[0].advance_tax_231b"]
 
@@ -287,18 +287,18 @@ def test_tax_figure_that_does_not_fit_the_vehicle_is_refused():
 def test_sale_figures_on_property_not_sold_are_refused():
     f = copy.deepcopy(GOLDEN)
     f["properties"][0]["advance_tax_236c"] = 10000
-    assert run(TaxForm.model_validate(f))["status"] == "invalid"
+    assert process_tax_return(TaxForm.model_validate(f))["status"] == "invalid"
 
 
 def test_shares_sold_keep_the_wealth_statement_balanced():
     import copy, json, pathlib
     g = json.loads((pathlib.Path(__file__).parent / "golden_form.json").read_text())
-    base = run(TaxForm.model_validate(g))
+    base = process_tax_return(TaxForm.model_validate(g))
     g["answers"]["other_income"] = True
     g["other_income"] = {**(g.get("other_income") or {}), "securities_sold": {"gain": 300000, "tax_deducted": 45000}}
     cash = [a for a in g["wealth"]["assets"] if a["head"] == "cash"][0]
     cash["closing"] += 300000 - 45000                    # the gain, after the tax NCCPL took, is in the bank
-    r = run(TaxForm.model_validate(g))
+    r = process_tax_return(TaxForm.model_validate(g))
     assert r["status"] == "calculated" and r["wealth"]["status"] == "balanced"
     assert r["tax"]["balance"] == base["tax"]["balance"]
 
@@ -308,28 +308,28 @@ def test_shares_sold_need_both_figures():
     g = json.loads((pathlib.Path(__file__).parent / "golden_form.json").read_text())
     g["answers"]["other_income"] = True
     g["other_income"] = {"securities_sold": {"gain": 300000}}
-    r = run(TaxForm.model_validate(g))
+    r = process_tax_return(TaxForm.model_validate(g))
     assert any(m["field"] == "other_income.securities_sold.tax_deducted" for m in r["missing"])
 
 
 def test_sold_property_dates_are_checked_and_reach_the_calculation():
     import copy, json
     from pathlib import Path
-    from form import TaxForm, run
+    from form import TaxForm, process_tax_return
     f = json.loads((Path(__file__).parent / "golden_form.json").read_text())
     f["answers"]["property"] = True
     sold = {"label": "Plot F-17", "kind": "plot", "state": "sold", "cost": 6000000, "sale_price": 9500000,
             "advance_tax_236c": 427500, "bought_this_year": False}
     # No date bought: still calculated, with a warning that the gain is left unworked
-    r = run(TaxForm.model_validate({**copy.deepcopy(f), "properties": [sold]}))
+    r = process_tax_return(TaxForm.model_validate({**copy.deepcopy(f), "properties": [sold]}))
     assert any("date you bought it" in w["message"] for w in r.get("warnings", [])), r.get("warnings")
     # A sale date outside the tax year, or before the purchase, is refused
-    bad = run(TaxForm.model_validate({**copy.deepcopy(f), "properties": [{**sold, "acquired_on": "15/03/2019",
+    bad = process_tax_return(TaxForm.model_validate({**copy.deepcopy(f), "properties": [{**sold, "acquired_on": "15/03/2019",
                                                                             "sold_on": "01/01/2025"}]}))
     assert any("between 1 July 2025" in e["message"] for e in bad["errors"])
-    bad = run(TaxForm.model_validate({**copy.deepcopy(f), "properties": [{**sold, "acquired_on": "31/02/2019"}]}))
+    bad = process_tax_return(TaxForm.model_validate({**copy.deepcopy(f), "properties": [{**sold, "acquired_on": "31/02/2019"}]}))
     assert any("date like" in e["message"] for e in bad["errors"])
-    ok = run(TaxForm.model_validate({**copy.deepcopy(f), "properties": [{**sold, "acquired_on": "15/03/2019",
+    ok = process_tax_return(TaxForm.model_validate({**copy.deepcopy(f), "properties": [{**sold, "acquired_on": "15/03/2019",
                                                                            "sold_on": "20/08/2025"}]}))
     assert ok["status"] == "calculated"
     line = next(ft for ft in ok["tax"]["final_taxes"] if ft["label"].startswith("Property gain"))

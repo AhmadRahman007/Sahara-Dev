@@ -1,7 +1,7 @@
 """Read-only HTTP API over sahara.db for the chatbot backend. Deterministic; no LLM; never writes to the database.
 
   GET  /version                      which build is serving (last build_run, git sha, db sha256, tax years)
-  GET  /retrieve?q=...&k=5&tax_year=  lookup.retrieve (exact -> concept -> BM25), plus each hit's FA amendments,
+  GET  /retrieve?q=...&k=5&tax_year=  lookup.retrieve_law_sections (exact -> concept -> BM25), plus each hit's FA amendments,
                                      each marked in_force or future for the tax year asked
   GET  /glossary?q=...               the signed glossary terms in a question, with their English (for translation)
   GET  /provision/{prov_id}          full text, status, pages, footnotes and amendments of one provision
@@ -159,10 +159,10 @@ def dense_info(conn) -> dict:
 
 
 @app.get("/retrieve")
-def retrieve(q: str = Query(..., min_length=2), k: int = Query(5, ge=1, le=20), tax_year: int | None = None):
+def search_tax_law(q: str = Query(..., min_length=2), k: int = Query(5, ge=1, le=20), tax_year: int | None = None):
     with ro_conn() as conn:
         ty = tax_year or latest_tax_year(conn)
-        hits = L.retrieve(conn, q, k)
+        hits = L.retrieve_law_sections(conn, q, k)
         return {
             "query": q, "tax_year": ty,
             # False: no exact reference and no specific signed concept matched (weak terms do not count); the
@@ -309,7 +309,7 @@ def warm_up() -> None:
     print("kb_api: loading the search model...", flush=True)
     try:
         with ro_conn() as conn:
-            L.retrieve(conn, "salary tax", 3)
+            L.retrieve_law_sections(conn, "salary tax", 3)
         print(f"kb_api: ready ({time.time() - t0:.0f}s)", flush=True)
     except Exception as e:  # noqa: BLE001 (start anyway; /retrieve shows the real error)
         print(f"kb_api: warm-up failed ({type(e).__name__}: {e}); starting anyway", flush=True)

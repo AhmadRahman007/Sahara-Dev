@@ -294,7 +294,7 @@ function PlanTaxes() {
   const [open, setOpen] = useState<number | null>(null);
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
 
-  async function run(e: React.FormEvent) {
+  async function makeFiveYearPlan(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true); setError(null); setPlan(null);
     const body = {
@@ -335,7 +335,7 @@ function PlanTaxes() {
       <p className={s.note}>Tell Vakil about your money. It plans, month by month up to June 2031, when to pay into a
         pension fund, donate, pay Zakat and sell shares or a plot, so you pay less tax without running short of cash.
         The plan comes from a planner trained for this, refined by a search over whole plans; every tax figure in it comes from the tax calculator.</p>
-      <form onSubmit={run} className={s.card}>
+      <form onSubmit={makeFiveYearPlan} className={s.card}>
         <div className={s.h2}>You</div>
         <div className={v.grid}>
           <label>I am

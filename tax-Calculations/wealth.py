@@ -165,7 +165,7 @@ def _by_head(items: list, heads: dict) -> dict:
     return out
 
 
-def reconcile(case: TaxCase, result: Result, w: WealthInput) -> Reconciliation:
+def reconcile_wealth_statement(case: TaxCase, result: Result, w: WealthInput) -> Reconciliation:
     steps = []
 
     open_assets = sum((a.opening for a in w.assets), ZERO)
@@ -315,7 +315,7 @@ def show(r: Reconciliation) -> str:
 
 
 if __name__ == "__main__":
-    from calculator import Property, Vehicle, calculate, single
+    from calculator import Property, Vehicle, calculate_income_tax, single
 
     case = single(
         gross_salary=3_060_000, basic_salary=1_800_000, medical_allowance=180_000,
@@ -323,7 +323,7 @@ if __name__ == "__main__":
         properties=[Property("bought", "plot", cost=rs(3_000_000), advance_tax_236k=rs(45_000))],
         vehicles=[Vehicle("owned", "car", cost=rs(1_800_000))],
     )
-    result = calculate(case)
+    result = calculate_income_tax(case)
     wealth = WealthInput(
         assets=[WealthItem("cash", "Bank account", rs(4_080_400), rs(2_613_500)),
                 WealthItem("motor_vehicle", "Car", rs(1_800_000), rs(1_800_000)),
@@ -333,7 +333,7 @@ if __name__ == "__main__":
         expenses={"vehicle": 240_000, "travel": 60_000, "electricity": 180_000, "water": 12_000, "gas": 36_000,
                   "telephone": 48_000, "medical": 60_000, "functions": 84_000, "other": 480_000},
     )
-    r = reconcile(case, result, wealth)
+    r = reconcile_wealth_statement(case, result, wealth)
     print("=== Golden person: wealth statement ===")
     print(show(r))
     print("\nIRIS assets by heading (30 Jun 2025 -> 30 Jun 2026):")

@@ -135,7 +135,7 @@ def run_tool(con, name: str, args: dict):
     if name == "make_plan":
         allowed = {f.name for f in fields(planner.Profile)}
         prof = planner.Profile(**{k: v for k, v in args.items() if k in allowed})
-        plan = planner.make_plan(con, prof)
+        plan = planner.build_savings_plan(con, prof)
         if plan.get("ok"):
             for b in plan["buckets"]:
                 b["examples"] = [_clean(e) for e in b.get("examples", [])][:3]
@@ -191,13 +191,13 @@ def explain_plan(con, messages: list[dict], profile: dict, **kw) -> dict:
             + json.dumps(plan, ensure_ascii=False, default=str)[:50000])
     msgs = [dict(m) for m in messages]
     msgs[-1] = dict(msgs[-1], content=msgs[-1]["content"] + note)
-    out = chat(con, msgs, **kw)
+    out = answer_savings_question(con, msgs, **kw)
     out["plan"] = plan
     out["trace"] = [{"tool": "make_plan", "input": profile, "by": "planner (form)"}] + out["trace"]
     return out
 
 
-def chat(con, messages: list[dict], client=None, cfg: dict | None = None, post=None) -> dict:
+def answer_savings_question(con, messages: list[dict], client=None, cfg: dict | None = None, post=None) -> dict:
     """messages: [{"role": "user"|"assistant", "content": str}, ...]. Uses SAHARA's shared model settings
     (config.llm()): Anthropic natively, or any OpenAI-compatible endpoint such as Gemini's.
     `client` (an Anthropic client) and `post` (a requests.post stand-in) are for tests."""

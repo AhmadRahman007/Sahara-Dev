@@ -355,7 +355,7 @@ def export_and_check(model,rows,folder):
 AI_AUTO_ACCEPT = 0.90  # an AI suggestion is applied without review only at or above this confidence
 
 
-def decide(t: Transaction, ai: dict | None) -> dict:
+def choose_transaction_category(t: Transaction, ai: dict | None) -> dict:
     """Category decision for one posting from the keyword evidence and an optional checked AI suggestion.
 
     Same contract as suggest(): category, suggested_category, alternative, confidence, source, review_required,

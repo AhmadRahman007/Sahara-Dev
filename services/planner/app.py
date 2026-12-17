@@ -26,7 +26,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "planner"))
-from sahara_planner.calculator import Unsupported, YearInput, compute_year, load_rules  # noqa: E402
+from sahara_planner.calculator import Unsupported, YearInput, calculate_yearly_tax, load_rules  # noqa: E402
 
 ORIGINS = os.environ.get("ALLOWED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000").split(",")
 logging.getLogger("uvicorn.access").disabled = True
@@ -52,7 +52,7 @@ class TaxRequest(BaseModel):
 @app.post("/tax")
 def tax(req: TaxRequest) -> dict:
     try:
-        r = compute_year(YearInput(tax_year=req.tax_year, kind=req.kind, income=req.income, zakat=req.zakat,
+        r = calculate_yearly_tax(YearInput(tax_year=req.tax_year, kind=req.kind, income=req.income, zakat=req.zakat,
                                    vps=req.vps, donation=req.donation))
     except Unsupported as e:
         raise HTTPException(422, str(e)) from None
@@ -92,8 +92,8 @@ class PlanRequest(BaseModel):
 
 
 @app.post("/plan")
-def plan(req: PlanRequest) -> dict:
-    from plan import make_plan
+def create_five_year_plan(req: PlanRequest) -> dict:
+    from plan import build_five_year_tax_plan
     if req.kind not in ("salaried", "business"):
         raise HTTPException(422, "only salaried people and business owners are supported")
     if req.donation_total and not req.donation_deadline:
@@ -101,6 +101,6 @@ def plan(req: PlanRequest) -> dict:
     if req.zakat_amount and not req.zakat_due:
         raise HTTPException(422, "Zakat needs its due date")
     try:
-        return make_plan(req.model_dump())
+        return build_five_year_tax_plan(req.model_dump())
     except (Unsupported, ValueError) as e:
         raise HTTPException(422, str(e)) from None
