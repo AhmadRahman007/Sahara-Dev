@@ -8,6 +8,8 @@
 // 3. "Check my board": the return service (services/sahara_return, tax-Calculations) says what's missing, then shows
 //    a plain summary to confirm. 4. Confirmed: the tax, the wealth reconciliation, the IRIS draft and the IRIS plan.
 // Saved in this browser only, per account: answers and figures, never the documents themselves.
+// "My assets" (lib/sahara/savedAssets.ts): what the user saved once fills the vehicles, property and wealth sections,
+// and answers the questions it can; a change there is brought onto the board the next time it opens.
 // 5. Approve: the confirmed return and its IRIS plan are saved to the user's account (Supabase table filings, one
 //    row per tax year, earlier years kept). The IRIS extension signs in and loads the plan from there.
 'use client';
@@ -19,6 +21,9 @@ import {
   answerOf, answered, changeFrom, emptyIntake, nextQuestion, record, stopReason, TAX_YEAR, type Intake,
 } from '@/lib/sahara/filing';
 import { loadHandover, type Handover } from '@/lib/sahara/nisaabHandover';
+import {
+  answersFromSavedAssets, fillBoardFromSavedAssets, listSavedAssets, removeSavedBankAccounts, savedAssetsStamp, type SavedAsset,
+} from '@/lib/sahara/savedAssets';
 import Board from './board/Board';
 import { applyHandover, formToSend } from './board/draft';
 import { approveFiling, filingRow } from '@/lib/sahara/filings';
@@ -56,6 +61,10 @@ export default function SaharaPage() {
   const [saved, setSaved] = useState<{ state: 'idle' | 'saving' | 'saved' | 'error'; text?: string }>({ state: 'idle' });
   const loaded = useRef(false);
   const usedNisaab = useRef<string | null>(null);
+  // The user's saved assets (null = still loading), and which of them are on the board already
+  const [assets, setAssets] = useState<SavedAsset[] | null>(null);
+  const [assetsError, setAssetsError] = useState<string | null>(null);
+  const usedAssets = useRef<{ stamp: string; applied: string[] }>({ stamp: '', applied: [] });
   // SAHARA's document reader on Modal sleeps when idle; it is woken once the user starts, so it's ready for the board.
   const [reader, setReader] = useState<{ state: 'idle' | 'waking' | 'ready' | 'off' | 'error'; error?: string }>({ state: 'idle' });
   const woken = useRef(false);
@@ -74,22 +83,25 @@ export default function SaharaPage() {
             setDraft(saved.draft ?? {});
             setStage(saved.stage === 'board' ? 'board' : 'questions');
             usedNisaab.current = saved.usedNisaab ?? null;
+            usedAssets.current = saved.usedAssets ?? { stamp: '', applied: [] };
           }
         } catch { /* ignore */ }
         setHandover(loadHandover(id, TAX_YEAR));
       }
       loaded.current = true;
       setUserId(id);
+      listSavedAssets(supabase).then(setAssets).catch((e) => { setAssets([]); setAssetsError(e.message); });
     });
   }, []);
   useEffect(() => {
     if (!key || !loaded.current) return;
-    try { localStorage.setItem(key, JSON.stringify({ intake, draft, stage: stage === 'questions' ? 'questions' : 'board', usedNisaab: usedNisaab.current })); } catch { /* full or blocked */ }
+    try { localStorage.setItem(key, JSON.stringify({ intake, draft, stage: stage === 'questions' ? 'questions' : 'board', usedNisaab: usedNisaab.current, usedAssets: usedAssets.current })); } catch { /* full or blocked */ }
   }, [key, intake, draft, stage]);
 
   const question = nextQuestion(intake);
   const stopped = stopReason(intake);
   const startedQuestions = answered(intake).length > 0;
+  const known = answersFromSavedAssets(assets ?? [], TAX_YEAR);
 
   useEffect(() => {
     if (woken.current || !(stage === 'board' || startedQuestions)) return;
@@ -103,23 +115,49 @@ export default function SaharaPage() {
 
   function answer(value: boolean) {
     if (!question) return;
-    const next = record(intake, question.id, value);
+    let next = record(intake, question.id, value);
+    // Questions My assets already answers ("Do you own a vehicle?") are not asked again; the user can still change them
+    for (let q = nextQuestion(next); q && known[q.id] && !stopReason(next); q = nextQuestion(next)) next = record(next, q.id, true);
     setIntake(next);
     if (!nextQuestion(next) && !stopReason(next)) setStage('board');
   }
 
-  // Nisaab's balanced statement fills the board by itself the first time the board is open after it arrives
-  // (only empty places: anything the user typed stays). The button on the board does the same again.
-  useEffect(() => {
-    if (stage !== 'board' || !handover || usedNisaab.current === handover.sentAt) return;
-    usedNisaab.current = handover.sentAt;
-    const next = applyHandover(draft, handover, intake.answers);
-    if (next) {
-      setDraft(next); // eslint-disable-line react-hooks/set-state-in-effect
-      setNotice('Nisaab sent your balanced wealth statement: it filled your wealth statement section. Check it there.');
+  /** Nisaab's balanced statement, then My assets, onto the board. Nisaab's bank accounts replace the saved ones. */
+  function fillBoard(current: Obj, withNisaab: boolean): { next: Obj; nisaab: boolean } {
+    let next = current;
+    let applied = usedAssets.current.applied;
+    let nisaab = false;
+    if (withNisaab && handover) {
+      ({ draft: next, applied } = removeSavedBankAccounts(next, applied));
+      const filled = applyHandover(next, handover, intake.answers);
+      nisaab = !!filled;
+      next = filled ?? next;
+      usedNisaab.current = handover.sentAt;
     }
+    if (assets && !assetsError) {
+      const r = fillBoardFromSavedAssets(next, intake.answers, assets, TAX_YEAR, { applied, fromNisaab: !!usedNisaab.current });
+      next = r.draft;
+      usedAssets.current = { stamp: savedAssetsStamp(assets, intake.answers), applied: r.applied };
+    }
+    return { next, nisaab };
+  }
+
+  // The board fills itself when it opens and something new is waiting: a statement Nisaab sent, or a change in My
+  // assets. Nisaab fills only empty places; My assets brings its own items up to date. The rest stays as typed.
+  useEffect(() => {
+    if (stage !== 'board' || assets === null) return;
+    const newStatement = !!handover && usedNisaab.current !== handover.sentAt;
+    const newAssets = !assetsError && savedAssetsStamp(assets, intake.answers) !== usedAssets.current.stamp;
+    if (!newStatement && !newAssets) return;
+    const hadAssets = usedAssets.current.applied.length > 0;
+    const { next, nisaab } = fillBoard(draft, newStatement);
+    setDraft(next); // eslint-disable-line react-hooks/set-state-in-effect
+    const notes = [];
+    if (nisaab) notes.push('Nisaab sent your balanced wealth statement: it filled your wealth statement section.');
+    if (newAssets && (assets.length || hadAssets)) notes.push('Your saved assets were filled in from My assets.');
+    if (notes.length) setNotice(`${notes.join(' ')} Check them on the board.`);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stage, handover]);
+  }, [stage, handover, assets]);
 
   // A new person (or a fresh start): forget this browser's saved answers and figures for the year. Nisaab's
   // latest balanced statement is applied again once the board opens.
@@ -128,6 +166,7 @@ export default function SaharaPage() {
       'A return already saved for the IRIS extension stays saved.')) return;
     if (key) { try { localStorage.removeItem(key); } catch { /* blocked */ } }
     usedNisaab.current = null;
+    usedAssets.current = { stamp: '', applied: [] };
     setIntake(emptyIntake());
     setDraft({});
     setNotice(undefined);
@@ -136,12 +175,16 @@ export default function SaharaPage() {
 
   function fillFromNisaab() {
     if (!handover) return;
-    usedNisaab.current = handover.sentAt;
-    const next = applyHandover(draft, handover, intake.answers);
-    if (next) {
-      setDraft(next);
-      setNotice('Your wealth statement was filled from Nisaab. Check it in the Wealth statement section.');
-    } else setNotice('Nothing new to fill from Nisaab: your wealth statement already has these figures.');
+    const { next, nisaab } = fillBoard(draft, true);
+    setDraft(next);
+    setNotice(nisaab ? 'Your wealth statement was filled from Nisaab. Check it in the Wealth statement section.'
+      : 'Nothing new to fill from Nisaab: your wealth statement already has these figures.');
+  }
+
+  function fillFromSavedAssets() {
+    const { next } = fillBoard(draft, false);
+    setDraft(next);
+    setNotice('Your saved assets were filled in again from My assets.');
   }
 
   async function checkTaxReturn(confirmed: boolean) {
@@ -239,6 +282,7 @@ export default function SaharaPage() {
             <div key={q.id} className={styles.answered}>
               <span>{q.ask}</span>
               <span><b>{answerOf(intake, q.id) ? 'Yes' : 'No'}</b>{' '}
+                {known[q.id] && answerOf(intake, q.id) && <span className={styles.muted}>from My assets </span>}
                 <button className={styles.link} onClick={() => { setIntake(changeFrom(intake, q.id)); setStage('questions'); }}>Change</button></span>
             </div>
           ))}
@@ -276,6 +320,12 @@ export default function SaharaPage() {
           <p className={styles.note}>Fill each section; SAHARA&apos;s reader can read the documents marked for it.{' '}
             <button className={styles.link} onClick={() => setStage('questions')}>Change my answers</button>
             {' · '}<button className={styles.link} onClick={startOver}>Start a new return</button></p>
+          <p className={assetsError ? styles.error : styles.note}>
+            {assetsError ?? (assets?.length
+              ? <>Your vehicles, property and other assets come from <Link href="/dashboard/assets">My assets</Link>.{' '}
+                <button className={styles.link} onClick={fillFromSavedAssets}>Fill them in again</button></>
+              : <>Save what you own once in <Link href="/dashboard/assets">My assets</Link> and it fills in here every year.</>)}
+          </p>
           <p className={reader.state === 'error' || reader.state === 'off' ? styles.error : styles.muted} aria-live="polite">
             {reader.state === 'waking' && 'Document reader: waking up (about 2–3 minutes the first time). You can type figures meanwhile.'}
             {reader.state === 'ready' && 'Document reader: ready. PDFs and photos are read by SAHARA’s own model.'}

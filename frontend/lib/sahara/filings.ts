@@ -60,3 +60,33 @@ export async function listFilings(sb: SupabaseClient): Promise<FilingSummary[]> 
     };
   });
 }
+
+export interface FilingDetail extends FilingSummary {
+  /** The confirmed return as saved: answers and figures, the tax, the wealth check and the IRIS draft. */
+  draft: Obj;
+  iris_plan: Obj | null;
+}
+
+/** One past filing with everything saved for it, or null when there is none for that year. */
+export async function getFilingDetails(sb: SupabaseClient, taxYear: number): Promise<FilingDetail | null> {
+  const { data, error } = await sb.from('filings')
+    .select('tax_year, status, approved_at, updated_at, draft, iris_plan').eq('tax_year', taxYear).maybeSingle();
+  if (error) throw new Error('Could not open this filing: ' + error.message);
+  if (!data) return null;
+  const r = data as Obj;
+  const draft = (r.draft ?? {}) as Obj;
+  const tax = (draft.tax ?? null) as Obj | null;
+  return {
+    tax_year: Number(r.tax_year), status: r.status as FilingSummary['status'],
+    approved_at: String(r.approved_at), updated_at: String(r.updated_at),
+    outcome: tax && typeof tax.outcome === 'string' ? tax.outcome : null,
+    balance: tax && typeof tax.balance === 'number' ? tax.balance : null,
+    has_plan: !!r.iris_plan, draft, iris_plan: (r.iris_plan ?? null) as Obj | null,
+  };
+}
+
+/** The user says whether this return has been submitted on IRIS. */
+export async function setFilingSubmitted(sb: SupabaseClient, taxYear: number, submitted: boolean): Promise<void> {
+  const { error } = await sb.from('filings').update({ status: submitted ? 'filed' : 'approved' }).eq('tax_year', taxYear);
+  if (error) throw new Error('Could not update this filing: ' + error.message);
+}

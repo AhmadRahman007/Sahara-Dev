@@ -13,6 +13,8 @@ const TABS = [
   { href: '/dashboard/wealth', label: 'Nisaab' },
   { href: '/dashboard/vakil', label: 'Vakil' },
   { href: '/dashboard/amanat', label: 'Amanat' },
+  { href: '/dashboard/assets', label: 'My assets' },
+  { href: '/dashboard/history', label: 'History' },
 ];
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {

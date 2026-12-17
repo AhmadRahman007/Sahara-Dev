@@ -1,4 +1,4 @@
-export const PRIVACY_LAST_UPDATED = '12 SEPTEMBER 2026';
+export const PRIVACY_LAST_UPDATED = '17 DECEMBER 2026';
 
 export interface PrivacySection {
   label: string;
@@ -24,11 +24,11 @@ export const PRIVACY_SECTIONS: PrivacySection[] = [
   },
   {
     label: 'Where Your Data Lives',
-    body: `Account information (name, email, phone, CNIC) is stored with Supabase. Documents and extracted financial fields are stored locally on your own device and are not backed up to our servers. Chat history is also stored locally on your device. If you clear your browser data or switch devices, locally stored documents and chat history will not carry over.`,
+    body: `Account information (name, email, phone, CNIC) is stored with Supabase. So are the assets and debts you save in My assets, and each return you approve in Sahara; only your own account can read them. Documents and extracted financial fields are stored locally on your own device and are not backed up to our servers. Chat history is also stored locally on your device. If you clear your browser data or switch devices, locally stored documents and chat history will not carry over.`,
   },
   {
     label: 'Your Choices',
-    body: `You can delete any saved document at any time from the Filed Documents screen, and delete any chat conversation from the chat sidebar. Both actions remove the data from your device immediately. To delete your account and associated profile information, contact us using the details below.`,
+    body: `You can change or remove anything in My assets at any time. You can delete any saved document at any time from the Filed Documents screen, and delete any chat conversation from the chat sidebar. Both actions remove the data from your device immediately. To delete your account and associated profile information, contact us using the details below.`,
   },
   {
     label: 'Cookies & Sessions',

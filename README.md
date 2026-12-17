@@ -114,6 +114,8 @@ On Windows, `.\start-all.ps1` starts them all.
 
 **Setup notes:**
 - Copy `frontend/.env.example` to `frontend/.env.local` and add your Supabase keys and the reader token.
+- In the Supabase SQL editor, run each file in `supabase/migrations/` once, in order.
+- `FUNCTION_GUIDE.md` lists the major functions and their files.
 - For Vakil's written answers, set `SAHARA_LLM_PROVIDER`, `SAHARA_LLM_API_KEY` and `SAHARA_LLM_MODEL` (see `frontend/lib/llm.ts`).
 - The law database (`sahara.db`) is not committed. Build it from the FBR PDFs with the stages in `DRAG/sqlite_build/README.md`.
 

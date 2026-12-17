@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabaseClient';
 import { ASSET_HEADS, buildHandover, joinRegisters, LIABILITY_HEADS, saveHandover } from '@/lib/sahara/nisaabHandover';
+import { listSavedAssets, savedAssetsForNisaab } from '@/lib/sahara/savedAssets';
 import { parseStatement, pdfTextItems } from '@/lib/statementPdf';
 import { nisaabStatus,
   analyseWealth, CATEGORY_NAMES, csvHeaders, guessColumns, importCsv, INFLOWS, money, OUTFLOWS,
@@ -104,6 +105,7 @@ export default function WealthPage() {
   const [otherCost, setOtherCost] = useState<Record<string, string>>({});
   // Cash deposits that were the user's own cash (not income)
   const [ownCash, setOwnCash] = useState<string[]>([]);
+  const [assetNote, setAssetNote] = useState<string | null>(null);
   // The AI's answers for these statements: asked once, reused on every re-run while the user decides
   const aiCache = useRef<Record<string, unknown> | null>(null);
   // Only the latest run's answer is shown: an older one arriving late must not overwrite it
@@ -292,6 +294,21 @@ export default function WealthPage() {
       balanceWealthStatement(decisions, next);
     } else if (h.kind === 'question_closes_gap') {
       document.getElementById(`q-${h.key}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }
+
+  // "My assets" (what the user saved once) into the four lists; anything already listed here stays as it is
+  async function fillFromSavedAssets() {
+    setError(null); setAssetNote(null);
+    try {
+      const before = { openAssets, closeAssets, openDebts, closeDebts };
+      const next = savedAssetsForNisaab(await listSavedAssets(supabase), year, before);
+      const count = (Object.keys(before) as (keyof typeof before)[]).reduce((n, k) => n + next[k].length - before[k].filter((r) => r.name.trim() || r.value.trim()).length, 0);
+      setOpenAssets(next.openAssets); setCloseAssets(next.closeAssets);
+      setOpenDebts(next.openDebts); setCloseDebts(next.closeDebts);
+      setAssetNote(count > 0 ? 'Filled from My assets. Bank balances come from your statements.' : 'Nothing new to fill from My assets.');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not read your saved assets.');
     }
   }
 
@@ -498,6 +515,8 @@ export default function WealthPage() {
               title="Transfers to or from this name are treated as moves between your own accounts" />
           </label>
         </div>
+        <p className={styles.note}><button type="button" className={styles.link} onClick={fillFromSavedAssets}>Fill from My assets</button>
+          {assetNote && <span role="status"> {assetNote}</span>}</p>
         <div className={styles.columns}>
           <div>
             <h3 className={styles.h3}>On {START}</h3>

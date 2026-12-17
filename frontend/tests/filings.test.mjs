@@ -68,3 +68,18 @@ test('the dashboard list: newest year first, refund or tax due, plan ready', asy
   assert.equal(list[1].status, 'filed');
   assert.equal(list[1].balance, null);
 });
+
+test('filing history: one saved return with its tax and plan, and the submitted mark', async () => {
+  const calls = [];
+  const row = { tax_year: 2026, status: 'approved', approved_at: 'a', updated_at: 'b', draft: { tax: RESULT.tax, form: {} }, iris_plan: RESULT.iris_plan };
+  const sb = (data) => ({ from: () => ({
+    select: () => ({ eq: (c, v) => { calls.push([c, v]); return { maybeSingle: () => Promise.resolve({ data, error: null }) }; } }),
+    update: (u) => ({ eq: (c, v) => { calls.push([u, c, v]); return Promise.resolve({ error: null }); } }),
+  }) });
+  const f = await F.getFilingDetails(sb(row), 2026);
+  assert.equal(f.balance, -475630);
+  assert.deepEqual(f.draft.form, {});
+  assert.equal(await F.getFilingDetails(sb(null), 2024), null);
+  await F.setFilingSubmitted(sb(null), 2026, true);
+  assert.deepEqual(calls.at(-1), [{ status: 'filed' }, 'tax_year', 2026]);
+});

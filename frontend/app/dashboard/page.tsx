@@ -199,7 +199,8 @@ export default function Dashboard() {
         {/* Past and current filings: what Sahara knows about each tax year */}
         <section className={styles.card}>
           <p className={styles.sectionTitle}>Your filings</p>
-          <p className={styles.sectionSubtitle}>Each tax year you approved in Sahara, ready for the IRIS extension</p>
+          <p className={styles.sectionSubtitle}>Each tax year you approved in Sahara, ready for the IRIS extension.{' '}
+            <Link href="/dashboard/history">Open filing history</Link></p>
           {filings === null ? (
             <p className={styles.sectionSubtitle}>Loading…</p>
           ) : filings.length === 0 ? (

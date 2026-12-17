@@ -42,3 +42,4 @@
 @media (max-width: 640px) { .slotHead, .answered { flex-direction: column; } }
 .irisField { display: flex; flex-direction: column; gap: 4px; margin: 10px 0; font-size: 14px; }
 .irisField input { font-size: 15px; padding: 7px 8px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); max-width: 420px; }
+.note a, .muted a, .why a { color: var(--ink); }
