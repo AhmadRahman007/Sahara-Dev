@@ -354,6 +354,12 @@
     input.focus();
     nativeSetter(input).call(input, value);
     inputEvent(input, value, "insertText");
+    // Some IRIS dialogs read the box on a key event, not on input (the 12(7) "+ Attribute" rate stayed "-" after a
+    // filled box and Add, live 19 Dec 2026): finish with the last key, as a typing person would
+    const k = String(value).slice(-1);
+    if (k) for (const t of ["keydown", "keypress", "keyup"]) {
+      input.dispatchEvent(new root.KeyboardEvent(t, { key: k, code: /\d/.test(k) ? "Digit" + k : "", bubbles: true }));
+    }
     input.dispatchEvent(new root.Event("change", { bubbles: true }));
     if (input.ownerDocument.activeElement === input) input.blur();
     else input.dispatchEvent(new root.FocusEvent("focusout", { bubbles: true }));
