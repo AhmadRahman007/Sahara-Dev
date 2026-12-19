@@ -579,12 +579,14 @@ def _sold_property_step(tax: dict, i: int, desc: str, pf, step, entry, ask, manu
     e["done_when_filled"] = True
     step(SCREEN_CGT, f"Property sold (s.37(1A)): {desc}", [], entries=[e])
     # Only after 4042 has taken its cost from the register line: that line goes to 0, as the plot is no longer owned
-    # (live 6 Dec 2026: IRIS keeps it in closing wealth otherwise, and 4042 keeps its 6,000,000 once the line is 0)
+    # (live 6 Dec 2026: IRIS kept it in closing wealth, and 4042 keeps its 6,000,000 once the line is 0). Live 19 Dec
+    # 2026 IRIS removed the line itself after 4042; the extension then reports it done ("took it out").
     zero = _cell(PROPERTY_LINE, 0, 0, f"{desc}: value at 30 June 2026 (sold)")
     zero["has"] = [f"property_{i}_no", f"property_{i}_sector"]
     step(["116 - Wealth Statement", "Personal Assets / Liabilities"], f"{desc}: sold, so 0 at 30 June 2026", [zero])
     manual.append(f"{desc} was sold: SAHARA saves it in the property register (1. Add my assets), then puts the "
-                  f"sale (sale value {sale:,}) on Capital Gain 4042 and sets its wealth line to 0 (2. Fill the rest). "
+                  f"sale (sale value {sale:,}) on Capital Gain 4042 (2. Fill the rest); IRIS then takes it out of the wealth "
+                  f"statement (SAHARA sets its line to 0 if IRIS keeps it). "
                   f"After Calculate, check the gain and tax IRIS shows on 4042 against SAHARA's")
 
 

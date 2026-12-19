@@ -649,6 +649,10 @@
         const i = (seen[k] = (seen[k] ?? -1) + 1);
         row = await waitFor(() => rowsByDesc(c.find)[i], "row " + c.find, 3000).catch(() => null);
       }
+      if (!row && soldAndGone(c)) {
+        report.push({ ok: true, label: c.label, why: "IRIS took it out of the wealth statement after the sale" });
+        continue;
+      }
       if (!row || !cellOf(row, c.col)) {
         report.push({ ok: false, label: c.label, why: "row not on screen" });
         continue;
@@ -734,6 +738,10 @@
           const k = norm(c.find) + "#" + c.col;
           row = rowsByDesc(c.find)[(seen[k] = (seen[k] ?? -1) + 1)];
         }
+        if (!row && soldAndGone(c)) {
+          report.push({ ok: true, label: c.label, why: "IRIS took it out of the wealth statement after the sale" });
+          continue;
+        }
         checkCell(cellOf(row, c.col), c, report);
       }
       for (const e of step.entries || []) {
@@ -778,6 +786,13 @@
     report.push({ ok: !!radio, label: "Tax resident: " + want, why: radio ? "" : "residency question not found" });
   }
 
+  // A sold property's line set to 0 (step after Capital Gain 4042): when the line is gone, IRIS removed the property
+  // itself once 4042 recorded it as sold (live 19 Dec 2026: House G-11 gone, 4042 gain 7,000,000, unreconciled 0).
+  // A property that was never saved cannot get here quietly: its register step already reported it.
+  function soldAndGone(c) {
+    return !!(c.has && Number(c.value) === 0 && /\(sold\)/.test(c.label || ""));
+  }
+
   // The wealth statement's assets and liabilities, added first (button "1. Add my assets"): IRIS's Capital Gain 4042
   // and rent can only pick a property already saved in the property register. Setting a sold property's line to 0
   // is not part of it: that must come after 4042 has taken the cost from the line (live 6 Dec 2026).
@@ -812,7 +827,7 @@
 
   Object.assign(engine, {
     norm, setValue, typeValue, verifyAll, rowByCode, rowsByDesc, cellOf, gotoScreen, addViaPicker, addButtonFor,
-    runStep, runEntry, rowsByCode, rowHaving, resolveFields, pickBand, resolvePlan, chooseOption, ownerRow, childRows, rowDesc, fillCell, context, fillSources, fillAll, isAssetStep, onSourcesScreen, safeClick,
+    runStep, runEntry, rowsByCode, rowHaving, resolveFields, pickBand, resolvePlan, chooseOption, ownerRow, childRows, rowDesc, fillCell, context, fillSources, fillAll, isAssetStep, soldAndGone, onSourcesScreen, safeClick,
   });
   root.SaharaFiller = engine;
 })(typeof window !== "undefined" ? window : globalThis);
