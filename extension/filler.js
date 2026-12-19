@@ -697,9 +697,26 @@
   }
 
   // ── One plan step: go to its screen, add picker rows, fill cells, then the dialog lines ──
+  // Folded sections in the screen itself (not the left menu): Employment > Tax Deductions > "Average Tax" holds
+  // the 12(7) line, Property > Tax Deductions > "Adjustable Tax" the s.155 one. Open them before looking for lines.
+  const MENU = ["employment", "property", "capital gain", "other sources", "tax chargeable", "116 - wealth",
+    "business", "agriculture", "foreign"];
+  async function unfoldScreen() {
+    let opened = false;
+    for (const h of panelHeaders()) {
+      const p = h.closest("mat-expansion-panel");
+      if (!p || p.querySelector("button.data-tab-left-btn") || h.getAttribute("aria-expanded") !== "false") continue;
+      if (MENU.some((m) => norm(h.textContent).toLowerCase().startsWith(m))) continue;   // the left menu
+      if (!visible(h)) continue;
+      safeClick(h); opened = true;
+    }
+    if (opened) await sleep(engine.testMode ? 0 : 600);
+  }
+
   async function runStep(step, report, ctx = {}) {
     await awake();
     await gotoScreen(step.screen);
+    await unfoldScreen();
     for (const add of [step.add, ...(step.add_more || [])]) if (add) await addViaPicker(add, report);
     const seen = {};
     const typed = [];                               // cells SAHARA typed, re-checked once the screen settles

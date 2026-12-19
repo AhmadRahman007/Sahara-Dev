@@ -613,3 +613,21 @@ def test_rent_repairs_allowance_is_explained_under_inflows():
     e = next(e for e in entries(p) if e["label"] == "Rent kept but not taxed (repairs allowance)")
     assert e["dialog"]["title"] == "Adjustments in Inflows" and e["code"] == "7034"
     assert [c["value"] for c in e["cells"]] == [144000]
+
+
+def test_arrears_taxed_at_earlier_rates_go_on_1010_and_get_their_rate():
+    # 19 Dec 2026, live: arrears on 1010 in Total Income AND Subject to Final Tax; IRIS carries them to 64210056,
+    # which takes the rate through + Attribute (8.75 accepted); tax chargeable then matched SAHARA exactly
+    answers = {**FULL["answers"], "bonus_or_arrears": True}
+    extras = {"arrears_received": True, "arrears": [{"tax_year": 2024, "amount": 800000, "that_year_taxable_income": 900000}]}
+    p, r = full_plan({"answers": answers, "salary_extras": extras})
+    assert r["tax"]["arrears_elected"]
+    sal = next(s for s in p["steps"] if s["screen"] == ["Employment", "Salary"])
+    cells = {(c.get("code"), c["col"]): c["value"] for c in sal["cells"]}
+    assert cells[("1010", 0)] == cells[("1010", 1)] == 800000
+    ded = next(s for s in p["steps"] if s["screen"] == ["Employment", "Tax Deductions"])
+    e = ded["entries"][0]
+    assert e["code"] == "64210056" and e["open"] == "+ Attribute"
+    rate = float(e["dialog"]["fields"][0]["value"])
+    assert abs(rate * 8000 - _n(r["tax"]["arrears_tax"])) < 1        # 800,000 x rate% = the arrears tax
+    assert not any("Left for you" in m or "+ Attribute rate, as in" in m for m in p["manual"])

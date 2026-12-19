@@ -284,21 +284,39 @@ def build_iris_autofill_plan(form: TaxForm, result: dict) -> dict:
             f"Employer details: {name}", "Add Employer",
             [_f("Employer Registration No.", detail=ntn), _f("Add Employer Name", detail=nm)], [],
             open_={"button": "Add Employer Details"}, target="none", confirm="Add"))
-    step(["Employment", "Salary"], "Income from salary", [
-        _cell("1009", 0, gross - exempt, "Pay, wages or other remuneration"),
+    # Arrears taxed at earlier years' rates (s.12(7)), live 19 Dec 2026: they go on 1010 in Total Income AND
+    # "Subject to Final Tax" (else IRIS adds them to normal income on Calculate and empties the 12(7) line); IRIS
+    # then carries them to Employment > Tax Deductions > 64210056 itself, which needs only its rate (+ Attribute).
+    arrears = 0
+    if tax.get("arrears_elected") and form.salary_extras:
+        arrears = _n(sum(val(a.amount) for a in form.salary_extras.arrears))
+    salary_cells = [
+        _cell("1009", 0, gross - exempt - arrears, "Pay, wages or other remuneration"),
         _cell("1049", 0, exempt, "Allowances (medical allowance)"),
         _cell("1049", 2, exempt, "Allowances: exempt part (Second Schedule, Part I, cl. 139)"),
-    ], entries=employer_entries)
+    ]
+    if arrears:
+        salary_cells += [_cell("1010", 0, arrears, "Arrears of salary (s.12(7))"),
+                         _cell("1010", 1, arrears, "Arrears of salary: taxed at earlier years' rates")]
+    step(["Employment", "Salary"], "Income from salary", salary_cells, entries=employer_entries)
 
     # ── Employment -> Tax Deductions (s.149) ──
+    ded_entries = []
+    if arrears:
+        # The relevant rate: the extra tax the arrears cause in their own years, over the arrears (IRIS takes 8.75)
+        rate = (Decimal(str(tax["arrears_tax"])) * 100 / arrears).quantize(Decimal("0.01"))
+        rate_txt = f"{rate:f}".rstrip("0").rstrip(".")
+        ded_entries.append(entry(
+            "Salary arrears u/s 12(7): relevant rate", "Relevant Tax Rate for Salary Arrears u/s 12(7)",
+            [_f("Relevant Tax Rate for Salary Arrears u/s 12(7)", rate_txt)], [],
+            code="64210056", open_="+ Attribute", target="none", confirm="auto"))
+        manual.append(f"Arrears (s.12(7)): SAHARA puts {arrears:,} on Arrears of Salary (1010) and sets the rate "
+                      f"{rate_txt}% on 'Salary Arrears u/s 12(7)'. After Calculate that line should show tax "
+                      f"{_n(tax['arrears_tax']):,}")
     step(["Employment", "Tax Deductions"], "Tax deducted from salary (s.149)", [
-        _cell("64020004", 0, tax["salary_income"], "Salary of employees u/s 149: taxable amount"),
+        _cell("64020004", 0, tax["salary_income"] - arrears, "Salary of employees u/s 149: taxable amount"),
         _cell("64020004", 1, tax["employer_tax"], "Salary of employees u/s 149: tax deducted"),
-    ])
-    if tax.get("arrears_elected"):
-        manual.append("Arrears taxed at earlier years' rates (s.12(7)): Employment → Salary → Arrears of Salary "
-                      "(1010), and Employment → Tax Deductions → 'Salary Arrears u/s 12(7)' with its + Attribute "
-                      "rate, as in your SAHARA draft")
+    ], entries=ded_entries)
 
     # ── Property ──
     rent = form.other_income.rent if form.other_income else None
