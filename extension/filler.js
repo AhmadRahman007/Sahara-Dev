@@ -880,6 +880,10 @@
         let target = !owner ? null : e.target === "row" ? owner : existingChild(owner, fields);
         // a line made by picking from a list (rent 2001): nothing typed in its dialog to find it by; its line is it
         if (!target && owner && e.target === "child" && e.reuse_any) target = childRows(owner)[0] || null;
+        // a line just added by a dialog can take a moment to appear (the gift on 7091, live 20 Dec 2026): look again
+        if (!target && owner && e.target !== "row" && !engine.testMode) {
+          for (let i = 0; i < 3 && !target; i++) { await sleep(1000); target = existingChild(owner, fields); }
+        }
         for (const c of e.cells) checkCell(target && cellOf(target, c.col), c, report);
       }
     }
