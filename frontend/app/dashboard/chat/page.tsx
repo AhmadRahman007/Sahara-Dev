@@ -16,6 +16,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { ibanProblem } from '@/lib/sahara/iban';
 import { supabase } from '@/lib/supabaseClient';
 import {
   answerOf, answered, changeFrom, emptyIntake, nextQuestion, record, stopReason, TAX_YEAR, type Intake,
@@ -440,6 +441,8 @@ export default function SaharaPage() {
                 <label key={d.key} className={styles.irisField}>
                   {d.ask}{(d.optional || isBankId(d)) && <span className={styles.muted}> (optional)</span>}
                   <input value={irisDetails[d.key] ?? ''} placeholder={d.hint ?? ''} onChange={(e) => setIrisDetail(d.key, e.target.value)} />
+                  {isBankId(d) && ibanProblem(irisDetails[d.key] ?? '') && (
+                    <span className={styles.error} role="alert">{ibanProblem(irisDetails[d.key] ?? '')}</span>)}
                 </label>
               ))}
             </section>
