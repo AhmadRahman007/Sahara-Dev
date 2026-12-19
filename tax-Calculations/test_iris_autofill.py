@@ -513,3 +513,21 @@ def test_703002_is_last_years_net_assets():
     p, r = plan({"wealth": wealth, "confirmed": True})
     cells = [c for s in p["steps"] for c in s["cells"] if c.get("code") == "703002"]
     assert cells and cells[0]["value"] == 6_480_400
+
+
+def test_a_sold_plot_is_not_mistaken_for_another_property_whose_name_is_inside_its_own():
+    # full_form has a bought "Plot"; selling "Plot F-17" must use Plot F-17's cost and sale price, not "Plot"'s
+    w = copy.deepcopy(FULL["wealth"])
+    w["assets"].append({"head": "property", "description": "Plot F-17", "opening": 6000000, "closing": 0})
+    w["assets"][0]["closing"] = w["assets"][0]["closing"] + 9500000 - 427500
+    w["previous_net_assets"] = w["previous_net_assets"] + 6000000
+    props = FULL["properties"] + [{"label": "Plot F-17", "kind": "plot", "state": "sold", "cost": 6000000,
+                                   "sale_price": 9500000, "advance_tax_236c": 427500, "bought_this_year": False,
+                                   "acquired_on": "15/03/2019", "plot_no": "123", "province": "ICT",
+                                   "city": "Islamabad", "sector": "F-17"}]
+    p, _ = full_plan({"wealth": w, "properties": props})
+    reg = next(e for e in entries(p) if e["label"] == "Sold property for the register: Plot F-17")
+    assert {"label": "Acquisition cost/value", "value": "6000000"} in reg["dialog"]["fields"]
+    cg = next(e for e in entries(p) if e["label"].startswith("Sold property: Plot F-17"))
+    assert "sale value 9,500,000 (it cost 6,000,000)" in cg["dialog"]["prompt"]
+    assert any("sale value 9,500,000" in m for m in p["manual"])

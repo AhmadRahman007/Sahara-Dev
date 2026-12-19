@@ -138,11 +138,15 @@ def _veh(form: TaxForm, i: int, attr: str) -> str:
 
 
 def _property_of(form: TaxForm, desc: str):
-    """The property on the board whose name is in this wealth-statement line, if any."""
-    for p in form.properties or []:
-        if (p.label or "").strip().lower() and (p.label or "").strip().lower() in desc.lower():
+    """The property on the board this wealth-statement line is about, if any: the one with exactly this name, else
+    the one with the longest name inside it ("Plot F-17" is Plot F-17, not a second property called "Plot")."""
+    d = desc.strip().lower()
+    named = [(p, (p.label or "").strip().lower()) for p in form.properties or []]
+    for p, name in named:
+        if name and name == d:
             return p
-    return None
+    inside = [(len(name), p) for p, name in named if name and name in d]
+    return max(inside, key=lambda x: x[0])[1] if inside else None
 
 
 def _kind_of(form: TaxForm, desc: str) -> str:
