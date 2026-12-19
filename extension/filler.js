@@ -115,7 +115,21 @@
 
   // Type a value, and if IRIS did not keep it (it redrew the row mid-typing: 272400 came out as 2,400 on 149,
   // live 4 Dec 2026) wait, find the box again and retry, finally in one go.
+  // A line can sit inside a folded section (Property > Tax Deductions > "Adjustable Tax" is folded when the
+  // screen opens). Its boxes are in the page but hidden, so IRIS never takes a value typed there (s.155 rent
+  // stayed empty, live 19 Dec 2026). Unfold every closed section around the box first.
+  async function unfold(input) {
+    let opened = false;
+    for (let p = input && input.closest("mat-expansion-panel"); p; p = p.parentElement && p.parentElement.closest("mat-expansion-panel")) {
+      const h = [...p.children].find((c) => c.matches && c.matches("mat-expansion-panel-header"));
+      if (h && h.getAttribute("aria-expanded") === "false") { safeClick(h); opened = true; }
+    }
+    if (opened) await sleep(engine.testMode ? 0 : 600);
+    return opened;
+  }
+
   async function fillCell(getInput, value) {
+    await unfold(getInput());
     for (let attempt = 0; attempt < 3; attempt++) {
       if (attempt) await sleep(engine.testMode ? 0 : 900);
       const input = getInput();
@@ -850,7 +864,7 @@
 
   Object.assign(engine, {
     norm, setValue, typeValue, verifyAll, rowByCode, rowsByDesc, cellOf, gotoScreen, addViaPicker, addButtonFor,
-    runStep, runEntry, rowsByCode, rowHaving, resolveFields, pickBand, resolvePlan, chooseOption, ownerRow, childRows, rowDesc, fillCell, context, fillSources, fillAll, isAssetStep, soldAndGone, onSourcesScreen, safeClick,
+    runStep, runEntry, rowsByCode, rowHaving, resolveFields, pickBand, resolvePlan, chooseOption, ownerRow, childRows, rowDesc, fillCell, unfold, context, fillSources, fillAll, isAssetStep, soldAndGone, onSourcesScreen, safeClick,
   });
   root.SaharaFiller = engine;
 })(typeof window !== "undefined" ? window : globalThis);
