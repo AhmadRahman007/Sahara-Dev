@@ -563,7 +563,11 @@
       if (e.dialog?.pick) {
         const want = e.dialog.pick.map((k) => bare(details?.[k])).filter((v) => v);
         const card = want.length && [...dlg.querySelectorAll(".property-card")].find((c) =>
-          want.every((v) => bare(c.querySelector(".property-title")?.textContent || c.textContent).includes(v)));
+          want.every((v) => bare(c.querySelector(".property-title")?.textContent || c.textContent).includes(v)))
+          // no match on house no. / sector (a detail typed differently): if only one property can still be picked,
+          // it is that one
+          || (() => { const free = [...dlg.querySelectorAll(".property-card:not(.property-card--disabled)")];
+            return want.length && free.length === 1 ? free[0] : null; })();
         if (card && card.classList.contains("property-card--disabled")) {
           // already on this line (IRIS greys it out): close the list, nothing to add
           const x = [...dlg.querySelectorAll("button, mat-icon")].find((b) => /^close$/i.test(norm(b.textContent)));

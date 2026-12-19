@@ -566,9 +566,9 @@ SCREEN_CGT = ["Capital Gain", "Capital Gain on Asset / Property / Securities"]
 
 
 def _sold_property_step(tax: dict, i: int, desc: str, pf, step, entry, ask, manual: list[str]) -> None:
-    """Capital Gain u/s 37(1A) (Property) 4042: IRIS lets only the user pick the property and type the sale value
-    ("Select Property" lists the register, no button to press; live 5 Dec 2026). SAHARA opens it, says exactly
-    what to pick and type, and waits; the gain and its tax are what SAHARA worked out, to check against IRIS."""
+    """Capital Gain u/s 37(1A) (Property) 4042: SAHARA opens "Select Property", ticks the sold property, presses
+    NEXT, types the date of sale, 100% and the sale price, and presses Update (passed live 6 Dec 2026). Only if it
+    cannot tell which card is the property does it say what to pick and type, and wait."""
     sale = _n(val(pf.sale_price)) if pf else 0
     cost = _n(val(pf.cost)) if pf else 0
     line = next((ft for ft in tax["final_taxes"] if ft["label"].startswith("Property gain") and desc.lower()
