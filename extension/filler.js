@@ -132,6 +132,8 @@
   // A line can sit inside a folded section (Property > Tax Deductions > "Adjustable Tax" is folded when the
   // screen opens). Its boxes are in the page but hidden, so IRIS never takes a value typed there (s.155 rent
   // stayed empty, live 19 Dec 2026). Unfold every closed section around the box first.
+  const hasText = (t) => norm(engine.doc.body.textContent).toLowerCase().includes(norm(t).toLowerCase());
+
   async function unfold(input) {
     let opened = false;
     for (let p = input && input.closest("mat-expansion-panel"); p; p = p.parentElement && p.parentElement.closest("mat-expansion-panel")) {
@@ -776,6 +778,15 @@
       ctx.onProgress && ctx.onProgress(report, e.label);
       try {
         await runEntry(e, ctx, report);
+        // a line whose result shows only as text on the page (the 12(7) rate: "...Relevant Rate: 8.75"):
+        // check IRIS shows it, so a rate that did not stick is reported, not counted as filled
+        if (e.expect && !engine.testMode) {
+          await sleep(1000);
+          const last = report[report.length - 1];
+          if (last && last.label === e.label && last.ok && !hasText(e.expect)) {
+            Object.assign(last, { ok: false, why: `IRIS does not show "${e.expect}" after the dialog` });
+          }
+        }
       } catch (err) {
         report.push({ ok: false, label: e.label, why: err.message });
         const dlg = dialogEl();                     // never leave a half-filled dialog open over the next line
@@ -851,6 +862,11 @@
         checkCell(cellOf(row, c.col), c, report);
       }
       for (const e of step.entries || []) {
+        if (e.expect) {
+          report.push(hasText(e.expect) ? { ok: true, label: e.label, value: e.expect }
+            : { ok: false, label: e.label, why: `IRIS does not show "${e.expect}"` });
+          continue;
+        }
         if (!e.cells?.length) continue;
         const { fields, missing } = resolveFields(e, ctx.details, ctx.asks);
         if (missing.length) { report.push({ ok: false, label: e.label, why: "skipped: needs " + missing.join("; ") }); continue; }

@@ -311,6 +311,7 @@ def build_iris_autofill_plan(form: TaxForm, result: dict) -> dict:
             "Salary arrears u/s 12(7): relevant rate", "Relevant Tax Rate for Salary Arrears u/s 12(7)",
             [_f("Relevant Tax Rate for Salary Arrears u/s 12(7)", rate_txt)], [],
             code="64210056", open_="+ Attribute", target="none", confirm="auto"))
+        ded_entries[-1]["expect"] = f"Chargeable to Tax at Relevant Rate: {rate_txt}"
         manual.append(f"Arrears (s.12(7)): SAHARA puts {arrears:,} on Arrears of Salary (1010) and sets the rate "
                       f"{rate_txt}% on 'Salary Arrears u/s 12(7)'. After Calculate that line should show tax "
                       f"{_n(tax['arrears_tax']):,}")
