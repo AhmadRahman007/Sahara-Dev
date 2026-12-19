@@ -368,3 +368,12 @@ export async function markAssetAsSold(sb: SupabaseClient, id: string, sold_on: s
   const { error } = await sb.from('saved_assets').update(details ? { sold_on, sale_price, details } : { sold_on, sale_price }).eq('id', id);
   if (error) throw explainDbError(error);
 }
+
+/** Which saved asset a sale credit in the bank was for: the one marked sold in the tax year for exactly that price,
+ *  or, if only one thing was sold that year, that one. Null when My assets doesn't say. */
+export function soldAssetForSale(assets: SavedAsset[], y: number, credit: number): SavedAsset | null {
+  const sold = assets.filter((a) => !isDebt(a.kind) && assetStateInYear(a, y) === 'sold');
+  const exact = sold.filter((a) => a.sale_price !== null && Math.abs(Number(a.sale_price) - credit) < 1);
+  if (exact.length === 1) return exact[0];
+  return sold.length === 1 && !exact.length ? sold[0] : null;
+}

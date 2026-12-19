@@ -91,11 +91,14 @@ export function balanceHints(r: HintAnalysis, regs: {
   const money = (x: number) => 'Rs ' + Math.round(x).toLocaleString('en-US');
 
   // 1. A debt named after someone she paid, or "Loan to ...": money owed TO her, not by her
-  const paidTo = r.ledger.filter((x) => x.transaction.debit > 0).map((x) => words(x.transaction.narration));
+  // (instalments paid to a bank or a lender are the debt being repaid, not money lent)
+  const paidTo = r.ledger.filter((x) => x.transaction.debit > 0 && !/INSTAL|REPAY|\bEMI\b|LOAN\s+(PAYMENT|REPAYMENT)/i.test(x.transaction.narration))
+    .map((x) => words(x.transaction.narration));
   for (const d of regs.closeDebts.filter((d) => d.name.trim() && num(d.value) > 0)) {
     const name = words(d.name).filter((w) => !['LOAN', 'TO', 'FROM', 'GIVEN', 'MR', 'MRS'].includes(w));
-    const lent = /\bLOAN\s+(TO|GIVEN)\b/i.test(d.name) ||
-      (name.length >= 2 && paidTo.some((n) => name.every((w) => n.includes(w))));
+    const lender = /\b(BANK|FINANCE|LEASING|MODARABA)\b/i.test(d.name);
+    const lent = /\bLOAN\s+(TO|GIVEN)\b/i.test(d.name) || (!lender &&
+      name.length >= 2 && paidTo.some((n) => name.every((w) => n.includes(w))));
     if (lent) {
       hints.push({ kind: 'debt_is_asset', name: d.name.trim(),
         text: `"${d.name.trim()}" is under debts (money you owe), but you sent this person money. If they owe it to ` +

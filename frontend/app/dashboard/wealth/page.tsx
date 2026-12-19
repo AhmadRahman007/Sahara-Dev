@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabaseClient';
 import { buildHandover, joinRegisters, saveHandover } from '@/lib/sahara/nisaabHandover';
-import { cashInHandForNisaab, kindLabel, listSavedAssets, savedAssetsForNisaab, type SavedAsset } from '@/lib/sahara/savedAssets';
+import { cashInHandForNisaab, kindLabel, listSavedAssets, savedAssetsForNisaab, soldAssetForSale, type SavedAsset } from '@/lib/sahara/savedAssets';
 import { parseStatement, pdfTextItems } from '@/lib/statementPdf';
 import { nisaabStatus,
   analyseWealth, CATEGORY_NAMES, csvHeaders, guessColumns, importCsv, INFLOWS, money, OUTFLOWS,
@@ -305,6 +305,20 @@ export default function WealthPage() {
     const cash = cashInHandForNisaab(saved, year);
     setOpenCash(String(cash.opening)); setCloseCash(String(cash.closing));
   }, [saved, year]);
+
+  // A sale already recorded in My assets (sold that year for that price) is picked for the user: its cost comes
+  // from what was owned on 1 July, so the gain is right without asking. They can still change it below.
+  useEffect(() => {
+    if (!result || !saved) return;
+    const costs = { ...saleCosts };
+    let picked = false;
+    for (const r of result.ledger.filter((x) => x.category === 'asset_sale_proceeds' && !saleCosts[x.transaction.id])) {
+      const a = soldAssetForSale(saved, year, r.transaction.credit);
+      const open = a && openAssets.find((o) => o.name.trim() === a.name.trim());
+      if (open) { costs[r.transaction.id] = { asset: open.name.trim(), cost: Number(open.value) || 0 }; picked = true; }
+    }
+    if (picked) { setSaleCosts(costs); balanceWealthStatement(decisions, cashSpent, costs); } // eslint-disable-line react-hooks/set-state-in-effect
+  }, [result, saved]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function setSold(id: string, asset: string, cost: number) {
     const costs = { ...saleCosts, [id]: { asset, cost } };

@@ -186,3 +186,12 @@ test('Nisaab takes cash in hand from My assets, but not bank accounts (those com
   const cash = asset('cash', 'Cash at home', { balances: { 2025: 50000, 2026: 80000 } });
   assert.deepEqual(A.cashInHandForNisaab([cash, bank], 2026), { opening: 50000, closing: 80000 });
 });
+
+test("Nisaab picks the asset My assets says was sold for that money", () => {
+  const sold = asset('property', 'Plot I-14', { cost: 4000000, acquired_on: '2024-09-12', sold_on: '2026-03-20', sale_price: 5200000 });
+  const assets = [car(), sold, loan];
+  assert.equal(A.soldAssetForSale(assets, 2026, 5200000)?.name, 'Plot I-14');
+  assert.equal(A.soldAssetForSale(assets, 2026, 4900000)?.name, 'Plot I-14', 'the only thing sold that year');
+  assert.equal(A.soldAssetForSale([car(), sold, car({ name: 'Old car', sold_on: '2025-08-01', sale_price: 900000 })], 2026, 4900000), null);
+  assert.equal(A.soldAssetForSale(assets, 2027, 5200000), null);
+});

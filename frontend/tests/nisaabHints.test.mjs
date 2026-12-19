@@ -104,3 +104,10 @@ test('best guess: the AI’s category when the group agrees and it fits; not own
   assert.equal(H.bestGuess(g(true, [p('a', 80000, 'household_expense')])), null);   // an outflow category on money in
   assert.equal(H.bestGuess(g(false, [p('a', 20000, 'other_out', 'ATM CASH WDL')])), null);
 });
+
+test('a bank loan being repaid in instalments is not offered as money lent (live test, 19 Dec 2026)', () => {
+  const r = { ...R, ledger: [...R.ledger, { category: 'loan_given_or_repaid',
+    transaction: { id: 'inst', date: '2025-11-20', narration: 'IBFT TO MEEZAN BANK CAR LOAN INSTALMENT', debit: 25000, credit: 0 } }] };
+  const regs = { ...REGS, closeDebts: [{ name: 'Car Loan, Meezan Bank', head: 'loan', value: '600000' }] };
+  assert.ok(!H.balanceHints(r, regs, []).some((h) => h.kind === 'debt_is_asset'));
+});
