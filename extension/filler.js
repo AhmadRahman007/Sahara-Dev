@@ -753,7 +753,16 @@
     report.push({ ok: !!radio, label: "Tax resident: " + want, why: radio ? "" : "residency question not found" });
   }
 
-  async function fillAll(plan, onProgress, details) {
+  // The wealth statement's assets and liabilities, added first (button "1. Add my assets"): IRIS's Capital Gain 4042
+  // and rent can only pick a property already saved in the property register. Setting a sold property's line to 0
+  // is not part of it: that must come after 4042 has taken the cost from the line (live 6 Dec 2026).
+  function isAssetStep(step) {
+    const sc = step.screen || [];
+    return sc[0] === "116 - Wealth Statement" && sc[1] === "Personal Assets / Liabilities" && !/: sold, so 0/.test(step.title || "");
+  }
+
+  /** part: "assets" = only the assets and liabilities; "rest" = everything else; anything else = the whole plan. */
+  async function fillAll(plan, onProgress, details, part) {
     const report = [];
     const ctx = context(plan, details, onProgress);
     plan = resolvePlan(plan, ctx.details);
@@ -762,7 +771,9 @@
       onProgress && onProgress(report, "Sources ticked. Click 'Start Return Filling', then press Fill again.");
       return report;
     }
-    for (const step of plan.steps) {
+    const steps = part === "assets" ? plan.steps.filter(isAssetStep)
+      : part === "rest" ? plan.steps.filter((s) => !isAssetStep(s)) : plan.steps;
+    for (const step of steps) {
       onProgress && onProgress(report, step.title);
       try {
         await runStep(step, report, ctx);
@@ -776,7 +787,7 @@
 
   Object.assign(engine, {
     norm, setValue, typeValue, verifyAll, rowByCode, rowsByDesc, cellOf, gotoScreen, addViaPicker, addButtonFor,
-    runStep, runEntry, rowsByCode, rowHaving, resolveFields, pickBand, resolvePlan, chooseOption, ownerRow, childRows, rowDesc, fillCell, context, fillSources, fillAll, onSourcesScreen, safeClick,
+    runStep, runEntry, rowsByCode, rowHaving, resolveFields, pickBand, resolvePlan, chooseOption, ownerRow, childRows, rowDesc, fillCell, context, fillSources, fillAll, isAssetStep, onSourcesScreen, safeClick,
   });
   root.SaharaFiller = engine;
 })(typeof window !== "undefined" ? window : globalThis);

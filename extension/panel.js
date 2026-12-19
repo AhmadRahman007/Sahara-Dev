@@ -39,7 +39,8 @@
     <div class="body">
       <div id="who" class="muted"></div>
       <div class="status" id="status"></div>
-      <div class="row"><button class="go" id="go">Fill my return</button><button class="go sec" id="verify" title="Revisit every screen and check IRIS kept each value">Verify</button></div>
+      <div class="row"><button class="go" id="go">Fill my return</button><button class="go" id="rest" hidden>2. Fill the rest</button></div>
+      <div class="row"><button class="go sec" id="verify" title="Revisit every screen and check IRIS kept each value">Verify</button></div>
       <div class="muted">SAHARA types the figures and marks them green. It never presses Save or Submit.</div>
       <div id="result"></div>
       <div id="needs" hidden>
@@ -73,11 +74,14 @@
       (e.balance < 0 ? `refund Rs ${fmt(-e.balance)}` : e.balance > 0 ? `payable Rs ${fmt(e.balance)}` : "balanced");
     $("go").disabled = false;
     const first = window.SaharaFiller.onSourcesScreen();
-    $("go").textContent = first ? "Tick my income sources" : "Fill my return";
+    const assets = plan.steps.filter(window.SaharaFiller.isAssetStep).length;
+    $("go").textContent = first ? "Tick my income sources" : "1. Add my assets";
+    $("rest").hidden = first;
     $("verify").hidden = first;
     $("status").textContent = first
-      ? "Step 1 of 2: tick your income sources, then click Start Return Filling (purple button)."
-      : `Step 2 of 2: ${plan.steps.length} sections to fill.`;
+      ? "First: tick your income sources, then click Start Return Filling (purple button)."
+      : `Then: 1. Add my assets (${assets} section${assets === 1 ? "" : "s"}: what you own and owe; press SAVE in each ` +
+        `property dialog SAHARA opens). 2. Fill the rest (${plan.steps.length - assets} sections).`;
     $("manual").innerHTML = plan.manual.map((m) => `<li>${escape(m)}</li>`).join("");
     renderDetails();
   }
@@ -130,23 +134,28 @@
         bad.map((r) => `<li class="bad">${escape(r.label)}: ${escape(r.why)}</li>`).join("") + "</ul>" : "");
   }
 
-  $("go").addEventListener("click", async () => {
-    $("go").disabled = true;
+  async function fill(part) {
+    $("go").disabled = $("rest").disabled = true;
     try {
-      const report = await window.SaharaFiller.fillAll(plan, showReport, currentDetails());
+      const report = await window.SaharaFiller.fillAll(plan, showReport, currentDetails(), part);
       if (window.SaharaFiller.onSourcesScreen()) {
         showReport(report, "Sources ticked. Now click 'Start Return Filling' (minimise this panel if it covers it).");
+      } else if (part === "assets") {
+        showReport(report, "Assets added. Check the wealth statement (every property you were asked to SAVE should be " +
+          "listed), then press 2. Fill the rest.");
       } else {
         showReport(report, "Filled. Now press Verify: SAHARA re-opens each screen to check IRIS kept every value.");
       }
     } catch (e) {
       $("status").textContent = "Stopped: " + e.message;
     } finally {
-      $("go").disabled = false;
+      $("go").disabled = $("rest").disabled = false;
     }
-  });
+  }
+  $("go").addEventListener("click", () => fill(window.SaharaFiller.onSourcesScreen() ? undefined : "assets"));
+  $("rest").addEventListener("click", () => fill("rest"));
   $("verify").addEventListener("click", async () => {
-    $("go").disabled = $("verify").disabled = true;
+    $("go").disabled = $("rest").disabled = $("verify").disabled = true;
     try {
       const report = await window.SaharaFiller.verifyAll(plan, showReport, currentDetails());
       const bad = report.filter((r) => !r.ok).length;
@@ -155,7 +164,7 @@
     } catch (e) {
       $("status").textContent = "Stopped: " + e.message;
     } finally {
-      $("go").disabled = $("verify").disabled = false;
+      $("go").disabled = $("rest").disabled = $("verify").disabled = false;
     }
   });
   $("min").addEventListener("click", () => { $("card").hidden = true; $("mini").hidden = false; });
