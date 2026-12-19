@@ -889,6 +889,11 @@ NO_LABELS = {
     "loans": "loans", "gifts": "gifts or inheritance", "other_assets": "cash, gold, shares or prize bonds",
 }
 
+def _first_up(name: str) -> str:
+    """A name as typed, first letter up ("Plot I-14" stays; capitalize() made it "Plot i-14")."""
+    return name[:1].upper() + name[1:]
+
+
 STATE_WORDS = {"owned": "owned since before July 2025", "bought": "bought this year", "sold": "sold this year"}
 
 
@@ -915,7 +920,7 @@ def write_return_summary(form: TaxForm) -> list[str]:
         lines.append(f"{f.children or 0} children" + (f"; school fees {fmt(val(f.school_fees_paid))}"
                                                       if f.children else "") + ".")
     for v in form.vehicles:
-        bits = [f"{(v.label or v.kind or 'vehicle').capitalize()}, {STATE_WORDS.get(v.state or '', '')}, "
+        bits = [f"{_first_up(v.label or v.kind or 'vehicle')}, {STATE_WORDS.get(v.state or '', '')}, "
                 f"cost {fmt(val(v.cost))}"]
         if v.state == "sold":
             bits.append(f"sold for {fmt(val(v.sale_price))}")
@@ -925,7 +930,7 @@ def write_return_summary(form: TaxForm) -> list[str]:
             bits.append(f"token-tax income tax {fmt(val(v.token_tax_234))}")
         lines.append("; ".join(bits) + _src(v.cost, v.sale_price, v.advance_tax_231b, v.token_tax_234) + ".")
     for p in form.properties:
-        bits = [f"{(p.label or p.kind or 'property').capitalize()}, {STATE_WORDS.get(p.state or '', '')}, "
+        bits = [f"{_first_up(p.label or p.kind or 'property')}, {STATE_WORDS.get(p.state or '', '')}, "
                 f"cost {fmt(val(p.cost))}"]
         if p.state == "sold":
             bits.append(f"sold for {fmt(val(p.sale_price))}" + (" (also bought this year)" if p.bought_this_year
@@ -936,6 +941,9 @@ def write_return_summary(form: TaxForm) -> list[str]:
             bits.append(f"advance tax on purchase (236K) {fmt(val(p.advance_tax_236k))}")
         if val(p.advance_tax_236c):
             bits.append(f"advance tax on sale (236C) {fmt(val(p.advance_tax_236c))}")
+        if p.state == "sold" and p.on_atl_at_sale is not None:
+            bits.append("on the Active Taxpayers List on the date of sale" if p.on_atl_at_sale
+                        else "not on the Active Taxpayers List on the date of sale")
         lines.append("; ".join(bits) + _src(p.cost, p.sale_price, p.advance_tax_236k, p.advance_tax_236c) + ".")
     oi = form.other_income
     if a.other_income and oi:

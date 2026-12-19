@@ -101,7 +101,13 @@ export default function SaharaPage() {
   const question = nextQuestion(intake);
   const stopped = stopReason(intake);
   const startedQuestions = answered(intake).length > 0;
-  const known = answersFromSavedAssets(assets ?? [], TAX_YEAR);
+  // Questions My assets or Nisaab's statement already answers are not asked again ("from My assets")
+  const found = handover?.found ?? {};
+  const known: Record<string, true> = {
+    ...answersFromSavedAssets(assets ?? [], TAX_YEAR),
+    ...(found.gifts_given || found.gifts_received ? { 'answers.gifts': true } : {}),
+    ...(found.zakat_deducted || found.donations || found.vps_contribution ? { 'answers.zakat_donations_pension': true } : {}),
+  } as Record<string, true>;
 
   useEffect(() => {
     if (woken.current || !(stage === 'board' || startedQuestions)) return;
@@ -154,6 +160,13 @@ export default function SaharaPage() {
     setDraft(next); // eslint-disable-line react-hooks/set-state-in-effect
     const notes = [];
     if (nisaab) notes.push('Nisaab sent your balanced wealth statement: it filled your wealth statement section.');
+    // Money Nisaab balanced with that this board has no place for: the answer that opens it was "No"
+    const rs = (n: number) => 'Rs ' + Math.round(n).toLocaleString('en-PK');
+    const f = handover?.found ?? {};
+    if (newStatement && !intake.answers.gifts && (f.gifts_given || f.gifts_received)) notes.push(`Nisaab counted ${
+      rs((f.gifts_given ?? 0) + (f.gifts_received ?? 0))} of gifts, but you answered No to gifts: change that answer under Questions, or the wealth statement will not balance here.`);
+    if (newStatement && !intake.answers.zakat_donations_pension && (f.zakat_deducted || f.donations)) notes.push(`Nisaab counted ${
+      rs((f.zakat_deducted ?? 0) + (f.donations ?? 0))} of Zakat or donations, but you answered No to them: change that answer under Questions.`);
     if (newAssets && (assets.length || hadAssets)) notes.push('Your saved assets were filled in from My assets.');
     if (notes.length) setNotice(`${notes.join(' ')} Check them on the board.`);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -282,7 +295,7 @@ export default function SaharaPage() {
             <div key={q.id} className={styles.answered}>
               <span>{q.ask}</span>
               <span><b>{answerOf(intake, q.id) ? 'Yes' : 'No'}</b>{' '}
-                {known[q.id] && answerOf(intake, q.id) && <span className={styles.muted}>from My assets </span>}
+                {known[q.id] && answerOf(intake, q.id) && <span className={styles.muted}>{q.id === 'answers.gifts' || q.id === 'answers.zakat_donations_pension' ? 'from Nisaab ' : 'from My assets '}</span>}
                 <button className={styles.link} onClick={() => { setIntake(changeFrom(intake, q.id)); setStage('questions'); }}>Change</button></span>
             </div>
           ))}
