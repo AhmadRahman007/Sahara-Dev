@@ -437,15 +437,14 @@
         const search = ff && [...ff.querySelectorAll("mat-icon, button")].find((x) => !x.contains(c.input));
         if (search) search.click();
         await sleep(engine.testMode ? 0 : 2500);
-        // IRIS fills the locked boxes (account title and bank, or the name) from its records. Still empty means
-        // it found nothing: say so now and move on, instead of waiting for a button that will not enable.
+        // IRIS fills the locked boxes (account title and bank, or the name) from its records; give it up to 8 s.
+        // Found nothing is not a stop: IRIS may still accept the line (19 Dec 2026: it took made-up numbers). Whether
+        // the line goes in is decided by IRIS's own button below (it stays disabled if IRIS refuses).
         const locked = dialogControls(dlg).filter((x) => x.input && x.input !== c.input &&
           (x.input.disabled || x.input.readOnly));
-        // (the lookup can be slow: give IRIS up to 8 s before deciding it found nothing)
-        if (locked.length && !(await waitFor(() => locked.some((x) => x.input.value.trim()), "IRIS's lookup",
-          engine.testMode ? 200 : 8000).catch(() => false))) {
-          throw new Error("IRIS could not find " + c.label + " " + (f.value || "") + " in its records; " +
-            "check the number, or add this line by hand");
+        if (locked.length) {
+          await waitFor(() => locked.some((x) => x.input.value.trim()), "IRIS's lookup",
+            engine.testMode ? 200 : 8000).catch(() => false);
         }
       }
   }
