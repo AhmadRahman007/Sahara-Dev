@@ -41,6 +41,17 @@ SALARIED_SLABS = [
     (Decimal("4100000"),   Decimal("616000"),  Decimal("35")),
 ]
 
+# Division I para (1): the general (non-salaried) table, TY2026 (Finance Act 2025). Used for a non-ATL property gain
+# (Division VIII) when salary is not more than 75% of taxable income plus the gain (IRIS, live 19 Dec 2026)
+GENERAL_SLABS = [
+    (Decimal("0"),         Decimal("0"),       Decimal("0")),
+    (Decimal("600000"),    Decimal("0"),       Decimal("15")),
+    (Decimal("1200000"),   Decimal("90000"),   Decimal("20")),
+    (Decimal("1600000"),   Decimal("170000"),  Decimal("30")),
+    (Decimal("3200000"),   Decimal("650000"),  Decimal("40")),
+    (Decimal("5600000"),   Decimal("1610000"), Decimal("45")),
+]
+
 # Earlier years' salaried tables (for arrears, s.12(7)); same (above, fixed, rate%) layout
 SALARIED_SLABS_BY_YEAR = {
     2026: SALARIED_SLABS,                                          # Finance Act 2025

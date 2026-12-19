@@ -376,6 +376,12 @@ def calculate_slab_tax(taxable_income: Decimal) -> tuple[Decimal, str]:
     return tax, f"Slab tax = {fmt(fixed)} + {rate}% of ({fmt(taxable_income)} - {fmt(above)}) = {fmt(tax)}"
 
 
+def general_slab_tax(income: Decimal) -> Decimal:
+    """Tax from Division I para (1), the general (non-salaried) table."""
+    above, fixed, rate = [r for r in T.GENERAL_SLABS if income > r[0]][-1]
+    return fixed + (income - above) * rate / 100
+
+
 def calculate_surcharge(taxable_income: Decimal, tax: Decimal) -> Decimal:
     if taxable_income > T.SURCHARGE_THRESHOLD:
         return tax * T.SURCHARGE_RATE / 100
@@ -741,14 +747,19 @@ def _calculate(case: TaxCase, exclude_salary: Decimal = Decimal("0")) -> Result:
             # Division VIII: not on the ATL on the date of sale -> the Division I (slab) rates, not less than 15%.
             # IRIS (live 19 Dec 2026) taxes the gain at the average rate of the slab tax on taxable income plus
             # the gain: 600,000 on 4,661,000 -> 1,022,350 / 5,261,000 = 19.43% -> 116,596.
+            # Which Division I table: the salaried one only while salary is more than 75% of taxable income plus
+            # the gain (IRIS, live 19 Dec 2026: salary 2,700,000 of 4,476,000 -> the general table, 1,160,400 =
+            # 25.92% -> 311,099; plan 3, salary over 75% of 5,261,000 -> the salaried table)
             base = taxable + gain
-            slab, _ = calculate_slab_tax(base)
+            salaried = salary_income * 100 > base * T.SALARY_SHARE_PCT
+            slab = calculate_slab_tax(base)[0] if salaried else general_slab_tax(base)
             avg = slab * 100 / base if base > 0 else Decimal("0")
             if avg > rate:
                 rate = avg.quantize(Decimal("0.01"))
                 cgt = whole(gain * slab / base)
                 why += (", and you were not on the Active Taxpayers List on the date of sale, so the slab rates "
-                        f"apply: tax on {fmt(base)} (taxable income + gain) is {fmt(whole(slab))}, an average of "
+                        f"apply ({'salaried' if salaried else 'general, as salary is not more than 75% of it'}): "
+                        f"tax on {fmt(base)} (taxable income + gain) is {fmt(whole(slab))}, an average of "
                         f"{rate}% (not less than 15%)")
             else:
                 why += ", and you were not on the Active Taxpayers List on the date of sale (slab rates, at least 15%)"

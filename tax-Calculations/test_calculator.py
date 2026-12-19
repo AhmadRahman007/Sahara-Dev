@@ -639,8 +639,8 @@ def test_property_gain_not_on_atl_is_taxed_at_the_slab_average_rate():
     r = _sold("house", date(2024, 9, 1), date(2025, 10, 1), on_atl=False)
     line = _gain_line(r)
     base = r.taxable_income + 4_500_000
-    from calculator import calculate_slab_tax
-    slab, _ = calculate_slab_tax(base)
+    from calculator import calculate_slab_tax, general_slab_tax
+    slab = calculate_slab_tax(base)[0] if r.salary_income * 100 > base * 75 else general_slab_tax(base)
     assert line.tax == (4_500_000 * slab / base).quantize(Decimal("1"))
     assert line.rate > 15 and any("not on the Active Taxpayers List" in s for s in r.steps)
 
@@ -652,3 +652,13 @@ def test_property_gain_not_on_atl_is_never_below_15_percent():
                                    acquired_on=date(2024, 9, 1), sold_on=date(2025, 10, 1), on_atl=False)])
     line = _gain_line(r)
     assert line.rate == 15 and line.tax == 15_000
+
+
+def test_property_gain_not_on_atl_uses_the_general_table_when_salary_is_not_over_75_percent():
+    # Live IRIS, 19 Dec 2026: taxable 3,276,000 + gain 1,200,000 = 4,476,000; salary 2,700,000 is 60% of it, so the
+    # general table: 650,000 + 40% of 1,276,000 = 1,160,400 (25.92%) -> 311,099 (the salaried table gave 200,429)
+    r = plain(gross_salary=3_276_000, basic_salary=1_965_600, medical_allowance=0, employer_tax=0, zakat_deducted=0,
+              properties=[Property("sold", kind="plot", cost=4_000_000, sale_price=5_200_000, label="Plot I-14",
+                                   acquired_on=date(2024, 9, 12), sold_on=date(2026, 3, 20), on_atl=False)])
+    line = _gain_line(r)
+    assert line.tax == 311_099 and line.rate == Decimal("25.92")
