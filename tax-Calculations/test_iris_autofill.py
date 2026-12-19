@@ -531,3 +531,21 @@ def test_a_sold_plot_is_not_mistaken_for_another_property_whose_name_is_inside_i
     cg = next(e for e in entries(p) if e["label"].startswith("Sold property: Plot F-17"))
     assert "sale value 9,500,000 (it cost 6,000,000)" in cg["dialog"]["prompt"]
     assert any("sale value 9,500,000" in m for m in p["manual"])
+
+
+def test_a_vehicle_sold_above_cost_goes_under_adjustments_in_inflows():
+    # Not income, so no IRIS line shows it; without it IRIS's Unreconciled Amount would be the gain
+    vehicles = [{"label": "Toyota Corolla", "kind": "car", "state": "sold", "cost": 2200000, "sale_price": 2400000}]
+    w = copy.deepcopy(FULL["wealth"])
+    for a in w["assets"]:
+        if a["head"] == "motor_vehicle":
+            a.update({"description": "Toyota Corolla", "opening": 2200000, "closing": 0})
+    w["previous_net_assets"] = w["previous_net_assets"] + 2200000 - 1800000
+    p, r = full_plan({"vehicles": vehicles, "wealth": w})
+    assert any("Gain on assets sold Rs 200,000" in s for s in r["wealth"]["steps"])  # SAHARA counts it as an inflow
+    e = next(e for e in entries(p) if e["label"] == "Gain on vehicles sold")
+    assert e["dialog"]["title"] == "Adjustments in Inflows" and e["dialog"]["confirm"] == "user"
+    assert [c["value"] for c in e["cells"]] == [200000]
+    # a property's gain is declared on Capital Gain 4042, not here
+    p2, _ = sold_plot_plan()
+    assert not any(e["label"] == "Gain on vehicles sold" for e in entries(p2))

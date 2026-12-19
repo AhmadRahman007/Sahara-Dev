@@ -798,6 +798,16 @@ def _wealth_steps(form: TaxForm, wealth: dict, step, entry, ask, manual: list[st
         rec_entries.append(entry(
             "Loss on assets sold", "Adjustments in Outflows", [_f("Description", f"Loss on sale of {what}")],
             [_cell(None, 0, loss, f"Loss on sale of {what}")], code="7098", confirm="user"))
+    # - a gain on a vehicle sold above cost: not income (no IRIS line shows it), but the money is in the bank, so
+    #   IRIS would show it as unexplained. A property's gain is declared on Capital Gain 4042, so it is not added here.
+    car_gains = [(v.label or "vehicle", _n(val(v.sale_price)) - _n(val(v.cost))) for v in form.vehicles
+                 if v.state == "sold" and val(v.sale_price) > val(v.cost)]
+    if car_gains:
+        what = ", ".join(lbl for lbl, _ in car_gains)
+        gain = sum(g for _, g in car_gains)
+        rec_entries.append(entry(
+            "Gain on vehicles sold", "Adjustments in Inflows", [_f("Description", f"Gain on sale of {what} (not income)")],
+            [_cell(None, 0, gain, f"Gain on sale of {what}")], code="7034", confirm="user"))
     taxed_loans = sum(r.amount for r in convert_form_to_tax_case(form).receipts if r.kind == "loan" and r.taxable_reason())
     still_owed = sum(_n(x["closing"]) for x in wealth.get("liabilities_by_head", {}).values())
     if taxed_loans and still_owed:
