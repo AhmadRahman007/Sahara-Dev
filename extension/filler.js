@@ -555,7 +555,8 @@
       const dlg = await waitFor(dialogEl, (e.dialog?.title || "the") + " dialog");
       await fillDialogFields(dlg, fields, e, report);
       let confirm = e.dialog?.confirm || "ADD";
-      if (confirm === "auto") confirm = dialogButton(dlg, "ADD") ? "ADD" : "user";
+      // "auto": press whichever button the dialog has (Gift, Adjustments in Inflows/Outflows: not all captured)
+      if (confirm === "auto") confirm = ["ADD", "SAVE", "SUBMIT", "UPDATE"].find((t) => dialogButton(dlg, t)) || "user";
       // "Select Property" (rent 2001, Capital Gain 4042): each register property is a card titled "Constructed
       // Property, 10 Marla, House 24, Naval Anchorage, ..." (live 6 Dec 2026). SAHARA ticks the one holding the plan's
       // values (house no., sector) and presses ADD. Not found: the user picks (confirm stays "user").
@@ -585,7 +586,7 @@
         dialogClick(okBtn, dlg);
         // A SAVE that IRIS refuses (a red box, e.g. a district it doesn't list) leaves the dialog open: hand it to the
         // user to fix and press SAVE, instead of stalling or moving on as if it were saved (19 Dec 2026)
-        if (/^(SAVE|SUBMIT)$/i.test(confirm) && !engine.testMode) {
+        if ((/^(SAVE|SUBMIT|UPDATE)$/i.test(confirm) || e.dialog?.confirm === "auto") && !engine.testMode) {
           const closed = await waitFor(() => !dlg.isConnected || !visible(dlg), "the dialog to close", 8000)
             .then(() => true, () => false);
           if (!closed) {

@@ -721,7 +721,7 @@ def _wealth_steps(form: TaxForm, wealth: dict, step, entry, ask, manual: list[st
                 f"Asset in another's name: {desc}", "Assets held on others name",
                 [_f("Registration No./CNIC/POC/Passport No.", detail=cnic, lookup=True), _f("Name", detail=holder),
                  _f("Description", desc)],
-                [_cell(None, 0, closing, f"Asset in another's name: {desc}")], code="7014", confirm="user"))
+                [_cell(None, 0, closing, f"Asset in another's name: {desc}")], code="7014", confirm="auto"))
         elif head == "property" and closing:
             # "Add Property" icon on Immovable Properties (999902) -> Property Information dialog (live 4 Dec 2026).
             # Its lists are picked by their text. SAHARA presses the dialog's SAVE (19 Dec 2026: the user's SAVE was
@@ -794,7 +794,7 @@ def _wealth_steps(form: TaxForm, wealth: dict, step, entry, ask, manual: list[st
                 f"Gift received from {who}", "Gift",
                 [_f("Registration No./CNIC/POC/Passport No.", detail=cnic, lookup=True), _f("Name", detail=name),
                  _f("Description", "Gift received")],
-                [_cell(None, 0, amt, f"Gift received from {who}")], code="7037", confirm="user"))
+                [_cell(None, 0, amt, f"Gift received from {who}")], code="7037", confirm="auto"))
         if _n(val(g.inheritance)):
             cnic = ask("inheritance_cnic", "Inheritance: CNIC / registration no. of the person it came from")
             name = ask("inheritance_name", "Inheritance: name of the person it came from", optional=True)
@@ -802,7 +802,7 @@ def _wealth_steps(form: TaxForm, wealth: dict, step, entry, ask, manual: list[st
                 "Inheritance", "Inheritance",
                 [_f("Registration No./CNIC/POC/Passport No.", detail=cnic, lookup=True), _f("Name", detail=name),
                  _f("Description", "Inheritance")],
-                [_cell(None, 0, val(g.inheritance), "Inheritance")], code="7036", confirm="user"))
+                [_cell(None, 0, val(g.inheritance), "Inheritance")], code="7036", confirm="auto"))
         if _n(val(g.gifts_given)):
             cnic = ask("gift_given_cnic", "Gift you gave: receiver's CNIC / registration no.")
             name = ask("gift_given_name", "Gift you gave: receiver's name", optional=True)
@@ -810,7 +810,7 @@ def _wealth_steps(form: TaxForm, wealth: dict, step, entry, ask, manual: list[st
                 "Gift given", "Gift",
                 [_f("Registration No./CNIC/POC/Passport No.", detail=cnic, lookup=True), _f("Name", detail=name),
                  _f("Description", "Gift given")],
-                [_cell(None, 0, val(g.gifts_given), "Gift given")], code="7091", confirm="user"))
+                [_cell(None, 0, val(g.gifts_given), "Gift given")], code="7091", confirm="auto"))
     oi = form.other_income
     if oi and _n(val(oi.remittances)):
         sender = ask("remittance_sender", "Money from abroad: sender's name")
@@ -829,7 +829,7 @@ def _wealth_steps(form: TaxForm, wealth: dict, step, entry, ask, manual: list[st
     if _n(val(w.other_outflows)):
         rec_entries.append(entry(
             "Other outflows", "Adjustments in Outflows", [_f("Description", "Other outflows")],
-            [_cell(None, 0, val(w.other_outflows), "Adjustments in outflows")], code="7098", confirm="user"))
+            [_cell(None, 0, val(w.other_outflows), "Adjustments in outflows")], code="7098", confirm="auto"))
     # IRIS's reconciliation counts only what the return declares. Two things SAHARA counts that IRIS cannot see
     # (live 5 Dec 2026, Ali Raza: -1,150,000 left once banks and the plot were in):
     # - a loss on an asset sold (a car sold below cost): the money is gone, but no income line shows it;
@@ -842,7 +842,7 @@ def _wealth_steps(form: TaxForm, wealth: dict, step, entry, ask, manual: list[st
         what = ", ".join(x for x in sold if x) or "assets sold"
         rec_entries.append(entry(
             "Loss on assets sold", "Adjustments in Outflows", [_f("Description", f"Loss on sale of {what}")],
-            [_cell(None, 0, loss, f"Loss on sale of {what}")], code="7098", confirm="user"))
+            [_cell(None, 0, loss, f"Loss on sale of {what}")], code="7098", confirm="auto"))
     # - a gain on a vehicle sold above cost: not income (no IRIS line shows it), but the money is in the bank, so
     #   IRIS would show it as unexplained. A property's gain is declared on Capital Gain 4042, so it is not added here.
     car_gains = [(v.label or "vehicle", _n(val(v.sale_price)) - _n(val(v.cost))) for v in form.vehicles
@@ -852,7 +852,7 @@ def _wealth_steps(form: TaxForm, wealth: dict, step, entry, ask, manual: list[st
         gain = sum(g for _, g in car_gains)
         rec_entries.append(entry(
             "Gain on vehicles sold", "Adjustments in Inflows", [_f("Description", f"Gain on sale of {what} (not income)")],
-            [_cell(None, 0, gain, f"Gain on sale of {what}")], code="7034", confirm="user"))
+            [_cell(None, 0, gain, f"Gain on sale of {what}")], code="7034", confirm="auto"))
     # - rent: IRIS declares the rent less the one-fifth repairs allowance (2031) as income, but that allowance is
     #   not money spent; the cash is still in the bank, so IRIS shows it as unexplained (live 19 Dec 2026: 144,000
     #   left on 720,000 rent). Same for admin costs above the 4% cap: spent, but not deducted.
@@ -871,7 +871,7 @@ def _wealth_steps(form: TaxForm, wealth: dict, step, entry, ask, manual: list[st
                 "Rent kept but not taxed (repairs allowance)", "Adjustments in Inflows",
                 [_f("Description", "Repairs allowance on rent (one-fifth), deducted but not spent")],
                 [_cell(None, 0, extra, "Repairs allowance on rent (one-fifth), not spent")],
-                code="7034", confirm="user"))
+                code="7034", confirm="auto"))
     taxed_loans = sum(r.amount for r in convert_form_to_tax_case(form).receipts if r.kind == "loan" and r.taxable_reason())
     still_owed = sum(_n(x["closing"]) for x in wealth.get("liabilities_by_head", {}).values())
     if taxed_loans and still_owed:
@@ -880,7 +880,7 @@ def _wealth_steps(form: TaxForm, wealth: dict, step, entry, ask, manual: list[st
             "Loan taxed as income (s.39)", "Adjustments in Outflows",
             [_f("Description", "Loan declared as income u/s 39(3), also shown as a liability")],
             [_cell(None, 0, twice, "Loan declared as income u/s 39(3), also shown as a liability")],
-            code="7098", confirm="user"))
+            code="7098", confirm="auto"))
         manual.append(f"Reconciliation: the loan of {_n(taxed_loans):,} is declared as income (s.39) and is also "
                       f"still owed, so IRIS would count it twice; SAHARA adds it back under Adjustments in "
                       f"Outflows. Ask a tax adviser if you are unsure how to show such a loan")

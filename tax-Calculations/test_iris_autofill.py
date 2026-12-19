@@ -183,12 +183,13 @@ def test_the_same_car_is_asked_about_once_for_234_and_the_wealth_statement():
     assert {e["code"] if "code" in e else e["find"] for e in car} == {"7008", "Private Vehicle Tax u/s 234"}
 
 
-def test_dialogs_with_save_or_submit_are_left_for_the_user():
+def test_gift_and_adjustment_dialogs_are_pressed_by_sahara():
+    # 19 Dec 2026: the user asked SAHARA to press these too; "auto" presses whichever button the dialog has
     p, _ = full_plan()
     for e in entries(p):
-        if e["dialog"]["title"] in ("Gift", "Inheritance",
-                                    "Assets held on others name", "Adjustments in Outflows"):
-            assert e["dialog"]["confirm"] == "user", e["label"]
+        if e["dialog"]["title"] in ("Gift", "Inheritance", "Assets held on others name",
+                                    "Adjustments in Outflows", "Adjustments in Inflows"):
+            assert e["dialog"]["confirm"] in ("auto", "ADD"), e["label"]
 
 
 def test_property_dialogs_are_saved_by_sahara_and_checked_and_skipped_when_listed():
@@ -556,7 +557,7 @@ def test_a_vehicle_sold_above_cost_goes_under_adjustments_in_inflows():
     p, r = full_plan({"vehicles": vehicles, "wealth": w})
     assert any("Gain on assets sold Rs 200,000" in s for s in r["wealth"]["steps"])  # SAHARA counts it as an inflow
     e = next(e for e in entries(p) if e["label"] == "Gain on vehicles sold")
-    assert e["dialog"]["title"] == "Adjustments in Inflows" and e["dialog"]["confirm"] == "user"
+    assert e["dialog"]["title"] == "Adjustments in Inflows" and e["dialog"]["confirm"] == "auto"
     assert [c["value"] for c in e["cells"]] == [200000]
     # a property's gain is declared on Capital Gain 4042, not here
     p2, _ = sold_plot_plan()
