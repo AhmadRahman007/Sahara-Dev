@@ -360,6 +360,9 @@ export const SECTIONS: SectionSpec[] = [
           { key: "advance_tax_236c", label: "Advance tax on sale (236C)", kind: "amount", when: is("state", "sold") },
           { key: "bought_this_year", label: "Did you also buy it after 1 July 2025?", kind: "yesno", when: is("state", "sold") },
           { key: "sold_on", label: "Date sold", kind: "text", optional: true, hint: "DD/MM/YYYY, from the transfer deed", when: is("state", "sold") },
+          { key: "on_atl_at_sale", label: "Were you on the Active Taxpayers List on the date of sale?", kind: "yesno", optional: true,
+            hint: "Check by SMS: ATL <CNIC> to 9966. Not on it: a property bought after 1 July 2024 is taxed at your slab rate (at least 15%). Left empty: yes if last year's return was filed on time",
+            when: is("state", "sold") },
           // Date bought: sets the tax on the gain of a property sold (s.37(1A)); the rest is for IRIS's Property Information dialog
           { key: "iris_type", label: "Property type", kind: "choice", optional: true, when: IN_REGISTER, wide: true,
             options: [

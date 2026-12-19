@@ -631,3 +631,24 @@ def test_property_gain_missing_purchase_date_or_loss():
     assert not r.final_taxes and any("date you bought it is missing" in n for n in r.notes)
     r = _sold("plot", date(2019, 1, 1), price=4_000_000)
     assert not r.final_taxes and any("loss of Rs 1,000,000" in n for n in r.notes)
+
+
+def test_property_gain_not_on_atl_is_taxed_at_the_slab_average_rate():
+    # Division VIII: bought on/after 1 July 2024 and not on the ATL on the date of sale -> Division I rates, not
+    # less than 15%. IRIS (live 19 Dec 2026) used the average rate of the slab tax on taxable income + the gain.
+    r = _sold("house", date(2024, 9, 1), date(2025, 10, 1), on_atl=False)
+    line = _gain_line(r)
+    base = r.taxable_income + 4_500_000
+    from calculator import calculate_slab_tax
+    slab, _ = calculate_slab_tax(base)
+    assert line.tax == (4_500_000 * slab / base).quantize(Decimal("1"))
+    assert line.rate > 15 and any("not on the Active Taxpayers List" in s for s in r.steps)
+
+
+def test_property_gain_not_on_atl_is_never_below_15_percent():
+    # a small income and a small gain: the slab average is under 15%, so 15% stays
+    r = plain(gross_salary=700_000, basic_salary=420_000, medical_allowance=0, employer_tax=0, zakat_deducted=0,
+              properties=[Property("sold", kind="plot", cost=1_000_000, sale_price=1_100_000, label="Plot",
+                                   acquired_on=date(2024, 9, 1), sold_on=date(2025, 10, 1), on_atl=False)])
+    line = _gain_line(r)
+    assert line.rate == 15 and line.tax == 15_000

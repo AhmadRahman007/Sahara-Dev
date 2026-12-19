@@ -159,6 +159,8 @@ class PropertyForm(_Strict):                        # Q6
     advance_tax_236c: Amt = None                    # sold
     bought_this_year: Optional[bool] = None         # sold
     sold_on: str = ""                               # sold: DD/MM/YYYY (only needed near a holding-period edge)
+    on_atl_at_sale: Optional[bool] = None           # sold: on the Active Taxpayers List on the date of sale
+                                                    # (empty: yes if last year's return was filed on time)
     acquired_on: str = ""                           # DD/MM/YYYY; for a sale it sets the capital gain rate
     # For IRIS only (the Property Information dialog), optional
     iris_type: str = ""                             # Residential / Commercial / Agricultural / Industrial Property
@@ -817,7 +819,9 @@ def convert_form_to_tax_case(form: TaxForm) -> TaxCase:
         properties=[Property(state=p.state or "", kind=p.kind or "plot", cost=val(p.cost), sale_price=val(p.sale_price),
                              advance_tax_236k=val(p.advance_tax_236k), advance_tax_236c=val(p.advance_tax_236c),
                              bought_this_year=bool(p.bought_this_year), label=p.label,
-                             acquired_on=parse_date(p.acquired_on), sold_on=parse_date(p.sold_on))
+                             acquired_on=parse_date(p.acquired_on), sold_on=parse_date(p.sold_on),
+                             on_atl=(p.on_atl_at_sale if p.on_atl_at_sale is not None
+                                     else bool(a.filed_last_year and a.filed_on_time)))
                     for p in form.properties],
         school_fees_paid=val(fam.school_fees_paid) if a.married_or_children else ZERO,
         children=(fam.children or 0) if a.married_or_children else 0,

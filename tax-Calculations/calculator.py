@@ -206,6 +206,7 @@ class Property:
     label: str = ""
     acquired_on: date | None = None             # for a sale: the date bought (sets the capital gain rate)
     sold_on: date | None = None                 # for a sale: the date sold (only needed near a band edge)
+    on_atl: bool = True                         # for a sale: on the Active Taxpayers List on the date of sale
 
     def __post_init__(self):
         if self.state not in PROPERTY_STATES:
@@ -736,12 +737,30 @@ def _calculate(case: TaxCase, exclude_salary: Decimal = Decimal("0")) -> Result:
             continue
         rate, why = found
         cgt = whole(gain * rate / 100)
+        if not pr.on_atl and why.startswith("bought on or after"):
+            # Division VIII: not on the ATL on the date of sale -> the Division I (slab) rates, not less than 15%.
+            # IRIS (live 19 Dec 2026) taxes the gain at the average rate of the slab tax on taxable income plus
+            # the gain: 600,000 on 4,661,000 -> 1,022,350 / 5,261,000 = 19.43% -> 116,596.
+            base = taxable + gain
+            slab, _ = calculate_slab_tax(base)
+            avg = slab * 100 / base if base > 0 else Decimal("0")
+            if avg > rate:
+                rate = avg.quantize(Decimal("0.01"))
+                cgt = whole(gain * slab / base)
+                why += (", and you were not on the Active Taxpayers List on the date of sale, so the slab rates "
+                        f"apply: tax on {fmt(base)} (taxable income + gain) is {fmt(whole(slab))}, an average of "
+                        f"{rate}% (not less than 15%)")
+            else:
+                why += ", and you were not on the Active Taxpayers List on the date of sale (slab rates, at least 15%)"
+        elif not pr.on_atl:
+            notes.append(f"You were not on the Active Taxpayers List when you sold {name}. The rate used is the "
+                         "filer's rate by holding period; check with a tax adviser whether a higher rate applies.")
         finals.append(FinalTaxLine(f"Property gain on {name} (s.37(1A))", gain, rate, cgt, Decimal("0"), cgt))
         steps.append(f"{name}: sold for {fmt(pr.sale_price)} - cost {fmt(pr.cost)} = gain {fmt(gain)}; "
                      f"{why}, so {rate}% = {fmt(cgt)} (s.37(1A), taxed separately)")
     if any(f.label.startswith("Property gain") for f in finals):
-        notes.append("The property gain rates used are for a filer on the Active Taxpayers List. Filing this return "
-                     "puts you on it. Advance tax paid on the sale (236C) is set against the total tax.")
+        notes.append("Advance tax paid on a property sale (236C) is set against the total tax. The gain's rate "
+                     "depends on whether you were on the Active Taxpayers List on the date of sale.")
     final_total = sum((f.tax for f in finals), Decimal("0"))
 
     total = normal_tax + final_total
