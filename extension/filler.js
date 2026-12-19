@@ -128,6 +128,10 @@
     return opened;
   }
 
+  function kept(input, value) {
+    return !!input && digits(input.value) === String(Math.round(Number(value) || 0));
+  }
+
   async function fillCell(getInput, value) {
     await unfold(getInput());
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -680,7 +684,13 @@
     await gotoScreen(step.screen);
     for (const add of [step.add, ...(step.add_more || [])]) if (add) await addViaPicker(add, report);
     const seen = {};
-    for (const c of step.cells) {
+    const typed = [];                               // cells SAHARA typed, re-checked once the screen settles
+    const emptyLine = new Set();                    // a line whose first box IRIS did not keep
+    for (const [ci, c] of step.cells.entries()) {
+      if (c.code && emptyLine.has(c.code)) {
+        report.push({ ok: false, label: c.label, why: "not typed: IRIS refuses it while the box before it is empty" });
+        continue;
+      }
       let row;
       if (c.code && c.has) row = rowHaving(c.code, c.has, ctx.details);
       else if (c.code) row = rowByCode(c.code);
@@ -701,10 +711,31 @@
       const idx = k ? seen[k] : 0;
       const again = () => cellOf(c.code && c.has ? rowHaving(c.code, c.has, ctx.details)
         : c.code ? rowByCode(c.code) : rowsByDesc(c.find)[idx], c.col);
-      const r = await fillCell(again, c.value);
+      let r = await fillCell(again, c.value);
+      // IRIS can redraw a line a moment after a box was typed and drop the value (s.155 rent, live 19 Dec 2026:
+      // the box turned green, then went empty, so the tax beside it was refused: "enter the taxable value first").
+      // Before typing the next box on the same line, wait for that and type it again.
+      const next = step.cells[ci + 1];
+      if (r.ok && next && next.code && next.code === c.code && !engine.testMode) {
+        await sleep(1500);
+        if (!kept(again(), c.value)) r = await fillCell(again, c.value);
+        if (r.ok && !kept(again(), c.value)) r = { ok: false, input: again() };
+      }
       if (r.input) mark(r.input, r.ok);
       report.push({ ok: r.ok, label: c.label, value: c.value,
         why: r.ok ? "" : r.locked ? "IRIS has locked this box" : "IRIS did not keep the value" });
+      if (r.ok) typed.push({ c, again, entry: report[report.length - 1] });
+      else if (c.code && next && next.code === c.code && !r.locked) emptyLine.add(c.code);
+    }
+    // Once the screen has settled, check every typed box once more and retype any IRIS emptied
+    if (typed.length && !engine.testMode) {
+      await sleep(1500);
+      for (const t of typed) {
+        if (kept(t.again(), t.c.value)) continue;
+        const r = await fillCell(t.again, t.c.value);
+        if (r.input) mark(r.input, r.ok);
+        if (!r.ok) Object.assign(t.entry, { ok: false, why: "IRIS emptied the box after it was typed" });
+      }
     }
     for (const e of step.entries || []) {
       ctx.onProgress && ctx.onProgress(report, e.label);
