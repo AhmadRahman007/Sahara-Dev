@@ -92,7 +92,7 @@
    }
   ]
  },
- "wealth": {
+ "wealth": {"previous_net_assets": 6380400, 
   "assets": [
    {
     "head": "cash",

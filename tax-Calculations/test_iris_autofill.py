@@ -505,3 +505,11 @@ def test_sold_property_register_line_keeps_its_cost_and_is_not_added_twice():
     assert all(k in {d["key"] for d in p["details"]} for k in reg["seen"])
     owned = next(e for e in entries(p) if e["label"] == "Property: Plot")
     assert owned["target"] == "none" and owned["seen"]
+
+
+def test_703002_is_last_years_net_assets():
+    wealth = copy.deepcopy(GOLDEN["wealth"])
+    wealth["previous_net_assets"] = 6_480_400
+    p, r = plan({"wealth": wealth, "confirmed": True})
+    cells = [c for s in p["steps"] for c in s["cells"] if c.get("code") == "703002"]
+    assert cells and cells[0]["value"] == 6_480_400

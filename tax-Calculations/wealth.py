@@ -40,6 +40,7 @@ confirm the exact labels on IRIS.
 """
 from dataclasses import dataclass, field
 from decimal import Decimal
+from typing import Optional
 
 from calculator import Result, TaxCase, fmt, rs
 
@@ -122,6 +123,9 @@ class WealthInput:
     other_inflows: Decimal = ZERO                  # anything else that came in and is not income
     gifts_given: Decimal = ZERO
     other_outflows: Decimal = ZERO
+    # Net assets on last year's wealth statement. When given, the reconciliation starts from it (IRIS 703002)
+    # instead of from the sum of the 30 June 2025 values. May be below zero.
+    previous_net_assets: Optional[Decimal] = None
 
     def __post_init__(self):
         for item in self.assets:
@@ -176,6 +180,12 @@ def reconcile_wealth_statement(case: TaxCase, result: Result, w: WealthInput) ->
     declared = close_assets - close_liab
     steps.append(f"Opening net assets (30 June 2025): {fmt(open_assets)} assets - {fmt(open_liab)} liabilities "
                  f"= {fmt(opening)}")
+    if w.previous_net_assets is not None:
+        previous = Decimal(str(w.previous_net_assets))
+        if previous != opening:
+            steps.append(f"Last year's wealth statement says {fmt(previous)}; the reconciliation starts from that "
+                         f"figure, as IRIS does (703002)")
+        opening = previous
 
     # Gains and losses on assets sold
     gains = losses = ZERO

@@ -334,3 +334,52 @@ def test_sold_property_dates_are_checked_and_reach_the_calculation():
     assert ok["status"] == "calculated"
     line = next(ft for ft in ok["tax"]["final_taxes"] if ft["label"].startswith("Property gain"))
     assert float(line["rate"]) == 0
+
+
+# --- last year's net assets (IRIS 703002) -------------------------------------------------------
+def _with_previous(value):
+    d = copy.deepcopy(GOLDEN)
+    if value is None:
+        d["wealth"].pop("previous_net_assets", None)
+    else:
+        d["wealth"]["previous_net_assets"] = value
+    return d
+
+
+def test_filed_last_year_needs_last_years_net_assets():
+    r = go(_with_previous(None))
+    assert "wealth.previous_net_assets" in fields(r["wealth_missing"])
+    assert r["wealth"] is None  # no reconciliation until it is given
+
+
+def test_not_filed_last_year_does_not_ask_for_it():
+    d = _with_previous(None)
+    d["answers"]["filed_last_year"] = False
+    d["answers"].pop("filed_on_time", None)
+    r = go(d)
+    assert "wealth.previous_net_assets" not in fields(r["wealth_missing"])
+    assert r["wealth"]["status"] == "balanced"
+
+
+def test_matching_previous_net_assets_changes_nothing():
+    r = go(_with_previous(6_380_400))
+    assert r["wealth"]["status"] == "balanced" and r["wealth"]["opening_net_assets"] == 6_380_400
+    assert "wealth.previous_net_assets" not in fields(r["warnings"])
+
+
+def test_different_previous_net_assets_warns_and_starts_from_last_years_figure():
+    # Last year's statement said 6,480,400: an asset worth 100,000 is missing from the 30 June 2025 values.
+    r = go(_with_previous(6_480_400))
+    assert "wealth.previous_net_assets" in fields(r["warnings"])
+    w = next(x for x in r["warnings"] if x["field"] == "wealth.previous_net_assets")
+    assert "more by Rs 100,000" in w["message"]
+    # IRIS starts from 703002, so SAHARA does too: the 100,000 now shows as a gap to explain
+    assert r["wealth"]["opening_net_assets"] == 6_480_400
+    assert r["wealth"]["gap"] == -100_000 and r["wealth"]["status"] != "balanced"
+    assert any("Last year's wealth statement says" in s for s in r["wealth"]["steps"])
+
+
+def test_previous_net_assets_may_be_below_zero():
+    r = go(_with_previous(-250_000))
+    assert r["wealth"]["opening_net_assets"] == -250_000
+    assert "less by Rs 6,630,400" in next(x for x in r["warnings"] if x["field"] == "wealth.previous_net_assets")["message"]

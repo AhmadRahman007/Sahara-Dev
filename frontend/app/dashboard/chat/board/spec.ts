@@ -34,6 +34,10 @@ export interface FieldSpec {
   when?: (item: Obj) => boolean;
   /** Wide field (takes the full row). */
   wide?: boolean;
+  /** An amount that may be below zero (net assets when debts were more than assets). */
+  signed?: boolean;
+  /** Required only when this returns true for the user's answers (overrides `optional`). */
+  requiredWhen?: (answers: Answers) => boolean;
 }
 
 export interface GroupBlock {
@@ -600,13 +604,30 @@ export const SECTIONS: SectionSpec[] = [
     docs: [
       { name: "Your balanced wealth statement from Nisaab", why: "Nisaab balances it from your bank statements and sends it here" },
       { name: "Bank statements, July 2025 to June 2026", why: "Balances on both dates, for every account", reader: "bank-statement" },
-      { name: "Last year's wealth statement", why: "Your 30 June 2025 figures must match it" },
+      { name: "Last year's wealth statement", why: "Its net assets figure is where IRIS starts this year's statement" },
     ],
     show: always,
     blocks: [
       { type: "action", id: "nisaab" },
       { type: "action", id: "bank-statement" },
       { type: "action", id: "assets-from-answers" },
+      {
+        type: "group",
+        path: "wealth",
+        title: "Last year's wealth statement",
+        note: "IRIS starts this year's wealth statement from last year's net assets (line 703002), so it must be the figure you declared. Your 30 June 2025 values below are checked against it. Didn't file last year? Leave it empty: your 30 June 2025 values are your first declaration.",
+        fields: [
+          {
+            key: "previous_net_assets",
+            label: "Net assets on 30 June 2025, as on last year's wealth statement",
+            kind: "amount",
+            signed: true,
+            requiredWhen: (a) => a.filed_last_year === true,
+            wide: true,
+            hint: "IRIS: last year's return → Wealth Statement → Net Assets Current Year. Below zero if your debts were more than your assets.",
+          },
+        ],
+      },
       {
         type: "list",
         path: "wealth.assets",

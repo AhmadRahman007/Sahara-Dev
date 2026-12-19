@@ -14,11 +14,11 @@ interface Props {
   showEmpty?: boolean;
 }
 
-function AmountInput({ id, value, onChange, invalid }: { id: string; value: unknown; onChange: (v: unknown) => void; invalid: boolean }) {
+function AmountInput({ id, value, onChange, invalid, signed = false }: { id: string; value: unknown; onChange: (v: unknown) => void; invalid: boolean; signed?: boolean }) {
   const n = amountValue(value);
   const [text, setText] = useState<string | null>(null); // what's typed while the field has focus
   const shown = text ?? (n === undefined ? "" : formatRs(n));
-  const bad = text !== null && text.trim() !== "" && parseAmount(text) === undefined;
+  const bad = text !== null && text.trim() !== "" && parseAmount(text, signed) === undefined;
   return (
     <div className={`${styles.amount} ${invalid || bad ? styles.inputInvalid : ""}`}>
       <span className={styles.amountPrefix} aria-hidden>
@@ -35,7 +35,7 @@ function AmountInput({ id, value, onChange, invalid }: { id: string; value: unkn
         onFocus={() => setText(n === undefined ? "" : formatRs(n))}
         onChange={(e) => {
           setText(e.target.value);
-          const parsed = parseAmount(e.target.value);
+          const parsed = parseAmount(e.target.value, signed);
           if (e.target.value.trim() === "") onChange(undefined);
           else if (parsed !== undefined) onChange(parsed); // typing replaces a document reading
         }}
@@ -55,7 +55,7 @@ export default function Field({ field, value, onChange, issues = [], showEmpty }
   let control: React.ReactNode;
   switch (field.kind) {
     case "amount":
-      control = <AmountInput id={id} value={value} onChange={onChange} invalid={!!flagged} />;
+      control = <AmountInput id={id} value={value} onChange={onChange} invalid={!!flagged} signed={field.signed} />;
       break;
     case "int":
       control = (

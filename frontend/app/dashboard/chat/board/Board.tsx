@@ -22,6 +22,7 @@ import {
   groupOn,
   issueIndex,
   issuesFor,
+  isOptional,
   listMin,
   pathKey,
   removeAt,
@@ -182,7 +183,7 @@ export default function Board({ answers, draft, onDraft, missing, errors, warnin
           return (
             <Field
               key={pathKey(path)}
-              field={f}
+              field={{ ...f, optional: isOptional(f, answers) }}
               value={item[f.key]}
               onChange={(v) => set(path, v)}
               issues={byField.get(pathKey(path))}

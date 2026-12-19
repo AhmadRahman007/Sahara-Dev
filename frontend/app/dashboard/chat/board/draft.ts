@@ -80,11 +80,11 @@ export function formatRs(n: number): string {
   return n.toLocaleString("en-US", { maximumFractionDigits: 2 });
 }
 
-/** "3,060,000" / "Rs. 3060000.00" -> 3060000; anything else -> undefined. */
-export function parseAmount(s: string): number | undefined {
+/** "3,060,000" / "Rs. 3060000.00" -> 3060000; anything else -> undefined. A minus sign only when `signed`. */
+export function parseAmount(s: string, signed = false): number | undefined {
   const cleaned = s.replace(/rs\.?|pkr|,|\s/gi, "");
   if (!cleaned) return undefined;
-  if (!/^\d+(\.\d{0,2})?$/.test(cleaned)) return undefined;
+  if (!(signed ? /^-?\d+(\.\d{0,2})?$/ : /^\d+(\.\d{0,2})?$/).test(cleaned)) return undefined;
   return Number(cleaned);
 }
 
@@ -113,13 +113,18 @@ export interface Progress {
   total: number;
 }
 
+/** Is this field optional for these answers? (`requiredWhen` decides when it is set.) */
+export function isOptional(f: FieldSpec, answers: Answers): boolean {
+  return f.requiredWhen ? !f.requiredWhen(answers) : !!f.optional;
+}
+
 /** Required fields filled vs. required fields shown, for one section (worked out in the browser). */
 export function sectionProgress(section: SectionSpec, draft: Obj, answers: Answers): Progress {
   let done = 0;
   let total = 0;
   const count = (fields: FieldSpec[], item: Obj) => {
     for (const f of visibleFields(fields, item)) {
-      if (f.optional) continue;
+      if (isOptional(f, answers)) continue;
       total += 1;
       if (!isEmpty(f, item[f.key])) done += 1;
     }

@@ -136,7 +136,8 @@
       "annuity_insurance_other": 0,
       "other": 480000,
       "family_contribution": 0
-    }
+    },
+    "previous_net_assets": 6380400
   },
   "confirmed": true
 }

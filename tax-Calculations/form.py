@@ -66,8 +66,17 @@ class Amount(_Strict):
         return v
 
 
+class SignedAmount(Amount):
+    """An amount that may be below zero: net assets, when debts were more than assets."""
+    value: Decimal
+
+
 Amt = Optional[Amount]          # None = not answered
 ZERO = Decimal("0")
+
+
+def _rs(n: Decimal) -> str:
+    return f"Rs {'-' if n < 0 else ''}{abs(n):,.0f}"
 
 
 def val(a: Amt) -> Decimal:
@@ -291,6 +300,9 @@ class WealthForm(_Strict):
     expenses: ExpensesForm = ExpensesForm()
     other_inflows: Amt = None
     other_outflows: Amt = None
+    # "Net Assets Current Year" on last year's wealth statement (30 June 2025). IRIS's 703002 is this figure,
+    # so the reconciliation starts from it; the 30 June 2025 values above are checked against it.
+    previous_net_assets: Optional[SignedAmount] = None
 
 
 class TaxForm(_Strict):
@@ -712,6 +724,24 @@ def _check_wealth_section(form, c):
         if x.closing is None:
             miss(f"{p}.closing", f"{name}: amount owed on 30 June 2026; 0 if repaid.")
 
+    # Last year's net assets: IRIS starts the reconciliation from it (703002), so it must be last year's figure.
+    if form.answers.filed_last_year:
+        if w.previous_net_assets is None:
+            miss("wealth.previous_net_assets",
+                 "Net assets on last year's wealth statement: copy 'Net Assets Current Year' from your 2025 "
+                 "return (IRIS: last year's return, Wealth Statement). IRIS starts this year's wealth "
+                 "statement from it.")
+        elif all(a.opening is not None for a in w.assets) and all(x.opening is not None for x in w.liabilities):
+            from_items = sum((val(a.opening) for a in w.assets), ZERO) - \
+                sum((val(x.opening) for x in w.liabilities), ZERO)
+            diff = w.previous_net_assets.value - from_items
+            if abs(diff) >= 1:
+                c.warn("wealth.previous_net_assets",
+                       f"Last year's wealth statement says {_rs(w.previous_net_assets.value)}, but your 30 June 2025 "
+                       f"values add up to {_rs(from_items)} ({'more' if diff > 0 else 'less'} by {_rs(abs(diff))}). "
+                       f"SAHARA and IRIS use last year's figure. Check the 30 June 2025 values for an asset or "
+                       f"debt that is missing, or a cost that differs from last year.")
+
     for code, label in EXPENSE_HEADS.items():
         if getattr(w.expenses, code) is None:
             miss(f"wealth.expenses.{code}", f"Personal expenses for the year: {label}; enter 0 if none.")
@@ -813,6 +843,8 @@ def convert_form_to_wealth_input(form: TaxForm) -> WealthInput:
         gifts_given=val(g.gifts_given) if form.answers.gifts else ZERO,
         remittances=val(oi.remittances) if form.answers.other_income else ZERO,
         other_inflows=val(w.other_inflows), other_outflows=val(w.other_outflows),
+        previous_net_assets=(w.previous_net_assets.value
+                             if w.previous_net_assets is not None and form.answers.filed_last_year else None),
     )
 
 
