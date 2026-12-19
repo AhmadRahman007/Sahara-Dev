@@ -137,6 +137,12 @@
   async function fill(part) {
     $("go").disabled = $("rest").disabled = true;
     try {
+      let before = "";
+      window.SaharaFiller.onPause = (paused) => {
+        if (paused) { before = $("status").textContent;
+          $("status").textContent = "Paused: IRIS's lists don't work while this tab is hidden. SAHARA carries on when you come back to this tab."; }
+        else $("status").textContent = before;
+      };
       const report = await window.SaharaFiller.fillAll(plan, showReport, currentDetails(), part);
       if (window.SaharaFiller.onSourcesScreen()) {
         showReport(report, "Sources ticked. Now click 'Start Return Filling' (minimise this panel if it covers it).");

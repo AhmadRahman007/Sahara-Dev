@@ -13,6 +13,20 @@
   const norm = (s) => (s || "").replace(/\s+/g, " ").trim();
   const digits = (s) => (s || "").replace(/[^0-9]/g, "");
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  // Chrome slows a hidden tab down, and IRIS's lists and calendars then don't open or close (live 19 Dec 2026: the
+  // user switched tabs and a property dialog's City stayed empty). Wait while the tab is hidden, then give IRIS a
+  // moment once it is back.
+  async function awake() {
+    const d = engine.doc;
+    if (!d || !d.hidden || engine.testMode) return;
+    engine.onPause && engine.onPause(true);
+    await new Promise((r) => {
+      const go = () => { if (!d.hidden) { d.removeEventListener("visibilitychange", go); r(); } };
+      d.addEventListener("visibilitychange", go);
+    });
+    engine.onPause && engine.onPause(false);
+    await sleep(800);
+  }
   const FORBIDDEN = /^(submit|save|start return filling|pay|verify)$/i;
 
   const engine = {
@@ -133,6 +147,7 @@
   }
 
   async function fillCell(getInput, value) {
+    await awake();
     await unfold(getInput());
     for (let attempt = 0; attempt < 3; attempt++) {
       if (attempt) await sleep(engine.testMode ? 0 : 900);
@@ -423,6 +438,7 @@
   // Fill a dialog's fields: typed boxes, lists picked by their text, lookups (IBAN / CNIC search icon)
   async function fillDialogFields(dlg, fields, e, report) {
     for (const f of fields) {
+      await awake();
       // Looked up again for every field: picking a list can swap the boxes after it (live 19 Dec 2026: choosing the
       // land area unit replaces the Land Area box with one for that unit, formcontrolname "marla"; typing into the
       // box found before the pick went nowhere, silently)
@@ -555,6 +571,7 @@
         report.push({ ok: false, label: e.label, why: "no Add button for this line" });
         return;
       }
+      await awake();
       safeClick(btn);
       const dlg = await waitFor(dialogEl, (e.dialog?.title || "the") + " dialog");
       await fillDialogFields(dlg, fields, e, report);
@@ -681,6 +698,7 @@
 
   // ── One plan step: go to its screen, add picker rows, fill cells, then the dialog lines ──
   async function runStep(step, report, ctx = {}) {
+    await awake();
     await gotoScreen(step.screen);
     for (const add of [step.add, ...(step.add_more || [])]) if (add) await addViaPicker(add, report);
     const seen = {};
@@ -900,7 +918,7 @@
 
   Object.assign(engine, {
     norm, setValue, typeValue, verifyAll, rowByCode, rowsByDesc, cellOf, gotoScreen, addViaPicker, addButtonFor,
-    runStep, runEntry, rowsByCode, rowHaving, resolveFields, pickBand, resolvePlan, chooseOption, ownerRow, childRows, rowDesc, fillCell, unfold, context, fillSources, fillAll, isAssetStep, soldAndGone, onSourcesScreen, safeClick,
+    runStep, runEntry, rowsByCode, rowHaving, resolveFields, pickBand, resolvePlan, chooseOption, ownerRow, childRows, rowDesc, fillCell, unfold, awake, context, fillSources, fillAll, isAssetStep, soldAndGone, onSourcesScreen, safeClick,
   });
   root.SaharaFiller = engine;
 })(typeof window !== "undefined" ? window : globalThis);
