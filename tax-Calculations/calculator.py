@@ -752,9 +752,8 @@ def _calculate(case: TaxCase, exclude_salary: Decimal = Decimal("0")) -> Result:
                         f"{rate}% (not less than 15%)")
             else:
                 why += ", and you were not on the Active Taxpayers List on the date of sale (slab rates, at least 15%)"
-        elif not pr.on_atl:
-            notes.append(f"You were not on the Active Taxpayers List when you sold {name}. The rate used is the "
-                         "filer's rate by holding period; check with a tax adviser whether a higher rate applies.")
+        # Bought on or before 30 June 2024: Division VIII's holding-period table applies whether or not the seller is
+        # on the ATL (checked with Vakil, 19 Dec 2026)
         finals.append(FinalTaxLine(f"Property gain on {name} (s.37(1A))", gain, rate, cgt, Decimal("0"), cgt))
         steps.append(f"{name}: sold for {fmt(pr.sale_price)} - cost {fmt(pr.cost)} = gain {fmt(gain)}; "
                      f"{why}, so {rate}% = {fmt(cgt)} (s.37(1A), taxed separately)")
