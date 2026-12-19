@@ -422,7 +422,20 @@
         report.push({ ok: false, label: e.label, why: "dialog field '" + (f.label ?? "#" + f.pos) + "' not found" });
         continue;
       }
-      if (c.input.disabled || c.input.readOnly) continue;  // IRIS fills it itself (name from CNIC, bank from IBAN)
+      if (c.input.disabled || c.input.readOnly) {
+        // Locked. Either IRIS fills it itself (name from CNIC, bank from IBAN), or it unlocks a moment after the box
+        // before it is chosen (Land area after its unit, 19 Dec 2026): give it up to 3 s, never skip silently.
+        if (!f.value) continue;
+        await waitFor(() => !c.input.disabled && !c.input.readOnly, "'" + c.label + "' to unlock",
+          engine.testMode ? 100 : 3000).catch(() => null);
+        if (c.input.disabled || c.input.readOnly) {
+          if (!c.input.value.trim()) {
+            report.push({ ok: false, label: e.label, why: "IRIS kept '" + c.label + "' locked and empty, so " +
+              (f.value || "it") + " could not be typed" });
+          }
+          continue;
+        }
+      }
       if (f.value && c.input.classList.contains("mat-datepicker-input")) {
         // IRIS's date boxes turn red on a typed DD/MM/YYYY; picked from the calendar they save (live 6 Dec 2026)
         if (!(await pickDate(c.input, f.value))) {

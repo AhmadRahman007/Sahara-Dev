@@ -31,6 +31,7 @@ The extension never clicks Save or Submit on the return.
 """
 from __future__ import annotations
 
+import re
 from typing import Any, Optional
 
 from decimal import Decimal
@@ -135,6 +136,24 @@ PROPERTY_SUBTYPE = {"plot": "Open Plot", "house": "Constructed Property", "flat"
 def _veh(form: TaxForm, i: int, attr: str) -> str:
     """What the board has for vehicle i (registration no., make, model), or "" so the extension asks."""
     return getattr(form.vehicles[i], attr, "") if 0 <= i < len(form.vehicles) else ""
+
+
+# Short names people use for their account -> the bank's name (first match wins; longer names first)
+BANKS = [("bank al habib", "Bank Al Habib"), ("habib metro", "Habib Metropolitan Bank"), ("meezan", "Meezan Bank"),
+         ("hbl", "HBL"), ("habib bank", "HBL"), ("ubl", "UBL"), ("united bank", "UBL"), ("mcb", "MCB Bank"),
+         ("allied", "Allied Bank"), ("abl", "Allied Bank"), ("alfalah", "Bank Alfalah"), ("askari", "Askari Bank"),
+         ("faysal", "Faysal Bank"), ("standard chartered", "Standard Chartered"), ("scb", "Standard Chartered"),
+         ("national bank", "National Bank of Pakistan"), ("nbp", "National Bank of Pakistan"),
+         ("bank of punjab", "The Bank of Punjab"), ("bop", "The Bank of Punjab"), ("soneri", "Soneri Bank"),
+         ("js bank", "JS Bank"), ("dubai islamic", "Dubai Islamic Bank"), ("bankislami", "BankIslami"),
+         ("bank islami", "BankIslami"), ("al baraka", "Al Baraka Bank"), ("silk", "Silkbank"), ("sindh bank", "Sindh Bank"),
+         ("nayapay", "NayaPay"), ("sadapay", "SadaPay"), ("jazzcash", "JazzCash"), ("easypaisa", "Easypaisa")]
+
+
+def _bank_name(desc: str) -> str:
+    """The bank named in SAHARA's description of the account ("Meezan salary account" -> Meezan Bank), if any."""
+    d = " " + re.sub(r"[^a-z ]", " ", desc.lower()) + " "
+    return next((name for short, name in BANKS if f" {short} " in d or (len(short) > 4 and short in d)), "")
 
 
 def _property_of(form: TaxForm, desc: str):
@@ -627,9 +646,16 @@ def _wealth_steps(form: TaxForm, wealth: dict, step, entry, ask, manual: list[st
                 fin_items.append(FIN_ITEMS["7030"])
                 iban = ask(f"asset_{i}_iban", f"{desc}: IBAN or mobile wallet number",
                            "24 characters, e.g. PK36MEZN0001234567890123. IRIS fills the title and bank from it")
+                # IRIS fills Account Title and Bank Name from the IBAN; when its lookup finds nothing it leaves them
+                # empty and ADD stays off (19 Dec 2026), so SAHARA types them where IRIS leaves the boxes open
+                title = ask(f"asset_{i}_title", f"{desc}: account title (the name on the account)",
+                            "As your bank shows it", optional=True)
+                bank = ask(f"asset_{i}_bank", f"{desc}: bank name", "e.g. Meezan Bank",
+                           default=_bank_name(desc), optional=True)
                 entries.append(entry(
                     f"Bank account: {desc}", "Bank Account",
-                    [_f("IBAN/Mobile Wallet No.", detail=iban, lookup=True)],
+                    [_f("IBAN/Mobile Wallet No.", detail=iban, lookup=True), _f("Account Title", detail=title),
+                     _f("Bank Name", detail=bank)],
                     [_cell(None, 0, closing, f"Bank account: {desc}")], code="7030"))
             else:
                 fin_items.append(FIN_ITEMS["7012"])

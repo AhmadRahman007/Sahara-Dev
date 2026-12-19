@@ -561,3 +561,15 @@ def test_a_vehicle_sold_above_cost_goes_under_adjustments_in_inflows():
     # a property's gain is declared on Capital Gain 4042, not here
     p2, _ = sold_plot_plan()
     assert not any(e["label"] == "Gain on vehicles sold" for e in entries(p2))
+
+
+def test_bank_account_dialog_also_carries_title_and_bank_name():
+    # 19 Dec 2026: with an IBAN IRIS's lookup did not find, Account Title and Bank Name stayed empty and ADD stayed off
+    w = copy.deepcopy(FULL["wealth"])
+    w["assets"][0]["description"] = "Meezan salary account"
+    p, _ = full_plan({"wealth": w})
+    e = next(e for e in entries(p) if e["label"].startswith("Bank account"))
+    assert [f["label"] for f in e["dialog"]["fields"]] == ["IBAN/Mobile Wallet No.", "Account Title", "Bank Name"]
+    d = {x["key"]: x for x in p["details"]}
+    assert d["asset_0_bank"]["default"] == "Meezan Bank" and d["asset_0_bank"]["optional"]
+    assert d["asset_0_title"]["optional"]          # IRIS fills it from a real IBAN, so it is not required
