@@ -603,3 +603,12 @@ def test_rent_goes_on_the_property_the_user_named():
     p, _ = _rent_plan(rent_property="Plot")
     e = next(e for e in entries(p) if e["label"].startswith("Rent received"))
     assert e["label"] == "Rent received: Plot"
+
+
+def test_rent_repairs_allowance_is_explained_under_inflows():
+    # 19 Dec 2026: IRIS declares rent less its one-fifth repairs allowance as income, but the 144,000 was never
+    # spent; it stayed in the bank and IRIS left 144,000 unreconciled
+    p, _ = _rent_plan()
+    e = next(e for e in entries(p) if e["label"] == "Rent kept but not taxed (repairs allowance)")
+    assert e["dialog"]["title"] == "Adjustments in Inflows" and e["code"] == "7034"
+    assert [c["value"] for c in e["cells"]] == [144000]

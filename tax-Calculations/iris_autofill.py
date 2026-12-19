@@ -853,6 +853,25 @@ def _wealth_steps(form: TaxForm, wealth: dict, step, entry, ask, manual: list[st
         rec_entries.append(entry(
             "Gain on vehicles sold", "Adjustments in Inflows", [_f("Description", f"Gain on sale of {what} (not income)")],
             [_cell(None, 0, gain, f"Gain on sale of {what}")], code="7034", confirm="user"))
+    # - rent: IRIS declares the rent less the one-fifth repairs allowance (2031) as income, but that allowance is
+    #   not money spent; the cash is still in the bank, so IRIS shows it as unexplained (live 19 Dec 2026: 144,000
+    #   left on 720,000 rent). Same for admin costs above the 4% cap: spent, but not deducted.
+    rent = form.other_income.rent if form.other_income else None
+    rent_v = _n(val(rent.rent_received)) if rent else 0
+    if rent_v:
+        spent = sum(_n(val(x)) for x in (rent.property_tax, rent.insurance, rent.loan_profit, rent.admin_costs,
+                                         rent.other_deductions))
+        admin = min(val(rent.admin_costs) or 0, val(rent.rent_received) * T.RENT_ADMIN_CAP_PCT / 100)
+        allowed = (rent_v * T.RENT_REPAIRS_FRACTION + val(rent.property_tax) + val(rent.insurance)
+                   + val(rent.loan_profit) + admin + val(rent.other_deductions))
+        declared = max(rent_v - allowed, 0)
+        extra = _n(rent_v - spent - declared)
+        if extra > 0:
+            rec_entries.append(entry(
+                "Rent kept but not taxed (repairs allowance)", "Adjustments in Inflows",
+                [_f("Description", "Repairs allowance on rent (one-fifth), deducted but not spent")],
+                [_cell(None, 0, extra, "Repairs allowance on rent (one-fifth), not spent")],
+                code="7034", confirm="user"))
     taxed_loans = sum(r.amount for r in convert_form_to_tax_case(form).receipts if r.kind == "loan" and r.taxable_reason())
     still_owed = sum(_n(x["closing"]) for x in wealth.get("liabilities_by_head", {}).values())
     if taxed_loans and still_owed:
