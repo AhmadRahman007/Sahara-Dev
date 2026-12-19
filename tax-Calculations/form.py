@@ -1047,9 +1047,10 @@ def process_tax_return(form: TaxForm) -> dict:
     if form.answers.other_income and oi and oi.capital_losses:
         total = sum(val(cl.amount) for cl in oi.capital_losses)
         out["tax"]["notes"].append(
-            f"Capital losses from earlier years (Rs {_rs(total)}) are carried to IRIS (Capital Gain > Adjustments), "
-            "which sets them against this year's capital gains (s.59). This calculation does not include that "
-            "set-off yet, so IRIS's tax on your gains may be lower.")
+            f"Capital losses from earlier years (Rs {_rs(total)}) go on IRIS (Capital Gain > Adjustments) and are "
+            "carried forward (s.59). IRIS sets them only against capital gains taxed at normal rates, not against "
+            "shares (s.37A) or property (s.37(1A)) gains, which have their own rates (checked live, 19 Dec 2026), so "
+            "they do not change this year's tax.")
     if not c.wealth_missing:
         out["wealth"] = _plain(reconcile_wealth_statement(case, result, convert_form_to_wealth_input(form)))
     from iris import build_iris_draft      # the IRIS filing draft, built from the figures above

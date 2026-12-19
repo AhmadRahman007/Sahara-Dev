@@ -405,8 +405,8 @@ def build_iris_autofill_plan(form: TaxForm, result: dict) -> dict:
         step(["Capital Gain", "Adjustments"], "Capital losses from earlier years (s.59)", [
             _cell(f"4099{cl.tax_year % 100:02d}", 0, _n(val(cl.amount)),
                   f"Unadjusted capital loss from tax year {cl.tax_year}") for cl in losses])
-        manual.append("Capital losses from earlier years: SAHARA puts them on Capital Gain > Adjustments. After "
-                      "Calculate, check which gain IRIS sets them against; SAHARA's own tax does not use them yet")
+        manual.append("Capital losses from earlier years: SAHARA puts them on Capital Gain > Adjustments; IRIS "
+                      "keeps them for gains taxed at normal rates, so shares and property tax stay as they are")
 
     # ── Tax chargeable: deductible allowances ──
     allow_items, allow_cells, allow_entries = [], [], []
