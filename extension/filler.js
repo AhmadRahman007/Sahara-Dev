@@ -410,8 +410,11 @@
       // box found before the pick went nowhere, silently)
       const controls = dialogControls(dlg);
       const typeable = controls.filter((c) => c.input && !c.select);
-      const c = f.label != null
-        ? controls.find((x) => x.label.toLowerCase() === norm(f.label).toLowerCase())
+      // (by its label; IRIS sometimes adds a note to it, e.g. "Name (Unverified)" in the Gift dialog, 19 Dec 2026)
+      const want = f.label != null ? norm(f.label).toLowerCase() : null;
+      const c = want != null
+        ? controls.find((x) => x.label.toLowerCase() === want) ||
+          controls.find((x) => x.label.toLowerCase().startsWith(want + " ("))
         : typeable[f.pos];
       if (c && c.select) {
         // A list (property type, province, district ...): open it and click the option with that text.
@@ -452,7 +455,8 @@
         if (f.label != null && !f.lookup && !engine.testMode) {
           // Did it land in the box IRIS shows? (the box may have been swapped while typing): retry once, then say so
           await sleep(200);
-          const now = () => dialogControls(dlg).find((x) => x.label.toLowerCase() === norm(f.label).toLowerCase());
+          const now = () => dialogControls(dlg).find((x) => x.label.toLowerCase() === want) ||
+            dialogControls(dlg).find((x) => x.label.toLowerCase().startsWith(want + " ("));
           let box = now();
           if (box?.input && !box.input.value.trim()) { setText(box.input, f.value); await sleep(200); box = now(); }
           if (box?.input && !box.input.value.trim()) {

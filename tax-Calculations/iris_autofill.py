@@ -307,10 +307,16 @@ def build_iris_autofill_plan(form: TaxForm, result: dict) -> dict:
             manual.append("Property: the rented property must be in the Wealth Statement (Immovable Properties) "
                           "first; then Property → Receipts/Deductions → + Property, pick it and enter the rent "
                           "received" + (f" ({_n(val(rent.rent_received)):,})" if rent else ""))
+    def rent_tax_step():
+        # IRIS takes the s.155 rent only once the rent line (2001) exists ("Please enter the taxable value before
+        # entering the tax", live 19 Dec 2026), so with a wealth statement this step comes after the rent step
         step(["Property", "Tax Deductions"], "Tax deducted on rent (s.155)", [
             _cell("64080001", 0, val(rent.rent_received) if rent else 0, "Rent of immovable property u/s 155: rent"),
             _cell("64080001", 1, tax["rent_tax_deducted"], "Rent of immovable property u/s 155: tax deducted"),
         ])
+    rent_after = bool(TILE_PROPERTY in sources and wealth and form.wealth and rent and val(rent.rent_received))
+    if TILE_PROPERTY in sources and not rent_after:
+        rent_tax_step()
 
     # ── Other sources: gifts / loans taxed as income (s.39) ──
     # A plain row added through + Other Income (live 4 Dec 2026): the amount goes in Total Amount
@@ -490,8 +496,9 @@ def build_iris_autofill_plan(form: TaxForm, result: dict) -> dict:
         sold_props, owned_props = _wealth_steps(form, wealth, step, entry, ask, manual)
         for i, desc, pf in sold_props:
             _sold_property_step(tax, i, desc, pf, step, entry, ask, manual)
-        if TILE_PROPERTY in sources and rent and val(rent.rent_received):
+        if rent_after:
             _rent_step(form, rent, owned_props, step, entry, manual)
+            rent_tax_step()
     elif any(p.state == "sold" for p in form.properties):
         manual.append("Property sold: add it in Wealth Statement → Immovable Properties (Add Property), then on "
                       "Capital Gain → 4042 → Select Property pick it and enter the sale value")
@@ -526,7 +533,15 @@ def _rent_step(form: TaxForm, rent, owned: list, step, entry, manual: list[str])
     out (by its house no. and sector) and presses ADD. IRIS adds "Rent Received or Receivable - <property>" with an
     open Total Amount box (live 6 Dec 2026), which SAHARA fills. The 1/5th for repairs (2031) IRIS works out."""
     amount = _n(val(rent.rent_received))
-    one = owned[0] if len(owned) == 1 else None
+    # Which property is rented out: the one the user named, else the only one, else the only one held all year
+    # (a property bought this year is rarely the rented one); otherwise the user picks it
+    named = _property_of(form, rent.property) if (rent.property or "").strip() else None
+    one = next((o for o in owned if named is not None and _property_of(form, o[1]) is named), None)
+    if not one and len(owned) == 1:
+        one = owned[0]
+    if not one and not (rent.property or "").strip():
+        whole_year = [o for o in owned if (_property_of(form, o[1]) or None) and _property_of(form, o[1]).state == "owned"]
+        one = whole_year[0] if len(whole_year) == 1 else None
     which = one[1] if one else "the property you rent out"
     e = entry(f"Rent received: {which}", "Select Property", [],
               [_cell(None, 0, amount, "Rent received (2001)")], code="2001", open_="+ Property", confirm="user")

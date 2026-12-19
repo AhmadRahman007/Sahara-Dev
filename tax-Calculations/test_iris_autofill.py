@@ -573,3 +573,33 @@ def test_bank_account_dialog_also_carries_title_and_bank_name():
     d = {x["key"]: x for x in p["details"]}
     assert d["asset_0_bank"]["default"] == "Meezan Bank" and d["asset_0_bank"]["optional"]
     assert d["asset_0_title"]["optional"]          # IRIS fills it from a real IBAN, so it is not required
+
+
+def _rent_plan(rent_property=""):
+    w = copy.deepcopy(FULL["wealth"])
+    w["assets"].append({"head": "property", "description": "House F-10", "opening": 18000000, "closing": 18000000})
+    w["assets"][0]["closing"] = w["assets"][0]["closing"] + 720000 - 36000
+    w["previous_net_assets"] = w["previous_net_assets"] + 18000000
+    props = FULL["properties"] + [{"label": "House F-10", "kind": "house", "state": "owned", "cost": 18000000,
+                                   "plot_no": "12", "sector": "F-10/2"}]
+    oi = copy.deepcopy(FULL["other_income"])
+    oi["rent"] = {"rent_received": 720000, "tax_deducted_by_tenant": 36000, "property": rent_property}
+    return full_plan({"wealth": w, "properties": props, "other_income": oi})
+
+
+def test_rent_tax_s155_comes_after_the_rent_line_and_the_rented_house_is_picked():
+    # 19 Dec 2026: s.155 typed before the rent line existed ("enter the taxable value first"); with a bought plot
+    # and an owned house, the rent pick was left to the user
+    p, _ = _rent_plan()
+    titles = [s["title"] for s in p["steps"]]
+    assert titles.index("Tax deducted on rent (s.155)") > titles.index("Rent received and its deductions")
+    e = next(e for e in entries(p) if e["label"].startswith("Rent received"))
+    assert e["label"] == "Rent received: House F-10"
+    i = next(i for i, a in enumerate(FULL["wealth"]["assets"] + [None]) if a is None)   # House F-10's index
+    assert e["dialog"]["pick"] == [f"property_{i}_no", f"property_{i}_sector"]
+
+
+def test_rent_goes_on_the_property_the_user_named():
+    p, _ = _rent_plan(rent_property="Plot")
+    e = next(e for e in entries(p) if e["label"].startswith("Rent received"))
+    assert e["label"] == "Rent received: Plot"

@@ -172,6 +172,7 @@ class PropertyForm(_Strict):                        # Q6
 
 
 class RentForm(_Strict):
+    property: str = ""                              # which property is rented out (its name on the board), optional
     rent_received: Amt = None
     tax_deducted_by_tenant: Amt = None
     property_tax: Amt = None                        # optional deductions (0 if left empty)

@@ -409,6 +409,7 @@ export const SECTIONS: SectionSpec[] = [
         path: "other_income.rent",
         toggle: { path: "other_income.rent", label: "Rent from property", empty: {} },
         fields: [
+          { key: "property", label: "Which property do you rent out?", kind: "text", optional: true, wide: true, hint: "Its name as in your Property section, e.g. House F-10. IRIS asks which one the rent is for." },
           { key: "rent_received", label: "Rent received this year", kind: "amount" },
           { key: "tax_deducted_by_tenant", label: "Tax deducted by tenant", kind: "amount", hint: "0 if none" },
           { key: "property_tax", label: "Property tax paid", kind: "amount", optional: true },
