@@ -631,3 +631,14 @@ def test_arrears_taxed_at_earlier_rates_go_on_1010_and_get_their_rate():
     rate = float(e["dialog"]["fields"][0]["value"])
     assert abs(rate * 8000 - _n(r["tax"]["arrears_tax"])) < 1        # 800,000 x rate% = the arrears tax
     assert not any("Left for you" in m or "+ Attribute rate, as in" in m for m in p["manual"])
+
+
+def test_earlier_capital_losses_go_on_capital_gain_adjustments():
+    answers = {**FULL["answers"], "other_income": True}
+    oi = {**(FULL.get("other_income") or {}),
+          "capital_losses": [{"tax_year": 2023, "amount": 300000}, {"tax_year": 2025, "amount": 120000}]}
+    p, r = full_plan({"answers": answers, "other_income": oi})
+    assert r["status"] == "calculated"
+    adj = next(s for s in p["steps"] if s["screen"] == ["Capital Gain", "Adjustments"])
+    assert [(c["code"], c["col"], c["value"]) for c in adj["cells"]] == [("409923", 0, 300000), ("409925", 0, 120000)]
+    assert any("Capital losses from earlier years" in n for n in r["tax"]["notes"])

@@ -464,6 +464,23 @@ export const SECTIONS: SectionSpec[] = [
         toggle: { path: "other_income.remittances", label: "Money sent by family abroad", empty: null },
         fields: [{ key: "remittances", label: "Total received from abroad", kind: "amount", hint: "Not taxed; needed for your wealth statement" }],
       },
+      {
+        type: "list",
+        path: "other_income.capital_losses",
+        itemName: "Capital loss",
+        addLabel: "Add a capital loss from an earlier year",
+        title: "Capital losses from earlier years (s.59: carried six years, against capital gains only)",
+        newItem: () => ({}),
+        fields: [
+          {
+            key: "tax_year",
+            label: "Tax year of the loss",
+            kind: "choice",
+            options: [2025, 2024, 2023, 2022, 2021].map((y) => ({ value: y, label: String(y) })),
+          },
+          { key: "amount", label: "Loss not yet set off", kind: "amount", hint: "From last year's return: Capital Gain → Adjustments" },
+        ],
+      },
     ],
   },
   {

@@ -264,7 +264,8 @@ def build_iris_autofill_plan(form: TaxForm, result: dict) -> dict:
     cgt = [ft for ft in tax["final_taxes"] if ft["label"].startswith(("Capital gain", "Property gain"))]
     if tax["other_sources_income"] or len(tax["final_taxes"]) > len(cgt):
         sources.append(TILE_OTHER)
-    if cgt or any(p.state == "sold" for p in form.properties):
+    losses = (form.other_income.capital_losses if form.other_income and form.answers.other_income else [])
+    if cgt or any(p.state == "sold" for p in form.properties) or losses:
         sources.append(TILE_CAPITAL_GAIN)
 
     # ── Employment -> Salary ──
@@ -398,6 +399,14 @@ def build_iris_autofill_plan(form: TaxForm, result: dict) -> dict:
     if cgt_items:
         step(["Capital Gain", "Tax Deductions"], "Shares and mutual funds sold (s.37A)", cgt_cells,
              add={"button": "+ Section", "section": "Final Tax", "items": cgt_items})
+
+    # ── Capital Gain -> Adjustments: earlier years' capital losses not yet set off (s.59) ──
+    if losses:
+        step(["Capital Gain", "Adjustments"], "Capital losses from earlier years (s.59)", [
+            _cell(f"4099{cl.tax_year % 100:02d}", 0, _n(val(cl.amount)),
+                  f"Unadjusted capital loss from tax year {cl.tax_year}") for cl in losses])
+        manual.append("Capital losses from earlier years: SAHARA puts them on Capital Gain > Adjustments. After "
+                      "Calculate, check which gain IRIS sets them against; SAHARA's own tax does not use them yet")
 
     # ── Tax chargeable: deductible allowances ──
     allow_items, allow_cells, allow_entries = [], [], []

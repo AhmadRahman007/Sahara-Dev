@@ -399,3 +399,16 @@ def test_atl_at_sale_defaults_to_filed_on_time_and_can_be_set():
     assert rate({**copy.deepcopy(f), "properties": [{**sold, "on_atl_at_sale": False}]}) > 15
     late = copy.deepcopy(f); late["answers"]["filed_on_time"] = False
     assert rate({**late, "properties": [sold]}) > 15                                 # filed late: not on it
+
+
+def test_capital_losses_only_2021_to_2025_and_one_line_per_year():
+    import copy, json
+    from pathlib import Path
+    from form import TaxForm, process_tax_return
+    f = json.loads((Path(__file__).parent / "golden_form.json").read_text())
+    f["answers"]["other_income"] = True
+    f["other_income"] = {"capital_losses": [{"tax_year": 2019, "amount": 1000}, {"tax_year": 2023, "amount": 5},
+                                            {"tax_year": 2023, "amount": 7}]}
+    r = process_tax_return(TaxForm.model_validate(f))
+    fields = [e["field"] for e in r["errors"]]
+    assert "other_income.capital_losses[0].tax_year" in fields and "other_income.capital_losses[2].tax_year" in fields

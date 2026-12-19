@@ -201,6 +201,13 @@ class SecuritiesSold(_Strict):
     tax_deducted: Amt = None
 
 
+class CapitalLossForm(_Strict):
+    """A capital loss from an earlier year not yet set off (s.59): carried forward up to six tax years, set off only
+    against capital gains. IRIS: Capital Gain > Adjustments, one line per year (2021-2025 on the TY2026 return)."""
+    tax_year: Optional[int] = None
+    amount: Amt = None
+
+
 class OtherIncome(_Strict):                         # Q7
     rent: Optional[RentForm] = None
     bank_profit: Optional[FinalTaxIncome] = None
@@ -208,10 +215,12 @@ class OtherIncome(_Strict):                         # Q7
     dividends: Optional[DividendForm] = None
     securities_sold: Optional[SecuritiesSold] = None
     remittances: Amt = None                         # money from family abroad: wealth statement only
+    capital_losses: list[CapitalLossForm] = []      # earlier years' capital losses not yet set off (s.59)
 
     def has_any(self) -> bool:
-        return any(x is not None for x in (self.rent, self.bank_profit, self.savings_certificates,
-                                           self.dividends, self.securities_sold, self.remittances))
+        return bool(self.capital_losses) or any(x is not None for x in (
+            self.rent, self.bank_profit, self.savings_certificates, self.dividends, self.securities_sold,
+            self.remittances))
 
 
 class Contributions(_Strict):                       # Q8
@@ -610,6 +619,18 @@ def _check_other_income(form, c):
                    "Capital gains tax deducted by NCCPL or the fund; enter 0 if none.")
             if val(s.gain) and val(s.tax_deducted) > val(s.gain):
                 c.err("other_income.securities_sold.tax_deducted", "The tax deducted can't be more than the gain.")
+        years = set()
+        for i, cl in enumerate(oi.capital_losses):
+            p = f"other_income.capital_losses[{i}]"
+            if c.need(f"{p}.tax_year", cl.tax_year, "Which tax year was this capital loss from?") \
+                    and not 2021 <= cl.tax_year <= 2025:
+                c.err(f"{p}.tax_year", "A capital loss can be carried forward for six years only: on the 2026 "
+                      "return, losses from tax years 2021 to 2025 (IRIS has a line for each).")
+            if cl.tax_year in years:
+                c.err(f"{p}.tax_year", "Each year's loss goes on one line: add the amounts together.")
+            years.add(cl.tax_year)
+            c.need(f"{p}.amount", cl.amount, "The part of that year's capital loss not yet set off, from last "
+                   "year's return (Capital Gain > Adjustments).")
     elif a.other_income is False and oi is not None and oi.has_any():
         c.err("other_income", "You said you had no other income, but other income is entered.")
 
@@ -1022,6 +1043,13 @@ def process_tax_return(form: TaxForm) -> dict:
 
     out["status"] = "calculated"
     out["tax"] = _plain(result)
+    oi = form.other_income
+    if form.answers.other_income and oi and oi.capital_losses:
+        total = sum(val(cl.amount) for cl in oi.capital_losses)
+        out["tax"]["notes"].append(
+            f"Capital losses from earlier years (Rs {_rs(total)}) are carried to IRIS (Capital Gain > Adjustments), "
+            "which sets them against this year's capital gains (s.59). This calculation does not include that "
+            "set-off yet, so IRIS's tax on your gains may be lower.")
     if not c.wealth_missing:
         out["wealth"] = _plain(reconcile_wealth_statement(case, result, convert_form_to_wealth_input(form)))
     from iris import build_iris_draft      # the IRIS filing draft, built from the figures above
