@@ -381,6 +381,8 @@ export default function WealthPage() {
         assets: joinRegisters(openAssets, closeAssets),
         liabilities: joinRegisters(openDebts, closeDebts),
         reconciliation: rec,
+        spending: result?.ledger.filter((r) => r.transaction.debit > 0).map((r) => ({ narration: r.transaction.narration,
+          category: r.category, amount: r.transaction.debit })),
       }, year);
       saveHandover(data.user.id, handover);
       setSent(true);

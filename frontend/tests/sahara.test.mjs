@@ -99,3 +99,19 @@ test('Nisaab hand-off: an unbalanced statement is refused', () => {
   assert.throws(() => H.buildHandover({ accounts: [], cash: { opening: 0, closing: 0 }, assets: [], liabilities: [],
     reconciliation: { gap: 25000, inflows_by_category: {}, outflows_by_category: {} } }, 2026), /balanced/);
 });
+
+test('Nisaab hand-off: bills and fees that name the payee go to their IRIS head, not all to "other" (19 Dec 2026)', () => {
+  const sp = (narration, category, amount) => ({ narration, category, amount });
+  const h = H.buildHandover({
+    accounts: [], cash: { opening: 0, closing: 0 }, assets: [], liabilities: [],
+    reconciliation: { gap: 0, inflows_by_category: {}, outflows_by_category: { utility_bill: 240000, household_expense: 1020000, cash_expense: 330000 } },
+    spending: [sp('IESCO BILL PAYMENT', 'utility_bill', 180000), sp('SNGPL GAS BILL PAYMENT', 'utility_bill', 60000),
+      sp('PAYPRO SCHOOL FEE', 'household_expense', 360000), sp('POS IMTIAZ SUPER MARKET', 'household_expense', 540000),
+      sp('ATM CASH WITHDRAWAL', 'cash_expense', 330000), sp('IBFT TO MEEZAN BANK CAR LOAN INSTALMENT', 'loan_given_or_repaid', 200000)],
+  }, 2026);
+  assert.equal(h.wealth.expenses.electricity, 180000);
+  assert.equal(h.wealth.expenses.gas, 60000);
+  assert.equal(h.wealth.expenses.education, 360000);
+  assert.equal(h.wealth.expenses.other, 1590000 - 600000);
+  assert.equal(Object.values(h.wealth.expenses).reduce((a, b) => a + b, 0), 1590000, 'the total is unchanged');
+});

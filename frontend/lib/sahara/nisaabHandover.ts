@@ -31,12 +31,30 @@ export const LIABILITY_HEADS: { value: string; label: string }[] = [
 export const EXPENSE_KEYS = ['rent', 'rates_taxes', 'vehicle', 'travel', 'electricity', 'water', 'gas', 'telephone',
   'insurance_security', 'medical', 'education', 'club', 'functions', 'annuity_insurance_other', 'other', 'family_contribution'];
 
-/** Nisaab's spending categories -> IRIS expense head. Bank lines don't say which utility a bill was, so utility
- *  bills go to "other" for the user to split on the board. Tax, Zakat and donations are not expenses here: the
+/** Nisaab's spending categories -> IRIS expense head. Spending whose bank line names the payee (IESCO, SNGPL, a
+ *  school...) goes to that head (SPENT_ON); the rest stays in "other" for the user to split on the board. Tax, Zakat and donations are not expenses here: the
  *  return service adds them from the form. Asset purchases, investments, loans and own transfers change assets. */
 const EXPENSE_OF: Record<string, string> = {
   household_expense: 'other', cash_expense: 'other', utility_bill: 'other', other_out: 'other',
 };
+
+/** Payees on Pakistani bank lines -> the IRIS expense head they belong to (first match wins). */
+const SPENT_ON: [string, RegExp][] = [
+  ['electricity', /\b(IESCO|LESCO|FESCO|GEPCO|MEPCO|PESCO|HESCO|SEPCO|QESCO|TESCO|K-?ELECTRIC|ELECTRICITY)\b/i],
+  ['gas', /\b(SNGPL|SSGC|SUI\s+GAS|GAS\s+BILL)\b/i],
+  ['water', /\b(WASA|WATER\s+(BILL|BOARD|CHARGES))\b/i],
+  ['telephone', /\b(PTCL|NAYATEL|STORM\s*FIBER|WATEEN|JAZZ|ZONG|TELENOR|UFONE|INTERNET|BROADBAND)\b/i],
+  ['education', /\b(SCHOOL|COLLEGE|UNIVERSITY|TUITION|BEACONHOUSE)\b/i],
+  ['medical', /\b(HOSPITAL|CLINIC|PHARMACY|MEDICAL|LABORATORY|CHUGHTAI)\b/i],
+  ['vehicle', /\b(PSO|SHELL|TOTAL\s+PARCO|ATTOCK\s+PETROLEUM|PETROL|FUEL|CNG|TOKEN\s+TAX)\b/i],
+  ['travel', /\b(PIA|AIRBLUE|SERENE\s+AIR|AIR\s*SIAL|DAEWOO|CAREEM|UBER|INDRIVE|BOOKME)\b/i],
+  ['club', /\bCLUB\b/i],
+];
+
+/** The expense head a bank line's payee belongs to, if it names one. */
+export function expenseHeadOf(narration: string): string | undefined {
+  return SPENT_ON.find(([, re]) => re.test(narration))?.[0];
+}
 
 export interface Item { name: string; head: string; opening: number; closing: number }
 export interface NisaabInput {
@@ -45,6 +63,8 @@ export interface NisaabInput {
   assets: Item[];
   liabilities: Item[];
   reconciliation: { gap: number; inflows_by_category: Record<string, number>; outflows_by_category: Record<string, number> };
+  /** The spending postings (category as answered): those naming a payee move from "other" to their head. */
+  spending?: { narration: string; category: string; amount: number }[];
 }
 
 export interface Handover {
@@ -70,6 +90,11 @@ export function buildHandover(n: NisaabInput, taxYear: number, sentAt = new Date
   for (const [cat, v] of Object.entries(n.reconciliation.outflows_by_category)) {
     const head = EXPENSE_OF[cat];
     if (head) expenses[head] = r2(expenses[head] + v);
+  }
+  for (const p of n.spending ?? []) {
+    const head = EXPENSE_OF[p.category] === 'other' && p.category !== 'cash_expense' ? expenseHeadOf(p.narration) : undefined;
+    const move = head ? Math.min(p.amount, expenses.other) : 0;
+    if (head && move > 0) { expenses[head] = r2(expenses[head] + move); expenses.other = r2(expenses.other - move); }
   }
   const out = n.reconciliation.outflows_by_category, inn = n.reconciliation.inflows_by_category;
   // A refund (a returned purchase) cancels part of the spending: net it off, as Nisaab's own balance does.
