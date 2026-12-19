@@ -199,13 +199,12 @@ export default function Dashboard() {
         {/* Past and current filings: what Sahara knows about each tax year */}
         <section className={styles.card}>
           <p className={styles.sectionTitle}>Your filings</p>
-          <p className={styles.sectionSubtitle}>Each tax year you approved in Sahara, ready for the IRIS extension.{' '}
-            <Link href="/dashboard/history">Open filing history</Link></p>
+          <p className={styles.sectionSubtitle}>Each tax year you approved in Sahara, ready for the IRIS extension.</p>
           {filings === null ? (
             <p className={styles.sectionSubtitle}>Loading…</p>
           ) : filings.length === 0 ? (
             <p className={styles.sectionSubtitle}>
-              None yet. <Link href="/dashboard/chat">File your 2026 return</Link> and press &ldquo;Approve and save&rdquo; at the end.
+              None yet. File your 2026 return in Sahara and press &ldquo;Approve and save&rdquo; at the end.
             </p>
           ) : (
             <table className={styles.filings}>
@@ -224,6 +223,10 @@ export default function Dashboard() {
               </tbody>
             </table>
           )}
+          <div className={styles.cardActions}>
+            {filings !== null && filings.length === 0 && <Link className={styles.smallBtn} href="/dashboard/chat">File your 2026 return</Link>}
+            <Link className={styles.smallBtn} href="/dashboard/history">Open filing history</Link>
+          </div>
         </section>
 
         {/* Profile details */}

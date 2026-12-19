@@ -100,7 +100,8 @@ export default function HistoryPage() {
       {filings === null && <p className={styles.sub}>Loading your filings…</p>}
       {filings && !filings.length && !error && (
         <section className={styles.card}>
-          <p>No filings yet. <Link href="/dashboard/chat">File your return</Link> and approve it at the end: it will appear here.</p>
+          <p>No filings yet. File your return in Sahara and press &ldquo;Approve and save&rdquo; at the end: it will appear here.</p>
+          <p className={styles.linkRow}><Link className={styles.linkBtn} href="/dashboard/chat">File your return</Link></p>
         </section>
       )}
       {filings && filings.length > 0 && (

@@ -10,10 +10,14 @@
 .field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink-faint); }
 .field input, .field select { width: 100%; min-width: 0; height: 40px; box-sizing: border-box; font-size: 15px; padding: 7px 8px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); }
 .actions { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-top: 18px; }
-.primary { background: var(--ink); color: var(--paper); border: 1px solid var(--ink); padding: 10px 18px; font-size: 15px; cursor: pointer; }
+.primary { font-family: var(--font-body); background: var(--ink); color: var(--paper); border: 1px solid var(--ink); padding: 10px 18px; font-size: 15px; cursor: pointer; }
 .primary:disabled { opacity: 0.4; cursor: default; }
-.secondary { background: var(--paper); color: var(--ink); border: 1px solid var(--ink); padding: 10px 18px; font-size: 15px; cursor: pointer; }
-.link { background: none; border: none; color: var(--ink); text-decoration: underline; cursor: pointer; font-size: 14px; padding: 4px 0; }
+.secondary { font-family: var(--font-body); background: var(--paper); color: var(--ink); border: 1px solid var(--ink); padding: 10px 18px; font-size: 15px; cursor: pointer; }
+.link, .linkBtn { display: inline-block; font-family: var(--font-body); background: var(--paper); color: var(--ink); border: 1px solid var(--rule);
+  font-size: 13px; line-height: 1.2; padding: 7px 12px; cursor: pointer; text-decoration: none; transition: border-color 120ms ease, color 120ms ease; }
+.link:hover:not(:disabled), .linkBtn:hover { border-color: var(--ink); }
+.danger:hover:not(:disabled) { border-color: var(--stamp); color: var(--stamp); }
+.linkRow { margin-top: 12px; }
 .link:disabled { opacity: 0.4; cursor: default; }
 .list { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--ink); }
 .item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 24px; padding: 16px 0; border-bottom: 1px solid var(--rule); }
@@ -22,7 +26,7 @@
 .value { text-align: right; font-variant-numeric: tabular-nums; }
 .value span:first-child { font-size: 16px; }
 .muted { color: var(--ink-faint); font-size: 13px; font-weight: 400; }
-.tools { grid-column: 1 / -1; display: flex; gap: 18px; }
+.tools { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .sale { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 20px; background: var(--paper-2); border: 1px solid var(--rule); padding: 16px; }
 .sale .actions, .sale .problems { grid-column: 1 / -1; margin-top: 0; }
 .problems { margin: 14px 0 0; padding-left: 18px; color: #b42318; line-height: 1.6; font-size: 14px; }

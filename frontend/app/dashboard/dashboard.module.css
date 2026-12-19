@@ -121,3 +121,9 @@ a.logoutBtn { text-decoration: none; display: inline-block; }
   border-bottom: 1px solid rgba(0, 0, 0, 0.06);
 }
 .sectionSubtitle a { color: var(--gold-dim); }
+
+/* Small outlined buttons, same look as Vakil's and My assets' */
+.cardActions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.smallBtn { display: inline-block; font-family: var(--font-body); font-size: 13px; line-height: 1.2; padding: 7px 12px;
+  background: var(--paper); color: var(--ink); border: 1px solid var(--rule); text-decoration: none; transition: border-color 120ms ease; }
+.smallBtn:hover { border-color: var(--ink); }

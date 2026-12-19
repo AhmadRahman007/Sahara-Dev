@@ -281,7 +281,7 @@ export default function AssetsPage() {
                   {!hasBalance(a.kind) && (a.sold_on
                     ? <button className={styles.link} disabled={busy} onClick={() => change(() => markAssetAsSold(supabase, a.id, null, null), `${a.name} is no longer marked as sold.`)}>Undo sale</button>
                     : <button className={styles.link} onClick={() => { setForm(null); setProblems([]); setNotice(null); setSale({ id: a.id, date: '', price: '' }); }}>I sold it</button>)}
-                  <button className={styles.link} disabled={busy} onClick={() => remove(a)}>Remove</button>
+                  <button className={`${styles.link} ${styles.danger}`} disabled={busy} onClick={() => remove(a)}>Remove</button>
                 </div>
                 {sale?.id === a.id && (
                   <form className={styles.sale} onSubmit={(e) => submitSale(e, a)}>
@@ -300,7 +300,7 @@ export default function AssetsPage() {
         </section>
       ))}
 
-      {list.length > 0 && <p className={styles.sub}><Link href="/dashboard/chat">File my return with these</Link></p>}
+      {list.length > 0 && <p className={styles.linkRow}><Link className={styles.linkBtn} href="/dashboard/chat">File my return with these</Link></p>}
     </main>
   );
 }

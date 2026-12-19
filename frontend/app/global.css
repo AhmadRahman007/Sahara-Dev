@@ -41,7 +41,7 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-button, input, select, textarea { border-radius: 0; }
+button, input, select, textarea { border-radius: 0; font-family: inherit; }
 :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
