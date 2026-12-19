@@ -404,9 +404,12 @@
 
   // Fill a dialog's fields: typed boxes, lists picked by their text, lookups (IBAN / CNIC search icon)
   async function fillDialogFields(dlg, fields, e, report) {
-    const controls = dialogControls(dlg);
-    const typeable = controls.filter((c) => c.input && !c.select);
     for (const f of fields) {
+      // Looked up again for every field: picking a list can swap the boxes after it (live 19 Dec 2026: choosing the
+      // land area unit replaces the Land Area box with one for that unit, formcontrolname "marla"; typing into the
+      // box found before the pick went nowhere, silently)
+      const controls = dialogControls(dlg);
+      const typeable = controls.filter((c) => c.input && !c.select);
       const c = f.label != null
         ? controls.find((x) => x.label.toLowerCase() === norm(f.label).toLowerCase())
         : typeable[f.pos];
@@ -416,6 +419,7 @@
         if (f.value && !(await chooseOption(c.select, f.value))) {
           report.push({ ok: false, label: e.label, why: "'" + f.value + "' is not in IRIS's list for '" + c.label + "'" });
         }
+        await sleep(engine.testMode ? 0 : 400);   // let IRIS swap in the boxes that depend on this pick
         continue;
       }
       if (!c || !c.input) {
@@ -443,7 +447,20 @@
         }
         continue;
       }
-      if (f.value) setText(c.input, f.value);
+      if (f.value) {
+        setText(c.input, f.value);
+        if (f.label != null && !f.lookup && !engine.testMode) {
+          // Did it land in the box IRIS shows? (the box may have been swapped while typing): retry once, then say so
+          await sleep(200);
+          const now = () => dialogControls(dlg).find((x) => x.label.toLowerCase() === norm(f.label).toLowerCase());
+          let box = now();
+          if (box?.input && !box.input.value.trim()) { setText(box.input, f.value); await sleep(200); box = now(); }
+          if (box?.input && !box.input.value.trim()) {
+            report.push({ ok: false, label: e.label, why: "typed " + f.value + " into '" + c.label + "' but IRIS's box " +
+              "stayed empty: type it yourself" });
+          }
+        }
+      }
       if (f.lookup) {
         // e.g. the CNIC box has a search icon: IRIS fetches the name from FBR's records
         const ff = c.input.closest("mat-form-field");
