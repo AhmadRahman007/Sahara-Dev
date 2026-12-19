@@ -99,6 +99,12 @@ export function checkSavedAsset(a: NewAsset, others: SavedAsset[], today = new D
     if ((a.kind === 'property' || a.kind === 'motor_vehicle') && !a.acquired_on) out.push('Enter the date you bought it.');
     if (a.acquired_on && a.acquired_on > today) out.push('The date you bought it is in the future.');
   }
+  if (a.kind === 'loan' || a.kind === 'mortgage') {
+    const d = a.details;
+    if (d.taken_on && !(Number(d.amount_taken) > 0)) out.push('Enter how much you borrowed.');
+    if (Number(d.amount_taken) > 0 && !d.taken_on) out.push('Enter the date you took the loan.');
+    if (typeof d.taken_on === 'string' && d.taken_on > today) out.push('The date you took the loan is in the future.');
+  }
   if (a.sold_on || a.sale_price !== null) {
     if (!a.sold_on) out.push('Enter the date you sold it.');
     if (a.sale_price === null) out.push('Enter what you sold it for.');
@@ -116,17 +122,19 @@ export function answersFromSavedAssets(assets: SavedAsset[], y: number): Record<
   if (has('motor_vehicle')) out['answers.vehicles'] = true;
   if (has('property')) out['answers.property'] = true;
   if (has('investment', 'precious_possession')) out['answers.other_assets'] = true;
+  if (has('loan', 'mortgage')) out['answers.loans'] = true;
   return out;
 }
 
 // ─────────────────────────────── Sahara's board ───────────────────────────────
 const dmy = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : undefined);
 const low = (s: unknown) => String(s ?? '').trim().toLowerCase();
-type ListName = 'vehicles' | 'properties' | 'wealth.assets' | 'wealth.liabilities';
+type ListName = 'vehicles' | 'properties' | 'wealth.assets' | 'wealth.liabilities' | 'loans.loans_taken';
 interface BoardItem { list: ListName; key: string; values: Obj }
 
-const itemKey = (list: ListName, it: Obj) => (list === 'vehicles' || list === 'properties'
+const itemKey = (list: ListName, it: Obj) => (list === 'vehicles' || list === 'properties' || list === 'loans.loans_taken'
   ? `${list}|${low(it.label)}` : `${list}|${it.head}|${low(it.description)}`);
+const yesNo = (v: unknown): boolean | undefined => (v === 'yes' ? true : v === 'no' ? false : undefined);
 
 function vehicleForBoard(a: SavedAsset, y: number): Obj {
   const state = assetStateInYear(a, y);
@@ -152,8 +160,19 @@ function propertyForBoard(a: SavedAsset, y: number): Obj {
     ...filled({ iris_type: d.iris_type, area: d.area, area_unit: d.area_unit, plot_no: d.plot_no, sector: d.sector,
       city: d.city, district: d.district, province: d.province }),
     ...(state === 'bought' ? filled({ advance_tax_236k: d.purchase_tax }) : {}),
-    ...(sold ? filled({ advance_tax_236c: d.sale_tax }) : {}),
+    ...(sold ? filled({ advance_tax_236c: d.sale_tax, on_atl_at_sale: yesNo(d.atl_at_sale) }) : {}),
   };
+}
+
+/** A loan or mortgage taken during the tax year: the money came in, so the board's "loans taken" needs it (s.39). */
+function loanTakenForBoard(a: SavedAsset, y: number): Obj | null {
+  const d = a.details;
+  const on = typeof d.taken_on === 'string' ? d.taken_on : '';
+  const amount = typeof d.amount_taken === 'number' ? d.amount_taken : Number(d.amount_taken);
+  if (!on || on < yearStart(y) || on > yearEnd(y) || !(amount > 0)) return null;
+  const bank = d.lender_type === 'bank';
+  return { label: a.name, amount, ...filled({ through_bank: bank ? true : yesNo(d.through_bank),
+    giver_has_ntn: bank ? true : yesNo(d.lender_ntn) }) };
 }
 
 /** Only the details the user gave: an empty one must not wipe a figure typed on the board. */
@@ -193,8 +212,12 @@ export function fillBoardFromSavedAssets(draft: Obj, answers: Record<string, boo
     if (!isInTaxYear(a, y)) continue;
     if (a.kind === 'motor_vehicle' && answers.vehicles) add('vehicles', vehicleForBoard(a, y));
     if (a.kind === 'property' && answers.property) add('properties', propertyForBoard(a, y));
+    if ((a.kind === 'loan' || a.kind === 'mortgage') && answers.loans) {
+      const taken = loanTakenForBoard(a, y);
+      if (taken) add('loans.loans_taken', taken);
+    }
     if (fromNisaab && a.kind === 'cash') continue;
-    add(isDebt(a.kind) ? 'wealth.liabilities' : 'wealth.assets', { head: a.kind, description: a.name, ...assetValuesInYear(a, y) });
+    add(isDebt(a.kind) ? 'wealth.liabilities' : 'wealth.assets', { head: a.kind, description: cashLineName(a), ...assetValuesInYear(a, y) });
   }
 
   const before = new Set(applied);
@@ -236,6 +259,24 @@ export function fillBoardFromSavedAssets(draft: Obj, answers: Record<string, boo
   set(w, 'assets', update('wealth.assets', wealth.assets as Obj[] | undefined));
   set(w, 'liabilities', update('wealth.liabilities', wealth.liabilities as Obj[] | undefined));
   if (Object.keys(w).length) next.wealth = w;
+
+  const inYear = assets.filter((a) => isInTaxYear(a, y));
+  if (answers.loans) {
+    const loans: Obj = { ...((next.loans ?? {}) as Obj) };
+    const taken = update('loans.loans_taken', loans.loans_taken as Obj[] | undefined);
+    if (taken !== undefined) loans.loans_taken = taken;
+    // A home loan with markup paid this year: the 63A credit (the user can still change it on the board)
+    const markup = inYear.filter((a) => a.kind === 'mortgage').reduce((n, a) => n + (Number(a.details[`markup_${y}`]) || 0), 0);
+    if (markup > 0) { loans.has_home_loan = true; loans.home_loan_markup = markup; }
+    if (taken !== undefined || markup > 0) next.loans = loans;
+  }
+  // Rent: which property is rented out (the rent figures stay on the board); only when exactly one is
+  const rented = inYear.filter((a) => a.kind === 'property' && a.details.rented_out === 'yes' && assetStateInYear(a, y) !== 'sold');
+  const oi = next.other_income as Obj | undefined;
+  const rent = oi?.rent as Obj | undefined;
+  if (rented.length === 1 && rent && !String(rent.property ?? '').trim()) {
+    next.other_income = { ...oi, rent: { ...rent, property: rented[0].name } };
+  }
   return { draft: next, applied: result };
 }
 
@@ -246,12 +287,27 @@ const num = (v: unknown): number | undefined => (typeof v === 'number' ? v
 /** Changes whenever the list, or an answer that opens a section, changes: then the board is filled again. */
 export function savedAssetsStamp(assets: SavedAsset[], answers: Record<string, boolean | undefined>): string {
   const newest = assets.reduce((m, a) => ((a.updated_at ?? '') > m ? a.updated_at ?? '' : m), '');
-  return `${assets.length}|${newest}|${!!answers.vehicles}|${!!answers.property}`;
+  return `${assets.length}|${newest}|${!!answers.vehicles}|${!!answers.property}|${!!answers.loans}|${!!answers.other_income}`;
 }
 
 // ─────────────────────────────── Nisaab ───────────────────────────────
 export type NisaabRow = { name: string; head: string; value: string };
 export interface NisaabLists { openAssets: NisaabRow[]; closeAssets: NisaabRow[]; openDebts: NisaabRow[]; closeDebts: NisaabRow[] }
+
+/** A saved "bank account or cash" item that is cash at home, not an account (the statements don't show it). */
+const BANKISH = /bank|account|iban|wallet|deposit|jazz|easypaisa|sadapay|nayapay/i;
+export const isCashInHand = (a: SavedAsset) => a.kind === 'cash' && (a.details.cash_type === 'in_hand'
+  || (!a.details.cash_type && /cash/i.test(a.name) && !BANKISH.test(a.name)));
+/** The wealth statement line's name: IRIS's plan tells a bank account from cash in hand by words like "account". */
+const cashLineName = (a: SavedAsset) => (a.kind === 'cash' && a.details.cash_type === 'bank' && !BANKISH.test(a.name)
+  ? `${a.name} (bank account)` : a.name);
+
+/** Cash in hand on 30 June before and at the end of the year, from My assets (Nisaab's two "cash in hand" boxes). */
+export function cashInHandForNisaab(assets: SavedAsset[], y: number): { opening: number; closing: number } {
+  const cash = assets.filter(isCashInHand);
+  const sum = (yr: number) => cash.reduce((n, a) => n + (a.balances[String(yr)] ?? 0), 0);
+  return { opening: sum(y - 1), closing: sum(y) };
+}
 
 /** Add the saved assets to Nisaab's four lists. Bank accounts are left out: Nisaab reads them from the statements. */
 export function savedAssetsForNisaab(assets: SavedAsset[], y: number, lists: NisaabLists): NisaabLists {
@@ -307,7 +363,8 @@ export async function deleteSavedAsset(sb: SupabaseClient, id: string): Promise<
 }
 
 /** Mark an asset as sold (kept, because that year's return needs the sale), or undo it with nulls. */
-export async function markAssetAsSold(sb: SupabaseClient, id: string, sold_on: string | null, sale_price: number | null): Promise<void> {
-  const { error } = await sb.from('saved_assets').update({ sold_on, sale_price }).eq('id', id);
+export async function markAssetAsSold(sb: SupabaseClient, id: string, sold_on: string | null, sale_price: number | null,
+  details?: Record<string, string | number>): Promise<void> {
+  const { error } = await sb.from('saved_assets').update(details ? { sold_on, sale_price, details } : { sold_on, sale_price }).eq('id', id);
   if (error) throw explainDbError(error);
 }

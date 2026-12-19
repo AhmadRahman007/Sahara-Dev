@@ -143,3 +143,46 @@ if (process.env.ASSETS_OUT) {        // a board filled from saved assets, for th
   fs.writeFileSync(process.env.ASSETS_OUT, JSON.stringify(A.fillBoardFromSavedAssets({}, YES,
     JSON.parse(fs.readFileSync(process.env.ASSETS_IN, 'utf8')), 2026).draft));
 }
+
+test('a property sold says whether the seller was on the ATL; the board gets it for the rate', () => {
+  const sold = plot({ acquired_on: '2024-09-01', sold_on: '2026-03-01', sale_price: 3600000,
+    details: { property_kind: 'plot', sale_tax: 90000, atl_at_sale: 'no' } });
+  const { draft } = A.fillBoardFromSavedAssets({}, YES, [sold], 2026);
+  assert.equal(draft.properties[0].on_atl_at_sale, false);
+  assert.equal(draft.properties[0].advance_tax_236c, 90000);
+  const yes = A.fillBoardFromSavedAssets({}, YES, [{ ...sold, details: { ...sold.details, atl_at_sale: 'yes' } }], 2026);
+  assert.equal(yes.draft.properties[0].on_atl_at_sale, true);
+});
+
+test('a loan taken this year goes to the board as a loan taken; a bank lender has an NTN and pays by bank', () => {
+  const l = asset('loan', 'Car loan, Meezan', { balances: { 2025: 0, 2026: 800000 },
+    details: { lender_type: 'bank', taken_on: '2025-10-01', amount_taken: 1000000 } });
+  const old = asset('loan', 'Old loan from uncle', { balances: { 2025: 300000, 2026: 100000 },
+    details: { lender_type: 'relative', taken_on: '2023-01-01', amount_taken: 500000 } });
+  assert.equal(A.answersFromSavedAssets([l], 2026)['answers.loans'], true);
+  const { draft } = A.fillBoardFromSavedAssets({}, { loans: true }, [l, old], 2026);
+  assert.deepEqual(draft.loans.loans_taken, [{ label: 'Car loan, Meezan', amount: 1000000, through_bank: true, giver_has_ntn: true }]);
+  assert.equal(draft.wealth.liabilities.length, 2);           // both still in the wealth statement
+});
+
+test('a mortgage with markup paid this year turns on the home-loan credit', () => {
+  const m = asset('mortgage', 'House loan, HBL', { balances: { 2025: 5000000, 2026: 4600000 },
+    details: { lender_type: 'bank', markup_2026: 420000 } });
+  const { draft } = A.fillBoardFromSavedAssets({}, { loans: true }, [m], 2026);
+  assert.equal(draft.loans.has_home_loan, true);
+  assert.equal(draft.loans.home_loan_markup, 420000);
+});
+
+test('the one property rented out is named on the rent section, unless the user already named one', () => {
+  const house = asset('property', 'House F-10', { cost: 9000000, acquired_on: '2018-01-01', details: { rented_out: 'yes' } });
+  const start = { other_income: { rent: { rent_received: 720000 } } };
+  const { draft } = A.fillBoardFromSavedAssets(start, { property: true, other_income: true }, [house, plot()], 2026);
+  assert.equal(draft.other_income.rent.property, 'House F-10');
+  const kept = A.fillBoardFromSavedAssets({ other_income: { rent: { property: 'Shop' } } }, { property: true }, [house], 2026);
+  assert.equal(kept.draft.other_income.rent.property, 'Shop');
+});
+
+test('Nisaab takes cash in hand from My assets, but not bank accounts (those come from the statements)', () => {
+  const cash = asset('cash', 'Cash at home', { balances: { 2025: 50000, 2026: 80000 } });
+  assert.deepEqual(A.cashInHandForNisaab([cash, bank], 2026), { opening: 50000, closing: 80000 });
+});

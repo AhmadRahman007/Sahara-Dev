@@ -14,7 +14,16 @@ import {
 } from '@/lib/sahara/savedAssets';
 import styles from './assets.module.css';
 
-interface Detail { key: string; label: string; hint?: string; number?: boolean; options?: [string, string][] }
+interface Detail { key: string; label: string; hint?: string; number?: boolean; date?: boolean; options?: [string, string][];
+  when?: (d: Record<string, string>) => boolean }
+const YES_NO: [string, string][] = [['yes', 'Yes'], ['no', 'No']];
+const LOAN_DETAILS: Detail[] = [
+  { key: 'lender_type', label: 'Who lent it', options: [['bank', 'A bank or finance company'], ['relative', 'A relative'], ['other', 'Someone else']] },
+  { key: 'taken_on', label: 'Date you took it', date: true, hint: 'Only needed if you took it this tax year' },
+  { key: 'amount_taken', label: 'How much you borrowed (Rs)', number: true, hint: 'The amount you received' },
+  { key: 'through_bank', label: 'Received by bank transfer or cheque?', options: YES_NO, when: (d) => d.lender_type !== 'bank' },
+  { key: 'lender_ntn', label: 'Does the lender have an NTN?', options: YES_NO, when: (d) => d.lender_type !== 'bank' },
+];
 const DETAILS: Record<string, Detail[]> = {
   motor_vehicle: [
     { key: 'vehicle_kind', label: 'Type', options: [['car', 'Car'], ['motorcycle', 'Motorcycle'], ['other', 'Other']] },
@@ -37,9 +46,27 @@ const DETAILS: Record<string, Detail[]> = {
     { key: 'province', label: 'Province or territory', options: [['Punjab', 'Punjab'], ['Sindh', 'Sindh'], ['Khyber Pakhtunkhwa', 'Khyber Pakhtunkhwa'],
       ['Balochistan', 'Balochistan'], ['ICT', 'Islamabad (ICT)'], ['AJK', 'AJK'], ['Gilgit Baltistan', 'Gilgit Baltistan']] },
     { key: 'purchase_tax', label: 'Advance tax paid when you bought it (236K)', number: true, hint: 'Rs, if any' },
-    { key: 'sale_tax', label: 'Advance tax paid when you sold it (236C)', number: true, hint: 'Rs, only if sold' },
+    { key: 'rented_out', label: 'Do you rent it out?', options: YES_NO },
+  ],
+  cash: [{ key: 'cash_type', label: 'Is this', options: [['bank', 'A bank account or mobile wallet'], ['in_hand', 'Cash in hand']] }],
+  loan: LOAN_DETAILS,
+  mortgage: [...LOAN_DETAILS,
+    { key: `markup_${TAX_YEAR}`, label: `Markup paid in tax year ${TAX_YEAR} (Rs)`, number: true, hint: 'For the home-loan tax credit (s.63A)' }],
+};
+
+/** What a sale needs, by kind: the date and price always; for property also the tax paid and the ATL (the rate). */
+const SALE_DETAILS: Record<string, Detail[]> = {
+  property: [
+    { key: 'sale_tax', label: 'Advance tax paid on the sale (236C, Rs)', number: true, hint: '0 if none' },
+    { key: 'atl_at_sale', label: 'Were you on the Active Taxpayers List on the date of sale?', options: YES_NO,
+      hint: 'Check by SMS: ATL <CNIC> to 9966. It decides the rate on property bought after 1 July 2024' },
   ],
 };
+
+/** The quick "add" buttons: the kind opens with the right fields. */
+const ADD_BUTTONS: [string, string][] = [['property', 'Add a property'], ['motor_vehicle', 'Add a vehicle'],
+  ['cash', 'Add a bank account or cash'], ['precious_possession', 'Add gold or jewellery'], ['investment', 'Add an investment'],
+  ['household_effects', 'Add something else I own'], ['loan', 'Add a loan or debt']];
 
 const OPENING = String(TAX_YEAR - 1);
 const CLOSING = String(TAX_YEAR);
@@ -82,7 +109,7 @@ function fromForm(f: FormState): { asset: NewAsset; problems: string[] } {
     }
   }
   const details: Record<string, string | number> = {};
-  for (const d of DETAILS[f.kind] ?? []) {
+  for (const d of [...(DETAILS[f.kind] ?? []), ...(f.sold_on ? SALE_DETAILS[f.kind] ?? [] : [])]) {
     const v = (f.details[d.key] ?? '').trim();
     if (!v) continue;
     if (d.number) { const n = amount(v, d.label); if (n !== null) details[d.key] = n; } else details[d.key] = v;
@@ -112,7 +139,7 @@ export default function AssetsPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [form, setForm] = useState<FormState | null>(null);
   const [problems, setProblems] = useState<string[]>([]);
-  const [sale, setSale] = useState<{ id: string; date: string; price: string } | null>(null);
+  const [sale, setSale] = useState<{ id: string; date: string; price: string; details: Record<string, string> } | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -150,9 +177,19 @@ export default function AssetsPage() {
     const found = Number.isNaN(price) ? ['What you sold it for: enter a number, for example 1800000.']
       : checkSavedAsset({ ...a, sold_on: sale.date || null, sale_price: price },
         (assets ?? []).filter((x) => x.id !== a.id)).concat(!sale.date && price === null ? ['Enter the date and the price.'] : []);
+    const details: Record<string, string | number> = { ...a.details };
+    for (const d of SALE_DETAILS[a.kind] ?? []) {
+      const v = (sale.details[d.key] ?? '').trim();
+      if (!v) { delete details[d.key]; continue; }
+      if (d.number) {
+        const n = readAmount(v);
+        if (n === null || Number.isNaN(n)) found.push(`${d.label}: enter a number.`); else details[d.key] = n;
+      } else details[d.key] = v;
+    }
+    if (a.kind === 'property' && !sale.details.atl_at_sale) found.push('Say whether you were on the Active Taxpayers List on the date of sale: it decides the rate.');
     setProblems(found);
     if (found.length) return;
-    change(() => markAssetAsSold(supabase, a.id, sale.date, price), `${a.name} is marked as sold.`);
+    change(() => markAssetAsSold(supabase, a.id, sale.date, price, details), `${a.name} is marked as sold.`);
   }
 
   function remove(a: SavedAsset) {
@@ -203,10 +240,12 @@ export default function AssetsPage() {
       </div>
       {DETAILS[form.kind] && (
         <>
-          <h3 className={styles.h3}>Details IRIS asks for <span className={styles.muted}>(optional, but you won’t be asked again)</span></h3>
+          <h3 className={styles.h3}>{isDebt(form.kind) ? 'About the loan' : 'Details IRIS asks for'} <span className={styles.muted}>(optional, but you won’t be asked again)</span></h3>
           <div className={styles.fields}>
-            {DETAILS[form.kind].filter((d) => d.key !== 'sale_tax' || form.sold_on).map((d) => {
+            {[...DETAILS[form.kind], ...(form.sold_on ? SALE_DETAILS[form.kind] ?? [] : [])]
+              .filter((d) => !d.when || d.when(form.details)).map((d) => {
               const set = (v: string) => setForm({ ...form, details: { ...form.details, [d.key]: v } });
+              if (d.date) return field(d.label, form.details[d.key] ?? '', set, { type: 'date' });
               return d.options ? (
                 <label key={d.key} className={styles.field}>{d.label}
                   <select value={form.details[d.key] ?? ''} onChange={(e) => set(e.target.value)}>
@@ -230,13 +269,14 @@ export default function AssetsPage() {
   return (
     <main className={styles.main}>
       <h1 className={styles.title}>My assets</h1>
-      <p className={styles.sub}>Add what you own and owe once. Sahara and Nisaab fill it into your return every year. When you buy or
-        sell something, change it here.</p>
+      <p className={styles.sub}>Add what you own and owe once. Sahara and Nisaab fill it into your return every year. When you buy
+        something, add it with the date and price; when you sell it, press “I sold it” and give the sale details. Loans go here too.</p>
 
       {!form && (
         <div className={styles.actions}>
-          <button className={styles.primary} onClick={() => openForm(emptyForm('motor_vehicle'))}>Add something I own</button>
-          <button className={styles.secondary} onClick={() => openForm(emptyForm('loan'))}>Add something I owe</button>
+          {ADD_BUTTONS.map(([k, l], i) => (
+            <button key={k} className={i === 0 ? styles.primary : styles.secondary} onClick={() => openForm(emptyForm(k))}>{l}</button>
+          ))}
         </div>
       )}
       {form && !form.id && formView}
@@ -280,13 +320,25 @@ export default function AssetsPage() {
                   <button className={styles.link} onClick={() => openForm(toForm(a))}>Change</button>
                   {!hasBalance(a.kind) && (a.sold_on
                     ? <button className={styles.link} disabled={busy} onClick={() => change(() => markAssetAsSold(supabase, a.id, null, null), `${a.name} is no longer marked as sold.`)}>Undo sale</button>
-                    : <button className={styles.link} onClick={() => { setForm(null); setProblems([]); setNotice(null); setSale({ id: a.id, date: '', price: '' }); }}>I sold it</button>)}
+                    : <button className={styles.link} onClick={() => { setForm(null); setProblems([]); setNotice(null); setSale({ id: a.id, date: '', price: '', details: {} }); }}>I sold it</button>)}
                   <button className={`${styles.link} ${styles.danger}`} disabled={busy} onClick={() => remove(a)}>Remove</button>
                 </div>
                 {sale?.id === a.id && (
                   <form className={styles.sale} onSubmit={(e) => submitSale(e, a)}>
                     {field('Date you sold it', sale.date, (v) => setSale({ ...sale, date: v }), { type: 'date', autoFocus: true })}
                     {field('What you sold it for (Rs)', sale.price, (v) => setSale({ ...sale, price: v }), { inputMode: 'decimal' })}
+                    {(SALE_DETAILS[a.kind] ?? []).map((d) => {
+                      const set = (v: string) => setSale({ ...sale, details: { ...sale.details, [d.key]: v } });
+                      return d.options ? (
+                        <label key={d.key} className={styles.field}>{d.label}
+                          <select value={sale.details[d.key] ?? ''} onChange={(e) => set(e.target.value)}>
+                            <option value="">Choose</option>
+                            {d.options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                          </select>
+                          {d.hint && <span className={styles.muted}>{d.hint}</span>}
+                        </label>
+                      ) : field(d.label, sale.details[d.key] ?? '', set, { placeholder: d.hint, inputMode: 'decimal' });
+                    })}
                     <div className={styles.actions}>
                       <button type="submit" className={styles.primary} disabled={busy}>Save the sale</button>
                       <button type="button" className={styles.link} onClick={() => setSale(null)}>Cancel</button>

@@ -7,8 +7,8 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabaseClient';
-import { ASSET_HEADS, buildHandover, joinRegisters, LIABILITY_HEADS, saveHandover } from '@/lib/sahara/nisaabHandover';
-import { listSavedAssets, savedAssetsForNisaab } from '@/lib/sahara/savedAssets';
+import { buildHandover, joinRegisters, saveHandover } from '@/lib/sahara/nisaabHandover';
+import { cashInHandForNisaab, kindLabel, listSavedAssets, savedAssetsForNisaab, type SavedAsset } from '@/lib/sahara/savedAssets';
 import { parseStatement, pdfTextItems } from '@/lib/statementPdf';
 import { nisaabStatus,
   analyseWealth, CATEGORY_NAMES, csvHeaders, guessColumns, importCsv, INFLOWS, money, OUTFLOWS,
@@ -50,28 +50,21 @@ const FIELDS = [['date', 'Date'], ['narration', 'Description'], ['debit', 'Debit
   ['credit', 'Credit (money in)'], ['balance', 'Balance (optional)']] as const;
 
 type Rows = { name: string; head: string; value: string }[];
-type Heads = { value: string; label: string }[];
 const toMap = (rows: Rows) => Object.fromEntries(rows.filter((r) => r.name.trim() && r.value.trim()).map((r) => [r.name.trim(), Number(r.value) || 0]));
 const snapshot = (cash: string, assets: Rows, liabilities: Rows): Snapshot => ({ cash: Number(cash) || 0, assets: toMap(assets), liabilities: toMap(liabilities) });
 
-function Register({ title, rows, set, heads }: { title: string; rows: Rows; set: (r: Rows) => void; heads: Heads }) {
+/** What My assets holds on one date, read-only: Nisaab no longer takes these by hand (they are kept in My assets). */
+function Holdings({ title, rows }: { title: string; rows: Rows }) {
+  const shown = rows.filter((r) => r.name.trim() && r.value.trim());
   return (
     <div className={styles.register}>
       <div className={styles.label}>{title}</div>
-      {rows.map((r, i) => (
-        <div key={i} className={styles.row}>
-          <input placeholder="e.g. Car, Plot in G-13, Loan from bank" value={r.name}
-            onChange={(e) => set(rows.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
-          <select aria-label="Kind (for your wealth statement)" value={r.head}
-            onChange={(e) => set(rows.map((x, j) => (j === i ? { ...x, head: e.target.value } : x)))}>
-            {heads.map((h) => <option key={h.value} value={h.value}>{h.label}</option>)}
-          </select>
-          <input placeholder="Value (Rs)" inputMode="decimal" value={r.value}
-            onChange={(e) => set(rows.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)))} />
-          <button type="button" className={styles.link} onClick={() => set(rows.filter((_, j) => j !== i))}>Remove</button>
-        </div>
-      ))}
-      <button type="button" className={styles.link} onClick={() => set([...rows, { name: '', head: heads[0].value, value: '' }])}>+ Add</button>
+      {shown.length ? (
+        <ul className={styles.holdings}>
+          {shown.map((r) => <li key={r.name}><span>{r.name} <span className={styles.muted}>({kindLabel(r.head).replace(/ \(.*/, '')})</span></span>
+            <span>Rs {Math.round(Number(r.value) || 0).toLocaleString('en-PK')}</span></li>)}
+        </ul>
+      ) : <p className={styles.muted}>None</p>}
     </div>
   );
 }
@@ -297,20 +290,21 @@ export default function WealthPage() {
     }
   }
 
-  // "My assets" (what the user saved once) into the four lists; anything already listed here stays as it is
-  async function fillFromSavedAssets() {
-    setError(null); setAssetNote(null);
-    try {
-      const before = { openAssets, closeAssets, openDebts, closeDebts };
-      const next = savedAssetsForNisaab(await listSavedAssets(supabase), year, before);
-      const count = (Object.keys(before) as (keyof typeof before)[]).reduce((n, k) => n + next[k].length - before[k].filter((r) => r.name.trim() || r.value.trim()).length, 0);
-      setOpenAssets(next.openAssets); setCloseAssets(next.closeAssets);
-      setOpenDebts(next.openDebts); setCloseDebts(next.closeDebts);
-      setAssetNote(count > 0 ? 'Filled from My assets. Bank balances come from your statements.' : 'Nothing new to fill from My assets.');
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not read your saved assets.');
-    }
-  }
+  // What the user owned and owed outside the bank accounts comes from My assets only (entered once there): it is
+  // read when the page opens and whenever the tax year changes. Bank accounts come from the statements.
+  const [saved, setSaved] = useState<SavedAsset[] | null>(null);
+  useEffect(() => {
+    listSavedAssets(supabase).then(setSaved).catch((e) => { setSaved([]); setAssetNote(e instanceof Error ? e.message : 'Could not read My assets.'); });
+  }, []);
+  useEffect(() => {
+    if (!saved) return;
+    const empty = { openAssets: [], closeAssets: [], openDebts: [], closeDebts: [] };
+    const next = savedAssetsForNisaab(saved, year, empty);
+    setOpenAssets(next.openAssets); setCloseAssets(next.closeAssets); // eslint-disable-line react-hooks/set-state-in-effect
+    setOpenDebts(next.openDebts); setCloseDebts(next.closeDebts);
+    const cash = cashInHandForNisaab(saved, year);
+    setOpenCash(String(cash.opening)); setCloseCash(String(cash.closing));
+  }, [saved, year]);
 
   function setSold(id: string, asset: string, cost: number) {
     const costs = { ...saleCosts, [id]: { asset, cost } };
@@ -500,7 +494,7 @@ export default function WealthPage() {
 
       {/* 2. wealth outside the banks */}
       <section className={styles.card}>
-        <h2 className={styles.h2}>2. What you owned and owed (outside these bank accounts)</h2>
+        <h2 className={styles.h2}>2. What you owned and owed (from My assets)</h2>
         <div className={styles.inline}>
           <label className={styles.field}>I am
             <select value={taxpayer} onChange={(e) => setTaxpayer(e.target.value as typeof taxpayer)}>
@@ -515,20 +509,25 @@ export default function WealthPage() {
               title="Transfers to or from this name are treated as moves between your own accounts" />
           </label>
         </div>
-        <p className={styles.note}><button type="button" className={styles.link} onClick={fillFromSavedAssets}>Fill from My assets</button>
-          {assetNote && <span role="status"> {assetNote}</span>}</p>
+        <p className={styles.note}>These come from <Link href="/dashboard/assets">My assets</Link>: add, sell or change anything
+          there, then come back. Bank accounts come from your statements above.
+          {assetNote && <span role="alert"> {assetNote}</span>}</p>
+        {saved && !saved.length && !assetNote && (
+          <p className={styles.warn}>My assets is empty. If you own property, a vehicle, gold or investments, or owe a loan,
+            add them in <Link href="/dashboard/assets">My assets</Link> first, or the wealth statement will not balance.</p>
+        )}
         <div className={styles.columns}>
           <div>
             <h3 className={styles.h3}>On {START}</h3>
-            <label className={styles.field}>Cash in hand<input inputMode="decimal" value={openCash} onChange={(e) => setOpenCash(e.target.value)} /></label>
-            <Register title="Assets (plot, car, gold, shares… at cost)" rows={openAssets} set={setOpenAssets} heads={ASSET_HEADS} />
-            <Register title="Loans and other debts" rows={openDebts} set={setOpenDebts} heads={LIABILITY_HEADS} />
+            <p className={styles.muted}>Cash in hand: Rs {Math.round(Number(openCash) || 0).toLocaleString('en-PK')}</p>
+            <Holdings title="Assets (at cost)" rows={openAssets} />
+            <Holdings title="Loans and other debts" rows={openDebts} />
           </div>
           <div>
             <h3 className={styles.h3}>On the closing date</h3>
-            <label className={styles.field}>Cash in hand<input inputMode="decimal" value={closeCash} onChange={(e) => setCloseCash(e.target.value)} /></label>
-            <Register title="Assets (plot, car, gold, shares… at cost)" rows={closeAssets} set={setCloseAssets} heads={ASSET_HEADS} />
-            <Register title="Loans and other debts" rows={closeDebts} set={setCloseDebts} heads={LIABILITY_HEADS} />
+            <p className={styles.muted}>Cash in hand: Rs {Math.round(Number(closeCash) || 0).toLocaleString('en-PK')}</p>
+            <Holdings title="Assets (at cost)" rows={closeAssets} />
+            <Holdings title="Loans and other debts" rows={closeDebts} />
           </div>
         </div>
         <button className={styles.primary} disabled={!statements.length || !!busy} onClick={() => balanceWealthStatement()}>Balance my wealth statement</button>
