@@ -41,3 +41,18 @@ test('it is sent with the form', () => {
   const sent = D.formToSend({ wealth: { previous_net_assets: -250000, assets: [] } }, false);
   assert.equal(sent.wealth.previous_net_assets, -250000);
 });
+
+test('a newer Nisaab statement replaces the expense figures the last one put there, never ones the user typed', () => {
+  const h = (exp) => ({ tax_year: 2026, sentAt: 'x', wealth: { assets: [], liabilities: [], expenses: exp }, found: {} });
+  const first = { electricity: 0, gas: 0, education: 0, other: 1590000 };
+  let d = D.applyHandover({}, h(first), {});
+  assert.equal(d.wealth.expenses.other, 1590000);
+  const split = { electricity: 180000, gas: 60000, education: 360000, other: 990000 };
+  const again = D.applyHandover(d, h(split), {}, first);
+  assert.deepEqual(again.wealth.expenses, split);
+  // the user had typed 1,770,000 in Other: every head is kept (splitting the rest would count the spending twice)
+  d = { ...d, wealth: { ...d.wealth, expenses: { ...d.wealth.expenses, other: 1770000 } } };
+  const kept = D.applyHandover(d, h(split), {}, first);
+  assert.equal(kept?.wealth.expenses.other ?? 1770000, 1770000);
+  assert.equal(kept?.wealth.expenses.electricity ?? 0, 0);
+});

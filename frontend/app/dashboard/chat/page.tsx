@@ -62,6 +62,7 @@ export default function SaharaPage() {
   const [saved, setSaved] = useState<{ state: 'idle' | 'saving' | 'saved' | 'error'; text?: string }>({ state: 'idle' });
   const loaded = useRef(false);
   const usedNisaab = useRef<string | null>(null);
+  const usedExpenses = useRef<Record<string, number> | null>(null); // the expense figures that statement put there
   // The user's saved assets (null = still loading), and which of them are on the board already
   const [assets, setAssets] = useState<SavedAsset[] | null>(null);
   const [assetsError, setAssetsError] = useState<string | null>(null);
@@ -84,6 +85,7 @@ export default function SaharaPage() {
             setDraft(saved.draft ?? {});
             setStage(saved.stage === 'board' ? 'board' : 'questions');
             usedNisaab.current = saved.usedNisaab ?? null;
+            usedExpenses.current = saved.usedExpenses ?? null;
             usedAssets.current = saved.usedAssets ?? { stamp: '', applied: [] };
           }
         } catch { /* ignore */ }
@@ -96,7 +98,7 @@ export default function SaharaPage() {
   }, []);
   useEffect(() => {
     if (!key || !loaded.current) return;
-    try { localStorage.setItem(key, JSON.stringify({ intake, draft, stage: stage === 'questions' ? 'questions' : 'board', usedNisaab: usedNisaab.current, usedAssets: usedAssets.current })); } catch { /* full or blocked */ }
+    try { localStorage.setItem(key, JSON.stringify({ intake, draft, stage: stage === 'questions' ? 'questions' : 'board', usedNisaab: usedNisaab.current, usedExpenses: usedExpenses.current, usedAssets: usedAssets.current })); } catch { /* full or blocked */ }
   }, [key, intake, draft, stage]);
 
   const question = nextQuestion(intake);
@@ -136,7 +138,8 @@ export default function SaharaPage() {
     let nisaab = false;
     if (withNisaab && handover) {
       ({ draft: next, applied } = removeSavedBankAccounts(next, applied));
-      const filled = applyHandover(next, handover, intake.answers);
+      const filled = applyHandover(next, handover, intake.answers, usedExpenses.current);
+      usedExpenses.current = handover.wealth.expenses;
       nisaab = !!filled;
       next = filled ?? next;
       usedNisaab.current = handover.sentAt;
@@ -180,6 +183,7 @@ export default function SaharaPage() {
       'A return already saved for the IRIS extension stays saved.')) return;
     if (key) { try { localStorage.removeItem(key); } catch { /* blocked */ } }
     usedNisaab.current = null;
+    usedExpenses.current = null;
     usedAssets.current = { stamp: '', applied: [] };
     setIntake(emptyIntake());
     setDraft({});

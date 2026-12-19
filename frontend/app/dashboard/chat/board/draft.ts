@@ -301,7 +301,9 @@ export interface HandoverLike {
  * Fill the board from a balanced wealth statement (Nisaab). Only empty places are filled: anything
  * the user has already typed is kept. Returns null when there was nothing to fill.
  */
-export function applyHandover(draft: Obj, h: HandoverLike, answers: Answers): Obj | null {
+export function applyHandover(draft: Obj, h: HandoverLike, answers: Answers,
+  /** The expense figures the previous statement put on the board: a head still holding its figure is replaced. */
+  prevExpenses?: Record<string, number> | null): Obj | null {
   let d = draft;
   const empty = (path: Path) => getAt(d, path) === undefined;
   const put = (path: Path, v: unknown) => {
@@ -317,7 +319,20 @@ export function applyHandover(draft: Obj, h: HandoverLike, answers: Answers): Ob
   };
   merge("assets");
   merge("liabilities");
-  for (const [k, v] of Object.entries(h.wealth.expenses)) put(["wealth", "expenses", k], v);
+  // Expense heads: filled where empty. A newer statement (it splits the spending better) replaces them all, but only
+  // while every head still holds what the previous statement put there: once the user typed one, all are kept, as
+  // replacing the others would count that spending twice.
+  const amountAt = (k: string) => {
+    const now = getAt(d, ["wealth", "expenses", k]);
+    return typeof now === "number" ? now : now && typeof now === "object" ? (now as Obj).value as number | undefined : undefined;
+  };
+  const untouched = !!prevExpenses && Object.keys(h.wealth.expenses).every((k) => {
+    const n = amountAt(k);
+    return n === undefined || Math.abs(n - (prevExpenses[k] ?? 0)) < 1;
+  });
+  for (const [k, v] of Object.entries(h.wealth.expenses)) {
+    if (getAt(d, ["wealth", "expenses", k]) === undefined || (untouched && amountAt(k) !== v)) d = setAt(d, ["wealth", "expenses", k], v);
+  }
   const f = h.found;
   if (answers.zakat_donations_pension) {
     put(["contributions", "zakat_deducted"], f.zakat_deducted ?? 0);
