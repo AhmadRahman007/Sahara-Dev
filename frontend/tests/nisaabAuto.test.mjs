@@ -1,0 +1,49 @@
+// Real statements say who, not why (lib/nisaabAuto.ts). On a real NayaPay month (19 Dec 2026) this took the questions
+// from 24 to 3: the two big receipts and one payment over Rs 5,000.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import { createRequire } from 'node:module';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ts = createRequire(path.join(ROOT, 'package.json'))('typescript');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'auto-'));
+const tr = (src, out, fix = (s) => s) => fs.writeFileSync(path.join(tmp, out), ts.transpileModule(fix(fs.readFileSync(path.join(ROOT, src), 'utf8')),
+  { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText);
+tr('lib/sahara/nisaabHandover.ts', 'nh.mjs');
+tr('lib/nisaabAuto.ts', 'na.mjs', (s) => s.replace("from './sahara/nisaabHandover'", "from './nh.mjs'"));
+const A = await import(pathToFileURL(path.join(tmp, 'na.mjs')).href);
+
+const grp = (narration, credit, ...posts) => ({ key: narration, credit, narration, total: posts.reduce((t, p) => t + p[1], 0),
+  postings: posts.map(([date, amount], i) => ({ transaction_id: narration + i, date, amount })) });
+const plot = { kind: 'property', name: 'Plot I-14', sold_on: '2026-03-20', sale_price: 5200000, details: {} };
+const loan = { kind: 'loan', name: 'Car Loan, Meezan Bank', sold_on: null, sale_price: null,
+  details: { taken_on: '2025-10-01', amount_taken: 800000, lender_type: 'bank' } };
+const ctx = { assets: [plot, loan], year: 2026, remembered: {} };
+
+test('the party is the person or shop, without channel words or numbers', () => {
+  assert.equal(A.partyOf('Raast Out MEEZAN fund transfer to Ali Raza Khan easypaisa 03001234567'), 'MEEZAN ALI RAZA KHAN');
+  assert.equal(A.partyOf('POS Paid to IMTIAZ SUPER MARKET 4417'), 'IMTIAZ SUPER MARKET');
+  assert.equal(A.rememberKey({ credit: true, narration: 'IBFT In fund transfer from Ali Raza' }), 'IN ALI RAZA');
+});
+
+test('a sale and a loan in My assets are matched by amount and date, with no description', () => {
+  assert.equal(A.autoAnswer(grp('IBFT In 0012 9981', true, ['2026-03-22', 5200000]), ctx).category, 'asset_sale_proceeds');
+  assert.equal(A.autoAnswer(grp('Raast In fund transfer 7712', true, ['2025-10-03', 800000]), ctx).category, 'loan_received');
+  assert.equal(A.autoAnswer(grp('IBFT In 0012', true, ['2025-10-03', 650000]), ctx), null, 'a big receipt that matches nothing is asked');
+  const inst = A.autoAnswer(grp('IBFT TO MEEZAN BANK 0001', false, ['2025-11-20', 25000], ['2025-12-20', 25000]), ctx);
+  assert.equal(inst.category, 'loan_given_or_repaid');
+});
+
+test('bill payments and small amounts are answered; what the user said before is used first', () => {
+  assert.equal(A.autoAnswer(grp('Bill Payment Paid to 0042 1234', false, ['2025-08-08', 15000]), ctx).category, 'utility_bill');
+  assert.equal(A.autoAnswer(grp('Raast Out fund transfer to Ali easypaisa', false, ['2025-08-01', 250], ['2025-08-09', 1200]), ctx).why, 'small');
+  assert.equal(A.autoAnswer(grp('Raast In fund transfer from Ali', true, ['2025-08-01', 4000]), ctx).category, 'other_in');
+  assert.equal(A.autoAnswer(grp('Raast Out fund transfer to Ali easypaisa', false, ['2025-08-01', 9000]), ctx), null);
+  const remembered = { 'OUT ALI': 'gift_given' };
+  const r = A.autoAnswer(grp('Raast Out fund transfer to Ali easypaisa', false, ['2025-08-01', 9000]), { ...ctx, remembered });
+  assert.deepEqual([r.category, r.why], ['gift_given', 'remembered']);
+});

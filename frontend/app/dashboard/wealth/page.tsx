@@ -15,6 +15,7 @@ import { nisaabStatus,
   type Analysis, type CsvMapping, type Decision, type OffStatement, type Snapshot, type Statement,
 } from '@/lib/nisaab';
 import { balanceHints, bestGuess, groupQuestions, headline, spreadCash, type Hint, type QuestionGroup } from '@/lib/nisaabHints';
+import { autoAnswer, loadRemembered, remember, rememberKey, SMALL_PAYMENT, type AutoAnswer } from '@/lib/nisaabAuto';
 import styles from './wealth.module.css';
 
 const DATE_FORMATS = [
@@ -89,6 +90,12 @@ export default function WealthPage() {
   const [closeDebts, setCloseDebts] = useState<Rows>([]);
   // results
   const [decisions, setDecisions] = useState<Record<string, Decision>>({});
+  // Real statements say who the money went to, not what it was for: answer what can be answered without asking
+  // (lib/nisaabAuto.ts: remembered people, matches with My assets, bill payments, small amounts) and list it all.
+  const [uid, setUid] = useState<string | null>(null);
+  useEffect(() => { supabase.auth.getUser().then(({ data }) => setUid(data.user?.id ?? null)); }, []);
+  const [autoDone, setAutoDone] = useState<{ group: QuestionGroup; answer: AutoAnswer }[]>([]);
+  const autoTried = useRef(new Set<string>());
   const [cashSpent, setCashSpent] = useState<OffStatement[]>([]);
   const [spendInput, setSpendInput] = useState<Record<string, string>>({});
   const [cashInput, setCashInput] = useState('');
@@ -236,7 +243,11 @@ export default function WealthPage() {
 
   // One answer for a whole group ("12 payments to Bilal Ahmed"): every posting in it gets the same category.
   // Several groups at once for "Accept all suggestions": one run of the analysis, not one per question.
-  function decideGroups(answers: [QuestionGroup, string][]) {
+  function decideGroups(answers: [QuestionGroup, string][], auto = false) {
+    // What the user answers for a person or shop is kept (in this browser), so the next statement does not ask again
+    if (!auto && uid) remember(uid, answers.filter(([g, c]) => c !== OWN_CASH && rememberKey(g))
+      .map(([g, c]) => [rememberKey(g)!, c] as [string, string]));
+    if (!auto) setAutoDone((done) => done.filter((d) => !answers.some(([g]) => g.key === d.group.key)));
     const next = { ...decisions };
     let nextOwn = ownCash;
     for (const [g, category] of answers) {
@@ -252,6 +263,7 @@ export default function WealthPage() {
     balanceWealthStatement(next, cashSpent, saleCosts, nextOwn);
   }
   const decideGroup = (g: QuestionGroup, category: string) => decideGroups([[g, category]]);
+
 
   // "How to balance" fixes that change what the user entered in section 2: applied, then the analysis runs again
   const rerunAfterEdit = useRef(false);
@@ -319,6 +331,22 @@ export default function WealthPage() {
     }
     if (picked) { setSaleCosts(costs); balanceWealthStatement(decisions, cashSpent, costs); } // eslint-disable-line react-hooks/set-state-in-effect
   }, [result, saved]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!result) { autoTried.current.clear(); setAutoDone([]); return; } // eslint-disable-line react-hooks/set-state-in-effect
+    if (!saved || busy) return;
+    const remembered = uid ? loadRemembered(uid) : {};
+    const found: { group: QuestionGroup; answer: AutoAnswer }[] = [];
+    for (const g of groupQuestions(result)) {
+      if (g.postings.some((p) => autoTried.current.has(p.transaction_id))) continue;
+      g.postings.forEach((p) => autoTried.current.add(p.transaction_id));
+      const answer = autoAnswer(g, { assets: saved, year, remembered });
+      if (answer) found.push({ group: g, answer });
+    }
+    if (!found.length) return;
+    setAutoDone((done) => [...done, ...found]);
+    decideGroups(found.map((f) => [f.group, f.answer.category]), true);
+  }, [result, saved, uid]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function setSold(id: string, asset: string, cost: number) {
     const costs = { ...saleCosts, [id]: { asset, cost } };
@@ -613,6 +641,41 @@ export default function WealthPage() {
               </div>
             )}
           </section>
+
+          {/* 4a. answered without asking: each can be changed */}
+          {autoDone.length > 0 && (
+            <section className={styles.card}>
+              <h2 className={styles.h2}>Answered for you</h2>
+              <p className={styles.note}>
+                {(() => {
+                  const n = (w: string) => autoDone.filter((d) => d.answer.why === w).reduce((t, d) => t + d.group.postings.length, 0);
+                  const parts = [
+                    n('small') && `${n('small')} small posting${n('small') === 1 ? '' : 's'} (under ${money(SMALL_PAYMENT)} each) as household spending or other money in`,
+                    n('remembered') && `${n('remembered')} posting${n('remembered') === 1 ? '' : 's'} with people or shops you named before`,
+                    n('matched') && `${n('matched')} posting${n('matched') === 1 ? '' : 's'} that match My assets (a sale, a loan, its instalments)`,
+                    n('channel') && `${n('channel')} bill payment${n('channel') === 1 ? '' : 's'}`,
+                  ].filter(Boolean);
+                  return `Bank statements say who the money went to, not what it was for. Nisaab answered ${parts.join('; ')}. Change any that are wrong.`;
+                })()}
+              </p>
+              <details>
+                <summary className={styles.link}>Show them</summary>
+                {autoDone.map(({ group: g, answer: a }) => (
+                  <div key={g.key} className={styles.posting}>
+                    <div><b>{g.narration}</b> <span className={styles.muted}>
+                      {g.postings.length > 1 ? `${g.postings.length} times, ${money(g.total)} in all` : `${g.postings[0].date} · ${money(g.total)}`}</span></div>
+                    <div className={styles.choices}>
+                      <span>{CATEGORY_NAMES[a.category] ?? a.category} <span className={styles.muted}>({a.note})</span></span>
+                      <select value="" onChange={(e) => e.target.value && decideGroup(g, e.target.value)}>
+                        <option value="">Change to…</option>
+                        {(g.credit ? INFLOWS : OUTFLOWS).filter((c) => c !== a.category).map((c) => <option key={c} value={c}>{CATEGORY_NAMES[c]}</option>)}
+                      </select>
+                    </div>
+                  </div>
+                ))}
+              </details>
+            </section>
+          )}
 
           {/* 4. questions: one per counterparty ("12 payments to Bilal Ahmed" is one question) */}
           {groups.length > 0 && (
