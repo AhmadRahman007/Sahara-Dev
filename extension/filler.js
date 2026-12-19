@@ -770,7 +770,9 @@
         const { fields, missing } = resolveFields(e, ctx.details, ctx.asks);
         if (missing.length) { report.push({ ok: false, label: e.label, why: "skipped: needs " + missing.join("; ") }); continue; }
         const owner = ownerRow(e);
-        const target = !owner ? null : e.target === "row" ? owner : existingChild(owner, fields);
+        let target = !owner ? null : e.target === "row" ? owner : existingChild(owner, fields);
+        // a line made by picking from a list (rent 2001): nothing typed in its dialog to find it by; its line is it
+        if (!target && owner && e.target === "child" && e.reuse_any) target = childRows(owner)[0] || null;
         for (const c of e.cells) checkCell(target && cellOf(target, c.col), c, report);
       }
     }
