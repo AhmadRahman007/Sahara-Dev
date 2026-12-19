@@ -564,9 +564,9 @@ def _sold_property_step(tax: dict, i: int, desc: str, pf, step, entry, ask, manu
     zero = _cell(PROPERTY_LINE, 0, 0, f"{desc}: value at 30 June 2026 (sold)")
     zero["has"] = [f"property_{i}_no", f"property_{i}_sector"]
     step(["116 - Wealth Statement", "Personal Assets / Liabilities"], f"{desc}: sold, so 0 at 30 June 2026", [zero])
-    manual.append(f"{desc} was sold: press SAVE when SAHARA opens it in the property register; SAHARA then puts the "
-                  f"sale (sale value {sale:,}) on Capital Gain 4042. After Calculate, check the gain and tax IRIS shows "
-                  f"on 4042 against SAHARA's")
+    manual.append(f"{desc} was sold: SAHARA saves it in the property register (1. Add my assets), then puts the "
+                  f"sale (sale value {sale:,}) on Capital Gain 4042 and sets its wealth line to 0 (2. Fill the rest). "
+                  f"After Calculate, check the gain and tax IRIS shows on 4042 against SAHARA's")
 
 
 def _property_fields(form: TaxForm, ask, i: int, desc: str, cost: int) -> list[dict]:
@@ -681,11 +681,13 @@ def _wealth_steps(form: TaxForm, wealth: dict, step, entry, ask, manual: list[st
                 [_cell(None, 0, closing, f"Asset in another's name: {desc}")], code="7014", confirm="user"))
         elif head == "property" and closing:
             # "Add Property" icon on Immovable Properties (999902) -> Property Information dialog (live 4 Dec 2026).
-            # Its lists are picked by their text. SAVE stores the property in IRIS's property record, so the user
-            # presses it.
+            # Its lists are picked by their text. SAHARA presses the dialog's SAVE (19 Dec 2026: the user's SAVE was
+            # missed and nothing noticed) and then checks IRIS added the property's 7109 line; a property already
+            # listed (its no. and sector on a line) is skipped.
             fields = _property_fields(form, ask, i, desc, closing)
             e = entry(f"Property: {desc}", "Property Information", fields, [], code="999902",
-                      target="none", confirm="user")
+                      target="new", confirm="SAVE")
+            e["new_code"] = PROPERTY_LINE
             e["seen"] = [f"property_{i}_no", f"property_{i}_sector"]
             entries.append(e)
             owned_props.append((i, desc))
@@ -697,10 +699,10 @@ def _wealth_steps(form: TaxForm, wealth: dict, step, entry, ask, manual: list[st
             pf = _property_of(form, desc)
             cost = _n(val(pf.cost)) if pf else 0
             e = entry(f"Sold property for the register: {desc}", "Property Information",
-                      _property_fields(form, ask, i, desc, cost), [], code="999902", target="none", confirm="user")
+                      _property_fields(form, ask, i, desc, cost), [], code="999902", target="new", confirm="SAVE")
+            e["new_code"] = PROPERTY_LINE
             e["dialog"]["prompt"] = (f"{desc} was sold this year, but IRIS can only take its sale from its property "
-                                     f"register. SAHARA filled in the purchase details (cost {cost:,}): check them "
-                                     f"and press SAVE.")
+                                     f"register. SAHARA saves it there with its purchase details (cost {cost:,}).")
             # The register's cost is also the cost Capital Gain 4042 uses (live 6 Dec 2026: a line set to 0 gave
             # 4042 a cost of 0), so the line keeps its cost
             e["seen"] = [f"property_{i}_no", f"property_{i}_sector"]

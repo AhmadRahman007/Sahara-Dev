@@ -536,6 +536,19 @@
           .catch(() => { throw new Error(e.label + ": IRIS did not accept the dialog (it did not recognise the " +
             "number, or a required field is empty)"); });
         dialogClick(okBtn, dlg);
+        // A SAVE that IRIS refuses (a red box, e.g. a district it doesn't list) leaves the dialog open: hand it to the
+        // user to fix and press SAVE, instead of stalling or moving on as if it were saved (19 Dec 2026)
+        if (/^(SAVE|SUBMIT)$/i.test(confirm) && !engine.testMode) {
+          const closed = await waitFor(() => !dlg.isConnected || !visible(dlg), "the dialog to close", 8000)
+            .then(() => true, () => false);
+          if (!closed) {
+            okBtn.style.outline = "3px solid #f59e0b";
+            onProgress && onProgress(report, "Your turn: IRIS did not accept the '" + (e.dialog?.title || "") +
+              "' dialog for " + e.label + ". Fix the box IRIS marks in red and press " + confirm +
+              " (or close it to skip this line). SAHARA continues after that.");
+            await waitFor(() => !dlg.isConnected || !visible(dlg), "you to finish the dialog", engine.userTimeout);
+          }
+        }
         if (e.dialog?.next) {
           // The next dialog (4042, live 6 Dec 2026: "Property Information" with date of sale, percentage sold,
           // sale price and its own "Update" button)

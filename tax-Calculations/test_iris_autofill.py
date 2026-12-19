@@ -186,9 +186,20 @@ def test_the_same_car_is_asked_about_once_for_234_and_the_wealth_statement():
 def test_dialogs_with_save_or_submit_are_left_for_the_user():
     p, _ = full_plan()
     for e in entries(p):
-        if e["dialog"]["title"] in ("Gift", "Inheritance", "Property Information",
+        if e["dialog"]["title"] in ("Gift", "Inheritance",
                                     "Assets held on others name", "Adjustments in Outflows"):
             assert e["dialog"]["confirm"] == "user", e["label"]
+
+
+def test_property_dialogs_are_saved_by_sahara_and_checked_and_skipped_when_listed():
+    # 19 Dec 2026: a property left for the user to SAVE was never saved, and nothing noticed until 4042
+    p, _ = sold_plot_plan()
+    props = [e for e in entries(p) if e["dialog"]["title"] == "Property Information"]
+    assert props
+    for e in props:
+        assert e["dialog"]["confirm"] == "SAVE", e["label"]
+        assert e["target"] == "new" and e["new_code"] == "7109", e["label"]      # IRIS must add the line
+        assert e["seen"], e["label"]                                               # listed already: skipped
 
 
 def test_gold_and_investment_dialogs_press_their_own_submit():
@@ -399,9 +410,9 @@ def test_sold_property_gain_is_worked_out_and_not_typed_as_a_final_tax():
 def test_sold_property_register_entry_then_capital_gain_4042_guided():
     p, _ = sold_plot_plan()
     reg = next(e for e in entries(p) if e["label"].startswith("Sold property for the register"))
-    assert reg["dialog"]["title"] == "Property Information" and reg["dialog"]["confirm"] == "user"
+    assert reg["dialog"]["title"] == "Property Information" and reg["dialog"]["confirm"] == "SAVE"
     assert {"label": "Acquisition cost/value", "value": "6000000"} in reg["dialog"]["fields"]
-    assert "press SAVE" in reg["dialog"]["prompt"] and "6,000,000" in reg["dialog"]["prompt"]
+    assert "6,000,000" in reg["dialog"]["prompt"]
     d = {x["key"]: x.get("default") for x in p["details"]}
     got = {f["label"]: d.get(f.get("detail")) for f in reg["dialog"]["fields"] if "detail" in f}
     assert got["Date of Acquisition"] == "15/03/2019" and got["Property sub-type"] == "Open Plot"
@@ -495,7 +506,8 @@ def test_sold_property_register_line_keeps_its_cost_and_is_not_added_twice():
     p, _ = sold_plot_plan()
     reg = next(e for e in entries(p) if e["label"].startswith("Sold property for the register"))
     # The register line keeps its cost: Capital Gain 4042 takes its cost from it (live 6 Dec 2026) ...
-    assert reg["target"] == "none" and not reg["cells"] and "new_code" not in reg
+    # (SAHARA waits for IRIS to add the line, but types nothing into it)
+    assert reg["target"] == "new" and reg["new_code"] == "7109" and not reg["cells"]
     # ... and only after 4042 is that line set to 0 (IRIS keeps it in closing wealth otherwise)
     i_cg = next(i for i, s in enumerate(p["steps"]) if s["screen"][0] == "Capital Gain")
     later = p["steps"][i_cg + 1]
@@ -504,7 +516,7 @@ def test_sold_property_register_line_keeps_its_cost_and_is_not_added_twice():
                                "has": reg["seen"]}]
     assert all(k in {d["key"] for d in p["details"]} for k in reg["seen"])
     owned = next(e for e in entries(p) if e["label"] == "Property: Plot")
-    assert owned["target"] == "none" and owned["seen"]
+    assert owned["target"] == "new" and not owned["cells"] and owned["seen"]
 
 
 def test_703002_is_last_years_net_assets():
