@@ -14,12 +14,6 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 function ProfileSkeleton() {
   return (
     <div className={styles.page} aria-busy="true" aria-label="Loading your profile">
-      <header className={styles.topbar}>
-        <span className={styles.brand}>
-          <img src="/sahara-mark.svg" alt="" width={28} height={28} />
-          <span>SAHARA</span>
-        </span>
-      </header>
       <div className={styles.main}>
         <div className={`${styles.skel} ${styles.skelTitle}`} />
         {[0, 1, 2, 3].map((i) => (
@@ -127,13 +121,6 @@ export default function ProfilePage() {
 
   return (
     <div className={styles.page}>
-      <header className={styles.topbar}>
-        <Link href="/dashboard" className={styles.brand} aria-label="Sahara dashboard">
-          <img src="/sahara-mark.svg" alt="" width={28} height={28} />
-          <span>SAHARA</span>
-        </Link>
-        <Link href="/dashboard" className={styles.dashBtn}>Dashboard</Link>
-      </header>
 
       <main className={styles.main}>
         <h1 className={styles.title}>Edit profile</h1>

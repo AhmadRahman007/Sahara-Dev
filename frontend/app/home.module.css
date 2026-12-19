@@ -235,7 +235,7 @@
   border-color: #f5f5f5;
 }
 
-.heroNote {
+.heroText .heroNote, .heroNote {
   margin: 18px 0 0;
   font-family: var(--font-body); /* sans */
   font-size: 13px;

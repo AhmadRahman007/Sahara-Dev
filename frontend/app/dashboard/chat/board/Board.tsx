@@ -7,7 +7,7 @@
 // document in the browser, and the fields. "Check my board" sends the form to the backend, which
 // checks it with tax-Calculations; whatever it says is still needed is marked on the board.
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import DocUpload from "./DocUpload";
 import Field from "./Field";
@@ -60,6 +60,16 @@ export default function Board({ answers, draft, onDraft, missing, errors, warnin
   const issues = [...missing.filter((i) => !filledIn(draft, i.field)), ...errors];
   // Open on the first section with something to fix (after a check), otherwise the first section.
   const [openId, setOpenId] = useState(() => (sections.find((s) => issuesFor(s, issues).length) ?? sections[0])?.id);
+  // Changing section from far down a long one (Next at the bottom of Property) lands at the top of the new one,
+  // not in the middle of it (audit 19 Dec 2026)
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const goTo = (id: string) => {
+    setOpenId(id);
+    requestAnimationFrame(() => {
+      const el = bodyRef.current;
+      if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  };
   const open = sections.find((s) => s.id === openId) ?? sections[0];
 
   const progress = sections.map((s) => sectionProgress(s, draft, answers));
@@ -297,7 +307,7 @@ export default function Board({ answers, draft, onDraft, missing, errors, warnin
       </header>
       {notice && <p className={styles.notice}>{notice}</p>}
 
-      <div className={styles.boardBody}>
+      <div className={styles.boardBody} ref={bodyRef}>
         <nav className={styles.rail} aria-label="Board sections">
           {sections.map((s, i) => {
             const p = progress[i];
@@ -309,7 +319,7 @@ export default function Board({ answers, draft, onDraft, missing, errors, warnin
                 key={s.id}
                 className={`${styles.railItem} ${s.id === open.id ? styles.railItemOn : ""}`}
                 aria-current={s.id === open.id ? "step" : undefined}
-                onClick={() => setOpenId(s.id)}
+                onClick={() => goTo(s.id)}
               >
                 <span className={`${styles.railMark} ${complete ? styles.railDone : n ? styles.railFlag : ""}`} aria-hidden>
                   {complete ? (
@@ -367,12 +377,12 @@ export default function Board({ answers, draft, onDraft, missing, errors, warnin
 
           <div className={styles.panelNav}>
             {openIndex > 0 && (
-              <button type="button" className={styles.ghostBtn} onClick={() => setOpenId(sections[openIndex - 1].id)}>
+              <button type="button" className={styles.ghostBtn} onClick={() => goTo(sections[openIndex - 1].id)}>
                 Back: {sections[openIndex - 1].title}
               </button>
             )}
             {openIndex < sections.length - 1 && (
-              <button type="button" className={styles.ghostBtn} onClick={() => setOpenId(sections[openIndex + 1].id)}>
+              <button type="button" className={styles.ghostBtn} onClick={() => goTo(sections[openIndex + 1].id)}>
                 Next: {sections[openIndex + 1].title}
               </button>
             )}

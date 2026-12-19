@@ -386,7 +386,8 @@ function PlanTaxes() {
         </div>
       </form>
       {error && <p className={s.error}>{error}</p>}
-      {plan && <PlanView plan={plan} open={open} setOpen={setOpen} />}
+      {plan && <div style={{ scrollMarginTop: 'calc(var(--shell-h, 64px) + 16px)' }} ref={(el) => { if (el && !el.dataset.seen) { el.dataset.seen = '1'; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }}>
+        <PlanView plan={plan} open={open} setOpen={setOpen} /></div>}
     </>
   );
 }
@@ -447,7 +448,7 @@ function PlanView({ plan, open, setOpen }: { plan: Plan; open: number | null; se
 export default function VakilPage() {
   const [tab, setTab] = useState<'law' | 'plan'>('law');
   return (
-    <main className={`${s.main} ${tab === 'law' ? v.wide : ''}`}>
+    <main className={s.main}>
       <div className={s.who}>Vakil</div>
       <h1 className={s.title}>Your tax lawyer</h1>
       <p className={s.sub}>Ask what the law says, or get a plan to pay less tax legally over the next few years.</p>

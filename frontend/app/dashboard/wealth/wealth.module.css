@@ -1,10 +1,10 @@
 /* FILE: frontend/app/dashboard/wealth/wealth.module.css | NISAAB PAGE (same look as the reader page) */
-.main { max-width: 900px; margin: 0 auto; padding: 48px 24px 80px; }
+.main { max-width: var(--page-w); margin: 0 auto; padding: 48px 24px 80px; }
 .title { font-family: var(--font-display); font-size: 32px; font-weight: 500; margin-bottom: 6px; }
 .sub { color: var(--ink-faint); margin-bottom: 28px; line-height: 1.6; }
 .card { margin-top: 24px; border: 1px solid var(--rule); background: var(--paper-2); padding: 24px; }
 .h2 { font-family: var(--font-display); font-size: 22px; font-weight: 500; margin-bottom: 14px; }
-.h3 { font-size: 15px; font-weight: 600; margin: 6px 0 10px; }
+.h3 { font-family: var(--font-body); font-size: 15px; font-weight: 600; margin: 6px 0 10px; }
 .drop { border: 1px dashed var(--ink); padding: 24px; text-align: center; cursor: pointer; background: var(--paper); margin-top: 12px; }
 .drop:hover { border-style: solid; }
 .mapping { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px; margin-top: 8px; }
@@ -56,3 +56,7 @@
 
 .holdings { list-style: none; margin: 4px 0 0; padding: 0; }
 .holdings li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--rule); font-size: 14px; }
+/* Boxes never wider than the screen; the statement name box wide enough for a full name (audit 19 Dec 2026) */
+.field { max-width: 100%; min-width: 0; }
+.field select, .field input { max-width: 100%; min-width: 0; text-overflow: ellipsis; }
+.inline .field:last-child { flex: 1 1 260px; }

@@ -10,6 +10,8 @@
 }
 
 :root {
+  /* Every dashboard page uses the same width, so switching tabs never moves the title (audit 19 Dec 2026) */
+  --page-w: 1040px;
   /* SAHARA theme tokens. Same variable names as before so dashboard, chat, wealth and vakil pages pick up the new colours. */
  --paper: #f4f1ea;
 --paper-2: #ebe6dc;
@@ -52,3 +54,12 @@ h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-display);
   font-weight: 500;
 }
+/* Links in running text: the theme's ink, underlined (the browser blue showed in Nisaab, audit 19 Dec 2026) */
+main p a:not([class]), main li a:not([class]), main span a:not([class]) { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+main p a:not([class]):hover, main li a:not([class]):hover { color: var(--gold-dim, #8a6d2f); }
+
+/* Anything scrolled to (a question, a result) lands below the sticky header, not under it */
+html { scroll-padding-top: calc(var(--shell-h, 64px) + 16px); }
+
+/* Long tables (Amanat's rates, filing history): the column names stay in view under the sticky header */
+main table thead th { position: sticky; top: var(--shell-h, 64px); background: var(--paper); z-index: 1; }

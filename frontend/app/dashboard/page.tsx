@@ -240,12 +240,14 @@ export default function Dashboard() {
             <Field label="Full name on CNIC" value={profile.full_name_on_cnic} />
             <Field label="CNIC number" value={profile.cnic_number} />
             {filerText && <Field label="Filer type" value={filerText} />}
-            <Field
-              label="Member since"
-              value={new Date(profile.created_at).toLocaleDateString('en-PK', {
-                year: 'numeric', month: 'long', day: 'numeric',
-              })}
-            />
+            {profile.created_at && !Number.isNaN(Date.parse(profile.created_at)) && (
+              <Field
+                label="Member since"
+                value={new Date(profile.created_at).toLocaleDateString('en-PK', {
+                  year: 'numeric', month: 'long', day: 'numeric',
+                })}
+              />
+            )}
           </div>
         </section>
       </main>

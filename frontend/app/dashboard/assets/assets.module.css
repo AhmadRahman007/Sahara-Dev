@@ -1,11 +1,11 @@
 /* FILE: frontend/app/dashboard/assets/assets.module.css | MY ASSETS AND FILING HISTORY (same look as Sahara and Nisaab) */
-.main { max-width: 900px; margin: 0 auto; padding: 48px 24px 80px; }
+.main { max-width: var(--page-w); margin: 0 auto; padding: 48px 24px 80px; }
 .title { font-family: var(--font-display); font-size: 32px; font-weight: 500; margin-bottom: 6px; }
 .sub { color: var(--ink-faint); line-height: 1.6; margin-bottom: 20px; max-width: 64ch; }
 .card { margin: 20px 0; border: 1px solid var(--rule); background: var(--paper-2); padding: 24px; }
 .group { margin-top: 36px; }
 .h2 { font-family: var(--font-display); font-size: 22px; font-weight: 500; margin-bottom: 12px; }
-.h3 { font-size: 15px; font-weight: 600; margin: 22px 0 10px; }
+.h3 { font-family: var(--font-body); font-size: 15px; font-weight: 600; margin: 22px 0 10px; }
 .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 20px; align-items: end; }
 .field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink-faint); }
 .field input, .field select { width: 100%; min-width: 0; height: 40px; box-sizing: border-box; font-size: 15px; padding: 7px 8px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); }

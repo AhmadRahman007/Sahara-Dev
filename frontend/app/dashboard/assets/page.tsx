@@ -298,7 +298,8 @@ export default function AssetsPage() {
               <li key={a.id} className={styles.item}>
                 <div className={styles.what}>
                   <strong>{a.name}</strong>
-                  <span>{kindLabel(a.kind).replace(/ \(.*/, '')}
+                  <span>{a.kind === 'cash' && a.details.cash_type ? (a.details.cash_type === 'in_hand' ? 'Cash in hand' : 'Bank account')
+                    : kindLabel(a.kind).replace(/ \(.*/, '')}
                     {a.details.reg_no ? ` · ${a.details.reg_no}` : ''}{a.details.city ? ` · ${a.details.city}` : ''}
                     {a.acquired_on ? ` · since ${day(a.acquired_on)}` : ''}</span>
                   <span className={styles.muted}>{filingNote(a)}</span>

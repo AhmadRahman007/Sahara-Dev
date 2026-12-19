@@ -1,5 +1,5 @@
 /* FILE: frontend/app/dashboard/chat/sahara.module.css | SAHARA FILING PAGE (same look as Nisaab and the reader) */
-.main { max-width: 860px; margin: 0 auto; padding: 48px 24px 80px; }
+.main { max-width: var(--page-w); margin: 0 auto; padding: 48px 24px 80px; }
 .who { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint); }
 .title { font-family: var(--font-display); font-size: 32px; font-weight: 500; margin: 4px 0 6px; }
 .sub { color: var(--ink-faint); line-height: 1.6; }

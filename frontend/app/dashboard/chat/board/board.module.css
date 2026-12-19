@@ -22,7 +22,7 @@
   background: var(--c-panel);
   border: 1px solid var(--c-line);
   border-radius: 16px;
-  overflow: hidden;
+  overflow: clip; /* clip, not hidden: hidden would stop the section list from staying in view */
   box-shadow: 0 1px 0 var(--c-line), 0 12px 32px -20px rgba(20, 50, 40, 0.35);
 }
 
@@ -742,4 +742,11 @@
 
 .railItem:hover {
   background: var(--c-pine-tint);
+}
+/* Desktop: the section list stays in view while a long section scrolls (audit 19 Dec 2026). The rail's background and
+   its dividing line are drawn by the grid, so the line still runs the board's full height. */
+@media (min-width: 761px) {
+  .boardBody { background: linear-gradient(to right, var(--c-bg) 0 219px, var(--c-line) 219px 220px, transparent 220px); }
+  .rail { position: sticky; top: calc(var(--shell-h, 64px) + 12px); align-self: start; border-right: 0; background: transparent;
+    max-height: calc(100dvh - var(--shell-h, 64px) - 24px); overflow-y: auto; }
 }
