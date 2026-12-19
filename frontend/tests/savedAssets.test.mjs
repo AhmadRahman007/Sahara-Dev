@@ -195,3 +195,17 @@ test("Nisaab picks the asset My assets says was sold for that money", () => {
   assert.equal(A.soldAssetForSale([car(), sold, car({ name: 'Old car', sold_on: '2025-08-01', sale_price: 900000 })], 2026, 4900000), null);
   assert.equal(A.soldAssetForSale(assets, 2027, 5200000), null);
 });
+
+test('the rent section opens with the rented property named when the board first opens (live test, 19 Dec 2026)', () => {
+  const house = asset('property', 'House F-10', { cost: 9000000, acquired_on: '2019-08-10', details: { rented_out: 'yes' } });
+  const { draft } = A.fillBoardFromSavedAssets({}, { property: true, other_income: true }, [house], 2026);
+  assert.equal(draft.other_income.rent.property, 'House F-10');
+  assert.equal(A.fillBoardFromSavedAssets({}, { property: true }, [house], 2026).draft.other_income, undefined);
+});
+
+test('a bank loan taken in the year with the amount saved as text still reaches the board', () => {
+  const l = asset('loan', 'Car Loan, Meezan Bank', { balances: { 2025: 0, 2026: 600000 },
+    details: { lender_type: 'bank', taken_on: '2025-10-01', amount_taken: '800000' } });
+  const { draft } = A.fillBoardFromSavedAssets({}, { loans: true }, [l], 2026);
+  assert.equal(draft.loans.loans_taken[0].amount, 800000);
+});

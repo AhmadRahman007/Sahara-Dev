@@ -274,8 +274,9 @@ export function fillBoardFromSavedAssets(draft: Obj, answers: Record<string, boo
   const rented = inYear.filter((a) => a.kind === 'property' && a.details.rented_out === 'yes' && assetStateInYear(a, y) !== 'sold');
   const oi = next.other_income as Obj | undefined;
   const rent = oi?.rent as Obj | undefined;
-  if (rented.length === 1 && rent && !String(rent.property ?? '').trim()) {
-    next.other_income = { ...oi, rent: { ...rent, property: rented[0].name } };
+  // (the board opens before the rent section exists: with "other income" answered yes, the section is opened for it)
+  if (rented.length === 1 && (rent || answers.other_income) && !String(rent?.property ?? '').trim()) {
+    next.other_income = { ...(oi ?? {}), rent: { ...(rent ?? {}), property: rented[0].name } };
   }
   return { draft: next, applied: result };
 }
