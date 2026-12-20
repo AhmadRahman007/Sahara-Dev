@@ -47,3 +47,11 @@ test('bill payments and small amounts are answered; what the user said before is
   const r = A.autoAnswer(grp('Raast Out fund transfer to Ali easypaisa', false, ['2025-08-01', 9000]), { ...ctx, remembered });
   assert.deepEqual([r.category, r.why], ['gift_given', 'remembered']);
 });
+
+test("the bank's own short words: ATM CASH WDL, PSID PAYMENT FBR, the same shop every month (20 Dec 2026)", () => {
+  assert.equal(A.autoAnswer(grp('ATM CASH WDL 1LINK 0415 G-11 MARKAZ', false, ['2025-07-04', 40000], ['2025-08-04', 40000]), ctx).category, 'cash_withdrawal');
+  assert.equal(A.autoAnswer(grp('PSID PAYMENT FBR 4669294881', false, ['2026-04-12', 216000]), ctx).category, 'tax_paid');
+  const metro = grp('POS METRO CASH & CARRY ISLAMABAD', false, ['2025-07-12', 68400], ['2025-08-12', 72950], ['2025-09-12', 66100]);
+  assert.equal(A.autoAnswer(metro, ctx).category, 'household_expense');
+  assert.equal(A.autoAnswer(grp('POS HONDA CENTRE', false, ['2025-09-01', 450000]), ctx), null, 'one big card payment is asked');
+});

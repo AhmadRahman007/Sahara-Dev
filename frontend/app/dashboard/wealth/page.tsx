@@ -291,9 +291,14 @@ export default function WealthPage() {
       const amount = Number((cashInput || String(h.amount)).replace(/,/g, ''));
       if (!(amount > 0)) return;
       const { parts, left } = spreadCash(amount, h.withdrawals);
-      if (left > 0) { setError(`That is more than the cash withdrawn: Rs ${left.toLocaleString('en-US')} left over.`); return; }
-      const next = [...cashSpent.filter((e) => !parts.some((p) => e.id === `cash-spent-${p.id}`)),
-        ...parts.map((p): OffStatement => ({ id: `cash-spent-${p.id}`, date: p.date, evidence_id: `cashbook-${p.id}`, amount: p.amount, kind: 'cash_expense' }))];
+      // Spending beyond the withdrawals came from the cash at home, up to how much that fell (live test, 20 Dec 2026:
+      // 480,000 withdrawn, cash at home 100,000 -> 60,000, so 520,000 spent)
+      const amt = (v: string) => Number(String(v).replace(/,/g, '')) || 0;
+      const fromHand = Math.max(0, amt(openCash) - amt(closeCash));
+      if (left > fromHand + 0.5) { setError(`That is more than the cash withdrawn and the cash you had at home: Rs ${(left - fromHand).toLocaleString('en-US')} left over.`); return; }
+      const next = [...cashSpent.filter((e) => !parts.some((p) => e.id === `cash-spent-${p.id}`) && e.id !== 'cash-spent-from-hand'),
+        ...parts.map((p): OffStatement => ({ id: `cash-spent-${p.id}`, date: p.date, evidence_id: `cashbook-${p.id}`, amount: p.amount, kind: 'cash_expense' })),
+        ...(left > 0 ? [{ id: 'cash-spent-from-hand', date: closingDate, evidence_id: 'cashbook-cash-in-hand', amount: left, kind: 'cash_expense' } as OffStatement] : [])];
       setCashSpent(next);
       setCashInput('');
       balanceWealthStatement(decisions, next);
@@ -653,7 +658,7 @@ export default function WealthPage() {
                     n('small') && `${n('small')} small posting${n('small') === 1 ? '' : 's'} (under ${money(SMALL_PAYMENT)} each) as household spending or other money in`,
                     n('remembered') && `${n('remembered')} posting${n('remembered') === 1 ? '' : 's'} with people or shops you named before`,
                     n('matched') && `${n('matched')} posting${n('matched') === 1 ? '' : 's'} that match My assets (a sale, a loan, its instalments)`,
-                    n('channel') && `${n('channel')} bill payment${n('channel') === 1 ? '' : 's'}`,
+                    n('channel') && `${n('channel')} posting${n('channel') === 1 ? '' : 's'} the bank's own words explain (bills, ATM, FBR, the same shop every month)`,
                   ].filter(Boolean);
                   return `Bank statements say who the money went to, not what it was for. Nisaab answered ${parts.join('; ')}. Change any that are wrong.`;
                 })()}

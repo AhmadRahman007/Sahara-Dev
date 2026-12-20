@@ -77,6 +77,14 @@ export function autoAnswer(g: AutoGroup, ctx: { assets: AutoAsset[]; year: numbe
       return { category: 'utility_bill', why: 'channel', note: 'a bill payment' };
     if (/\bTOP\s*-?\s*UP\b|\bMOBILE\s+LOAD\b|\bRECHARGE\b/i.test(g.narration))
       return { category: 'utility_bill', why: 'channel', note: 'a mobile top-up' };
+    // banks shorten these ("ATM CASH WDL", "PSID PAYMENT FBR"): live test, 20 Dec 2026
+    if (/\bATM\b|\bCASH\s+(WDL|WITHDRAWAL|W\/D)\b/i.test(g.narration))
+      return { category: 'cash_withdrawal', why: 'channel', note: 'an ATM or cash withdrawal' };
+    if (/\bPSID\b|\bFBR\b|\bINCOME\s+TAX\b/i.test(g.narration))
+      return { category: 'tax_paid', why: 'channel', note: 'a payment to FBR' };
+    // the same shop by card month after month is household spending (a one-off big card payment is still asked)
+    if (/\bPOS\b|\bONLINE\b|\bPURCHASE\b/i.test(g.narration) && g.postings.length >= 3)
+      return { category: 'household_expense', why: 'channel', note: 'card payments at the same shop, month after month' };
   }
   if (all((p) => p.amount < SMALL_PAYMENT))
     return g.credit ? { category: 'other_in', why: 'small', note: `under Rs ${SMALL_PAYMENT.toLocaleString('en-PK')} each` }
