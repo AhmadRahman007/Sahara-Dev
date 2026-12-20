@@ -138,3 +138,43 @@ export function ownTransferPairs(statements: { transactions: Posting[] }[], minR
   return [...byAccounts.values()].filter((p) => p.length >= minRepeats).flat()
     .map((p) => ({ ...p, evidence_id: `own-accounts-${p.debit_id}` }));
 }
+
+/** The IRIS expense heads a bill can go to. */
+export const BILL_HEADS: [string, string][] = [['electricity', 'Electricity'], ['gas', 'Gas'], ['water', 'Water'],
+  ['telephone', 'Phone and internet'], ['other', 'Other']];
+
+export interface BillAccount { number: string; narration: string; count: number; total: number; guess: string; why: string }
+
+/**
+ * Bills paid with no company name on the line ("1LINK BILL PMT 12141100234500"): one entry per consumer number, with a
+ * guess at what it is from the pattern. Electricity bills peak in summer (May-September), gas bills in winter
+ * (November-February); a landline number starts with 0 and its bill is about the same every month; a 14-digit
+ * reference is how the electricity companies number their bills.
+ */
+export function billAccounts(rows: { transaction: { narration: string; date: string; debit: number }; category: string }[]): BillAccount[] {
+  const by = new Map<string, { narration: string; posts: { date: string; amount: number }[] }>();
+  for (const r of rows) {
+    const t = r.transaction;
+    if (!(t.debit > 0) || r.category !== 'utility_bill' || expenseHeadOf(t.narration)) continue;
+    const num = (t.narration.match(/\b\d{8,16}\b/g) ?? []).sort((a, b) => b.length - a.length)[0];
+    if (!num) continue;
+    const e = by.get(num) ?? { narration: t.narration, posts: [] };
+    e.posts.push({ date: t.date, amount: t.debit });
+    by.set(num, e);
+  }
+  return [...by].filter(([, e]) => e.posts.length > 1).map(([number, e]) => {
+    const total = e.posts.reduce((t, p) => t + p.amount, 0);
+    const month = (d: string) => Number(d.slice(5, 7));
+    const summer = e.posts.filter((p) => month(p.date) >= 5 && month(p.date) <= 9).reduce((t, p) => t + p.amount, 0);
+    const winter = e.posts.filter((p) => month(p.date) >= 11 || month(p.date) <= 2).reduce((t, p) => t + p.amount, 0);
+    const amounts = e.posts.map((p) => p.amount);
+    const steady = Math.max(...amounts) - Math.min(...amounts) <= Math.max(...amounts) * 0.1;
+    let guess = 'other', why = '';
+    if (/^0\d{9,10}$/.test(number) && steady) { guess = 'telephone'; why = 'a landline number, about the same every month'; }
+    else if (summer > winter * 1.3) { guess = 'electricity'; why = 'higher in summer'; }
+    else if (winter > summer * 1.3) { guess = 'gas'; why = 'higher in winter'; }
+    else if (steady) { guess = 'telephone'; why = 'about the same every month'; }
+    else if (number.length === 14) { guess = 'electricity'; why = 'an electricity bill reference'; }
+    return { number, narration: e.narration, count: e.posts.length, total, guess, why };
+  }).sort((a, b) => b.total - a.total);
+}

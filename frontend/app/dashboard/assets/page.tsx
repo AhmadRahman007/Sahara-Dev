@@ -13,6 +13,7 @@ import {
   listSavedAssets, markAssetAsSold, saveAsset, taxYearOf, type NewAsset, type SavedAsset,
 } from '@/lib/sahara/savedAssets';
 import styles from './assets.module.css';
+import MyBills from './MyBills';
 
 interface Detail { key: string; label: string; hint?: string; number?: boolean; date?: boolean; options?: [string, string][];
   when?: (d: Record<string, string>) => boolean }
@@ -352,6 +353,8 @@ export default function AssetsPage() {
           </ul>
         </section>
       ))}
+
+      {assets !== null && <MyBills />}
 
       {list.length > 0 && <p className={styles.linkRow}><Link className={styles.linkBtn} href="/dashboard/chat">File my return with these</Link></p>}
     </main>

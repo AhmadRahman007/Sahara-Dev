@@ -46,7 +46,7 @@ const SPENT_ON: [string, RegExp][] = [
   ['telephone', /\b(PTCL|NAYATEL|STORM\s*FIBER|WATEEN|JAZZ|ZONG|TELENOR|UFONE|INTERNET|BROADBAND|TOP\s*-?\s*UP|MOBILE\s+LOAD|RECHARGE)\b/i],
   ['education', /\b(SCHOOL|COLLEGE|UNIVERSITY|TUITION|BEACONHOUSE)\b/i],
   ['medical', /\b(HOSPITAL|CLINIC|PHARMACY|MEDICAL|LABORATORY|CHUGHTAI)\b/i],
-  ['vehicle', /\b(PSO|SHELL|TOTAL\s+PARCO|ATTOCK\s+PETROLEUM|PETROL|FUEL|CNG|TOKEN\s+TAX)\b/i],
+  ['vehicle', /\b(PSO|SHELL|TOTAL\s+PARCO|ATTOCK\s+PETROLEUM|PETROLEUM|PETROL|FUEL|CNG|TOKEN\s+TAX|HASCOL|BYCO|GAS\s+STATION|FILLING\s+STATION|SERVICE\s+STATION|PUMP)\b/i],
   ['travel', /\b(PIA|AIRBLUE|SERENE\s+AIR|AIR\s*SIAL|DAEWOO|CAREEM|UBER|INDRIVE|BOOKME)\b/i],
   ['club', /\bCLUB\b/i],
 ];
@@ -65,6 +65,10 @@ export interface NisaabInput {
   reconciliation: { gap: number; inflows_by_category: Record<string, number>; outflows_by_category: Record<string, number> };
   /** The spending postings (category as answered): those naming a payee move from "other" to their head. */
   spending?: { narration: string; category: string; amount: number }[];
+  /** What each bill with no company name is, by its consumer number (the user confirms Nisaab's guess). */
+  billHeads?: Record<string, string>;
+  /** Of the card spending, how much was fuel (the user's own figure): moved from "other" to vehicle running. */
+  fuel?: number;
 }
 
 export interface Handover {
@@ -92,9 +96,15 @@ export function buildHandover(n: NisaabInput, taxYear: number, sentAt = new Date
     if (head) expenses[head] = r2(expenses[head] + v);
   }
   for (const p of n.spending ?? []) {
-    const head = EXPENSE_OF[p.category] === 'other' && p.category !== 'cash_expense' ? expenseHeadOf(p.narration) : undefined;
+    const billHead = p.category === 'utility_bill'
+      ? Object.entries(n.billHeads ?? {}).find(([num, h]) => h !== 'other' && p.narration.replace(/\D/g, '').includes(num.replace(/\D/g, '')))?.[1] : undefined;
+    const head = EXPENSE_OF[p.category] === 'other' && p.category !== 'cash_expense' ? expenseHeadOf(p.narration) ?? billHead : undefined;
     const move = head ? Math.min(p.amount, expenses.other) : 0;
     if (head && move > 0) { expenses[head] = r2(expenses[head] + move); expenses.other = r2(expenses.other - move); }
+  }
+  if (n.fuel && n.fuel > 0) {
+    const move = Math.min(n.fuel, expenses.other);
+    expenses.vehicle = r2(expenses.vehicle + move); expenses.other = r2(expenses.other - move);
   }
   const out = n.reconciliation.outflows_by_category, inn = n.reconciliation.inflows_by_category;
   // A refund (a returned purchase) cancels part of the spending: net it off, as Nisaab's own balance does.

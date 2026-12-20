@@ -115,3 +115,18 @@ test('Nisaab hand-off: bills and fees that name the payee go to their IRIS head,
   assert.equal(h.wealth.expenses.other, 1590000 - 600000);
   assert.equal(Object.values(h.wealth.expenses).reduce((a, b) => a + b, 0), 1590000, 'the total is unchanged');
 });
+
+test('bills by reference number from My bills, and fuel by the station name (20 Dec 2026)', () => {
+  const sp = (narration, category, amount) => ({ narration, category, amount });
+  const h = H.buildHandover({
+    accounts: [], cash: { opening: 0, closing: 0 }, assets: [], liabilities: [],
+    reconciliation: { gap: 0, inflows_by_category: {}, outflows_by_category: { utility_bill: 360000, household_expense: 200000 } },
+    spending: [sp('1LINK BILL PMT 12141100234500', 'utility_bill', 240000), sp('1LINK BILL PMT 2109-8765432', 'utility_bill', 72000),
+      sp('1LINK BILL PMT 05181234567', 'utility_bill', 48000), sp('POS Paid to CAPRI PETROLEUM ISB', 'household_expense', 15000),
+      sp('POS Paid to ABDUL AZIZ GAS STATION', 'household_expense', 12000)],
+    billHeads: { '12141100234500': 'electricity', '21098765432': 'gas', '05181234567': 'telephone' },
+  }, 2026);
+  assert.deepEqual([h.wealth.expenses.electricity, h.wealth.expenses.gas, h.wealth.expenses.telephone], [240000, 72000, 48000]);
+  assert.equal(h.wealth.expenses.vehicle, 27000, 'a gas station is fuel, not a gas bill');
+  assert.equal(h.wealth.expenses.other, 560000 - 360000 - 27000);
+});

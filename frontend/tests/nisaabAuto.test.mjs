@@ -67,3 +67,15 @@ test('statements with no names at all (20 Dec 2026): bills, bank tax, own-accoun
   assert.deepEqual(A.ownTransferPairs([hbl, mzn]).map((p) => [p.debit_id, p.credit_id]), [['h1', 'm1'], ['h2', 'm2'], ['h3', 'm3']]);
   assert.equal(A.ownTransferPairs([{ transactions: hbl.transactions.slice(0, 2) }, mzn]).length, 0, 'twice could be chance');
 });
+
+test("a bill's kind from its pattern when it is not in My bills: summer, winter, a steady landline", () => {
+  const row = (narration, date, debit) => ({ transaction: { narration, date, debit }, category: 'utility_bill' });
+  const months = ['2025-07', '2025-08', '2025-12', '2026-01'];
+  const rows = [
+    ...months.map((m, i) => row('1LINK BILL PMT 12141100234500', `${m}-08`, [26000, 30000, 12000, 11000][i])),
+    ...months.map((m, i) => row('1LINK BILL PMT 21098765432', `${m}-15`, [2500, 2500, 12000, 13500][i])),
+    ...months.map((m) => row('1LINK BILL PMT 05181234567', `${m}-06`, 4000)),
+  ];
+  const g = Object.fromEntries(A.billAccounts(rows).map((b) => [b.number, b.guess]));
+  assert.deepEqual(g, { '12141100234500': 'electricity', '21098765432': 'gas', '05181234567': 'telephone' });
+});

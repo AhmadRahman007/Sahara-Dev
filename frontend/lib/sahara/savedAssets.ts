@@ -342,11 +342,51 @@ function explainDbError(e: { message: string; code?: string }): Error {
 
 /** This user's saved assets (row-level security returns only theirs). */
 export async function listSavedAssets(sb: SupabaseClient): Promise<SavedAsset[]> {
+  return (await listSavedRows(sb)).filter((a) => a.kind !== UTILITY);
+}
+
+async function listSavedRows(sb: SupabaseClient): Promise<SavedAsset[]> {
   const { data, error } = await sb.from('saved_assets').select(COLUMNS).order('created_at', { ascending: true });
   if (error) throw explainDbError(error);
   const n = (v: unknown) => (v === null || v === undefined ? null : Number(v));
   return (data ?? []).map((r: Obj) => ({ ...r, cost: n(r.cost), sale_price: n(r.sale_price),
     balances: r.balances ?? {}, details: r.details ?? {} }) as unknown as SavedAsset);
+}
+
+// ─────────────────────────────── My bills ───────────────────────────────
+/** A utility connection (kind 'utility' in saved_assets): not an asset, never in the wealth statement. Its reference or
+ *  consumer number tells Nisaab which bill payment on a bank statement is which ("1LINK BILL PMT 12141100234500"). */
+export const UTILITY = 'utility';
+export const BILL_TYPES: [string, string][] = [['electricity', 'Electricity'], ['gas', 'Gas'], ['water', 'Water'],
+  ['telephone', 'Phone and internet']];
+
+export async function listBills(sb: SupabaseClient): Promise<SavedAsset[]> {
+  return (await listSavedRows(sb)).filter((a) => a.kind === UTILITY);
+}
+
+/** The digits of a bill reference, as they appear on a bank statement (spaces and dashes dropped). */
+export const billDigits = (ref: string) => ref.replace(/\D/g, '');
+
+/** What is wrong with a bill before it is saved. */
+export function checkBill(name: string, type: string, reference: string, others: SavedAsset[], id?: string): string[] {
+  const out: string[] = [];
+  if (!name.trim()) out.push('Give it a name, for example "IESCO, home".');
+  if (!BILL_TYPES.some(([v]) => v === type)) out.push('Choose what kind of bill it is.');
+  if (billDigits(reference).length < 6) out.push('Enter the reference or consumer number printed on the bill.');
+  if (others.some((o) => o.id !== id && billDigits(String(o.details.reference ?? '')) === billDigits(reference)))
+    out.push('You already have a bill with this number.');
+  return out;
+}
+
+export function saveBill(sb: SupabaseClient, name: string, type: string, reference: string, id?: string) {
+  return saveAsset(sb, { kind: UTILITY, name, cost: null, acquired_on: null, sold_on: null, sale_price: null, balances: {},
+    details: { bill_type: type, reference: reference.trim() } }, id);
+}
+
+/** For Nisaab: each saved bill's digits -> its IRIS expense head. */
+export function billHeadsFromBills(bills: SavedAsset[]): Record<string, string> {
+  return Object.fromEntries(bills.map((b) => [billDigits(String(b.details.reference ?? '')), String(b.details.bill_type ?? '')])
+    .filter(([d, t]) => d.length >= 6 && t));
 }
 
 /** Add a new asset, or change the one with this id. */

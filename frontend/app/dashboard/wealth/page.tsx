@@ -8,14 +8,14 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabaseClient';
 import { buildHandover, joinRegisters, saveHandover } from '@/lib/sahara/nisaabHandover';
-import { cashInHandForNisaab, kindLabel, listSavedAssets, savedAssetsForNisaab, soldAssetForSale, type SavedAsset } from '@/lib/sahara/savedAssets';
+import { cashInHandForNisaab, kindLabel, listBills, listSavedAssets, savedAssetsForNisaab, soldAssetForSale, billDigits, type SavedAsset } from '@/lib/sahara/savedAssets';
 import { parseStatement, pdfTextItems } from '@/lib/statementPdf';
 import { nisaabStatus,
   analyseWealth, CATEGORY_NAMES, csvHeaders, guessColumns, importCsv, INFLOWS, money, OUTFLOWS,
   type Analysis, type CsvMapping, type Decision, type OffStatement, type Snapshot, type Statement,
 } from '@/lib/nisaab';
 import { balanceHints, bestGuess, groupQuestions, headline, spreadCash, type Hint, type QuestionGroup } from '@/lib/nisaabHints';
-import { autoAnswer, loadRemembered, ownTransferPairs, remember, rememberKey, SMALL_PAYMENT, type AutoAnswer } from '@/lib/nisaabAuto';
+import { autoAnswer, BILL_HEADS, billAccounts, loadRemembered, ownTransferPairs, remember, rememberKey, SMALL_PAYMENT, type AutoAnswer } from '@/lib/nisaabAuto';
 import styles from './wealth.module.css';
 
 const DATE_FORMATS = [
@@ -96,6 +96,10 @@ export default function WealthPage() {
   useEffect(() => { supabase.auth.getUser().then(({ data }) => setUid(data.user?.id ?? null)); }, []);
   const [autoDone, setAutoDone] = useState<{ group: QuestionGroup; answer: AutoAnswer }[]>([]);
   const autoTried = useRef(new Set<string>());
+  // bills with no company name, by consumer number -> expense head (guessed, then the user's choice); card fuel
+  const [billHeads, setBillHeads] = useState<Record<string, string>>({});
+  const [myBills, setMyBills] = useState<SavedAsset[]>([]); // My bills: reference number -> kind of bill
+  const [fuel, setFuel] = useState('');
   const [ownPairsOff, setOwnPairsOff] = useState(false); // the user said those transfers are not between their accounts
   const [cashSpent, setCashSpent] = useState<OffStatement[]>([]);
   const [spendInput, setSpendInput] = useState<Record<string, string>>({});
@@ -316,6 +320,7 @@ export default function WealthPage() {
   const [saved, setSaved] = useState<SavedAsset[] | null>(null);
   useEffect(() => {
     listSavedAssets(supabase).then(setSaved).catch((e) => { setSaved([]); setAssetNote(e instanceof Error ? e.message : 'Could not read My assets.'); });
+    listBills(supabase).then(setMyBills).catch(() => setMyBills([]));
   }, []);
   useEffect(() => {
     if (!saved) return;
@@ -434,6 +439,7 @@ export default function WealthPage() {
         reconciliation: rec,
         spending: result?.ledger.filter((r) => r.transaction.debit > 0).map((r) => ({ narration: r.transaction.narration,
           category: r.category, amount: r.transaction.debit })),
+        billHeads, fuel: Number(fuel.replace(/,/g, '')) || 0,
       }, year);
       saveHandover(data.user.id, handover);
       setSent(true);
@@ -451,6 +457,31 @@ export default function WealthPage() {
     sendToSahara();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [result, balanced, year]);
+
+  // Bills: one line per consumer number with Nisaab's guess (or what the user chose before); a change is sent again
+  const bills = result ? billAccounts(result.ledger) : [];
+  // the bill in My bills whose reference number is on this line (a statement may print it with spaces or dashes)
+  const savedBillFor = (narration: string) => myBills.find((b) => {
+    const d = billDigits(String(b.details.reference ?? ''));
+    return d.length >= 6 && narration.replace(/\D/g, '').includes(d);
+  });
+  const cardSpent = result ? result.ledger.filter((x) => x.transaction.debit > 0 && x.category === 'household_expense'
+    && /\b(CARD|POS|PURCHASE)\b/i.test(x.transaction.narration)).reduce((t, x) => t + x.transaction.debit, 0) : 0;
+  useEffect(() => {
+    if (!result) return;
+    const remembered = uid ? loadRemembered(uid) : {};
+    const missing = billAccounts(result.ledger).filter((b) => !billHeads[b.number]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (missing.length) setBillHeads((h) => ({ ...h, ...Object.fromEntries(missing.map((b) => [b.number,
+      savedBillFor(b.narration)?.details.bill_type as string ?? remembered[`BILL ${b.number}`] ?? b.guess])) }));
+  }, [result, uid, myBills]); // eslint-disable-line react-hooks/exhaustive-deps
+  const resendOnSplit = useRef(false);
+  useEffect(() => {
+    if (!resendOnSplit.current) return;
+    resendOnSplit.current = false;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (sent) sendToSahara();
+  }, [billHeads, fuel]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <main className={styles.main}>
@@ -704,6 +735,45 @@ export default function WealthPage() {
                   </div>
                 ))}
               </details>
+            </section>
+          )}
+
+          {/* 4b. what kind of bill each consumer number is, and how much of the card spending was fuel (IRIS heads) */}
+          {(bills.length > 0 || cardSpent > 0) && (
+            <section className={styles.card}>
+              <h2 className={styles.h2}>Your bills and card spending</h2>
+              <p className={styles.note}>IRIS lists household spending by kind. A statement shows a bill only by its number: Nisaab finds it
+                in My bills, or guesses from its pattern (electricity is higher in summer, gas in winter). Check them. This changes only how your spending is split on the wealth
+                statement, not the total.</p>
+              {bills.map((b) => (
+                <div key={b.number} className={styles.posting}>
+                  <div><b>{b.narration}</b> <span className={styles.muted}>{b.count} bills, {money(b.total)}{savedBillFor(b.narration)
+                    ? ` · ${savedBillFor(b.narration)!.name} in My bills` : b.why && ` · Nisaab's guess: ${b.why}`}</span></div>
+                  <div className={styles.choices}>
+                    <select value={billHeads[b.number] ?? b.guess} onChange={(e) => {
+                      const head = e.target.value;
+                      resendOnSplit.current = true;
+                      setBillHeads({ ...billHeads, [b.number]: head });
+                      if (uid) remember(uid, [[`BILL ${b.number}`, head]]);
+                    }}>
+                      {BILL_HEADS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                    </select>
+                  </div>
+                </div>
+              ))}
+              {bills.some((b) => !savedBillFor(b.narration)) && (
+                <p className={styles.note}>Add these numbers in <Link href="/dashboard/assets">My assets → My bills</Link> once,
+                  and Nisaab will know them on every statement.</p>)}
+              {cardSpent > 0 && (
+                <div className={styles.posting}>
+                  <div><b>Card payments</b> <span className={styles.muted}>{money(cardSpent)}{' '}in all. The statement doesn&apos;t say
+                    where: if part of it was fuel, enter about how much (optional).</span></div>
+                  <div className={styles.choices}>
+                    <input inputMode="decimal" placeholder="Fuel, Rs" value={fuel}
+                      onChange={(e) => { resendOnSplit.current = true; setFuel(e.target.value); }} />
+                  </div>
+                </div>
+              )}
             </section>
           )}
 
