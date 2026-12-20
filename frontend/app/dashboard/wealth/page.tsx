@@ -352,6 +352,18 @@ export default function WealthPage() {
       const answer = autoAnswer(g, { assets: saved, year, remembered });
       if (answer) found.push({ group: g, answer });
     }
+    // A sale or loan in My assets wins over what the rules or the AI called that money ("business receipt" for the
+    // plot's 4,800,000 cheque, live 20 Dec 2026): money in the user did not answer themselves is checked too
+    for (const x of result.ledger) {
+      const t = x.transaction;
+      if (!(t.credit > 0) || x.source === 'user' || x.matched_with || autoTried.current.has(t.id)
+        || ['asset_sale_proceeds', 'loan_received', 'own_transfer'].includes(x.category)) continue;
+      const g = { key: `matched ${t.id}`, credit: true, narration: t.narration, total: t.credit, each: null, reason: '', options: [],
+        postings: [{ transaction_id: t.id, date: t.date, amount: t.credit, narration: t.narration, reason: '',
+          review_options: [], posting_fingerprint: x.posting_fingerprint }] } as unknown as QuestionGroup;
+      const answer = autoAnswer(g, { assets: saved, year, remembered: {} });
+      if (answer?.why === 'matched') { autoTried.current.add(t.id); found.push({ group: g, answer }); }
+    }
     if (!found.length) return;
     setAutoDone((done) => [...done, ...found]);
     decideGroups(found.map((f) => [f.group, f.answer.category]), true);
