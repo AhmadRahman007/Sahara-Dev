@@ -75,3 +75,9 @@
   .ask > input:first-child { flex: 1 1 100%; min-width: 0; }
   .ask > select { flex: 1 1 auto !important; min-width: 0; }
 }
+
+/* "What this plan does for you" under the five-year plan */
+.explain { border-left: 3px solid var(--brass); }
+.explain ul { margin: 8px 0 8px 20px; padding: 0; }
+.explain li { margin: 6px 0; line-height: 1.5; }
+.explain p { line-height: 1.55; }

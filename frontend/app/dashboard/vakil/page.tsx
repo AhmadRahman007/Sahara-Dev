@@ -291,6 +291,7 @@ function PlanTaxes() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [plan, setPlan] = useState<Plan | null>(null);
+  const [planInput, setPlanInput] = useState<Record<string, unknown> | null>(null); // the profile the plan was made for
   const [open, setOpen] = useState<number | null>(null);
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
 
@@ -314,6 +315,7 @@ function PlanTaxes() {
         const d = data.detail;
         throw new Error(typeof d === 'string' ? d : Array.isArray(d) ? d.map((x: { loc: string[]; msg: string }) => `${x.loc.slice(-1)}: ${x.msg}`).join('; ') : `Error ${r.status}`);
       }
+      setPlanInput(body);
       setPlan(data);
     } catch (err) {
       setError(err instanceof TypeError ? `The tax service is not running at ${TAX_URL} (start services/planner).`
@@ -387,12 +389,43 @@ function PlanTaxes() {
       </form>
       {error && <p className={s.error}>{error}</p>}
       {plan && <div style={{ scrollMarginTop: 'calc(var(--shell-h, 64px) + 16px)' }} ref={(el) => { if (el && !el.dataset.seen) { el.dataset.seen = '1'; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }}>
-        <PlanView plan={plan} open={open} setOpen={setOpen} /></div>}
+        <PlanView plan={plan} input={planInput} open={open} setOpen={setOpen} /></div>}
     </>
   );
 }
 
-function PlanView({ plan, open, setOpen }: { plan: Plan; open: number | null; setOpen: (n: number | null) => void }) {
+/** "What this plan does for you": the plan's decisions in plain words (app/api/vakil/plan-explain, Gemini or the
+ *  configured model, from the plan's own facts only). */
+function PlanExplain({ plan, input }: { plan: Plan; input: Record<string, unknown> | null }) {
+  const [text, setText] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!input) return;
+    let live = true;
+    fetch('/api/vakil/plan-explain', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ input, plan }) })
+      .then((r) => r.json()).then((d) => { if (live) { if (d.text) setText(d.text); else setFailed(true); } })
+      .catch(() => { if (live) setFailed(true); });
+    return () => { live = false; };
+  }, [plan, input]);
+  if (failed || !input) return null;
+  const lines = (text ?? '').split('\n').map((l) => l.trim()).filter(Boolean);
+  const points = lines.filter((l) => /^[-•*]\s/.test(l)).map((l) => l.replace(/^[-•*]\s+/, '').replace(/\*\*/g, ''));
+  const prose = lines.filter((l) => !/^[-•*]\s/.test(l)).map((l) => l.replace(/\*\*/g, ''));
+  return (
+    <div className={`${s.card} ${v.explain}`} aria-live="polite">
+      <div className={s.h2}>What this plan does for you</div>
+      {text === null ? <p className={s.muted}>Explaining your plan…</p> : (
+        <>
+          {prose.slice(0, 1).map((t, i) => <p key={i}>{t}</p>)}
+          {points.length > 0 && <ul>{points.map((t, i) => <li key={i}>{t}</li>)}</ul>}
+          {prose.slice(1).map((t, i) => <p key={i} className={s.muted}>{t}</p>)}
+        </>
+      )}
+    </div>
+  );
+}
+
+function PlanView({ plan, input, open, setOpen }: { plan: Plan; input: Record<string, unknown> | null; open: number | null; setOpen: (n: number | null) => void }) {
   return (
     <>
       <div className={s.card}>
@@ -405,6 +438,8 @@ function PlanView({ plan, open, setOpen }: { plan: Plan; open: number | null; se
         </div>
         {plan.left_out.length > 0 && <div className={s.bottom}>Left out of the plan: {plan.left_out.join('; ')}.</div>}
       </div>
+
+      <PlanExplain plan={plan} input={input} />
 
       <div className={s.card}>
         <div className={s.h2}>What to do, and when</div>

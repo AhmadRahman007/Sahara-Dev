@@ -177,3 +177,29 @@ export async function answerFromLaw(args: {
     args.language && args.language !== 'en' ? 1400 : 900, 90_000);
   return { text, model: cfg.model };
 }
+
+
+const EXPLAIN_PLAN = `You explain a five-year tax plan to a Pakistani taxpayer in plain, warm English. The plan, the person's
+situation and every figure are given to you in <plan>. Write what the plan does and how it helps them.
+
+Rules:
+- Use only the facts and figures in <plan>. Never work out a new figure, add numbers together, or guess a rate.
+  Copy amounts exactly as written (Rs 805,941).
+- Explain the main decisions and why each helps this person: paying into the pension fund (VPS) for the s.63 tax
+  credit, spreading or delaying payments around their big bills so they never run short of cash, paying Zakat or a
+  donation on its due date rather than early, selling shares or a plot after a holding-period mark so the gain is
+  taxed less or not at all. Tie each decision to their own bills, dates and assets.
+- Do not say how the plan was made: no mention of models, AI, algorithms, training, simulations, searches, rules of
+  thumb, strategies compared or alternatives. Speak of "the plan".
+- Start with one sentence on the overall benefit (the saving and the months short of cash), then 3 to 5 short
+  bullet points, each starting with "- " and naming the month. End with one short line that later years assume the
+  law stays the same and that they should re-plan if their situation changes.
+- No headings, no bold, no tables. Under 170 words. This is guidance, not formal tax advice.`;
+
+/** A short explanation of a five-year plan, from its facts only. Null when no model is set up. */
+export async function explainPlan(facts: string): Promise<LlmAnswer | null> {
+  const cfg = llmConfig();
+  if (!cfg) return null;
+  const text = await complete(cfg, EXPLAIN_PLAN, [{ role: 'user', content: `<plan>\n${facts}\n</plan>` }], 600, 45_000);
+  return text ? { text, model: cfg.model } : null;
+}
