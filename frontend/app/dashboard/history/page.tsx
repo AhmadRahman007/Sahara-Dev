@@ -7,7 +7,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabaseClient';
-import { getFilingDetails, listFilings, setFilingSubmitted, type FilingDetail, type FilingSummary } from '@/lib/sahara/filings';
+import { getFilingDetails, listFilings, setFilingSubmitted, deleteFiling, type FilingDetail, type FilingSummary } from '@/lib/sahara/filings';
 import { kindLabel } from '@/lib/sahara/savedAssets';
 import styles from '../assets/assets.module.css';
 
@@ -82,6 +82,21 @@ export default function HistoryPage() {
     } finally { setBusy(null); }
   }
 
+  async function remove(f: FilingSummary) {
+    if (!window.confirm(`Delete your saved ${f.tax_year} return? The IRIS extension won't be able to load it any more; you can approve it again in Sahara to save it anew.`)) return;
+    setBusy(f.tax_year); setError(null);
+    try {
+      await deleteFiling(supabase, f.tax_year);
+      if (open?.tax_year === f.tax_year) setOpen(null);
+      const left = await listFilings(supabase);
+      setFilings(left);
+      // without the database's delete policy nothing is removed and no error comes back
+      if (left.some((x) => x.tax_year === f.tax_year)) setError('It was not deleted: the database does not allow it yet (run supabase/migrations/20261202_filings.sql again in Supabase).');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not delete this filing.');
+    } finally { setBusy(null); }
+  }
+
   async function markSubmitted(f: FilingSummary) {
     setBusy(f.tax_year); setError(null);
     try {
@@ -122,6 +137,7 @@ export default function HistoryPage() {
                   {busy === f.tax_year ? 'One moment…' : open?.tax_year === f.tax_year ? 'Close' : 'See the return'}</button>
                 <button className={styles.link} disabled={busy !== null} onClick={() => markSubmitted(f)}>
                   {f.status === 'filed' ? "I haven't submitted it" : 'I submitted it on IRIS'}</button>
+                <button className={styles.link} disabled={busy !== null} onClick={() => remove(f)}>Delete</button>
               </div>
               {open?.tax_year === f.tax_year && <SavedReturn f={open} />}
             </li>

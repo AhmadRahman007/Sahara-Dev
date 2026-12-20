@@ -90,3 +90,10 @@ export async function setFilingSubmitted(sb: SupabaseClient, taxYear: number, su
   const { error } = await sb.from('filings').update({ status: submitted ? 'filed' : 'approved' }).eq('tax_year', taxYear);
   if (error) throw new Error('Could not update this filing: ' + error.message);
 }
+
+/** Delete the saved return for a tax year (your own only: the table's policy allows nothing else). The IRIS
+ *  extension can no longer load its plan; approving the return again in Sahara saves it anew. */
+export async function deleteFiling(sb: SupabaseClient, taxYear: number): Promise<void> {
+  const { error } = await sb.from('filings').delete().eq('tax_year', taxYear);
+  if (error) throw new Error(error.message);
+}
