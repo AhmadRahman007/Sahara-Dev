@@ -15,7 +15,7 @@ import { nisaabStatus,
   type Analysis, type CsvMapping, type Decision, type OffStatement, type Snapshot, type Statement,
 } from '@/lib/nisaab';
 import { balanceHints, bestGuess, groupQuestions, headline, spreadCash, type Hint, type QuestionGroup } from '@/lib/nisaabHints';
-import { autoAnswer, loadRemembered, remember, rememberKey, SMALL_PAYMENT, type AutoAnswer } from '@/lib/nisaabAuto';
+import { autoAnswer, loadRemembered, ownTransferPairs, remember, rememberKey, SMALL_PAYMENT, type AutoAnswer } from '@/lib/nisaabAuto';
 import styles from './wealth.module.css';
 
 const DATE_FORMATS = [
@@ -96,6 +96,7 @@ export default function WealthPage() {
   useEffect(() => { supabase.auth.getUser().then(({ data }) => setUid(data.user?.id ?? null)); }, []);
   const [autoDone, setAutoDone] = useState<{ group: QuestionGroup; answer: AutoAnswer }[]>([]);
   const autoTried = useRef(new Set<string>());
+  const [ownPairsOff, setOwnPairsOff] = useState(false); // the user said those transfers are not between their accounts
   const [cashSpent, setCashSpent] = useState<OffStatement[]>([]);
   const [spendInput, setSpendInput] = useState<Record<string, string>>({});
   const [cashInput, setCashInput] = useState('');
@@ -224,10 +225,13 @@ export default function WealthPage() {
     try {
       const amounts = Object.fromEntries(statements.flatMap((s) => s.transactions)
         .filter((t) => own.includes(t.id)).map((t) => [t.id, t.credit]));
+      // transfers between the user's own accounts that carry no name: the same amount out of one statement and into
+      // another, every month (lib/nisaabAuto.ts); a posting the user answered themselves is left out
+      const pairs = ownPairsOff ? [] : ownTransferPairs(statements).filter((x) => !next[x.debit_id] && !next[x.credit_id]);
       const r = await analyseWealth(statements, snapshot(openCash, openAssets, openDebts),
         snapshot(closeCash, closeAssets, closeDebts), closingDate, taxpayer, next, spent, year,
         { saleCosts: Object.fromEntries(Object.entries(costs).map(([id, c]) => [id, c.cost])), ownCash: own,
-          ownCashAmounts: amounts, ai: aiCache.current,
+          ownCashAmounts: amounts, ai: aiCache.current, confirmedTransfers: pairs,
           holderNames: [...new Set([statementName.trim(), ...holderNames].filter((n) => n.split(/\s+/).length >= 2))] });
       if (seq !== runSeq.current) return;                 // a newer click is on its way: drop this answer
       // Keep the AI's answers only if it gave some: an empty answer (Modal still starting, or unreachable) is asked
@@ -272,7 +276,7 @@ export default function WealthPage() {
     rerunAfterEdit.current = false;
     balanceWealthStatement();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openAssets, closeAssets, openDebts, closeDebts]);
+  }, [openAssets, closeAssets, openDebts, closeDebts, ownPairsOff]);
 
   function applyHint(h: Hint) {
     if (h.kind === 'debt_is_asset') {
@@ -384,6 +388,8 @@ export default function WealthPage() {
   const rec = result?.reconciliation;
   const balanced = rec && Math.abs(rec.gap) < 1;
   const groups = result ? groupQuestions(result) : [];
+  const ownPairCount = result && !ownPairsOff ? result.ledger.filter((x) => x.category === 'own_transfer' && x.transaction.debit > 0
+    && ownTransferPairs(statements).some((p) => p.debit_id === x.transaction.id)).length : 0;
   const head = result ? headline(result, statements.length, groups.length) : null;
   // Each question's best guess, shown chosen; "Accept all suggestions" confirms them all in one go
   const guesses = new Map(groups.map((g) => [g.key, bestGuess(g, taxpayer)] as const));
@@ -648,7 +654,7 @@ export default function WealthPage() {
           </section>
 
           {/* 4a. answered without asking: each can be changed */}
-          {autoDone.length > 0 && (
+          {(autoDone.length > 0 || ownPairCount > 0 || ownPairsOff) && (
             <section className={styles.card}>
               <h2 className={styles.h2}>Answered for you</h2>
               <p className={styles.note}>
@@ -660,9 +666,16 @@ export default function WealthPage() {
                     n('matched') && `${n('matched')} posting${n('matched') === 1 ? '' : 's'} that match My assets (a sale, a loan, its instalments)`,
                     n('channel') && `${n('channel')} posting${n('channel') === 1 ? '' : 's'} the bank's own words explain (bills, ATM, FBR, the same shop every month)`,
                   ].filter(Boolean);
+                  if (ownPairCount) parts.unshift(`${ownPairCount} transfer${ownPairCount === 1 ? '' : 's'} between your own accounts (the same amount out of one statement and into another, month after month)`);
                   return `Bank statements say who the money went to, not what it was for. Nisaab answered ${parts.join('; ')}. Change any that are wrong.`;
                 })()}
               </p>
+              {ownPairCount > 0 && (
+                <p className={styles.note}><button className={styles.link} disabled={!!busy}
+                  onClick={() => { setOwnPairsOff(true); rerunAfterEdit.current = true; }}>Those transfers are not between my own accounts</button></p>)}
+              {ownPairsOff && (
+                <p className={styles.note}><button className={styles.link} disabled={!!busy}
+                  onClick={() => { setOwnPairsOff(false); rerunAfterEdit.current = true; }}>Pair transfers between my own accounts again</button></p>)}
               <details>
                 <summary className={styles.link}>Show them</summary>
                 {autoDone.map(({ group: g, answer: a }) => (

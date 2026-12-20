@@ -111,3 +111,10 @@ test('a bank loan being repaid in instalments is not offered as money lent (live
   const regs = { ...REGS, closeDebts: [{ name: 'Car Loan, Meezan Bank', head: 'loan', value: '600000' }] };
   assert.ok(!H.balanceHints(r, regs, []).some((h) => h.kind === 'debt_is_asset'));
 });
+
+test('a number that repeats (account, IBAN, card) keeps different people apart; one-off references do not split one', () => {
+  const keep = H.repeatedIds(['FUNDS TRANSFER CR 0020347711000123', 'FUNDS TRANSFER CR 0020347711000123', 'FUNDS TRANSFER CR 0020 1188776655',
+    'FUNDS TRANSFER CR 0020 1188776655', 'ATM WDL 7395 1LINK 805343', 'ATM WDL 2899 1LINK 872763']);
+  assert.notEqual(H.counterpartyKey('FUNDS TRANSFER CR 0020347711000123', true, keep), H.counterpartyKey('FUNDS TRANSFER CR 0020 1188776655', true, keep));
+  assert.equal(H.counterpartyKey('ATM WDL 7395 1LINK 805343', false, keep), H.counterpartyKey('ATM WDL 2899 1LINK 872763', false, keep));
+});

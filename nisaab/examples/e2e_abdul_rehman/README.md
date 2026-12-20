@@ -11,3 +11,10 @@ Meezan savings (opening 3,500,000, closing 4,930,449): profit 425,109 with 85,02
 
 Nisaab (name on statements: Abdul Rehman): 4 questions - Zenith Pharma = Salary, Shahid Mehmood = Other money in,
 school and house help = household (suggested) - then "I spent Rs 520,000 in cash" -> balanced.
+
+## The `_real` versions: no names at all (made by make_abdul_real.py)
+Lines carry only account numbers, IBANs, consumer and card numbers ("FUNDS TRANSFER CR 0020347711000123",
+"RAAST P2P CR PK36HABB…", "1LINK BILL PMT 12141100234500", "DEBIT CARD PURCHASE 4593XXXXXXXX7712 …", "W.H.TAX ON
+PROFIT"), as many real HBL/Meezan statements do. Same figures; Nisaab asks the same 4 questions (the salary account,
+the tenant's IBAN, the school's account, the house help's IBAN) and pairs the 12 HBL -> Meezan transfers by amount
+and date.

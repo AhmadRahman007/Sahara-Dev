@@ -40,10 +40,20 @@ export function headline(r: HintAnalysis, statementCount: number, questionCount:
 
 /** The words that say who or what a posting was with: digits, dates, references and app boilerplate removed, so the
  *  same payment every month gives the same key. */
-export function counterpartyKey(narration: string, credit: boolean): string {
+export function counterpartyKey(narration: string, credit: boolean, keep: Set<string> = new Set()): string {
   const noise = new Set(['TRANSACTION', 'ID', 'REF', 'SERVICE', 'FEE', 'FEES', 'CHARGES', 'RS', 'PK', 'VISA', 'XXXX']);
-  return (credit ? 'IN ' : 'OUT ') + words(narration.replace(/\b[A-Z0-9]*\d[A-Z0-9]*\b/gi, ' '))
-    .filter((w) => !noise.has(w)).join(' ');
+  // numbers are references and dates, except those in `keep`: an account, IBAN, card or consumer number seen on more
+  // than one posting is who the money went to ("IBFT OUTWARD 0113 0045667788" every month: the school)
+  const ids = (narration.toUpperCase().match(/\b[A-Z0-9]*\d[A-Z0-9]*\b/g) ?? []).filter((t) => keep.has(t));
+  return (credit ? 'IN ' : 'OUT ') + [...words(narration.replace(/\b[A-Z0-9]*\d[A-Z0-9]*\b/gi, ' ')).filter((w) => !noise.has(w)), ...ids].join(' ');
+}
+
+/** The numbers that appear on more than one posting (accounts, IBANs, cards, consumer numbers): they identify a party. */
+export function repeatedIds(narrations: string[]): Set<string> {
+  const seen = new Map<string, number>();
+  for (const n of narrations) for (const t of new Set(n.toUpperCase().match(/\b[A-Z0-9]*\d[A-Z0-9]*\b/g) ?? []))
+    if (t.replace(/\D/g, '').length >= 6) seen.set(t, (seen.get(t) ?? 0) + 1);
+  return new Set([...seen].filter(([, n]) => n > 1).map(([t]) => t));
 }
 
 export interface QuestionGroup {
@@ -55,9 +65,10 @@ export interface QuestionGroup {
 export function groupQuestions(r: HintAnalysis): QuestionGroup[] {
   const credit = new Map(r.ledger.map((x) => [x.transaction.id, x.transaction.credit > 0]));
   const groups = new Map<string, QuestionGroup>();
+  const keep = repeatedIds(r.ledger.map((x) => x.transaction.narration));
   for (const p of r.review_queue.groups.flatMap((g) => g.postings)) {
     const c = !!credit.get(p.transaction_id);
-    const key = counterpartyKey(p.narration, c);
+    const key = counterpartyKey(p.narration, c, keep);
     const g = groups.get(key) ?? { key, credit: c, postings: [], total: 0, each: null, narration: p.narration,
       reason: p.reason, options: [] };
     g.postings.push(p);

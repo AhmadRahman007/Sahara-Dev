@@ -31,7 +31,8 @@ export const SMALL_PAYMENT = 5000;
 const CHANNEL = new Set(['RAAST', 'IBFT', 'IN', 'OUT', 'FUND', 'FUNDS', 'TRANSFER', 'TRANSFERRED', 'TO', 'FROM', 'PAID',
   'SENT', 'RECEIVED', 'MONEY', 'POS', 'ONLINE', 'PAYMENT', 'VIA', 'BY', 'FT', 'INWARD', 'OUTWARD', 'INTERBANK', 'APP',
   'MOBILE', 'NAYAPAY', 'EASYPAISA', 'JAZZCASH', 'SADAPAY', 'WALLET', 'ACCOUNT', 'AC', 'REF', 'TRANSACTION', 'ID',
-  'SERVICE', 'FEE', 'FEES', 'CHARGES', 'RS', 'PK', 'VISA', 'XXXX', 'THE', 'OF', 'FOR', 'A', 'AN', 'AND', '1LINK']);
+  'SERVICE', 'FEE', 'FEES', 'CHARGES', 'RS', 'PK', 'VISA', 'XXXX', 'THE', 'OF', 'FOR', 'A', 'AN', 'AND', '1LINK',
+  'DR', 'CR', 'PMT', 'BILL', 'WDL', 'ATM', 'CHQ', 'CLEARING', 'PURCHASE', 'DEBIT', 'CARD', 'P2P', 'IBG', 'TRF', 'TFR']);
 
 /** The person or shop a line is with: channel words, numbers and references taken out ("" if nothing is left). */
 export function partyOf(narration: string): string {
@@ -40,9 +41,11 @@ export function partyOf(narration: string): string {
 }
 
 /** The key a remembered answer is kept under: direction + party (a person paid and paying back are different). */
-export function rememberKey(g: { credit: boolean; narration: string }): string | null {
+export function rememberKey(g: { credit: boolean; narration: string; key?: string }): string | null {
   const p = partyOf(g.narration);
-  return p ? `${g.credit ? 'IN' : 'OUT'} ${p}` : null;
+  if (p) return `${g.credit ? 'IN' : 'OUT'} ${p}`;
+  // no name on the line: the account, IBAN or card number in the group's key says who (it repeats every time)
+  return g.key && /\d{6}/.test(g.key) ? g.key : null;
 }
 
 const near = (a: number, b: number) => Math.abs(a - b) <= Math.max(1, b * 0.01);
@@ -73,7 +76,9 @@ export function autoAnswer(g: AutoGroup, ctx: { assets: AutoAsset[]; year: numbe
       .filter((w) => w.length > 2 && !GENERIC.has(w)).some((w) => party.split(' ').includes(w)));
     if (lender && g.postings.length > 1 && all((p) => near(p.amount, g.postings[0].amount)))
       return { category: 'loan_given_or_repaid', why: 'matched', note: `instalments on ${lender.name} in My assets` };
-    if (/\bBILL\s*PAYMENT\b|\bUTILITY\b/i.test(g.narration) || ['electricity', 'gas', 'water', 'telephone'].includes(expenseHeadOf(g.narration) ?? ''))
+    if (/\bW\.?\s*H\.?\s*T(AX)?\b|\bWHT\b|\bWITHHOLDING\b|\bTAX\s+ON\s+PROFIT\b/i.test(g.narration))
+      return { category: 'tax_paid', why: 'channel', note: 'tax the bank deducted' };
+    if (/\bBILL\s*(PAYMENT|PMT|PAY)\b|\bUBP\b|\bUTILITY\b/i.test(g.narration) || ['electricity', 'gas', 'water', 'telephone'].includes(expenseHeadOf(g.narration) ?? ''))
       return { category: 'utility_bill', why: 'channel', note: 'a bill payment' };
     if (/\bTOP\s*-?\s*UP\b|\bMOBILE\s+LOAD\b|\bRECHARGE\b/i.test(g.narration))
       return { category: 'utility_bill', why: 'channel', note: 'a mobile top-up' };
@@ -104,4 +109,32 @@ export function remember(uid: string, entries: [string, string][]) {
     const all = { ...loadRemembered(uid), ...Object.fromEntries(entries) };
     localStorage.setItem(KEY(uid), JSON.stringify(all));
   } catch { /* full or blocked: it is asked again next time */ }
+}
+
+/** A posting of a statement, with the statement it came from. */
+interface Posting { id: string; date: string; narration: string; debit: number; credit: number }
+
+const RAIL = /\b(IBFT|RAAST|FT|IBG|TRF|TFR|TRANSFER|FUNDS?|OUTWARD|INWARD|P2P)\b/i;
+
+/**
+ * Transfers between the user's own accounts when the lines carry no name: money leaves one of their statements and the
+ * same amount reaches another of their statements within 3 days, and that happens at least 3 times between the same
+ * two accounts (one coincidence is possible; the same transfer every month is not). Each pair once, ambiguous ones
+ * left to the service, which still asks.
+ */
+export function ownTransferPairs(statements: { transactions: Posting[] }[], minRepeats = 3) {
+  const all = statements.flatMap((s, a) => s.transactions.map((t) => ({ ...t, account: a })));
+  const credits = all.filter((t) => t.credit > 0 && RAIL.test(t.narration));
+  const used = new Set<string>();
+  const byAccounts = new Map<string, { debit_id: string; credit_id: string }[]>();
+  for (const d of all.filter((t) => t.debit > 0 && RAIL.test(t.narration))) {
+    const match = credits.filter((c) => c.account !== d.account && !used.has(c.id) && Math.abs(c.credit - d.debit) < 0.5
+      && days(c.date, d.date) <= 3);
+    if (match.length !== 1) continue;
+    used.add(match[0].id);
+    const k = `${d.account}>${match[0].account}`;
+    byAccounts.set(k, [...(byAccounts.get(k) ?? []), { debit_id: d.id, credit_id: match[0].id }]);
+  }
+  return [...byAccounts.values()].filter((p) => p.length >= minRepeats).flat()
+    .map((p) => ({ ...p, evidence_id: `own-accounts-${p.debit_id}` }));
 }

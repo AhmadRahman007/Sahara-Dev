@@ -81,6 +81,8 @@ export interface Extras {
   ownCashAmounts?: Record<string, number>;
   ai?: Record<string, unknown> | null;
   holderNames?: string[];    // the user's own name(s), from the profile: transfers to / from them are their own accounts
+  /** Pairs of postings that are one transfer between the user's own accounts (see ownTransferPairs). */
+  confirmedTransfers?: { debit_id: string; credit_id: string; evidence_id: string }[];
 }
 
 export function analyseWealth(statements: Statement[], opening: Snapshot, closing: Snapshot, closingDate: string,
@@ -93,7 +95,8 @@ export function analyseWealth(statements: Statement[], opening: Snapshot, closin
     statements,
     opening_wealth: { opening, closing, closing_date: closingDate, taxpayer_type: taxpayerType, tax_year: taxYear,
       context: { category_decisions: decisions, off_statement_entries: offStatement,
-        sale_costs: extras.saleCosts ?? {}, posting_allocations: allocations, holder_names: extras.holderNames ?? [] } },
+        sale_costs: extras.saleCosts ?? {}, posting_allocations: allocations, holder_names: extras.holderNames ?? [],
+        confirmed_transfers: extras.confirmedTransfers ?? [] } },
     documents: [],
     ai_suggestions: extras.ai ?? null,
   });

@@ -55,3 +55,15 @@ test("the bank's own short words: ATM CASH WDL, PSID PAYMENT FBR, the same shop 
   assert.equal(A.autoAnswer(metro, ctx).category, 'household_expense');
   assert.equal(A.autoAnswer(grp('POS HONDA CENTRE', false, ['2025-09-01', 450000]), ctx), null, 'one big card payment is asked');
 });
+
+test('statements with no names at all (20 Dec 2026): bills, bank tax, own-account transfers by amount and date', () => {
+  assert.equal(A.autoAnswer(grp('1LINK BILL PMT 12141100234500', false, ['2025-07-08', 26000], ['2025-08-08', 30000]), ctx).category, 'utility_bill');
+  assert.equal(A.autoAnswer(grp('W.H.TAX ON PROFIT', false, ['2025-07-31', 6000], ['2025-08-31', 6207]), ctx).category, 'tax_paid');
+  assert.equal(A.partyOf('RAAST P2P DR PK71JCMA0000000303123456'), '');
+  assert.equal(A.rememberKey({ credit: false, narration: 'RAAST P2P DR PK71JCMA0000000303123456', key: 'OUT RAAST P2P DR PK71JCMA0000000303123456' }),
+    'OUT RAAST P2P DR PK71JCMA0000000303123456');
+  const hbl = { transactions: [1, 2, 3].map((m) => ({ id: `h${m}`, date: `2025-0${m + 6}-28`, narration: 'IBFT OUTWARD 0102 0108844552', debit: 100000, credit: 0 })) };
+  const mzn = { transactions: [1, 2, 3].map((m) => ({ id: `m${m}`, date: `2025-0${m + 6}-28`, narration: 'FUNDS TRANSFER CR 0020 1188776655', debit: 0, credit: 100000 })) };
+  assert.deepEqual(A.ownTransferPairs([hbl, mzn]).map((p) => [p.debit_id, p.credit_id]), [['h1', 'm1'], ['h2', 'm2'], ['h3', 'm3']]);
+  assert.equal(A.ownTransferPairs([{ transactions: hbl.transactions.slice(0, 2) }, mzn]).length, 0, 'twice could be chance');
+});
