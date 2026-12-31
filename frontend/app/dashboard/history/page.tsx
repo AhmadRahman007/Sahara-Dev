@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabaseClient';
 import { getFilingDetails, listFilings, setFilingSubmitted, deleteFiling, type FilingDetail, type FilingSummary } from '@/lib/sahara/filings';
 import { kindLabel } from '@/lib/sahara/savedAssets';
+import { page as pg, useConfirm } from '@/components/ui';
 import styles from '../assets/assets.module.css';
 
 type Obj = Record<string, unknown>;
@@ -63,6 +64,7 @@ function SavedReturn({ f }: { f: FilingDetail }) {
 }
 
 export default function HistoryPage() {
+  const [confirm, confirmDialog] = useConfirm();
   const [filings, setFilings] = useState<FilingSummary[] | null>(null);
   const [open, setOpen] = useState<FilingDetail | null>(null);
   const [busy, setBusy] = useState<number | null>(null);
@@ -82,8 +84,8 @@ export default function HistoryPage() {
     } finally { setBusy(null); }
   }
 
-  async function remove(f: FilingSummary) {
-    if (!window.confirm(`Delete your saved ${f.tax_year} return? The IRIS extension won't be able to load it any more; you can approve it again in Sahara to save it anew.`)) return;
+  async function remove(f: FilingSummary, origin?: HTMLElement) {
+    if (!(await confirm({ title: `Delete your saved ${f.tax_year} return?`, body: "The IRIS extension won't be able to load it any more; you can approve it again in Sahara to save it anew.", confirm: 'Delete', cancel: 'Keep it', origin }))) return;
     setBusy(f.tax_year); setError(null);
     try {
       await deleteFiling(supabase, f.tax_year);
@@ -108,9 +110,15 @@ export default function HistoryPage() {
   }
 
   return (
-    <main className={styles.main}>
-      <h1 className={styles.title}>Filing history</h1>
-      <p className={styles.sub}>Every return you approved in Sahara, newest first. Open a year to see exactly what was in it.</p>
+    <main className={pg.page}>
+      {confirmDialog}
+      <header className={pg.head}>
+        <div className={pg.headText}>
+          <span className={pg.eyebrow}>Your records</span>
+          <h1 className={pg.h1}>Filing history</h1>
+          <p className={pg.lede}>Every return you approved in Sahara, newest first. Open a year to see exactly what was in it.</p>
+        </div>
+      </header>
       {error && <p className={styles.error} role="alert">{error}</p>}
       {filings === null && <p className={styles.sub}>Loading your filings…</p>}
       {filings && !filings.length && !error && (
@@ -137,7 +145,7 @@ export default function HistoryPage() {
                   {busy === f.tax_year ? 'One moment…' : open?.tax_year === f.tax_year ? 'Close' : 'See the return'}</button>
                 <button className={styles.link} disabled={busy !== null} onClick={() => markSubmitted(f)}>
                   {f.status === 'filed' ? "I haven't submitted it" : 'I submitted it on IRIS'}</button>
-                <button className={styles.link} disabled={busy !== null} onClick={() => remove(f)}>Delete</button>
+                <button className={styles.link} disabled={busy !== null} onClick={(e) => remove(f, e.currentTarget)}>Delete</button>
               </div>
               {open?.tax_year === f.tax_year && <SavedReturn f={open} />}
             </li>

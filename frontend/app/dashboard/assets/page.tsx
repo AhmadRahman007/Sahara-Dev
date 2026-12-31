@@ -12,6 +12,7 @@ import {
   ASSET_KINDS, assetStateInYear, checkSavedAsset, DEBT_KINDS, deleteSavedAsset, hasBalance, isDebt, isInTaxYear, kindLabel,
   listSavedAssets, markAssetAsSold, saveAsset, taxYearOf, type NewAsset, type SavedAsset,
 } from '@/lib/sahara/savedAssets';
+import { page as pg, useConfirm } from '@/components/ui';
 import styles from './assets.module.css';
 import MyBills from './MyBills';
 
@@ -135,6 +136,7 @@ function filingNote(a: SavedAsset): string {
 }
 
 export default function AssetsPage() {
+  const [confirm, confirmDialog] = useConfirm();
   const [assets, setAssets] = useState<SavedAsset[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -193,8 +195,8 @@ export default function AssetsPage() {
     change(() => markAssetAsSold(supabase, a.id, sale.date, price, details), `${a.name} is marked as sold.`);
   }
 
-  function remove(a: SavedAsset) {
-    if (!window.confirm(`Remove ${a.name}? Do this only if it was added by mistake. If you sold it, mark it as sold instead.`)) return;
+  async function remove(a: SavedAsset, origin?: HTMLElement) {
+    if (!(await confirm({ title: `Remove ${a.name}?`, body: 'Do this only if it was added by mistake. If you sold it, mark it as sold instead.', confirm: 'Remove', cancel: 'Keep it', origin }))) return;
     change(() => deleteSavedAsset(supabase, a.id), `${a.name} is removed.`);
   }
 
@@ -268,10 +270,16 @@ export default function AssetsPage() {
   );
 
   return (
-    <main className={styles.main}>
-      <h1 className={styles.title}>My assets</h1>
-      <p className={styles.sub}>Add what you own and owe once. Sahara and Nisaab fill it into your return every year. When you buy
-        something, add it with the date and price; when you sell it, press “I sold it” and give the sale details. Loans go here too.</p>
+    <main className={pg.page}>
+      {confirmDialog}
+      <header className={pg.head}>
+        <div className={pg.headText}>
+          <span className={pg.eyebrow}>Your records</span>
+          <h1 className={pg.h1}>My assets</h1>
+          <p className={pg.lede}>Add what you own and owe once. Sahara and Nisaab fill it into your return every year. When you buy
+            something, add it with the date and price; when you sell it, press “I sold it” and give the sale details. Loans go here too.</p>
+        </div>
+      </header>
 
       {!form && (
         <div className={styles.actions}>
@@ -323,7 +331,7 @@ export default function AssetsPage() {
                   {!hasBalance(a.kind) && (a.sold_on
                     ? <button className={styles.link} disabled={busy} onClick={() => change(() => markAssetAsSold(supabase, a.id, null, null), `${a.name} is no longer marked as sold.`)}>Undo sale</button>
                     : <button className={styles.link} onClick={() => { setForm(null); setProblems([]); setNotice(null); setSale({ id: a.id, date: '', price: '', details: {} }); }}>I sold it</button>)}
-                  <button className={`${styles.link} ${styles.danger}`} disabled={busy} onClick={() => remove(a)}>Remove</button>
+                  <button className={`${styles.link} ${styles.danger}`} disabled={busy} onClick={(e) => remove(a, e.currentTarget)}>Remove</button>
                 </div>
                 {sale?.id === a.id && (
                   <form className={styles.sale} onSubmit={(e) => submitSale(e, a)}>

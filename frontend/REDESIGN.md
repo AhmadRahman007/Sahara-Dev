@@ -132,10 +132,10 @@ Status: `todo` → `migrated` (new UI built on the same logic) → `verified` (c
 ### My assets, history, profile
 | # | Feature | Old location | New location | Backend / API | Status | Verified |
 |---|---|---|---|---|---|---|
-| R1 | Assets grouped; add (own / owe kinds), change, IRIS detail fields | assets/page.tsx | same | lib/sahara/savedAssets (Supabase) | todo | ✱ |
-| R2 | Mark sold (date, price, details) / undo sale; remove with confirm | assets/page.tsx | same | Supabase | todo | ✱ |
-| R3 | My bills: add / change / remove | assets/MyBills.tsx | same | Supabase | todo | ✱ |
-| R4 | History list: see the return (expand), mark submitted / not, delete with confirm + policy error | history/page.tsx | same | lib/sahara/filings | todo | ✱ |
+| R1 | Assets grouped; add (own / owe kinds), change, IRIS detail fields | assets/page.tsx | same | lib/sahara/savedAssets (Supabase) | migrated · sample rows (mocked saved_assets); grouped ledger | ✱ |
+| R2 | Mark sold (date, price, details) / undo sale; remove with confirm | assets/page.tsx | same | Supabase | migrated · "I sold it" form opens; Remove now asks in the dialog (Esc keeps); sale save not run | ✱ |
+| R3 | My bills: add / change / remove | assets/MyBills.tsx | same | Supabase | migrated · section + #bills anchor; add/change not run | ✱ |
+| R4 | History list: see the return (expand), mark submitted / not, delete with confirm + policy error | history/page.tsx | same | lib/sahara/filings | migrated · sample filing; delete asks in the dialog; see/mark not run | ✱ |
 | R5 | Profile edit: names, phone, email (confirm link), filer type, read-only CNIC, save/cancel, validation | profile/page.tsx | same | Supabase | todo | ✱ |
 
 ### Internal test pages
@@ -168,3 +168,4 @@ API routes `app/api/reader`, `app/api/vakil/chat`, `app/api/vakil/plan-explain`;
 - Verified with mocked `/api/vakil/chat`, `/api/vakil/plan-explain` and `localhost:8002/plan` at 375 and 1440: no horizontal scroll, no console errors.
 - **Nisaab** (`wealth/page.tsx`, `wealth.module.css`): new header, service status dot, drop zone, and the unexplained difference shown large with a count-up and a worded state (Balanced / Balanced for now / Action required). Everything else is the same markup with a rewritten stylesheet (same class names), so all handlers and the 971 lines of logic are untouched. Verified with a mocked Nisaab service (`/health`, `/import-csv`, `/analyse`) and a sample CSV at 375 and 1440.
 - **Amanat** (`amanat/page.tsx`, `amanat.module.css`): one stylesheet for the page (the old code read three: Sahara's, Vakil's and its own; the identifiers `s`, `v`, `a` now point at the one file, so no logic line changed). Chat history uses the ⋯ menu and dialog like Vakil. Plan result in a ledger-green panel with counting figures; buckets as cards; rates with benchmark row and sticky table head. `legacy-sahara.module.css` is deleted. Verified with a mocked Amanat service at 375 and 1440.
+- **My assets, My bills, Filing history** (`assets/page.tsx`, `assets/MyBills.tsx`, `history/page.tsx`, `assets/assets.module.css`): page headers, the shared stylesheet rewritten (same class names), and the three `window.confirm` prompts replaced by the in-app dialog with the same words. My bills has an `id="bills"` anchor so the sidebar's "My bills" link lands on it (it scrolls there once the bills have loaded). Verified with mocked Supabase rows at 375 and 1440.

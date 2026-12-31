@@ -1,45 +1,67 @@
-/* FILE: frontend/app/dashboard/assets/assets.module.css | MY ASSETS AND FILING HISTORY (same look as Sahara and Nisaab) */
-.main { max-width: var(--page-w); margin: 0 auto; padding: 48px 24px 80px; }
-.title { font-family: var(--font-display); font-size: 32px; font-weight: 500; margin-bottom: 6px; }
-.sub { color: var(--ink-faint); line-height: 1.6; margin-bottom: 20px; max-width: 64ch; }
-.card { margin: 20px 0; border: 1px solid var(--rule); background: var(--paper-2); padding: 24px; }
-.group { margin-top: 36px; }
-.h2 { font-family: var(--font-display); font-size: 22px; font-weight: 500; margin-bottom: 12px; }
-.h3 { font-family: var(--font-body); font-size: 15px; font-weight: 600; margin: 22px 0 10px; }
-.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 20px; align-items: end; }
-.field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink-faint); }
-.field input, .field select { width: 100%; min-width: 0; height: 40px; box-sizing: border-box; font-size: 15px; padding: 7px 8px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); }
-.actions { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-top: 18px; }
-.primary { font-family: var(--font-body); background: var(--ink); color: var(--paper); border: 1px solid var(--ink); padding: 10px 18px; font-size: 15px; cursor: pointer; }
-.primary:disabled { opacity: 0.4; cursor: default; }
-.secondary { font-family: var(--font-body); background: var(--paper); color: var(--ink); border: 1px solid var(--ink); padding: 10px 18px; font-size: 15px; cursor: pointer; }
-.link, .linkBtn { display: inline-block; font-family: var(--font-body); background: var(--paper); color: var(--ink); border: 1px solid var(--rule);
-  font-size: 13px; line-height: 1.2; padding: 7px 12px; cursor: pointer; text-decoration: none; transition: border-color 120ms ease, color 120ms ease; }
-.link:hover:not(:disabled), .linkBtn:hover { border-color: var(--ink); }
-.danger:hover:not(:disabled) { border-color: var(--stamp); color: var(--stamp); }
-.linkRow { margin-top: 12px; }
-.link:disabled { opacity: 0.4; cursor: default; }
-.list { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--ink); }
-.item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 24px; padding: 16px 0; border-bottom: 1px solid var(--rule); }
-.what, .value { display: flex; flex-direction: column; gap: 3px; font-size: 14px; }
-.what strong { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
-.value { text-align: right; font-variant-numeric: tabular-nums; }
-.value span:first-child { font-size: 16px; }
-.muted { color: var(--ink-faint); font-size: 13px; font-weight: 400; }
-.tools { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
-.sale { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 20px; background: var(--paper-2); border: 1px solid var(--rule); padding: 16px; }
+/* FILE: frontend/app/dashboard/assets/assets.module.css | MY ASSETS, MY BILLS AND FILING HISTORY */
+.sub { max-width: 66ch; margin: 12px 0; font-size: 14.5px; line-height: 1.6; color: var(--text-3); }
+.sub a, .card a { color: var(--accent); }
+.muted { font-size: 13px; font-weight: 400; line-height: 1.5; color: var(--text-muted); }
+.anchor { scroll-margin-top: calc(var(--shell-h, 0px) + 24px); }
+
+/* forms */
+.card { margin: 20px 0; padding: clamp(20px, 3vw, 28px); border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow-1); animation: r-in 320ms var(--ease-out) both; }
+@keyframes r-in { from { opacity: 0; transform: translateY(8px); } }
+.h2 { padding-bottom: 12px; margin-bottom: 4px; border-bottom: 1px solid var(--text); font-family: var(--font-display); font-weight: 400; font-size: 28px; line-height: 1.15; }
+.card > .h2 { border: 0; padding: 0; margin-bottom: 16px; }
+.h3 { margin: 24px 0 12px; font-size: 13px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
+.card > .h3:first-child { margin-top: 0; font-family: var(--font-display); font-size: 22px; letter-spacing: 0; text-transform: none; color: var(--text); }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; align-items: end; }
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; font-size: 14px; font-weight: 500; color: var(--text-2); }
+.field input, .field select { width: 100%; min-width: 0; min-height: 44px; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: var(--r); background: var(--surface); color: var(--text); font: inherit; font-size: 15px; font-weight: 400; transition: border-color var(--t-fast), box-shadow var(--t-fast); }
+.field input:focus, .field select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-line); }
+.field input[inputmode="decimal"], .field input[inputmode="numeric"] { font-family: var(--font-figures); font-variant-numeric: tabular-nums slashed-zero; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 20px; }
+
+/* buttons */
+.primary, .secondary { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border-radius: var(--r); font: inherit; font-size: 14.5px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background var(--t-fast), border-color var(--t-fast), transform 120ms var(--ease); }
+.primary { border: 1px solid var(--accent); background: var(--accent); color: #fff; }
+.primary:hover:not(:disabled) { background: var(--accent-hover); }
+.secondary { border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); }
+.secondary:hover { border-color: var(--text); }
+.primary:active:not(:disabled), .secondary:active, .link:active:not(:disabled) { transform: scale(.98); }
+.primary:disabled { opacity: .45; cursor: not-allowed; }
+.link, .linkBtn { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--r); background: var(--surface); color: var(--text-2); font: inherit; font-size: 13.5px; font-weight: 500; text-decoration: none; cursor: pointer; transition: border-color var(--t-fast), color var(--t-fast), background var(--t-fast); }
+.link:hover:not(:disabled), .linkBtn:hover { border-color: var(--text); color: var(--text); }
+.linkBtn { min-height: 44px; padding: 0 16px; border-color: var(--accent); background: var(--accent); color: #fff; }
+.linkBtn:hover { background: var(--accent-hover); color: #fff; }
+.danger:hover:not(:disabled) { border-color: var(--danger); color: var(--danger); background: var(--danger-bg); }
+.link:disabled { opacity: .45; cursor: not-allowed; }
+.primary:focus-visible, .secondary:focus-visible, .link:focus-visible, .linkBtn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.linkRow { margin-top: 16px; }
+
+/* the ledger of what you own */
+.group { margin-top: 44px; }
+.list { list-style: none; }
+.item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 24px; padding: 18px 0; border-bottom: 1px solid var(--border); animation: r-in 320ms var(--ease-out) both; }
+.item:nth-child(2) { animation-delay: 40ms; } .item:nth-child(3) { animation-delay: 80ms; } .item:nth-child(n + 4) { animation-delay: 120ms; }
+.what, .value { display: flex; flex-direction: column; gap: 3px; font-size: 14px; color: var(--text-3); }
+.what strong { font-family: var(--font-display); font-size: 21px; font-weight: 400; line-height: 1.2; color: var(--text); overflow-wrap: anywhere; }
+.value { align-items: flex-end; text-align: right; }
+.value span:first-child { font-size: 16.5px; font-weight: 500; font-variant-numeric: tabular-nums slashed-zero; color: var(--text); white-space: nowrap; }
+.tools { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.sale { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; margin-top: 8px; padding: 18px; border-radius: var(--r-lg); background: var(--surface-sunk); animation: r-in 300ms var(--ease-out) both; }
 .sale .actions, .sale .problems { grid-column: 1 / -1; margin-top: 0; }
-.problems { margin: 14px 0 0; padding-left: 18px; color: #b42318; line-height: 1.6; font-size: 14px; }
-.error { color: #b42318; margin-top: 16px; }
-.ok { margin-top: 16px; padding: 10px 12px; background: #ecfdf3; color: #067647; border: 1px solid #abefc6; }
-.table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
-.table td { padding: 8px 6px; border-top: 1px solid var(--rule); vertical-align: top; }
-.table td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* states */
+.problems { margin: 14px 0 0; padding: 12px 14px 12px 32px; border-radius: var(--r); background: var(--danger-bg); color: var(--danger); font-size: 14px; line-height: 1.6; }
+.error { margin-top: 16px; padding: 12px 14px; border-radius: var(--r); background: var(--danger-bg); color: var(--danger); font-size: 14.5px; list-style-position: inside; }
+.ok { display: flex; gap: 10px; margin-top: 16px; padding: 12px 14px; border-radius: var(--r); background: var(--success-bg); color: var(--success); font-size: 14.5px; animation: r-in 280ms var(--ease-out) both; }
+.ok::before { content: ''; flex: none; width: 8px; height: 8px; margin-top: 7px; border-radius: 50%; background: var(--success); }
+
+/* a saved return (history) */
+.table { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 14px; }
+.table td { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--border); vertical-align: top; color: var(--text-2); }
+.table td:last-child { padding-right: 0; text-align: right; font-family: var(--font-figures); font-variant-numeric: tabular-nums slashed-zero; white-space: nowrap; }
+
 @media (max-width: 640px) {
-  .main { padding: 28px 16px 56px; }
-  .fields, .sale { grid-template-columns: 1fr; }
-  .item { grid-template-columns: 1fr; }
-  .value { text-align: left; }
+  .fields, .sale { grid-template-columns: minmax(0, 1fr); }
+  .item { grid-template-columns: minmax(0, 1fr); }
+  .value { align-items: flex-start; text-align: left; }
 }
-.sub a, .card a { color: var(--ink); }
-.list + .sub, .group + .sub { margin-top: 20px; }
+.group > p:last-child { margin-top: 16px; }
