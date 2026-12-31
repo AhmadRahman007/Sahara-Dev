@@ -161,7 +161,7 @@ export default function SaharaPage() {
     if (!newStatement && !newAssets) return;
     const hadAssets = usedAssets.current.applied.length > 0;
     const { next, nisaab } = fillBoard(draft, newStatement);
-    setDraft(next); // eslint-disable-line react-hooks/set-state-in-effect
+    setDraft(next);
     const notes = [];
     if (nisaab) notes.push('Nisaab sent your balanced wealth statement: it filled your wealth statement section.');
     // Money Nisaab balanced with that this board has no place for: the answer that opens it was "No"

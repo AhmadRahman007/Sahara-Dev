@@ -141,7 +141,7 @@ Status: `todo` → `migrated` (new UI built on the same logic) → `verified` (c
 ### Internal test pages
 | # | Feature | Old location | New location | Backend / API | Status | Verified |
 |---|---|---|---|---|---|---|
-| T1 | Voice tests: answers, questions, read-aloud, model picker | dashboard/voice-test/* | same (shell only) | lib/voice | todo | |
+| T1 | Voice tests: answers, questions, read-aloud, model picker | dashboard/voice-test/* | same (shell only) | lib/voice | migrated · shell only (new tokens); tables scroll inside their cards on phones | |
 
 ### Untouched
 API routes `app/api/reader`, `app/api/vakil/chat`, `app/api/vakil/plan-explain`; all of `lib/`; `board/spec.ts`, `board/draft.ts`, `board/readDoc.ts`; tests.
@@ -174,3 +174,5 @@ API routes `app/api/reader`, `app/api/vakil/chat`, `app/api/vakil/plan-explain`;
 - **Auth and privacy** (`app/auth/*`, new `app/auth/AuthAside.tsx`, `auth.module.css`, `signup/PrivacyConsentModal.*`, `app/privacy/*`, `components/Notice.module.css`): one ledger-green side panel with the rosette for login, signup, forgot and reset; forms restyled with the same class names; floating notice restyled. The consent modal gained dialog semantics, Escape, a focus trap and a reading-progress line; the scroll-to-the-end rule that enables Agree is unchanged. Login's side note said "Documents are read on your device"; the reader receives the file (readDoc.ts), so it now says "Documents are read once by SAHARA's own reader and never stored."
 - **Copy conflict for Ahmed:** `lib/privacyPolicy.ts` (section 2) says the file never leaves the device and only extracted text goes to the reader, but `readDoc.ts` says the file is sent for one reading. The policy text is in a protected file, so it was not changed.
 - **Landing** (`app/page.tsx`, `app/home.module.css`): the scales intro redrawn in ledger green over the rosette, with a Skip button; it still plays once per browser (`sahara_intro_seen`). The seen check moved to `useSyncExternalStore`, which clears the baseline lint error (setState in an effect). Hero with the four filing steps, all four assistants with Urdu names, services ledger, magnetic Sign up / Start buttons (mouse only). Copy: "your documents stay on your device" / "processed on your device" removed (the reader receives the file); Amanat added to the assistants.
+- **Voice tests** (`dashboard/voice-test/*`): shell only, as asked: the stylesheet moved to the new tokens and wide tables scroll inside their cards on phones. Markup unchanged.
+- Lint is now clean (0 errors, 0 warnings): the baseline error went with the landing rewrite, the `<img>` warnings with the new brand marks, and one unused `eslint-disable` comment was removed in Sahara's page.
