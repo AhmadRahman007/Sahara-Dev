@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { Check } from "lucide-react";
 import { amountSource, amountValue, formatRs, isEmpty, parseAmount } from "./draft";
 import type { FieldSpec, Issue } from "./spec";
 import styles from "./board.module.css";
@@ -133,7 +134,7 @@ export default function Field({ field, value, onChange, issues = [], showEmpty }
       {control}
       {source ? (
         <span className={styles.fromDoc} title={source.quote}>
-          From your {source.document.split(" - ")[0].toLowerCase()}
+          <Check size={12} strokeWidth={2.6} aria-hidden />From your {source.document.split(" - ")[0].toLowerCase()}
         </span>
       ) : field.hint ? (
         <span className={styles.hint}>{field.hint}</span>

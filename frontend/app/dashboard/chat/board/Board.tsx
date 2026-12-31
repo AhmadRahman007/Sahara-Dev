@@ -7,7 +7,8 @@
 // document in the browser, and the fields. "Check my board" sends the form to the backend, which
 // checks it with tax-Calculations; whatever it says is still needed is marked on the board.
 
-import { useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Button } from "@/components/ui";
 import Link from "next/link";
 import DocUpload from "./DocUpload";
 import Field from "./Field";
@@ -67,10 +68,29 @@ export default function Board({ answers, draft, onDraft, missing, errors, warnin
     setOpenId(id);
     requestAnimationFrame(() => {
       const el = bodyRef.current;
-      if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      // (scroll-margin-top keeps it clear of the phone's sticky top bar)
+      if (el && el.getBoundingClientRect().top < (parseFloat(getComputedStyle(el).scrollMarginTop) || 0)) el.scrollIntoView({ behavior: "smooth", block: "start" });
     });
   };
   const open = sections.find((s) => s.id === openId) ?? sections[0];
+  // One highlight slides to the open section in the rail
+  const railRef = useRef<HTMLElement>(null);
+  const gliderRef = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const place = () => {
+      const rail = railRef.current, g = gliderRef.current;
+      const on = rail?.querySelector<HTMLElement>('[aria-current="step"]');
+      if (!rail || !g || !on) return;
+      g.style.transform = `translate(${on.offsetLeft}px, ${on.offsetTop}px)`;
+      g.style.width = `${on.offsetWidth}px`;
+      g.style.height = `${on.offsetHeight}px`;
+      if (rail.scrollWidth > rail.clientWidth) on.scrollIntoView({ block: "nearest", inline: "nearest" });
+    };
+    place();
+    const ro = new ResizeObserver(place);
+    if (railRef.current) ro.observe(railRef.current);
+    return () => ro.disconnect();
+  }, [open?.id, sections.length]);
 
   const progress = sections.map((s) => sectionProgress(s, draft, answers));
   const totals = progress.reduce((a, p) => ({ done: a.done + p.done, total: a.total + p.total }), { done: 0, total: 0 });
@@ -98,7 +118,7 @@ export default function Board({ answers, draft, onDraft, missing, errors, warnin
               Use my balanced wealth statement from Nisaab
             </button>
           ) : (
-            <Link className={styles.ghostBtn} href="/dashboard/wealth?for=sahara">Balance it with Nisaab →</Link>
+            <Link className={styles.ghostBtn} href="/dashboard/wealth?for=sahara">Balance it with Nisaab</Link>
           )}
           <p className={styles.actionNote}>
             {nisaab
@@ -308,7 +328,8 @@ export default function Board({ answers, draft, onDraft, missing, errors, warnin
       {notice && <p className={styles.notice}>{notice}</p>}
 
       <div className={styles.boardBody} ref={bodyRef}>
-        <nav className={styles.rail} aria-label="Board sections">
+        <nav ref={railRef} className={styles.rail} aria-label="Board sections">
+          <span ref={gliderRef} className={styles.railGlider} aria-hidden />
           {sections.map((s, i) => {
             const p = progress[i];
             const n = sectionIssues(s).length;
@@ -341,8 +362,8 @@ export default function Board({ answers, draft, onDraft, missing, errors, warnin
           })}
         </nav>
 
-        <div className={styles.panel}>
-          <div className={styles.panelHead}>
+        <div className={styles.panel} key={open.id}>
+          <div className={styles.panelHead} key={open.id}>
             <h4 className={styles.panelTitle}>{open.title}</h4>
             <p className={styles.panelIntro}>{open.intro}</p>
           </div>
@@ -396,9 +417,7 @@ export default function Board({ answers, draft, onDraft, missing, errors, warnin
             ? "You can check at any time. SAHARA will tell you what's still missing."
             : "Everything's filled in. Check it and SAHARA will show you a summary to confirm."}
         </p>
-        <button type="button" className={styles.checkBtn} onClick={onCheck} disabled={busy}>
-          {busy ? "Checking…" : "Check my board"}
-        </button>
+        <Button size="lg" onClick={onCheck} busy={busy} busyLabel="Checking…">Check my board</Button>
       </footer>
     </section>
   );

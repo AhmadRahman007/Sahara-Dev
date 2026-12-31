@@ -15,7 +15,6 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
 import { ibanProblem } from '@/lib/sahara/iban';
 import { supabase } from '@/lib/supabaseClient';
 import {
@@ -29,6 +28,7 @@ import Board from './board/Board';
 import { applyHandover, formToSend } from './board/draft';
 import { approveFiling, filingRow } from '@/lib/sahara/filings';
 import type { Issue, Obj } from './board/spec';
+import { Button, Callout, CountUp, Field, Guilloche, ProgressSteps, TextButton, TextLink, inputClass, page as pg, useConfirm } from '@/components/ui';
 import styles from './sahara.module.css';
 
 const RETURN_URL = process.env.NEXT_PUBLIC_RETURN_URL || 'http://localhost:8004';
@@ -178,9 +178,10 @@ export default function SaharaPage() {
 
   // A new person (or a fresh start): forget this browser's saved answers and figures for the year. Nisaab's
   // latest balanced statement is applied again once the board opens.
-  function startOver() {
-    if (!window.confirm('Start a new return? Your answers and figures for this year in this browser are cleared. ' +
-      'A return already saved for the IRIS extension stays saved.')) return;
+  const [confirm, confirmDialog] = useConfirm();
+  async function startOver(origin?: HTMLElement | null) {
+    if (!(await confirm({ title: 'Start a new return?', origin, confirm: 'Start a new return', cancel: 'Keep my return',
+      body: 'Your answers and figures for this year in this browser are cleared. A return already saved for the IRIS extension stays saved.' }))) return;
     if (key) { try { localStorage.removeItem(key); } catch { /* blocked */ } }
     usedNisaab.current = null;
     usedExpenses.current = null;
@@ -279,84 +280,101 @@ export default function SaharaPage() {
 
   const boardIssues = result && stage === 'board' ? result : null;
   const done = answered(intake);
+  const STEPS = ['Questions', 'Your board', 'Confirm', 'Your return'];
+  const stepIndex = ({ questions: 0, board: 1, confirm: 2, draft: 3 } as const)[stage];
+  const issueCount = boardIssues ? boardIssues.missing.length + boardIssues.wealth_missing.length + boardIssues.errors.length : 0;
+  const fig = (v: DraftLine['value']) => (typeof v === 'number' ? rs(v) : v ?? '');
 
   return (
-    <main className={styles.main}>
-      <span className={styles.who}>Sahara</span>
-      <h1 className={styles.title}>File my tax return · {TAX_YEAR}</h1>
-      <p className={styles.sub}>Tax year 1 July 2025 – 30 June 2026, the return IRIS is taking now. Sahara asks a few questions,
-        reads your documents, checks everything and prepares the return for you to check before filing.</p>
-      <ol className={styles.steps}>
-        <li className={stage === 'questions' ? styles.on : undefined}>Questions</li>
-        <li className={stage === 'board' ? styles.on : undefined}>Your board</li>
-        <li className={stage === 'confirm' ? styles.on : undefined}>Confirm</li>
-        <li className={stage === 'draft' ? styles.on : undefined}>Your return</li>
-      </ol>
-
-      {/* answers so far */}
-      {stage === 'questions' && done.length > 0 && (
-        <section className={styles.card}>
-          {done.map((q) => (
-            <div key={q.id} className={styles.answered}>
-              <span>{q.ask}</span>
-              <span><b>{answerOf(intake, q.id) ? 'Yes' : 'No'}</b>{' '}
-                {known[q.id] && answerOf(intake, q.id) && <span className={styles.muted}>{q.id === 'answers.gifts' || q.id === 'answers.zakat_donations_pension' ? 'from Nisaab ' : 'from My assets '}</span>}
-                <button className={styles.link} onClick={() => { setIntake(changeFrom(intake, q.id)); setStage('questions'); }}>Change</button></span>
-            </div>
-          ))}
-        </section>
-      )}
+    <main className={`${pg.page} ${pg.wide}`}>
+      {confirmDialog}
+      <header className={pg.head}>
+        <div className={pg.headText}>
+          <span className={pg.eyebrow}>Sahara <span className="ur" lang="ur">سہارا</span></span>
+          <h1 className={pg.h1}>File my tax return <em>{TAX_YEAR}</em></h1>
+          <p className={pg.lede}>Tax year 1 July 2025 – 30 June 2026, the return IRIS is taking now. Sahara asks a few questions,
+            reads your documents, checks everything and prepares the return for you to check before filing.</p>
+        </div>
+      </header>
+      <ProgressSteps steps={STEPS} current={stepIndex} label="Filing steps" />
 
       {stopped && (
-        <section className={`${styles.card} ${styles.warnCard}`}>
+        <Callout kind="warning" title="Sahara can't file this one" className={styles.gap}>
           <p>{stopped}</p>
-          <p className={styles.why}><Link href="/dashboard/wealth">Nisaab</Link> · <Link href="/dashboard/vakil">Vakil</Link></p>
-        </section>
+          <p className={styles.links}><TextLink href="/dashboard/wealth">Nisaab</TextLink> · <TextLink href="/dashboard/vakil">Vakil</TextLink></p>
+        </Callout>
       )}
 
-      {stage === 'questions' && question && !stopped && (
-        <section className={styles.card}>
-          <h2 className={styles.question}>{question.ask}</h2>
-          <p className={styles.why}><b>Why we ask:</b> {question.why}</p>
-          <div className={styles.choices}>
-            <button className={styles.choice} onClick={() => answer(true)}>Yes</button>
-            <button className={styles.choice} onClick={() => answer(false)}>No</button>
+      {stage === 'questions' && (
+        <div className={styles.qGrid}>
+          <div>
+            {question && !stopped && (
+              <section key={question.id} className={styles.qCard} aria-labelledby="q-ask">
+                <p className={styles.qCount}>Question <span className="num">{done.length + 1}</span></p>
+                <h2 className={styles.question} id="q-ask">{question.ask}</h2>
+                <p className={styles.why}><b>Why we ask:</b> {question.why}</p>
+                <div className={styles.choices}>
+                  <Button size="lg" variant="secondary" className={styles.choice} onClick={() => answer(true)}>Yes</Button>
+                  <Button size="lg" variant="secondary" className={styles.choice} onClick={() => answer(false)}>No</Button>
+                </div>
+                <p className={styles.muted}>Not sure what this means? <TextLink href="/dashboard/vakil">Ask Vakil</TextLink>, in English or Urdu, by typing or speaking.</p>
+              </section>
+            )}
+            {!question && !stopped && (
+              <section className={styles.qCard}>
+                <h2 className={styles.question}>All questions answered.</h2>
+                <div className={styles.choices}><Button size="lg" onClick={() => setStage('board')}>Open my board</Button></div>
+              </section>
+            )}
           </div>
-          <p className={styles.muted}>Not sure what this means? <Link href="/dashboard/vakil">Ask Vakil</Link>, in English or Urdu, by typing or speaking.</p>
-        </section>
-      )}
 
-      {stage === 'questions' && !question && !stopped && (
-        <section className={styles.card}>
-          <p>All questions answered.</p>
-          <button className={styles.primary} onClick={() => setStage('board')}>Open my board</button>
-        </section>
+          {/* answers so far */}
+          {done.length > 0 && (
+            <aside className={styles.answers} aria-labelledby="answers-h">
+              <h2 className={styles.answersTitle} id="answers-h">Your answers</h2>
+              <ul>
+                {done.map((q) => (
+                  <li key={q.id} className={styles.answered}>
+                    <span className={styles.answeredAsk}>{q.ask}</span>
+                    <span className={styles.answeredVal}>
+                      <b>{answerOf(intake, q.id) ? 'Yes' : 'No'}</b>
+                      {known[q.id] && answerOf(intake, q.id) && <span className={styles.from}>{q.id === 'answers.gifts' || q.id === 'answers.zakat_donations_pension' ? 'from Nisaab' : 'from My assets'}</span>}
+                      <TextButton tone="muted" onClick={() => { setIntake(changeFrom(intake, q.id)); setStage('questions'); }}>Change</TextButton>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </aside>
+          )}
+        </div>
       )}
 
       {stage === 'board' && (
         <>
-          <p className={styles.note}>Fill each section; SAHARA&apos;s reader can read the documents marked for it.{' '}
-            <button className={styles.link} onClick={() => setStage('questions')}>Change my answers</button>
-            {' · '}<button className={styles.link} onClick={startOver}>Start a new return</button></p>
-          <p className={assetsError ? styles.error : styles.note}>
-            {assetsError ?? (assets?.length
-              ? <>Your vehicles, property and other assets come from <Link href="/dashboard/assets">My assets</Link>.{' '}
-                <button className={styles.link} onClick={fillFromSavedAssets}>Fill them in again</button></>
-              : <>Save what you own once in <Link href="/dashboard/assets">My assets</Link> and it fills in here every year.</>)}
-          </p>
-          <p className={reader.state === 'error' || reader.state === 'off' ? styles.error : styles.muted} aria-live="polite">
-            {reader.state === 'waking' && 'Document reader: waking up (about 2–3 minutes the first time). You can type figures meanwhile.'}
-            {reader.state === 'ready' && 'Document reader: ready. PDFs and photos are read by SAHARA’s own model.'}
-            {reader.state === 'off' && 'Document reader: not set up. Add SAHARA_READER_URL and SAHARA_READER_TOKEN to frontend/.env.local, then restart. You can still type every figure.'}
-            {reader.state === 'error' && `Document reader: ${reader.error ?? 'not available'} You can still type every figure.`}
-          </p>
-          {result?.status === 'handoff' && result.handoff_reason && (
-            <section className={`${styles.card} ${styles.warnCard}`}><p>{result.handoff_reason}</p></section>
-          )}
-          {boardIssues && (boardIssues.missing.length + boardIssues.wealth_missing.length + boardIssues.errors.length) > 0 && (
-            <p className={styles.error} role="alert">
-              {boardIssues.missing.length + boardIssues.wealth_missing.length + boardIssues.errors.length} thing(s) still need your attention. They&apos;re marked on the board.
+          <div className={styles.boardNotes}>
+            <p>Fill each section; SAHARA&apos;s reader can read the documents marked for it.{' '}
+              <TextButton onClick={() => setStage('questions')}>Change my answers</TextButton>
+              {' · '}<TextButton onClick={(e) => startOver(e.currentTarget)}>Start a new return</TextButton></p>
+            <p className={assetsError ? styles.error : undefined} role={assetsError ? 'alert' : undefined}>
+              {assetsError ?? (assets?.length
+                ? <>Your vehicles, property and other assets come from <TextLink href="/dashboard/assets">My assets</TextLink>.{' '}
+                  <TextButton onClick={fillFromSavedAssets}>Fill them in again</TextButton></>
+                : <>Save what you own once in <TextLink href="/dashboard/assets">My assets</TextLink> and it fills in here every year.</>)}
             </p>
+            <p className={styles.reader} data-state={reader.state} aria-live="polite">
+              {reader.state === 'waking' && 'Document reader: waking up (about 2–3 minutes the first time). You can type figures meanwhile.'}
+              {reader.state === 'ready' && 'Document reader: ready. PDFs and photos are read by SAHARA’s own model.'}
+              {reader.state === 'off' && 'Document reader: not set up. Add SAHARA_READER_URL and SAHARA_READER_TOKEN to frontend/.env.local, then restart. You can still type every figure.'}
+              {reader.state === 'error' && `Document reader: ${reader.error ?? 'not available'} You can still type every figure.`}
+            </p>
+          </div>
+          {result?.status === 'handoff' && result.handoff_reason && (
+            <Callout kind="warning" className={styles.gap}><p>{result.handoff_reason}</p></Callout>
+          )}
+          {issueCount > 0 && (
+            <Callout kind="danger" role="alert" title="Action required" className={styles.gap}>
+              {`${issueCount} thing(s) still need your attention. They're marked on the board.`}
+            </Callout>
           )}
           <Board
             answers={intake.answers}
@@ -376,92 +394,115 @@ export default function SaharaPage() {
       )}
 
       {stage === 'confirm' && result && (
-        <section className={styles.card}>
-          <h2 className={styles.h2}>Is this right?</h2>
+        <section className={styles.confirm} aria-labelledby="confirm-h">
+          <h2 className={pg.h2} id="confirm-h">Is this right?</h2>
           <p className={styles.why}>Sahara works out your tax only from what you confirm here.</p>
-          <ul className={styles.list}>{result.summary.map((l, i) => <li key={i}>{l}</li>)}</ul>
+          <ul className={styles.summary}>{result.summary.map((l, i) => <li key={i}>{l}</li>)}</ul>
           {result.warnings.length > 0 && (
-            <>
-              <h3 className={styles.h2}>Worth a second look</h3>
+            <Callout kind="warning" title="Worth a second look" className={styles.gap}>
               <ul className={styles.list}>{result.warnings.map((w, i) => <li key={i}>{w.message}</li>)}</ul>
-            </>
+            </Callout>
           )}
           <div className={styles.actions}>
-            <button className={styles.primary} disabled={!!busy} onClick={() => checkTaxReturn(true)}>Yes, this is right. Work out my tax</button>
-            <button className={styles.link} onClick={() => setStage('board')}>Back to my board</button>
+            <Button size="lg" busy={!!busy} busyLabel="Working out your tax…" onClick={() => checkTaxReturn(true)}>Yes, this is right. Work out my tax</Button>
+            <TextButton onClick={() => setStage('board')}>Back to my board</TextButton>
           </div>
         </section>
       )}
 
       {stage === 'draft' && result?.tax && result.draft && (
         <>
-          <section className={styles.card}>
-            <h2 className={styles.h2}>{result.draft.title}</h2>
-            <div className={result.tax.balance < 0 ? styles.ok : styles.bottom}>
-              {result.tax.balance < 0 ? `Refund due: ${rs(-result.tax.balance)}` : result.tax.balance > 0 ? `Tax still to pay: ${rs(result.tax.balance)}` : 'Nothing more to pay.'}
+          <section className={styles.result} aria-labelledby="result-h">
+            <Guilloche className={styles.guil} />
+            <div>
+              <p className={styles.resultLabel} id="result-h">{result.draft.title}</p>
+              <p className={styles.resultState}>{result.tax.balance < 0 ? 'Refund due' : result.tax.balance > 0 ? 'Tax still to pay' : 'Nothing more to pay.'}</p>
+              <div className={styles.figureRow}>
+                {result.tax.balance !== 0 && <CountUp className={styles.resultFigure} value={Math.abs(result.tax.balance)} />}
+                {saved.state === 'saved' && <span className={styles.seal} aria-hidden>Approved</span>}
+              </div>
             </div>
-            <p className={styles.why}>Total tax {rs(result.tax.total_tax)} · already deducted or paid {rs(result.tax.tax_paid)} ·
-              wealth statement {result.draft.wealth_balanced ? 'balances' : 'does not balance yet'} · deadline: {result.draft.deadline}</p>
+            <dl className={styles.resultFacts}>
+              <div><dt>Total tax</dt><dd className="num">{rs(result.tax.total_tax)}</dd></div>
+              <div><dt>Already deducted or paid</dt><dd className="num">{rs(result.tax.tax_paid)}</dd></div>
+              <div><dt>Wealth statement</dt><dd>{result.draft.wealth_balanced ? 'Balances' : 'Does not balance yet'}</dd></div>
+              <div><dt>Deadline</dt><dd>{result.draft.deadline}</dd></div>
+            </dl>
           </section>
+
           {result.draft.sections.map((s) => (
-            <section key={s.id} className={styles.card}>
-              <h2 className={styles.h2}>{s.title}</h2>
-              <p className={styles.muted}>IRIS: {s.where}</p>
-              <table className={styles.table}><tbody>
-                {s.lines.map((l, i) => (
-                  <tr key={i}><td>{l.label}{l.note && <div className={styles.muted}>{l.note}</div>}</td>
-                    <td>{typeof l.value === 'number' ? rs(l.value) : l.value ?? ''}</td></tr>
-                ))}
-              </tbody></table>
+            <section key={s.id} className={pg.section}>
+              <div className={pg.sectionHead}><h2 className={pg.h2}>{s.title}</h2><span className={pg.sectionNote}>IRIS: {s.where}</span></div>
+              <div className={pg.tableWrap}>
+                <table className={pg.ledger}><tbody>
+                  {s.lines.map((l, i) => (
+                    <tr key={i}><td>{l.label}{l.note && <div className={styles.lineNote}>{l.note}</div>}</td>
+                      <td className={`${pg.fig} num`}>{fig(l.value)}</td></tr>
+                  ))}
+                </tbody></table>
+              </div>
             </section>
           ))}
-          <section className={styles.card}>
-            <h2 className={styles.h2}>How your tax was worked out</h2>
-            <ul className={styles.list}>{result.tax.steps.map((l, i) => <li key={i}>{l}</li>)}</ul>
+
+          <section className={pg.section}>
+            <div className={pg.sectionHead}><h2 className={pg.h2}>How your tax was worked out</h2></div>
+            <ol className={styles.workings}>{result.tax.steps.map((l, i) => <li key={i}>{l}</li>)}</ol>
             {result.wealth && (<>
-              <h2 className={styles.h2}>Wealth reconciliation</h2>
-              <ul className={styles.list}>{result.wealth.steps.map((l, i) => <li key={i}>{l}</li>)}</ul>
+              <h3 className={styles.h3}>Wealth reconciliation</h3>
+              <ol className={styles.workings}>{result.wealth.steps.map((l, i) => <li key={i}>{l}</li>)}</ol>
             </>)}
           </section>
+
           {(result.draft.enter_yourself.length > 0 || result.draft.checks.length > 0) && (
-            <section className={styles.card}>
-              {result.draft.enter_yourself.length > 0 && (<>
-                <h2 className={styles.h2}>You enter these yourself on IRIS</h2>
+            <section className={`${pg.section} ${styles.twoCol}`}>
+              {result.draft.enter_yourself.length > 0 && (<div>
+                <h2 className={styles.h3}>You enter these yourself on IRIS</h2>
                 <ul className={styles.list}>{result.draft.enter_yourself.map((l, i) => <li key={i}>{l}</li>)}</ul>
-              </>)}
-              {result.draft.checks.length > 0 && (<>
-                <h2 className={styles.h2}>Check before you submit</h2>
+              </div>)}
+              {result.draft.checks.length > 0 && (<div>
+                <h2 className={styles.h3}>Check before you submit</h2>
                 <ul className={styles.list}>{result.draft.checks.map((l, i) => <li key={i}>{l}</li>)}</ul>
-              </>)}
+              </div>)}
             </section>
           )}
+
           {irisAsks.length > 0 && (
-            <section className={styles.card}>
-              <h2 className={styles.h2}>What IRIS will also ask</h2>
+            <section className={pg.section} aria-labelledby="iris-h">
+              <div className={pg.sectionHead}>
+                <h2 className={pg.h2} id="iris-h">What IRIS will also ask</h2>
+                <span className={pg.sectionNote}>{irisMissing.length > 0 ? `${irisMissing.length} still empty.` : 'All filled.'}</span>
+              </div>
               <p className={styles.note}>Your tax doesn&apos;t depend on these, but IRIS&apos;s forms ask for them. Fill them here once
-                and the extension fills IRIS without asking you anything.
-                {irisMissing.length > 0 ? ` ${irisMissing.length} still empty.` : ' All filled.'}</p>
-              {irisAsks.map((d) => (
-                <label key={d.key} className={styles.irisField}>
-                  {d.ask}{(d.optional || isBankId(d)) && <span className={styles.muted}> (optional)</span>}
-                  <input value={irisDetails[d.key] ?? ''} placeholder={d.hint ?? ''} onChange={(e) => setIrisDetail(d.key, e.target.value)} />
-                  {isBankId(d) && ibanProblem(irisDetails[d.key] ?? '') && (
-                    <span className={styles.error} role="alert">{ibanProblem(irisDetails[d.key] ?? '')}</span>)}
-                </label>
-              ))}
+                and the extension fills IRIS without asking you anything.</p>
+              <div className={styles.irisGrid}>
+                {irisAsks.map((d) => {
+                  const id = `iris-${d.key}`;
+                  const bad = isBankId(d) ? ibanProblem(irisDetails[d.key] ?? '') : null;
+                  return (
+                    <Field key={d.key} htmlFor={id} error={bad || undefined}
+                      label={<>{d.ask}{(d.optional || isBankId(d)) && <span className={styles.optional}> (optional)</span>}</>}>
+                      <input id={id} className={`${inputClass} ${isBankId(d) ? 'mono' : ''}`} value={irisDetails[d.key] ?? ''} placeholder={d.hint ?? ''}
+                        aria-invalid={!!bad} onChange={(e) => setIrisDetail(d.key, e.target.value)} />
+                    </Field>
+                  );
+                })}
+              </div>
             </section>
           )}
-          <section className={styles.card}>
-            <p className={styles.why}>{result.draft.disclaimer}</p>
+
+          <section className={styles.approve} aria-labelledby="approve-h">
+            <h2 className={styles.approveTitle} id="approve-h">Approve your return</h2>
+            <p className={styles.approveText}>{result.draft.disclaimer}</p>
             <div className={styles.actions}>
-              <button className={styles.primary} onClick={approveAndSaveReturn} disabled={!result.iris_plan || saved.state === 'saving'}>
-                {saved.state === 'saved' ? 'Saved again (replace)' : saved.state === 'saving' ? 'Saving…' : 'Approve and save for the IRIS extension'}
-              </button>
-              <button className={styles.link} onClick={downloadPlan} disabled={!result.iris_plan}>Download the plan file instead</button>
-              <button className={styles.link} onClick={() => setStage('board')}>Back to my board</button>
+              <Button size="lg" variant="onDark" onClick={approveAndSaveReturn} disabled={!result.iris_plan}
+                busy={saved.state === 'saving'} busyLabel="Saving…">
+                {saved.state === 'saved' ? 'Saved again (replace)' : 'Approve and save for the IRIS extension'}
+              </Button>
+              <TextButton className={styles.onDarkLink} onClick={downloadPlan} disabled={!result.iris_plan}>Download the plan file instead</TextButton>
+              <TextButton className={styles.onDarkLink} onClick={() => setStage('board')}>Back to my board</TextButton>
             </div>
             {saved.text && (
-              <p className={saved.state === 'error' ? styles.error : styles.status} role={saved.state === 'error' ? 'alert' : 'status'}>
+              <p className={saved.state === 'error' ? styles.approveError : styles.approveOk} role={saved.state === 'error' ? 'alert' : 'status'}>
                 {saved.text}
               </p>
             )}
@@ -469,8 +510,9 @@ export default function SaharaPage() {
         </>
       )}
 
-      {busy && <p className={styles.status} aria-live="polite">{busy}</p>}
-      {error && <p className={styles.error} role="alert">{error}</p>}
+      {busy && stage !== 'board' && stage !== 'confirm' && <p className={styles.status} aria-live="polite">{busy}</p>}
+      {busy && (stage === 'board' || stage === 'confirm') && <p className="sr-only" aria-live="polite">{busy}</p>}
+      {error && <Callout kind="danger" role="alert" title="Something went wrong" className={styles.gap}>{error}</Callout>}
     </main>
   );
 }

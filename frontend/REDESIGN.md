@@ -38,14 +38,14 @@ Status: `todo` → `migrated` (new UI built on the same logic) → `verified` (c
 ### App shell and global
 | # | Feature | Old location | New location | Backend / API | Status | Verified |
 |---|---|---|---|---|---|---|
-| G1 | Auth guard on every /dashboard page; redirect to /auth/login?next= | dashboard/layout.tsx | same file | Supabase auth | todo | |
-| G2 | Account switch in another tab reloads /dashboard; sign-out elsewhere → login | dashboard/layout.tsx | same | Supabase onAuthStateChange | todo | |
-| G3 | Navigation to Home, Sahara, Nisaab, Vakil, Amanat, My assets, History; current page marked | dashboard/layout.tsx | sidebar + mobile bottom bar | – | todo | |
-| G4 | User name links to /dashboard/profile; Sign out | dashboard/layout.tsx | sidebar Account group | Supabase | todo | |
-| G5 | Content keyed by user id (no data survives an account switch) | dashboard/layout.tsx | same | – | todo | |
-| G6 | `/dashboard/intake*` keeps its own header (no shell) | dashboard/layout.tsx | same | – | todo | |
-| G7 | Reduced-motion support, focus-visible ring, sticky table heads, scroll-padding under sticky header | app/global.css | app/global.css | – | todo | |
-| G8 | Notice toast component | components/Notice.tsx | components/ui | – | todo | |
+| G1 | Auth guard on every /dashboard page; redirect to /auth/login?next= | dashboard/layout.tsx | same file | Supabase auth | migrated · logic unchanged; redirect not re-run here (needs real sign-out) | |
+| G2 | Account switch in another tab reloads /dashboard; sign-out elsewhere → login | dashboard/layout.tsx | same | Supabase onAuthStateChange | migrated · logic unchanged (code carried over verbatim) | |
+| G3 | Navigation to Home, Sahara, Nisaab, Vakil, Amanat, My assets, History; current page marked | dashboard/layout.tsx | sidebar + mobile bottom bar | – | migrated · screenshot-checked 375/768/1280/1440 | |
+| G4 | User name links to /dashboard/profile; Sign out | dashboard/layout.tsx | sidebar Account group | Supabase | migrated · screenshot-checked | |
+| G5 | Content keyed by user id (no data survives an account switch) | dashboard/layout.tsx | same | – | migrated · logic unchanged | |
+| G6 | `/dashboard/intake*` keeps its own header (no shell) | dashboard/layout.tsx | same | – | migrated · logic unchanged | |
+| G7 | Reduced-motion support, focus-visible ring, sticky table heads, scroll-padding under sticky header | app/global.css | app/global.css | – | migrated · reduced-motion block + focus ring in global.css | |
+| G8 | Notice toast component | components/Notice.tsx | components/ui | – | migrated · useToast in components/ui (old Notice still used by unmigrated pages) | |
 
 ### Landing, auth, privacy
 | # | Feature | Old location | New location | Backend / API | Status | Verified |
@@ -64,32 +64,32 @@ Status: `todo` → `migrated` (new UI built on the same logic) → `verified` (c
 ### Dashboard home
 | # | Feature | Old location | New location | Backend / API | Status | Verified |
 |---|---|---|---|---|---|---|
-| D1 | Greeting by time of day + first name | dashboard/page.tsx | same | Supabase profiles | todo | |
-| D2 | Four assistants with role, task and link | dashboard/page.tsx | same | – | todo | |
-| D3 | Filings table (tax year, result, approved, IRIS plan) + empty state + links | dashboard/page.tsx | same | lib/sahara/filings (Supabase) | todo | ✱ |
-| D4 | Profile details (email, phone, CNIC name/number, filer type, member since) | dashboard/page.tsx | same | Supabase | todo | |
-| D5 | Skeleton while loading; "Profile not found" + back to login; profile fallback from metadata | dashboard/page.tsx | same | Supabase | todo | |
+| D1 | Greeting by time of day + first name | dashboard/page.tsx | same | Supabase profiles | migrated · sample data | |
+| D2 | Four assistants with role, task and link | dashboard/page.tsx | same | – | migrated · screenshot-checked | |
+| D3 | Filings table (tax year, result, approved, IRIS plan) + empty state + links | dashboard/page.tsx | same | lib/sahara/filings (Supabase) | migrated · sample data (mocked Supabase rows) + empty state | ✱ |
+| D4 | Profile details (email, phone, CNIC name/number, filer type, member since) | dashboard/page.tsx | same | Supabase | migrated · sample data | |
+| D5 | Skeleton while loading; "Profile not found" + back to login; profile fallback from metadata | dashboard/page.tsx | same | Supabase | migrated · skeleton seen; not-found path not exercised | |
 
 ### Sahara (filing)
 | # | Feature | Old location | New location | Backend / API | Status | Verified |
 |---|---|---|---|---|---|---|
-| S1 | Stage steps: Questions / Board / Confirm / Your return | chat/page.tsx | same (outline rail) | – | todo | |
-| S2 | Yes/No question with "why we ask", link to Vakil | chat/page.tsx | same | lib/sahara/filing | todo | |
-| S3 | Answered list with Change; "from My assets / from Nisaab" marks; auto-answer known questions | chat/page.tsx | same | lib/sahara/savedAssets, nisaabHandover | todo | |
-| S4 | Stop reason card (links to Nisaab, Vakil) | chat/page.tsx | same | lib/sahara/filing | todo | |
-| S5 | Saved per account in localStorage; Start over (confirm) | chat/page.tsx | same | localStorage | todo | |
-| S6 | Reader wake-up status (waking / ready / off / error) | chat/page.tsx | same | /api/reader → Modal | todo | ✱ |
-| S7 | Board: section rail with progress/flags, panel with docs list, fields, lists (add/remove), toggles, Back/Next, meter, Check my board | board/Board.tsx | same | services/sahara_return /run | todo | ✱ |
-| S8 | Field types: amount (with document source), text, date, select, choice chips, issues | board/Field.tsx | same | – | todo | |
-| S9 | Document upload + read + "is this yours?" owner check | board/DocUpload.tsx | same | /api/reader, lib/docOwner | todo | ✱ |
-| S10 | Actions: use Nisaab statement / link to Nisaab, bank statement → account, telecom certificates sum, bank tax certificate, add vehicles/property to wealth | board/Board.tsx | same | – | todo | ✱ |
-| S11 | Fill from My assets (auto + "Fill them in again"), Nisaab auto-fill notices | chat/page.tsx | same | Supabase saved assets | todo | ✱ |
-| S12 | Issues count banner, handoff card | chat/page.tsx | same | sahara_return | todo | ✱ |
-| S13 | Confirm summary + warnings, "work out my tax", back | chat/page.tsx | same | sahara_return | todo | ✱ |
-| S14 | Return: result (refund / due / nothing), totals, sections with IRIS location and lines, how tax was worked out, wealth reconciliation, enter yourself, checks | chat/page.tsx | same | sahara_return | todo | ✱ |
-| S15 | IRIS details form (saved per account, IBAN check, optional marks) | chat/page.tsx | same | lib/sahara/iban, localStorage | todo | |
-| S16 | Approve and save for extension; download plan JSON; saved/error status | chat/page.tsx | same | Supabase filings | todo | ✱ |
-| S17 | Busy status and error line | chat/page.tsx | same | – | todo | |
+| S1 | Stage steps: Questions / Board / Confirm / Your return | chat/page.tsx | same (outline rail) | – | migrated · sample-data run | |
+| S2 | Yes/No question with "why we ask", link to Vakil | chat/page.tsx | same | lib/sahara/filing | migrated · sample-data run (15 questions answered) | |
+| S3 | Answered list with Change; "from My assets / from Nisaab" marks; auto-answer known questions | chat/page.tsx | same | lib/sahara/savedAssets, nisaabHandover | migrated · answered list seen; auto-answer not exercised (no saved assets) | |
+| S4 | Stop reason card (links to Nisaab, Vakil) | chat/page.tsx | same | lib/sahara/filing | migrated · not exercised | |
+| S5 | Saved per account in localStorage; Start over (confirm) | chat/page.tsx | same | localStorage | migrated · Start over dialog tested (Esc keeps, confirm resets) | |
+| S6 | Reader wake-up status (waking / ready / off / error) | chat/page.tsx | same | /api/reader → Modal | migrated · "off" state seen (reader not configured here) | ✱ |
+| S7 | Board: section rail with progress/flags, panel with docs list, fields, lists (add/remove), toggles, Back/Next, meter, Check my board | board/Board.tsx | same | services/sahara_return /run | migrated · sample-data run (rail, Next, issues, Check) | ✱ |
+| S8 | Field types: amount (with document source), text, date, select, choice chips, issues | board/Field.tsx | same | – | migrated · amount/text/choice seen | |
+| S9 | Document upload + read + "is this yours?" owner check | board/DocUpload.tsx | same | /api/reader, lib/docOwner | migrated · button + busy state; real read not run | ✱ |
+| S10 | Actions: use Nisaab statement / link to Nisaab, bank statement → account, telecom certificates sum, bank tax certificate, add vehicles/property to wealth | board/Board.tsx | same | – | migrated · markup only, not exercised | ✱ |
+| S11 | Fill from My assets (auto + "Fill them in again"), Nisaab auto-fill notices | chat/page.tsx | same | Supabase saved assets | migrated · not exercised | ✱ |
+| S12 | Issues count banner, handoff card | chat/page.tsx | same | sahara_return | migrated · issue banner seen with mocked /run | ✱ |
+| S13 | Confirm summary + warnings, "work out my tax", back | chat/page.tsx | same | sahara_return | migrated · mocked /run | ✱ |
+| S14 | Return: result (refund / due / nothing), totals, sections with IRIS location and lines, how tax was worked out, wealth reconciliation, enter yourself, checks | chat/page.tsx | same | sahara_return | migrated · mocked /run (sample figures) | ✱ |
+| S15 | IRIS details form (saved per account, IBAN check, optional marks) | chat/page.tsx | same | lib/sahara/iban, localStorage | migrated · fields seen | |
+| S16 | Approve and save for extension; download plan JSON; saved/error status | chat/page.tsx | same | Supabase filings | migrated · approve with mocked Supabase; seal shown | ✱ |
+| S17 | Busy status and error line | chat/page.tsx | same | – | migrated · error callout; busy on buttons | |
 
 ### Nisaab (wealth)
 | # | Feature | Old location | New location | Backend / API | Status | Verified |
@@ -159,3 +159,8 @@ API routes `app/api/reader`, `app/api/vakil/chat`, `app/api/vakil/plan-explain`;
 - `app/dashboard/layout.tsx` rebuilt: grouped sidebar with sliding highlight (desktop), top bar + bottom bar + draggable More sheet (phone). Auth guard, account-switch reload, intake bypass, account key and sign-out are carried over unchanged.
 - Checks: `tsc` 0 errors; lint 1 error / 6 warnings (baseline 1 / 7 — the shell's `<img>` warning is gone); tests 126/126; build passes (with placeholder Supabase env, which the sandbox lacks).
 - Screenshots at 375/768/1280/1440 with a test-browser-only Supabase mock: no horizontal scroll, no console errors.
+
+### Phase 5 — pages
+- **Home** (`dashboard/page.tsx`, new `home.module.css`, old `dashboard.module.css` deleted): this year's return in a ledger-green panel with the rosette and a count-up figure, assistants with monograms, filings ledger (stacks on phones), profile details. Logic unchanged.
+- **Sahara** (`chat/page.tsx`, `sahara.module.css`, `board/Board.tsx`, `board/Field.tsx`, `board/DocUpload.tsx`, `board/board.module.css`): new layout and motion only. Changes beyond markup: the Start-over `window.confirm` became the in-app dialog (same words, same effect); the rail has a sliding highlight; the jump to the top of a section now clears the phone's sticky bar (scroll-margin). spec.ts, draft.ts, readDoc.ts untouched.
+- Verified in the test browser with mocked Supabase and a mocked return service (`localhost:8004/run`, sample figures): all four stages, the issue banner, confirm, the return, approve. 375 and 1440: no horizontal scroll, no console errors.
