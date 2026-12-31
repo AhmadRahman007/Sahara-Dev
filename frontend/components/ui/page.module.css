@@ -1,0 +1,44 @@
+/* FILE: frontend/components/ui/page.module.css | SHARED PAGE LAYOUT: width, header, sections, ledger tables, definition lists */
+.page { width: 100%; max-width: var(--page-w); margin: 0 auto; padding: clamp(24px, 4vw, 48px) clamp(16px, 4vw, 52px) 64px; }
+.wide { max-width: 1280px; }
+.head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 32px; margin-bottom: 32px; }
+.headText { min-width: 0; flex: 1 1 420px; }
+.eyebrow { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 12px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--text-muted); }
+.eyebrow .ur { letter-spacing: 0; text-transform: none; font-size: 15px; color: var(--accent); }
+.h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(32px, 4.4vw, 46px); line-height: 1.05; letter-spacing: -.012em; color: var(--text); }
+.h1 em { font-style: italic; color: var(--accent); }
+.lede { margin-top: 10px; max-width: 62ch; font-size: 16px; line-height: 1.55; color: var(--text-3); }
+.headActions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.section { margin-top: 48px; }
+.sectionHead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; padding-bottom: 12px; margin-bottom: 4px; border-bottom: 1px solid var(--text); }
+.h2 { font-family: var(--font-display); font-weight: 400; font-size: 28px; line-height: 1.15; color: var(--text); }
+.sectionNote { font-size: 14px; color: var(--text-muted); }
+
+/* ledger table: ruled rows, mono figures right-aligned */
+.tableWrap { width: 100%; overflow-x: auto; }
+.ledger { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+.ledger th { padding: 12px 12px 10px 0; text-align: left; font-size: 12px; font-weight: 500; color: var(--text-muted); border-bottom: 1px solid var(--border-strong); white-space: nowrap; }
+.ledger td { padding: 14px 12px 14px 0; border-bottom: 1px solid var(--border); vertical-align: top; color: var(--text-2); }
+.ledger td.fig, .ledger th.fig { text-align: right; padding-right: 40px; }
+.ledger td.fig:last-child, .ledger th.fig:last-child { padding-right: 0; }
+.ledger tr:last-child td { border-bottom: 0; }
+
+/* definition list in two columns */
+.dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; }
+.dl > div { display: flex; flex-direction: column; gap: 4px; padding: 14px 0; border-bottom: 1px solid var(--border); min-width: 0; }
+.dl dt { font-size: 12.5px; color: var(--text-muted); }
+.dl dd { font-size: 15.5px; color: var(--text); overflow-wrap: anywhere; }
+@media (max-width: 640px) { .dl { grid-template-columns: minmax(0, 1fr); } }
+
+.centered { min-height: 60svh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; color: var(--text-3); }
+
+/* on a phone a ledger table becomes stacked rows: label on the left, value on the right */
+@media (max-width: 640px) {
+  .stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .stack, .stack tbody, .stack tr, .stack td { display: block; width: 100%; }
+  .stack tr { padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .stack tr:last-child { border-bottom: 0; }
+  .ledger.stack td, .ledger.stack td.fig { display: flex; justify-content: space-between; gap: 16px; padding: 5px 0; border: 0; text-align: right; }
+  .stack td::before { content: attr(data-label); flex: none; font-family: var(--font-body); font-size: 13px; color: var(--text-muted); text-align: left; }
+}

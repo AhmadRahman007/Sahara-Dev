@@ -1,0 +1,32 @@
+/* FILE: frontend/app/dashboard/home.module.css | STYLES FOR THE DASHBOARD HOME PAGE */
+.date { font-size: 13px; color: var(--text-muted); }
+
+/* this year's return, in a dark ledger-green panel with the rosette */
+.year { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 24px 40px; align-items: end; padding: clamp(24px, 3.4vw, 40px); border-radius: var(--r-lg); background: var(--accent-deep); color: #F1EFE7; }
+.year > *:not(.guil) { position: relative; }
+.guil { position: absolute; right: -170px; top: 50%; width: 520px; height: 520px; transform: translateY(-50%); pointer-events: none; }
+.yearLabel { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: rgba(241, 239, 231, .66); }
+.yearState { margin-top: 10px; font-family: var(--font-display); font-size: clamp(30px, 4vw, 44px); line-height: 1.05; }
+.yearSub { margin-top: 10px; max-width: 46ch; font-size: 15px; line-height: 1.55; color: rgba(241, 239, 231, .78); }
+.figure { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.figureLabel { font-size: 13px; color: rgba(241, 239, 231, .7); }
+.figureValue { font-family: var(--font-display); font-size: clamp(36px, 5vw, 56px); line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.yearActions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.ready { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 13.5px; color: #CFE3D6; }
+.ready::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #8FC4A3; }
+@media (max-width: 760px) { .year { grid-template-columns: minmax(0, 1fr); } .guil { right: -260px; top: 30%; } }
+
+/* the four assistants */
+.agents { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; }
+.agent { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 16px; padding: 22px 0 24px; border-bottom: 1px solid var(--border); color: inherit; text-decoration: none; }
+.agent > span:first-child { grid-row: span 4; margin-top: 2px; }
+.agentName { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; font-size: 13px; color: var(--text-muted); }
+.agentName strong { font-weight: 500; color: var(--text); font-size: 14px; }
+.agentTitle { margin-top: 4px; font-family: var(--font-display); font-size: 24px; line-height: 1.15; color: var(--text); transition: color var(--t-fast); }
+.agentText { font-size: 14.5px; line-height: 1.55; color: var(--text-3); }
+.agentGo { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 14px; font-weight: 500; color: var(--accent); }
+.agentGo svg { transition: transform var(--t) var(--ease-out); }
+.agent:hover .agentTitle { color: var(--accent); }
+.agent:hover .agentGo svg { transform: translateX(4px); }
+@media (max-width: 760px) { .agents { grid-template-columns: minmax(0, 1fr); } }
+.links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
