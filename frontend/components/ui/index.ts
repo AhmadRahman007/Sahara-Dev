@@ -10,3 +10,4 @@ export { useConfirm } from './Dialog';
 export { useToast } from './Toast';
 export { Skeleton, Handoff, Monogram, ProgressSteps, EmptyState, Amount, CountUp, rupees } from './Bits';
 export { default as page } from './page.module.css';
+export { default as Magnetic } from './Magnetic';
