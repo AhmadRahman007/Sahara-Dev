@@ -105,3 +105,4 @@
   .heroCtas a { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .splash { animation-delay: .8s; } .fromAbove, .fromBelow { animation-duration: .01ms; } }
+.footer a { display: inline-flex; align-items: center; min-height: 44px; }

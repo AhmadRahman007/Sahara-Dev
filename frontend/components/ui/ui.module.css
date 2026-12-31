@@ -23,7 +23,10 @@
 .sm { height: 32px; padding: 0 12px; font-size: 13px; }
 .block { width: 100%; }
 .label, .busyLabel { display: inline-flex; align-items: center; gap: 8px; transition: opacity var(--t), transform var(--t) var(--ease); }
-.busyLabel { position: absolute; inset: 0; justify-content: center; opacity: 0; transform: translateY(6px); }
+.busyLabel { justify-content: center; opacity: 0; transform: translateY(6px); }
+/* both labels share one cell, so the button is as wide as the longer one and never changes width when busy */
+.btn:has(> .busyLabel) { display: inline-grid; grid-template: 1fr / auto; place-items: center; }
+.btn > .label, .btn > .busyLabel { grid-area: 1 / 1; }
 .busy { pointer-events: none; }
 .busy .label { opacity: 0; transform: translateY(-6px); }
 .busy .busyLabel { opacity: 1; transform: none; }

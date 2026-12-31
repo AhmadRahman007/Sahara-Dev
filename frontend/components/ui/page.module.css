@@ -42,3 +42,4 @@
   .ledger.stack td, .ledger.stack td.fig { display: flex; justify-content: space-between; gap: 16px; padding: 5px 0; border: 0; text-align: right; }
   .stack td::before { content: attr(data-label); flex: none; font-family: var(--font-body); font-size: 13px; color: var(--text-muted); text-align: left; }
 }
+a.sectionNote { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); }

@@ -39,3 +39,5 @@
 .judgeBtn:focus-visible, .judgeOn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .card { overflow-x: auto; }
 .picker { overflow-wrap: anywhere; }
+.main input[type="checkbox"], .picker input[type="checkbox"] { width: 20px; height: 20px; vertical-align: -4px; accent-color: var(--accent); }
+.pick { min-height: 32px; }

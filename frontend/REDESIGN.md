@@ -176,3 +176,65 @@ API routes `app/api/reader`, `app/api/vakil/chat`, `app/api/vakil/plan-explain`;
 - **Landing** (`app/page.tsx`, `app/home.module.css`): the scales intro redrawn in ledger green over the rosette, with a Skip button; it still plays once per browser (`sahara_intro_seen`). The seen check moved to `useSyncExternalStore`, which clears the baseline lint error (setState in an effect). Hero with the four filing steps, all four assistants with Urdu names, services ledger, magnetic Sign up / Start buttons (mouse only). Copy: "your documents stay on your device" / "processed on your device" removed (the reader receives the file); Amanat added to the assistants.
 - **Voice tests** (`dashboard/voice-test/*`): shell only, as asked: the stylesheet moved to the new tokens and wide tables scroll inside their cards on phones. Markup unchanged.
 - Lint is now clean (0 errors, 0 warnings): the baseline error went with the landing rewrite, the `<img>` warnings with the new brand marks, and one unused `eslint-disable` comment was removed in Sahara's page.
+
+### Metadata and SEO
+- `app/dashboard/layout.tsx` is now a small server layout (title "Dashboard", `noindex, nofollow, nocache`) around the client shell, which moved unchanged to `app/dashboard/Shell.tsx`. `app/auth/layout.tsx` does the same for the sign-in pages; `app/privacy/layout.tsx` gives the policy its title.
+- `app/robots.ts`: allows `/` and `/privacy`, disallows `/dashboard`, `/auth`, `/api`.
+- Branded social image `public/og-image.png` (1200×630, rendered from the vendored fonts). No domain is assumed: set `NEXT_PUBLIC_SITE_URL` when deployed so social cards get absolute links (until then Next falls back to localhost and prints one build warning). No personal data in any metadata.
+
+### Phase 6 — refinement
+- Busy buttons keep their width (both labels share one grid cell), so "Ask" → "Asking…" no longer overflows.
+- Stand-alone links raised to 44px targets; contrast of every text/background pair in use checked: all ≥ 4.5:1 (lowest 4.82:1, faint labels on the page background).
+- Overflow sweep, all 17 routes × 375/768/1280/1440 with reduced motion on: no sideways scroll, no clipped no-wrap labels, no page errors.
+
+## 4. Verification results (31 Dec 2026)
+
+| Check | Baseline (External_Evaluation) | Now |
+|---|---|---|
+| `npx tsc --noEmit` | 0 errors | 0 errors |
+| `npm run lint` | 1 error, 7 warnings | 0 errors, 0 warnings |
+| `npm test` | 126 pass / 0 fail | 126 pass / 0 fail |
+| `npm run build` | failed in the sandbox (Google Fonts) | passes offline (vendored fonts); needs the usual Supabase env vars, as before |
+| Files outside `frontend/` | – | none changed |
+| Protected logic (`lib/`, `app/api/`, `spec.ts`, `draft.ts`, `readDoc.ts`) | – | byte-identical |
+
+How things were verified, and how far:
+- **Automated:** tsc, lint, unit tests, production build, an overflow and error sweep of every route at four widths, keyboard checks (sheet focus and Escape, dialog focus and Escape, focus ring), the signed-out guard redirect (`/dashboard/vakil` → `/auth/login?next=%2Fdashboard%2Fvakil`).
+- **Sample data (mocked in the test browser only, nothing mocked in the app):** Supabase session, profiles, filings, saved assets; the return service `/run`; Nisaab `/health` `/import-csv` `/analyse`; Vakil `/api/vakil/chat` and `/plan-explain`; planner `/plan`; Amanat `/api/*`. Every figure in those screenshots is sample data.
+- **Not verified here (needs your machine):** real sign-in, sign-up with CNIC OCR, the consent dialog (reached only after a CNIC match), email links (confirm, reset, callback), the Modal document reader, real uploads, the voice mic and read-aloud, the knowledge base and LLM, Nisaab PDF statements, Send to Sahara, approve-and-save into Supabase and loading it in the IRIS extension.
+
+## 5. Manual checklist for Ahmed (run `start-all.ps1`, then open the frontend)
+
+1. Landing: on a fresh browser the scales intro plays once; Skip works; reload does not replay it.
+2. Sign up with a real email: password rules turn green as you type; mismatched confirm says "Passwords do not match".
+3. Upload your CNIC photo, press Verify: "Matches the details you entered" or a worded mismatch.
+4. Create account: the privacy dialog opens; Agree stays disabled until you scroll to the end; Escape closes it; Agree continues.
+5. "Check your inbox" shows; Resend works; the email link lands you in the dashboard.
+6. Log out, then log in; open `/dashboard/vakil` signed out first and check you come back to Vakil after logging in.
+7. Forgot password → email → reset page → new password → dashboard.
+8. Home: greeting with your name; this year's panel says "Not filed yet" (or your approved result counting up); filings ledger; profile details.
+9. Sidebar highlight slides between pages; on a phone, the bottom bar indicator slides and More opens the sheet (drag it down to close).
+10. Sahara: answer the questions; "Your answers" fills on the right; Change takes you back to that question.
+11. Board: the reader status says waking, then ready; upload a salary certificate; figures appear with "From your salary certificate".
+12. Board: add and remove a list item (an employer or a vehicle); Back / Next between sections land at the section's top on a phone.
+13. Check my board with something missing: "Action required" banner and red fields; fill them; check again → Confirm.
+14. Confirm → Work out my tax: the result panel counts to your refund or tax due; sections, workings and IRIS questions show.
+15. IRIS questions: a bad IBAN shows its error; Approve and save → "Approved" seal and the saved message; Download the plan file works.
+16. Start a new return: the dialog opens from the link; Keep my return keeps everything; confirming clears the year.
+17. Nisaab: add a CSV and a PDF statement; balance; the difference counts down; answer a question; Balanced → Send to Sahara; the Sahara board fills the wealth section.
+18. Vakil: ask by typing and by voice (English and Urdu); read-aloud plays; open the law sources; related chips ask again.
+19. Vakil chats: New chat; open an old one; ⋯ → Delete chat → dialog → it disappears.
+20. Vakil planner: switch on Zakat and a plot, fill them, Make my plan; the plan explanation appears; Show working opens each year.
+21. Amanat: chat answers with tables; My plan → Explain this plan in chat; Today's rates filters; Data sources → Check all sources now.
+22. My assets: add a vehicle, change it, mark it sold, undo the sale, remove one (dialog); the sidebar's "My bills" link scrolls to My bills; add a bill.
+23. Filing history: see the return, mark it submitted and back, delete (dialog).
+24. Profile: change your phone and save; change your email and see the confirmation notice; CNIC fields are read-only.
+25. Turn on your OS's reduce-motion setting and repeat steps 1, 9 and 14: no movement, nothing missing; also try Urdu answers on a phone for overflow.
+
+## 6. Known gaps and decisions for Ahmed
+- `lib/privacyPolicy.ts` section 2 says the file never leaves the device, but `readDoc.ts` sends the file to the reader for one reading. Copy in the app now says "read once by SAHARA's own reader and never stored"; the policy itself is a protected file and still needs your decision.
+- Nisaab has no chat on External_Evaluation, so none was added.
+- `motion` was not added: CSS and the Web Animations API covered every animation in the brief. Only `lucide-react` was added.
+- Set `NEXT_PUBLIC_SITE_URL` when deploying (social card links).
+- The internal voice-test pages kept their markup (shell only, as asked); their small checkboxes are under the 24px target size.
+- The Subframe project "SAHARA" uses IBM Plex Mono in place of Geist Mono (Subframe could not load the font here); the code uses Geist Mono.

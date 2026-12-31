@@ -20,13 +20,18 @@ const urdu = localFont({ variable: "--font-urdu", display: "swap", preload: fals
 const description =
   "SAHARA prepares and checks your Pakistani income tax return, balances your wealth statement, explains the tax law in English or Urdu, and compares where to keep your savings.";
 
+// Absolute links in social cards need the site's address; set NEXT_PUBLIC_SITE_URL when it is deployed (no domain is assumed here).
+const site = process.env.NEXT_PUBLIC_SITE_URL;
+const ogImage = { url: "/og-image.png", width: 1200, height: 630, alt: "SAHARA: your tax return, prepared and checked." };
+
 export const metadata: Metadata = {
+  ...(site ? { metadataBase: new URL(site) } : {}),
   title: { default: "SAHARA · Tax, prepared and checked", template: "%s · SAHARA" },
   description,
   applicationName: "SAHARA",
   icons: { icon: "/sahara-mark.svg" },
-  openGraph: { type: "website", siteName: "SAHARA", title: "SAHARA · Tax, prepared and checked", description },
-  twitter: { card: "summary_large_image", title: "SAHARA · Tax, prepared and checked", description },
+  openGraph: { type: "website", siteName: "SAHARA", title: "SAHARA · Tax, prepared and checked", description, images: [ogImage] },
+  twitter: { card: "summary_large_image", title: "SAHARA · Tax, prepared and checked", description, images: [ogImage.url] },
   robots: { index: true, follow: true },
 };
 
