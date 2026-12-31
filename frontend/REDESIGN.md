@@ -145,3 +145,17 @@ Status: `todo` → `migrated` (new UI built on the same logic) → `verified` (c
 
 ### Untouched
 API routes `app/api/reader`, `app/api/vakil/chat`, `app/api/vakil/plan-explain`; all of `lib/`; `board/spec.ts`, `board/draft.ts`, `board/readDoc.ts`; tests.
+
+
+## 3. Progress log
+
+### Phase 3 — design system (done)
+- Fonts vendored under `app/fonts/` (OFL, licences beside them) and loaded with `next/font/local`, so the build no longer needs Google Fonts.
+- `app/global.css`: new tokens (palette, semantic colours, type scale, 4-pt spacing, radius, shadow, z-index, motion); legacy variable names mapped onto the new palette so unmigrated pages keep working.
+- `components/ui/`: Button (+busy state), Field, Callout/Tag, Tabs (gliding), Switch, Menu (origin-aware), useConfirm dialog (origin-aware, focus trap), useToast, Skeleton/Handoff, Monogram, ProgressSteps, EmptyState, Amount, CountUp, Guilloche.
+- Dependency added: `lucide-react`. `motion` not added: CSS and the Web Animations API cover everything so far.
+
+### Phase 4 — shell (done)
+- `app/dashboard/layout.tsx` rebuilt: grouped sidebar with sliding highlight (desktop), top bar + bottom bar + draggable More sheet (phone). Auth guard, account-switch reload, intake bypass, account key and sign-out are carried over unchanged.
+- Checks: `tsc` 0 errors; lint 1 error / 6 warnings (baseline 1 / 7 — the shell's `<img>` warning is gone); tests 126/126; build passes (with placeholder Supabase env, which the sandbox lacks).
+- Screenshots at 375/768/1280/1440 with a test-browser-only Supabase mock: no horizontal scroll, no console errors.

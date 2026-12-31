@@ -1,47 +1,41 @@
-import type { Metadata } from "next";
-import { Cormorant_Garamond, DM_Sans, IBM_Plex_Mono } from "next/font/google";
+// FILE: frontend/app/layout.tsx | ROOT LAYOUT: fonts (self-hosted, so builds never need Google Fonts) and site metadata
+import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
 import "./global.css";
 
-const cormorant = Cormorant_Garamond({
-  subsets: ["latin"],
-  variable: "--font-cormorant",
-  weight: ["400", "500", "600"],
+// Instrument Serif: headings and large figures. Geist: everything else. Geist Mono: amounts, CNIC, IBAN, sections.
+// Noto Nastaliq Urdu: Urdu text. All four are SIL Open Font License (licences in app/fonts).
+const serif = localFont({
+  variable: "--font-serif",
   display: "swap",
+  src: [
+    { path: "./fonts/instrument-serif-latin-400-normal.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/instrument-serif-latin-400-italic.woff2", weight: "400", style: "italic" },
+  ],
 });
+const sans = localFont({ variable: "--font-sans", display: "swap", src: "./fonts/geist-latin-wght-normal.woff2", weight: "100 900" });
+const mono = localFont({ variable: "--font-mono", display: "swap", src: "./fonts/geist-mono-latin-wght-normal.woff2", weight: "100 900" });
+const urdu = localFont({ variable: "--font-urdu", display: "swap", preload: false, src: "./fonts/noto-nastaliq-urdu-arabic-400-normal.woff2", weight: "400" });
 
-const dmSans = DM_Sans({
-  subsets: ["latin"],
-  variable: "--font-dm-sans",
-  display: "swap",
-});
-
-const plexMono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  variable: "--font-plex-mono",
-  weight: ["400", "500"],
-  display: "swap",
-});
+const description =
+  "SAHARA prepares and checks your Pakistani income tax return, balances your wealth statement, explains the tax law in English or Urdu, and compares where to keep your savings.";
 
 export const metadata: Metadata = {
-  title: "SAHARA Tax AI",
-  description: "Your AI-powered tax consultant and advisor",
+  title: { default: "SAHARA · Tax, prepared and checked", template: "%s · SAHARA" },
+  description,
+  applicationName: "SAHARA",
   icons: { icon: "/sahara-mark.svg" },
+  openGraph: { type: "website", siteName: "SAHARA", title: "SAHARA · Tax, prepared and checked", description },
+  twitter: { card: "summary_large_image", title: "SAHARA · Tax, prepared and checked", description },
+  robots: { index: true, follow: true },
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export const viewport: Viewport = { themeColor: "#F6F4EF", colorScheme: "light", viewportFit: "cover", width: "device-width", initialScale: 1 };
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html
-      lang="en"
-      suppressHydrationWarning
-      className={`${cormorant.variable} ${dmSans.variable} ${plexMono.variable}`}
-    >
-      <body suppressHydrationWarning>
-        {children}
-      </body>
+    <html lang="en" suppressHydrationWarning className={`${serif.variable} ${sans.variable} ${mono.variable} ${urdu.variable}`}>
+      <body suppressHydrationWarning>{children}</body>
     </html>
   );
 }

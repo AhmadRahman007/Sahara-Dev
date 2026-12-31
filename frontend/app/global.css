@@ -1,65 +1,102 @@
-/* FILE: frontend/app/global.css | GLOBAL COLOURS AND BASE STYLES (used by every page) */
+/* FILE: frontend/app/global.css | SAHARA DESIGN TOKENS AND BASE STYLES ("The Statement", Dec 2026 redesign)
+   Primitive colours → semantic tokens → base elements. Components use the semantic names.
+   The old token names (--paper, --ink, --gold, …) are kept as aliases so every page reads the new palette. */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-
 :root {
-  /* Every dashboard page uses the same width, so switching tabs never moves the title (audit 19 Dec 2026) */
-  --page-w: 1040px;
-  /* SAHARA theme tokens. Same variable names as before so dashboard, chat, wealth and vakil pages pick up the new colours. */
- --paper: #f4f1ea;
---paper-2: #ebe6dc;
---paper-3: #f9f7f2;
---ink: #141414;
---ink-faint: #5c5c5c;
---rule: #d4cfc4;
+  /* primitives: ink, paper, ledger green (one hue, 155°), muted red, restrained amber */
+  --paper-50: #fffefb; --paper-100: #f6f4ef; --paper-200: #efece5; --paper-300: #e7e3da; --paper-400: #e3dfd6; --paper-500: #d3cec3;
+  --ink-900: #16150f; --ink-800: #2a2924; --ink-700: #4a4842; --ink-600: #625f58; --ink-500: #75716a;
+  --green-50: #eef4f0; --green-100: #d8e6dd; --green-200: #b3cdbd; --green-300: #86ae97; --green-500: #356e54; --green-600: #275c45; --green-700: #1e4d3a; --green-800: #183d2e; --green-900: #102a20;
+  --red-50: #fbefec; --red-200: #edc4bc; --red-700: #94352a;
+  --amber-50: #fbf3e2; --amber-200: #ebd3a0; --amber-700: #8a5e10;
 
---stamp: #8a3b2c;
---ledger: #2f5d4a;
---brass: #c4a35a;
+  /* semantic */
+  --bg: var(--paper-100); --surface: var(--paper-50); --surface-sunk: var(--paper-200); --surface-skel: var(--paper-300);
+  --text: var(--ink-900); --text-2: var(--ink-800); --text-3: var(--ink-700); --text-muted: var(--ink-600); --text-faint: #6f6b64;
+  --border: var(--paper-400); --border-strong: var(--paper-500); --rule-ink: var(--ink-900);
+  --accent: var(--green-700); --accent-hover: var(--green-800); --accent-soft: var(--green-50); --accent-line: var(--green-200); --accent-deep: var(--green-900);
+  --success: var(--green-700); --success-bg: var(--green-50); --success-line: var(--green-200);
+  --warning: var(--amber-700); --warning-bg: var(--amber-50); --warning-line: var(--amber-200);
+  --danger: var(--red-700); --danger-bg: var(--red-50); --danger-line: var(--red-200);
+  --info: var(--ink-700); --info-bg: var(--paper-200);
+  --disabled: .45;
+  --focus: 0 0 0 2px var(--bg), 0 0 0 4px var(--green-700);
 
---navy: #141414;      /* charcoal (name kept on purpose) */
---navy-2: #1e1e1e;
---gold: #c4a35a;
---gold-dim: #8a7340;
+  /* type: 12 / 14 / 16 / 20 / 28 / 40, display sizes for figures and the landing page */
+  --font-display: var(--font-serif), Georgia, "Times New Roman", serif;
+  --font-body: var(--font-sans), "Segoe UI", system-ui, sans-serif;
+  --font-figures: var(--font-mono), ui-monospace, "Cascadia Code", monospace;
+  --font-ur: var(--font-urdu), "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", serif;
+  --fs-12: 12px; --fs-14: 14px; --fs-16: 16px; --fs-20: 20px; --fs-28: 28px; --fs-40: 40px; --fs-56: 56px;
+  --lh-tight: 1.05; --lh-snug: 1.3; --lh-body: 1.55;
+  --fw-regular: 400; --fw-medium: 500; --fw-semi: 600;
 
-  --font-display: var(--font-cormorant), Georgia, "Times New Roman", Times, serif;
-  --font-body: var(--font-dm-sans), "Segoe UI", system-ui, sans-serif;
-  --font-mono: var(--font-plex-mono), ui-monospace, "Cascadia Code", monospace;
+  /* space (4-pt), radius, elevation, layers */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px; --s-6: 24px; --s-8: 32px; --s-10: 40px; --s-12: 48px; --s-16: 64px;
+  --r-sm: 4px; --r: 6px; --r-lg: 10px; --r-xl: 14px;
+  --shadow-1: 0 1px 2px rgba(22, 21, 15, .06), 0 1px 1px rgba(22, 21, 15, .04);
+  --shadow-2: 0 12px 32px -8px rgba(22, 21, 15, .18), 0 4px 10px -4px rgba(22, 21, 15, .10);
+  --shadow-green: 0 10px 30px -10px rgba(16, 42, 32, .55);
+  --z-sticky: 30; --z-nav: 40; --z-menu: 60; --z-sheet: 70; --z-dialog: 80; --z-toast: 90;
+
+  /* motion */
+  --ease: cubic-bezier(.2, .7, .2, 1); --ease-out: cubic-bezier(.16, 1, .3, 1); --spring: cubic-bezier(.34, 1.56, .64, 1);
+  --t-fast: 150ms; --t: 200ms; --t-slow: 320ms;
+
+  /* layout */
+  --page-w: 1120px; --side-w: 264px; --shell-h: 0px;
+
+  /* legacy names, mapped onto the new palette */
+  --paper: var(--bg); --paper-2: var(--surface-sunk); --paper-3: var(--surface);
+  --ink: var(--text); --ink-faint: var(--text-muted); --rule: var(--border);
+  --stamp: var(--danger); --ledger: var(--accent); --brass: var(--accent);
+  --navy: var(--text); --navy-2: var(--text-2); --gold: var(--accent); --gold-dim: var(--accent);
+  --charcoal: var(--accent-deep);
 }
 
-html,
-body {
-  background-color: var(--paper);
-  color: var(--ink);
-  font-family: var(--font-body);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--shell-h) + 16px); }
+html, body {
+  background-color: var(--bg); color: var(--text);
+  font-family: var(--font-body); font-size: 15px; line-height: var(--lh-body);
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
 }
+body { min-height: 100svh; overflow-x: clip; }
+button, input, select, textarea { font: inherit; color: inherit; border-radius: 0; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+::selection { background: var(--green-100); }
 
-button, input, select, textarea { border-radius: 0; font-family: inherit; }
-:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); font-weight: 400; line-height: var(--lh-tight); text-wrap: balance; }
+p { text-wrap: pretty; }
+blockquote, q { hanging-punctuation: first; }
+
+/* figures: tabular, slashed zero, never broken across lines */
+.num, .mono, [data-num] { font-family: var(--font-figures); font-variant-numeric: tabular-nums slashed-zero; font-feature-settings: "tnum", "zero"; white-space: nowrap; }
+/* Urdu: Nastaliq, right to left, taller lines */
+:lang(ur), .ur { font-family: var(--font-ur); line-height: 2; }
+[dir="auto"]:lang(ur) { text-align: start; }
+
+/* Links in running text */
+main p a:not([class]), main li a:not([class]), main span a:not([class]) { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+main p a:not([class]):hover, main li a:not([class]):hover { color: var(--accent-hover); }
+
+/* Long tables: the column names stay in view */
+main table thead th { position: sticky; top: var(--shell-h); background: var(--bg); z-index: 1; }
+
+/* route change: the page content rises in as one group (the shell keys it by path) */
+@keyframes sahara-page-in { from { opacity: 0; transform: translateY(8px); } }
+.page-enter { animation: sahara-page-in 300ms var(--ease-out) both; }
+
+/* shared entrance used by pages: one group rises, children follow a little later */
+@keyframes sahara-rise { from { opacity: 0; transform: translateY(12px); } }
+.rise > * { animation: sahara-rise 520ms var(--ease-out) both; }
+.rise > *:nth-child(2) { animation-delay: 50ms; } .rise > *:nth-child(3) { animation-delay: 100ms; }
+.rise > *:nth-child(4) { animation-delay: 150ms; } .rise > *:nth-child(n + 5) { animation-delay: 200ms; }
 
 @media (prefers-reduced-motion: reduce) {
-  * { animation-duration: 0.01s !important; transition-duration: 0.01s !important; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
-
-h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-display);
-  font-weight: 500;
-}
-/* Links in running text: the theme's ink, underlined (the browser blue showed in Nisaab, audit 19 Dec 2026) */
-main p a:not([class]), main li a:not([class]), main span a:not([class]) { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
-main p a:not([class]):hover, main li a:not([class]):hover { color: var(--gold-dim, #8a6d2f); }
-
-/* Anything scrolled to (a question, a result) lands below the sticky header, not under it */
-html { scroll-padding-top: calc(var(--shell-h, 64px) + 16px); }
-
-/* Long tables (Amanat's rates, filing history): the column names stay in view under the sticky header */
-main table thead th { position: sticky; top: var(--shell-h, 64px); background: var(--paper); z-index: 1; }
