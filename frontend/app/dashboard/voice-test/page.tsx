@@ -160,7 +160,7 @@ export default function VoiceTestPage() {
   const pct = (n: number, d: number) => (d ? `${n}/${d} (${Math.round((100 * n) / d)}%)` : '-');
 
   return (
-    <main className={styles.main}>
+    <div className={styles.main}>
       <h1 className={styles.title}>Sahara voice answers: test</h1>
       <p className={styles.sub}>
         Each row is one of Sahara&rsquo;s questions and already uses the right language setting. Record one answer per row
@@ -243,6 +243,6 @@ export default function VoiceTestPage() {
           </tbody>
         </table>
       </section>
-    </main>
+    </div>
   );
 }

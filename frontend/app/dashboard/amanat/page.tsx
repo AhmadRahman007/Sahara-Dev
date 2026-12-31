@@ -556,7 +556,7 @@ export default function AmanatPage() {
   const overdue = status?.sources.filter((x) => x.overdue && x.mode !== 'not available (refuses scripts)').length ?? 0;
 
   return (
-    <main className={`${pg.page} ${pg.wide}`}>
+    <div className={`${pg.page} ${pg.wide}`}>
       <header className={pg.head}>
         <div className={pg.headText}>
           <span className={pg.eyebrow}>Amanat <span className="ur" lang="ur">امانت</span></span>
@@ -580,6 +580,6 @@ export default function AmanatPage() {
       </div>}
       <p className={s.note}>Data comes from the Amanat service at {AMANAT_URL}. It is not licensed financial advice; rates change and
         fund returns are not guaranteed.</p>
-    </main>
+    </div>
   );
 }

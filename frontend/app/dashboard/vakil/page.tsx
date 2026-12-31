@@ -488,7 +488,7 @@ function PlanView({ plan, input, open, setOpen }: { plan: Plan; input: Record<st
 export default function VakilPage() {
   const [tab, setTab] = useState<'law' | 'plan'>('law');
   return (
-    <main className={`${pg.page} ${pg.wide}`}>
+    <div className={`${pg.page} ${pg.wide}`}>
       <header className={pg.head}>
         <div className={pg.headText}>
           <span className={pg.eyebrow}>Vakil <span className="ur" lang="ur">وکیل</span></span>
@@ -499,6 +499,6 @@ export default function VakilPage() {
       <Tabs label="Vakil" variant="segmented" value={tab} onChange={setTab}
         items={[{ key: 'law', label: 'Ask about the law' }, { key: 'plan', label: 'Plan my taxes' }]} />
       <div key={tab} className={v.tabBody}>{tab === 'law' ? <AskLaw /> : <PlanTaxes />}</div>
-    </main>
+    </div>
   );
 }

@@ -486,7 +486,7 @@ export default function WealthPage() {
   }, [billHeads, fuel]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <main className={`${pg.page} ${pg.wide}`}>
+    <div className={`${pg.page} ${pg.wide}`}>
       <header className={pg.head}>
         <div className={pg.headText}>
           <span className={pg.eyebrow}>Nisaab <span className="ur" lang="ur">نصاب</span></span>
@@ -979,6 +979,6 @@ export default function WealthPage() {
           </section>
         </>
       )}
-    </main>
+    </div>
   );
 }

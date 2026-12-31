@@ -110,7 +110,7 @@ export default function HistoryPage() {
   }
 
   return (
-    <main className={pg.page}>
+    <div className={pg.page}>
       {confirmDialog}
       <header className={pg.head}>
         <div className={pg.headText}>
@@ -152,6 +152,6 @@ export default function HistoryPage() {
           ))}
         </ul>
       )}
-    </main>
+    </div>
   );
 }

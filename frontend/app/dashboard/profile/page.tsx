@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabaseClient';
 import FilerTypeSelect, { FilerType } from '@/components/FilerTypeSelect';
+import { Button } from '@/components/ui';
 import styles from './profile.module.css';
 
 const PHONE_RE = /^(\+92|0092|0)3\d{9}$/;
@@ -122,9 +123,12 @@ export default function ProfilePage() {
   return (
     <div className={styles.page}>
 
-      <main className={styles.main}>
-        <h1 className={styles.title}>Edit profile</h1>
-        <p className={styles.subtitle}>Keep your contact details up to date.</p>
+      <div className={styles.main}>
+        <header className={styles.head}>
+          <span className={styles.eyebrow}>Account</span>
+          <h1 className={styles.title}>Edit profile</h1>
+          <p className={styles.subtitle}>Keep your contact details up to date.</p>
+        </header>
 
         {error && <div className={styles.error} role="alert">{error}</div>}
         {notice && <div className={styles.notice} role="status">{notice}</div>}
@@ -159,16 +163,16 @@ export default function ProfilePage() {
           <p className={styles.sectionLabel}>Verified identity</p>
           <div className={styles.readonly}>
             <div className={styles.readRow}><span>Full name on CNIC</span><span>{cnicName}</span></div>
-            <div className={styles.readRow}><span>CNIC number</span><span>{cnicNumber}</span></div>
+            <div className={styles.readRow}><span>CNIC number</span><span className="mono">{cnicNumber}</span></div>
           </div>
           <p className={styles.hint}>These were verified when you signed up, so they cannot be edited here. Contact support if one is wrong.</p>
 
           <div className={styles.actions}>
-            <button type="submit" className={styles.saveBtn} disabled={saving}>{saving ? 'Saving…' : 'Save changes'}</button>
+            <Button type="submit" size="lg" busy={saving} busyLabel="Saving…">Save changes</Button>
             <Link href="/dashboard" className={styles.cancelLink}>Cancel</Link>
           </div>
         </form>
-      </main>
+      </div>
     </div>
   );
 }

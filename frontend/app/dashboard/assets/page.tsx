@@ -270,7 +270,7 @@ export default function AssetsPage() {
   );
 
   return (
-    <main className={pg.page}>
+    <div className={pg.page}>
       {confirmDialog}
       <header className={pg.head}>
         <div className={pg.headText}>
@@ -365,6 +365,6 @@ export default function AssetsPage() {
       {assets !== null && <MyBills />}
 
       {list.length > 0 && <p className={styles.linkRow}><Link className={styles.linkBtn} href="/dashboard/chat">File my return with these</Link></p>}
-    </main>
+    </div>
   );
 }

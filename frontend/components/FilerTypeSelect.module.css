@@ -1,0 +1,16 @@
+/* FILE: frontend/components/FilerTypeSelect.module.css | FILER TYPE CHOICES (signup and profile) */
+.set { border: 0; padding: 0; margin: 0; min-width: 0; }
+.legend { margin-bottom: 10px; font-size: 14px; font-weight: 500; color: var(--text-2); }
+.options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.option { position: relative; display: flex; flex-direction: column; gap: 2px; min-height: 64px; padding: 12px 44px 12px 14px; border: 1px solid var(--border-strong); border-radius: var(--r); background: var(--surface); color: var(--text); text-align: left; font: inherit; cursor: pointer; transition: border-color var(--t-fast), background var(--t-fast), box-shadow var(--t-fast), transform 120ms var(--ease); }
+.option:hover { border-color: var(--text-3); }
+.option:active { transform: scale(.99); }
+.option:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.option strong { font-size: 15px; font-weight: 500; }
+.option span { font-size: 13px; color: var(--text-muted); }
+.option::after { content: ''; position: absolute; top: 14px; right: 14px; width: 18px; height: 18px; border: 1.5px solid var(--border-strong); border-radius: 5px; background: var(--surface) center / 12px no-repeat; transition: background-color var(--t-fast), border-color var(--t-fast); }
+.option[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent) inset; }
+.option[aria-pressed="true"]::after { border-color: var(--accent); background-color: var(--accent); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2 5 8.5l4.5-5' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); animation: tick 260ms var(--spring) both; }
+@keyframes tick { from { transform: scale(.6); } }
+.error { margin-top: 8px; font-size: 13px; font-weight: 500; color: var(--danger); }
+@media (max-width: 520px) { .options { grid-template-columns: minmax(0, 1fr); } }

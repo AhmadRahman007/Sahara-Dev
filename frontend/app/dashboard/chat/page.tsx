@@ -286,7 +286,7 @@ export default function SaharaPage() {
   const fig = (v: DraftLine['value']) => (typeof v === 'number' ? rs(v) : v ?? '');
 
   return (
-    <main className={`${pg.page} ${pg.wide}`}>
+    <div className={`${pg.page} ${pg.wide}`}>
       {confirmDialog}
       <header className={pg.head}>
         <div className={pg.headText}>
@@ -513,6 +513,6 @@ export default function SaharaPage() {
       {busy && stage !== 'board' && stage !== 'confirm' && <p className={styles.status} aria-live="polite">{busy}</p>}
       {busy && (stage === 'board' || stage === 'confirm') && <p className="sr-only" aria-live="polite">{busy}</p>}
       {error && <Callout kind="danger" role="alert" title="Something went wrong" className={styles.gap}>{error}</Callout>}
-    </main>
+    </div>
   );
 }

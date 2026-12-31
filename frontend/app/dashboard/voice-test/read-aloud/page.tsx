@@ -154,7 +154,7 @@ export default function ReadAloudTestPage() {
   }
 
   return (
-    <main className={styles.main}>
+    <div className={styles.main}>
       <h1 className={styles.title}>Sahara voice: reading replies aloud</h1>
       <p className={styles.sub}>
         Play each reply with each voice and mark it: clear, mostly clear, or unclear. Listen especially to amounts,
@@ -258,6 +258,6 @@ export default function ReadAloudTestPage() {
         </div>
         {error && <p className={styles.error} role="alert">{error}</p>}
       </section>
-    </main>
+    </div>
   );
 }

@@ -156,7 +156,7 @@ export default function QuestionTestPage() {
   }
 
   return (
-    <main className={styles.main}>
+    <div className={styles.main}>
       <h1 className={styles.title}>Sahara voice: spoken questions</h1>
       <p className={styles.sub}>
         A user may ask a question instead of answering. Read each question aloud once, in your normal voice, then run the
@@ -253,6 +253,6 @@ export default function QuestionTestPage() {
           </tbody>
         </table>
       </section>
-    </main>
+    </div>
   );
 }
