@@ -16,6 +16,8 @@ import { nisaabStatus,
 } from '@/lib/nisaab';
 import { balanceHints, bestGuess, groupQuestions, headline, spreadCash, type Hint, type QuestionGroup } from '@/lib/nisaabHints';
 import { autoAnswer, BILL_HEADS, billAccounts, loadRemembered, ownTransferPairs, remember, rememberKey, SMALL_PAYMENT, type AutoAnswer } from '@/lib/nisaabAuto';
+import { Upload } from 'lucide-react';
+import { CountUp, page as pg } from '@/components/ui';
 import styles from './wealth.module.css';
 
 const DATE_FORMATS = [
@@ -484,21 +486,25 @@ export default function WealthPage() {
   }, [billHeads, fuel]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <main className={styles.main}>
-      <h1 className={styles.title}>Nisaab · Balance my wealth statement</h1>
-      <p className={styles.sub}>
-        Add your bank statements and what you owned at the start and end of the tax year ({START} – {END}).
-        Nisaab sorts every posting, finds transfers between your own accounts, and checks that your wealth statement
-        balances. Nothing is saved: your statements stay in this page.
-      </p>
+    <main className={`${pg.page} ${pg.wide}`}>
+      <header className={pg.head}>
+        <div className={pg.headText}>
+          <span className={pg.eyebrow}>Nisaab <span className="ur" lang="ur">نصاب</span></span>
+          <h1 className={pg.h1}>Balance my wealth statement</h1>
+          <p className={pg.lede}>
+            Add your bank statements and what you owned at the start and end of the tax year ({START} – {END}).
+            Nisaab sorts every posting, finds transfers between your own accounts, and checks that your wealth statement
+            balances. Nothing is saved: your statements stay in this page.
+          </p>
+        </div>
+      </header>
       {service && (
-        <p className={service.running ? styles.note : styles.error}>
+        <p className={styles.service} data-state={!service.running ? 'off' : service.ai ? 'on' : 'plain'} role={service.running ? undefined : 'alert'}>
           {!service.running && "Nisaab's service isn't running. Start it with: cd services/nisaab, then uvicorn app:app --port 8003"}
           {service.running && service.ai && 'AI suggestions: on. Postings the rules cannot sort are suggested by SAHARA’s own reader on Modal (narration and amount only); you confirm each one.'}
           {service.running && !service.ai && 'AI suggestions: off. Add SAHARA_READER_URL and SAHARA_READER_TOKEN to frontend/.env.local and restart Nisaab’s service to switch them on.'}
         </p>
       )}
-
 
       <div className={styles.inline}>
         <label className={styles.field}>Tax year
@@ -528,7 +534,9 @@ export default function WealthPage() {
         {!csv && !pdf && (
           <div className={styles.drop} role="button" tabIndex={0} onClick={() => file.current?.click()}
             onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && file.current?.click()}>
-            Add a bank statement: the PDF from your bank or wallet app, or a CSV export
+            <Upload size={20} strokeWidth={1.6} aria-hidden />
+            <span className={styles.dropTitle}>Add a bank statement</span>
+            <span className={styles.dropSub}>the PDF from your bank or wallet app, or a CSV export</span>
           </div>
         )}
         <input ref={file} type="file" hidden accept=".csv,text/csv,application/pdf,.pdf" onChange={(e) => { const f = e.target.files?.[0]; if (f) pickFile(f); }} />
@@ -654,6 +662,11 @@ export default function WealthPage() {
           {/* 3. the reconciliation */}
           <section className={styles.card}>
             <h2 className={styles.h2}>3. Your wealth reconciliation</h2>
+            <div className={styles.recHero} data-state={balanced && !open ? 'ok' : balanced ? 'open' : 'gap'}>
+              <span className={styles.recLabel}>Unexplained difference</span>
+              <CountUp className={styles.recFigure} value={Math.abs(balanced ? 0 : rec.gap)} />
+              <span className={styles.recState}>{balanced && !open ? 'Balanced' : balanced ? 'Balanced for now' : 'Action required'}</span>
+            </div>
             <div className={balanced && !open ? styles.ok : styles.gap}>
               {balanced && !open ? 'Balanced: your wealth statement reconciles.'
                 : balanced ? `It adds up for now, but ${groups.length} question${groups.length === 1 ? ' is' : 's are'} still open below: until you answer, those postings count as plain money in or out, so the answers can change this.`
@@ -690,7 +703,7 @@ export default function WealthPage() {
             {balanced && !open && !result.period.interim && year === SAHARA_YEAR && (
               <div className={styles.actions}>
                 {sent
-                  ? <span className={styles.note}>Sent to Sahara. <Link href="/dashboard/chat">Open Sahara →</Link> Your wealth statement section fills in from it (anything you typed there stays).</span>
+                  ? <span className={styles.note}>Sent to Sahara. <Link href="/dashboard/chat">Open Sahara</Link> Your wealth statement section fills in from it (anything you typed there stays).</span>
                   : <button className={styles.primary} onClick={sendToSahara}>Send to Sahara</button>}
               </div>
             )}

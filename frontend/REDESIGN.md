@@ -94,18 +94,18 @@ Status: `todo` → `migrated` (new UI built on the same logic) → `verified` (c
 ### Nisaab (wealth)
 | # | Feature | Old location | New location | Backend / API | Status | Verified |
 |---|---|---|---|---|---|---|
-| N1 | Tax year select (locked once statements added) | wealth/page.tsx | same | – | todo | |
-| N2 | Statements: drop zone, PDF (alias, opening/closing), CSV column mapping (date format, order), list + remove | wealth/page.tsx | same | lib/statementPdf, services/nisaab | todo | ✱ |
-| N3 | Owned/owed from My assets: taxpayer, closing date, statement name, opening/closing tables | wealth/page.tsx | same | Supabase saved assets | todo | ✱ |
-| N4 | Balance my wealth statement; reconciliation result + gap | wealth/page.tsx | same | services/nisaab :8003 | todo | ✱ |
-| N5 | Hints with one-tap fixes (debt→asset, same asset, cash spent, show question) | wealth/page.tsx | same | lib/nisaabHints | todo | ✱ |
-| N6 | Send to Sahara + sent state | wealth/page.tsx | same | lib/sahara/nisaabHandover | todo | ✱ |
-| N7 | Answered for you; own-account transfer pairing toggle | wealth/page.tsx | same | lib/nisaabAuto | todo | ✱ |
-| N8 | Bills and card spending heads, fuel | wealth/page.tsx | same | – | todo | ✱ |
-| N9 | Questions for you: category choices, accept all guesses, own cash | wealth/page.tsx | same | services/nisaab AI | todo | ✱ |
-| N10 | Things you sold (match asset / other cost) | wealth/page.tsx | same | – | todo | ✱ |
-| N11 | Explanations, more things to check (cash spent), cash spending list (remove) | wealth/page.tsx | same | – | todo | ✱ |
-| N12 | Before you file; show/hide all postings | wealth/page.tsx | same | – | todo | ✱ |
+| N1 | Tax year select (locked once statements added) | wealth/page.tsx | same | – | migrated · locked state seen | |
+| N2 | Statements: drop zone, PDF (alias, opening/closing), CSV column mapping (date format, order), list + remove | wealth/page.tsx | same | lib/statementPdf, services/nisaab | migrated · CSV path run with mocked /import-csv; PDF path not run | ✱ |
+| N3 | Owned/owed from My assets: taxpayer, closing date, statement name, opening/closing tables | wealth/page.tsx | same | Supabase saved assets | migrated · empty My assets warning seen | ✱ |
+| N4 | Balance my wealth statement; reconciliation result + gap | wealth/page.tsx | same | services/nisaab :8003 | migrated · mocked /analyse; gap counts to its value, Balanced state | ✱ |
+| N5 | Hints with one-tap fixes (debt→asset, same asset, cash spent, show question) | wealth/page.tsx | same | lib/nisaabHints | migrated · markup restyled; not exercised | ✱ |
+| N6 | Send to Sahara + sent state | wealth/page.tsx | same | lib/sahara/nisaabHandover | migrated · not exercised (needs a fully answered run) | ✱ |
+| N7 | Answered for you; own-account transfer pairing toggle | wealth/page.tsx | same | lib/nisaabAuto | migrated · "Answered for you" seen | ✱ |
+| N8 | Bills and card spending heads, fuel | wealth/page.tsx | same | – | migrated · not exercised | ✱ |
+| N9 | Questions for you: category choices, accept all guesses, own cash | wealth/page.tsx | same | services/nisaab AI | migrated · question with suggested answer + accept all seen | ✱ |
+| N10 | Things you sold (match asset / other cost) | wealth/page.tsx | same | – | migrated · not exercised | ✱ |
+| N11 | Explanations, more things to check (cash spent), cash spending list (remove) | wealth/page.tsx | same | – | migrated · not exercised | ✱ |
+| N12 | Before you file; show/hide all postings | wealth/page.tsx | same | – | migrated · seen | ✱ |
 
 ### Vakil
 | # | Feature | Old location | New location | Backend / API | Status | Verified |
@@ -166,3 +166,4 @@ API routes `app/api/reader`, `app/api/vakil/chat`, `app/api/vakil/plan-explain`;
 - Verified in the test browser with mocked Supabase and a mocked return service (`localhost:8004/run`, sample figures): all four stages, the issue banner, confirm, the return, approve. 375 and 1440: no horizontal scroll, no console errors.
 - **Vakil** (`vakil/page.tsx`, `vakil.module.css`, `components/VoiceButton.module.css`, `components/SpeakButton.module.css`): history panel with a ⋯ menu per chat; delete now asks in the shared dialog instead of the inline Keep/Delete row (same effect). Thread with Vakil's monogram, sticky composer, collapsible law sources. Planner form with switches that reveal their fields; the plan result as a ledger-green panel, timeline and yearly ledger. Fetches, storage and the planner body are unchanged. Amanat temporarily imports `legacy-sahara.module.css` (the old Sahara styles) until it is migrated.
 - Verified with mocked `/api/vakil/chat`, `/api/vakil/plan-explain` and `localhost:8002/plan` at 375 and 1440: no horizontal scroll, no console errors.
+- **Nisaab** (`wealth/page.tsx`, `wealth.module.css`): new header, service status dot, drop zone, and the unexplained difference shown large with a count-up and a worded state (Balanced / Balanced for now / Action required). Everything else is the same markup with a rewritten stylesheet (same class names), so all handlers and the 971 lines of logic are untouched. Verified with a mocked Nisaab service (`/health`, `/import-csv`, `/analyse`) and a sample CSV at 375 and 1440.
