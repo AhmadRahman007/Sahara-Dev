@@ -123,11 +123,11 @@ Status: `todo` → `migrated` (new UI built on the same logic) → `verified` (c
 ### Amanat
 | # | Feature | Old location | New location | Backend / API | Status | Verified |
 |---|---|---|---|---|---|---|
-| M1 | Tabs (chat, plan, rates, sources) | amanat/page.tsx | same | – | todo | |
-| M2 | Chat with history panel (new/open/delete confirm), example chips | amanat/page.tsx | same | lib/amanat, services/amanat :8005 | todo | ✱ |
-| M3 | Savings plan form (age, income, goal, horizon, risk, flags) + result + "Explain in chat" | amanat/page.tsx | same | services/amanat | todo | ✱ |
-| M4 | Rates table with filters (type, text, Shariah) | amanat/page.tsx | same | services/amanat | todo | ✱ |
-| M5 | Sources: check all now, MUFAP import, bank PDF import | amanat/page.tsx | same | services/amanat | todo | ✱ |
+| M1 | Tabs (chat, plan, rates, sources) | amanat/page.tsx | same | – | migrated · gliding tabs; chat stays mounted (hidden) as before | |
+| M2 | Chat with history panel (new/open/delete confirm), example chips | amanat/page.tsx | same | lib/amanat, services/amanat :8005 | migrated · ⋯ menu → delete dialog; mocked /api/chat, chat deleted | ✱ |
+| M3 | Savings plan form (age, income, goal, horizon, risk, flags) + result + "Explain in chat" | amanat/page.tsx | same | services/amanat | migrated · switches for flags; mocked /api/plan; figures count up | ✱ |
+| M4 | Rates table with filters (type, text, Shariah) | amanat/page.tsx | same | services/amanat | migrated · mocked /api/options and /api/benchmarks | ✱ |
+| M5 | Sources: check all now, MUFAP import, bank PDF import | amanat/page.tsx | same | services/amanat | migrated · Data tab rendered with mocked /api/status; buttons not pressed | ✱ |
 
 ### My assets, history, profile
 | # | Feature | Old location | New location | Backend / API | Status | Verified |
@@ -167,3 +167,4 @@ API routes `app/api/reader`, `app/api/vakil/chat`, `app/api/vakil/plan-explain`;
 - **Vakil** (`vakil/page.tsx`, `vakil.module.css`, `components/VoiceButton.module.css`, `components/SpeakButton.module.css`): history panel with a ⋯ menu per chat; delete now asks in the shared dialog instead of the inline Keep/Delete row (same effect). Thread with Vakil's monogram, sticky composer, collapsible law sources. Planner form with switches that reveal their fields; the plan result as a ledger-green panel, timeline and yearly ledger. Fetches, storage and the planner body are unchanged. Amanat temporarily imports `legacy-sahara.module.css` (the old Sahara styles) until it is migrated.
 - Verified with mocked `/api/vakil/chat`, `/api/vakil/plan-explain` and `localhost:8002/plan` at 375 and 1440: no horizontal scroll, no console errors.
 - **Nisaab** (`wealth/page.tsx`, `wealth.module.css`): new header, service status dot, drop zone, and the unexplained difference shown large with a count-up and a worded state (Balanced / Balanced for now / Action required). Everything else is the same markup with a rewritten stylesheet (same class names), so all handlers and the 971 lines of logic are untouched. Verified with a mocked Nisaab service (`/health`, `/import-csv`, `/analyse`) and a sample CSV at 375 and 1440.
+- **Amanat** (`amanat/page.tsx`, `amanat.module.css`): one stylesheet for the page (the old code read three: Sahara's, Vakil's and its own; the identifiers `s`, `v`, `a` now point at the one file, so no logic line changed). Chat history uses the ⋯ menu and dialog like Vakil. Plan result in a ledger-green panel with counting figures; buckets as cards; rates with benchmark row and sticky table head. `legacy-sahara.module.css` is deleted. Verified with a mocked Amanat service at 375 and 1440.

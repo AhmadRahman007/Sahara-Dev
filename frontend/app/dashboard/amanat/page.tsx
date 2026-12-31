@@ -16,9 +16,12 @@ import {
   type Benchmark, type Bucket, type Option, type Plan, type Profile, type Status,
 } from '@/lib/amanat';
 import Markdown from '@/components/Markdown';
-import s from '../legacy-sahara.module.css';
-import v from '../vakil/vakil.module.css';
+import { MoreHorizontal, Plus } from 'lucide-react';
+import { Button, Callout, CountUp, Menu, Switch, Tabs, inputClass, selectClass, page as pg, useConfirm } from '@/components/ui';
 import a from './amanat.module.css';
+
+// one stylesheet for the page (the old code read it as s, v and a)
+const s = a, v = a;
 
 type Tab = 'ask' | 'plan' | 'rates' | 'data';
 interface Msg { role: 'user' | 'assistant'; text: string; error?: string; plan?: boolean }
@@ -42,7 +45,7 @@ function Ask({ handle, status }: { handle: Ref<AskHandle>; status: Status | null
   const [userId, setUserId] = useState<string | null>(null);
   const [chats, setChats] = useState<Chat<Msg>[]>([]);
   const [current, setCurrent] = useState<string | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [confirm, confirmDialog] = useConfirm();
   const end = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLInputElement>(null);
 
@@ -68,15 +71,18 @@ function Ask({ handle, status }: { handle: Ref<AskHandle>; status: Status | null
 
   function newChat() {
     if (busy) return;
-    setCurrent(null); setMsgs([]); setQ(''); setConfirmDelete(null);
+    setCurrent(null); setMsgs([]); setQ('');
     box.current?.focus();
+  }
+
+  async function askToDelete(c: Chat<Msg>, origin: HTMLElement) {
+    if (await confirm({ title: 'Delete this chat?', body: `“${c.title}” and Amanat's answers in it are removed from this browser.`, confirm: 'Delete', cancel: 'Keep', origin })) deleteChat(c.id);
   }
 
   function deleteChat(id: string) {
     let store: Storage | null = null;
     try { store = userId ? localStorage : null; } catch { /* storage blocked */ }
     setChats(saveChats(store, userId ? amanatChatsKey(userId) : '', removeChat(chats, id)));
-    setConfirmDelete(null);
     if (current === id) { setCurrent(null); setMsgs([]); }
   }
 
@@ -112,32 +118,22 @@ function Ask({ handle, status }: { handle: Ref<AskHandle>; status: Status | null
 
   return (
     <div className={v.layout}>
+      {confirmDialog}
       <aside className={v.side} aria-label="Your chats">
-        <button className={s.primary} onClick={newChat} disabled={busy}>New chat</button>
-        <div className={v.sideHead}>Your chats</div>
+        <Button variant="secondary" block onClick={newChat} disabled={busy}><Plus size={16} aria-hidden />New chat</Button>
+        <h2 className={v.sideHead}>Your chats</h2>
         {chats.length === 0 && <p className={s.muted}>Your questions and Amanat&apos;s answers are kept here.</p>}
         <ul className={v.chatList}>
           {chats.map((c) => (
-            <li key={c.id} className={`${v.chatItem} ${c.id === current ? v.chatOn : ''} ${confirmDelete === c.id ? v.chatAsking : ''}`}>
-              <div className={v.chatRow}>
-                <button className={v.chatOpen} onClick={() => { if (!busy) { setCurrent(c.id); setMsgs(c.msgs); setConfirmDelete(null); } }} disabled={busy}>
-                  <span className={v.chatTitle} dir="auto">{c.title}</span>
-                  <span className={v.chatDate} dir="ltr">{new Date(c.updated).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
-                    {' · '}{Math.ceil(c.msgs.length / 2)} {c.msgs.length > 2 ? 'questions' : 'question'}</span>
-                </button>
-                {confirmDelete !== c.id && (
-                  <button className={v.chatDelete} onClick={() => setConfirmDelete(c.id)} disabled={busy}
-                    aria-label={`Delete the chat "${c.title}"`}>Delete</button>
-                )}
-              </div>
-              {confirmDelete === c.id && (
-                <div className={v.chatConfirm} role="group" aria-label="Confirm delete">
-                  <span>Delete this chat?</span>
-                  <div className={v.chatConfirmButtons}>
-                    <button className={v.chatConfirmYes} onClick={() => deleteChat(c.id)}>Delete</button>
-                    <button className={v.chatConfirmNo} onClick={() => setConfirmDelete(null)} autoFocus>Keep</button>
-                  </div>
-                </div>
+            <li key={c.id} className={`${v.chatItem} ${c.id === current ? v.chatOn : ''}`}>
+              <button className={v.chatOpen} onClick={() => { if (!busy) { setCurrent(c.id); setMsgs(c.msgs); } }} disabled={busy} aria-current={c.id === current ? 'true' : undefined}>
+                <span className={v.chatTitle} dir="auto">{c.title}</span>
+                <span className={v.chatDate} dir="ltr">{new Date(c.updated).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+                  {' · '}{Math.ceil(c.msgs.length / 2)} {c.msgs.length > 2 ? 'questions' : 'question'}</span>
+              </button>
+              {!busy && (
+                <Menu label={`Options for the chat "${c.title}"`} triggerClass={v.chatMore} trigger={<MoreHorizontal size={16} aria-hidden />}
+                  items={[{ label: 'Delete chat', danger: true, onSelect: (t) => askToDelete(c, t) }]} />
               )}
             </li>
           ))}
@@ -149,12 +145,15 @@ function Ask({ handle, status }: { handle: Ref<AskHandle>; status: Status | null
           re-checks every morning, with the date and source of every number, and how each is taxed. It is information,
           not licensed financial advice.</p>
         {status && !status.chat_enabled && (
-          <p className={s.muted}>No language model is set up (SAHARA_LLM_* in frontend/.env.local, the same as Vakil), so the
-            chat is off. My plan and Today&apos;s rates still work.</p>
+          <Callout kind="info" className={a.gap}>No language model is set up (SAHARA_LLM_* in frontend/.env.local, the same as Vakil), so the
+            chat is off. My plan and Today&apos;s rates still work.</Callout>
         )}
         {msgs.length === 0 && (
-          <div className={v.examples}>
-            {EXAMPLES.map((x) => <button key={x} className={v.chip} onClick={() => ask(x)} dir="auto">{x}</button>)}
+          <div className={a.empty}>
+            <p className={a.emptyTitle}>Ask about saving and investing</p>
+            <div className={`${v.examples} rise`}>
+              {EXAMPLES.map((x) => <button key={x} className={v.chip} onClick={() => ask(x)} dir="auto">{x}</button>)}
+            </div>
           </div>
         )}
         <div className={v.thread}>
@@ -162,16 +161,19 @@ function Ask({ handle, status }: { handle: Ref<AskHandle>; status: Status | null
             <div key={i} className={v.you} dir="auto">{m.text}</div>
           ) : (
             <div key={i} className={v.vakil}>
-              {m.error ? <p className={s.error}>{m.error}</p> : <Markdown text={m.text} className={a.md} />}
+              <span className={a.by} aria-hidden>A</span>
+              <div className={a.vakilBody}>
+                {m.error ? <Callout kind="danger" role="alert" title="Amanat couldn't answer">{m.error}</Callout> : <Markdown text={m.text} className={a.md} />}
+              </div>
             </div>
           ))}
-          {busy && <div className={v.vakil}><span className={s.muted}>Amanat is reading the latest rates…</span></div>}
+          {busy && <div className={v.vakil}><span className={a.by} aria-hidden>A</span><div className={a.thinking} role="status"><i /><i /><i /><span>Amanat is reading the latest rates…</span></div></div>}
           <div ref={end} />
         </div>
         <form className={v.ask} onSubmit={(e) => { e.preventDefault(); ask(q); }}>
-          <input ref={box} className={v.input} dir="auto" value={q} onChange={(e) => setQ(e.target.value)} disabled={busy}
-            placeholder="Ask in English, Urdu or Roman Urdu, or tell Amanat what you can save" />
-          <button className={s.primary} disabled={busy || q.trim().length < 2}>{busy ? 'Asking…' : 'Ask'}</button>
+          <input ref={box} className={`${inputClass} ${a.askInput}`} dir="auto" value={q} onChange={(e) => setQ(e.target.value)} disabled={busy}
+            aria-label="Your question" placeholder="Ask in English, Urdu or Roman Urdu, or tell Amanat what you can save" />
+          <Button type="submit" disabled={q.trim().length < 2} busy={busy} busyLabel="Asking…">Ask</Button>
         </form>
       </div>
     </div>
@@ -201,7 +203,7 @@ function PlanTab({ onExplain, chatEnabled }: { onExplain: (text: string, p: Prof
   const [profile, setProfile] = useState<Profile | null>(null);
   const set = (k: keyof typeof START) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
   const flag = (k: keyof typeof flags, label: string) => (
-    <label className={v.check}><input type="checkbox" checked={flags[k]} onChange={(e) => setFlags({ ...flags, [k]: e.target.checked })} />{label}</label>);
+    <div className={v.check}><Switch id={`flag-${k}`} checked={flags[k]} onChange={(on) => setFlags({ ...flags, [k]: on })} /><label htmlFor={`flag-${k}`}>{label}</label></div>);
 
   async function makeSavingsPlan(e: React.FormEvent) {
     e.preventDefault();
@@ -224,27 +226,27 @@ function PlanTab({ onExplain, chatEnabled }: { onExplain: (text: string, p: Prof
   }
 
   const money = (k: keyof typeof START, label: string, req = false) => (
-    <label>{label}<input inputMode="numeric" value={f[k]} onChange={set(k)} required={req} placeholder="Rs" /></label>);
+    <label className={a.label}>{label}<span className={a.money}><span aria-hidden>Rs</span><input className="num" inputMode="numeric" value={f[k]} onChange={set(k)} required={req} placeholder="0" /></span></label>);
 
   return (
     <>
       <p className={s.note}>Tell Amanat what you earn and what you can put aside. The split and every number are worked out
         by code from today&apos;s published rates; nothing here is guessed by AI.</p>
-      <form onSubmit={makeSavingsPlan} className={s.card}>
-        <div className={s.h2}>Your money</div>
+      <form onSubmit={makeSavingsPlan} className={a.form}>
+        <h2 className={a.formH}>Your money</h2>
         <div className={v.grid}>
           {money('monthly_income', 'Take-home pay per month', true)}
           {money('monthly_spare', 'What you can save each month', true)}
           {money('savings_now', 'Savings you already have')}
-          <label>Age<input inputMode="numeric" value={f.age} onChange={set('age')} required placeholder="e.g. 28" /></label>
-          <label>What is the money for?
-            <select value={f.goal} onChange={set('goal')}>{GOALS.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}</select>
+          <label className={a.label}>Age<input className={`${inputClass} num`} inputMode="numeric" value={f.age} onChange={set('age')} required placeholder="e.g. 28" /></label>
+          <label className={a.label}>What is the money for?
+            <select className={selectClass} value={f.goal} onChange={set('goal')}>{GOALS.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}</select>
           </label>
-          <label>In how many years will you need it? (optional)
-            <input inputMode="decimal" value={f.horizon_years} onChange={set('horizon_years')} placeholder="e.g. 3" />
+          <label className={a.label}>In how many years will you need it? (optional)
+            <input className={`${inputClass} num`} inputMode="decimal" value={f.horizon_years} onChange={set('horizon_years')} placeholder="e.g. 3" />
           </label>
-          <label>Ups and downs in value are…
-            <select value={f.risk} onChange={set('risk')}>
+          <label className={a.label}>Ups and downs in value are…
+            <select className={selectClass} value={f.risk} onChange={set('risk')}>
               <option value="low">Not OK: keep it safe</option>
               <option value="medium">OK in small amounts</option>
               <option value="high">OK for higher growth</option>
@@ -259,11 +261,11 @@ function PlanTab({ onExplain, chatEnabled }: { onExplain: (text: string, p: Prof
             {flag('disabled', 'Person with disability')}{flag('pensioner', 'Government pensioner')}
           </div>
         </div>
-        <div className={s.actions}>
-          <button className={s.primary} disabled={busy}>{busy ? 'Working it out…' : 'Make my plan'}</button>
+        <div className={a.formFoot}>
+          <Button type="submit" size="lg" busy={busy} busyLabel="Working it out…">Make my plan</Button>
         </div>
       </form>
-      {error && <p className={s.error}>{error}</p>}
+      {error && <Callout kind="danger" role="alert" title="No plan this time" className={a.gap}>{error}</Callout>}
       {plan && profile && <PlanView plan={plan} onExplain={chatEnabled ? () => onExplain(profileText(profile), profile) : undefined} />}
     </>
   );
@@ -305,25 +307,24 @@ function BucketCard({ b, months }: { b: Bucket; months: number }) {
 function PlanView({ plan, onExplain }: { plan: Plan; onExplain?: () => void }) {
   return (
     <>
-      <div className={s.card}>
-        <div className={s.h2}>Your plan: {plan.goal}</div>
+      <div className={a.planHero}>
+        <h2 className={a.planTitle}>Your plan: {plan.goal}</h2>
         <p className={s.why}>Over {plan.horizon_months} months. Emergency fund: {rs(plan.emergency.target)} ({plan.emergency.months_of_expenses} months
           of {rs(plan.emergency.monthly_expenses)} spending){plan.phases.months_until_emergency_fund_full
           ? `, full after about ${plan.phases.months_until_emergency_fund_full} months` : ''}. SBP policy rate: {pct(plan.policy_rate)}.</p>
-        <div className={v.stats}>
-          <div className={v.stat}><span>Saved each month now</span>{rs(plan.totals.monthly)}</div>
-          <div className={v.stat}><span>You put in, {plan.horizon_months} months</span>{rs(plan.totals.contributed)}</div>
-          <div className={v.stat}><span>Profit after tax*</span>{rs(plan.totals.profit_after_tax_fixed_parts)}</div>
+        <div className={a.stats}>
+          <div className={a.stat}><span>Saved each month now</span><CountUp value={plan.totals.monthly} /></div>
+          <div className={a.stat}><span>You put in, {plan.horizon_months} months</span><CountUp value={plan.totals.contributed} /></div>
+          <div className={a.stat}><span>Profit after tax*</span><CountUp value={plan.totals.profit_after_tax_fixed_parts} /></div>
         </div>
         <p className={s.muted} style={{ marginTop: 8 }}>* National Savings, bank and fund parts; no forecast is made for shares.
           {plan.nonfiler_extra_tax ? ` A non-filer pays about ${rs(plan.nonfiler_extra_tax)} more tax on this plan.` : ''}</p>
-        {onExplain && <div className={s.actions}><button className={s.primary} onClick={onExplain}>Explain this plan in chat</button></div>}
+        {onExplain && <div className={s.actions}><Button variant="onDark" onClick={onExplain}>Explain this plan in chat</Button></div>}
       </div>
       <div className={a.buckets}>{plan.buckets.map((b) => <BucketCard key={b.key} b={b} months={plan.horizon_months} />)}</div>
       {plan.warnings.length > 0 && (
-        <div className={`${s.card} ${s.warnCard}`}>
-          <div className={s.h2}>Keep in mind</div>
-          <ul className={s.list}>{plan.warnings.map((w) => <li key={w}>{w}</li>)}</ul>
+        <div className={a.gap}><Callout kind="warning" title="Keep in mind">
+          <ul className={s.list}>{plan.warnings.map((w) => <li key={w}>{w}</li>)}</ul></Callout>
         </div>
       )}
       <p className={s.note}>{plan.disclaimer} {plan.slabs_source}</p>
@@ -371,11 +372,11 @@ function Rates() {
         </div>
       )}
       <form className={a.filters} onSubmit={(e) => { e.preventDefault(); load(); }}>
-        <select className={v.input} value={cat} onChange={(e) => { setCat(e.target.value); load(e.target.value); }} aria-label="Type">
+        <select className={selectClass} value={cat} onChange={(e) => { setCat(e.target.value); load(e.target.value); }} aria-label="Type">
           <option value="">All types</option>
           {Object.entries(CATEGORIES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </select>
-        <input className={v.input} value={text} onChange={(e) => setText(e.target.value)} placeholder="Name or provider, e.g. Meezan" />
+        <input className={inputClass} value={text} onChange={(e) => setText(e.target.value)} aria-label="Name or provider" placeholder="Name or provider, e.g. Meezan" />
         <label className={v.check}><input type="checkbox" checked={shariah}
           onChange={(e) => { setShariah(e.target.checked); load(cat, e.target.checked); }} />Shariah only</label>
         <button className={s.primary}>Show</button>
@@ -524,7 +525,7 @@ function Data({ status, reload }: { status: Status | null; reload: () => Promise
           <div className={s.h2} style={{ marginTop: 14 }}>Import a bank&apos;s sheet by hand</div>
           <p className={s.why}>For a bank whose site blocks automatic checks (HBL does): download its PKR deposit rate sheet in your browser and choose the PDF here. Only that bank&apos;s rates change.</p>
           <div className={s.actions}>
-            <select className={v.input} value={bankKey} onChange={(e) => setBankKey(e.target.value)} aria-label="Bank">
+            <select className={selectClass} value={bankKey} onChange={(e) => setBankKey(e.target.value)} aria-label="Bank">
               {banks.map((b) => <option key={b.key} value={b.key}>{b.provider}</option>)}
             </select>
             <input ref={bankFile} type="file" accept=".pdf,.html,.htm" />
@@ -555,26 +556,28 @@ export default function AmanatPage() {
   const overdue = status?.sources.filter((x) => x.overdue && x.mode !== 'not available (refuses scripts)').length ?? 0;
 
   return (
-    <main className={`${s.main} ${v.wide}`}>
-      <div className={s.who}>Amanat</div>
-      <h1 className={s.title}>Where to keep and grow your money</h1>
-      <p className={s.sub}>National Savings, bank deposits, mutual funds and pension funds compared from today&apos;s published
-        rates, with the tax on each, and a plan from what you can save.</p>
-      {down && <p className={s.error}>{down}</p>}
+    <main className={`${pg.page} ${pg.wide}`}>
+      <header className={pg.head}>
+        <div className={pg.headText}>
+          <span className={pg.eyebrow}>Amanat <span className="ur" lang="ur">امانت</span></span>
+          <h1 className={pg.h1}>Where to keep and grow your money</h1>
+          <p className={pg.lede}>National Savings, bank deposits, mutual funds and pension funds compared from today&apos;s published
+            rates, with the tax on each, and a plan from what you can save.</p>
+        </div>
+      </header>
+      {down && <Callout kind="danger" role="alert" title="Amanat's service isn't answering" className={a.gapBottom}>{down}</Callout>}
       {status && overdue > 0 && (
-        <p className={s.muted}>{overdue} source{overdue > 1 ? 's are' : ' is'} not up to date; see Data sources.</p>
+        <p className={a.stale}>{overdue} source{overdue > 1 ? 's are' : ' is'} not up to date; see Data sources.</p>
       )}
-      <div className={v.tabs} role="tablist">
-        {TABS.map(([k, label]) => (
-          <button key={k} role="tab" aria-selected={tab === k} className={`${v.tab} ${tab === k ? v.on : ''}`} onClick={() => setTab(k)}>{label}</button>
-        ))}
-      </div>
+      <Tabs label="Amanat" value={tab} onChange={setTab} items={TABS.map(([key, label]) => ({ key, label }))} />
       {/* the chat stays mounted, so switching tabs never loses a conversation */}
-      <div hidden={tab !== 'ask'}><Ask status={status} handle={chat} /></div>
+      <div hidden={tab !== 'ask'} className={a.tabBody}><Ask status={status} handle={chat} /></div>
+      {tab !== 'ask' && <div key={tab} className={a.tabBody}>
       {tab === 'plan' && <PlanTab chatEnabled={!!status?.chat_enabled}
         onExplain={(text, p) => { setTab('ask'); chat.current?.ask(text, p); }} />}
       {tab === 'rates' && <Rates />}
       {tab === 'data' && <Data status={status} reload={reload} />}
+      </div>}
       <p className={s.note}>Data comes from the Amanat service at {AMANAT_URL}. It is not licensed financial advice; rates change and
         fund returns are not guaranteed.</p>
     </main>
