@@ -12,6 +12,25 @@ Created from `External_Evaluation` @ b617035. Only `frontend/` changes. Backend,
 | `npm run lint` | 1 error, 7 warnings (pre-existing): `app/page.tsx:57` setState in effect (error); `<img>` instead of `next/image` in forgot, login, reset, signup, dashboard/layout, page (warnings); unused eslint-disable in `dashboard/chat/page.tsx:164` (warning) |
 | `npm run build` | Fails in the Claude sandbox only: `next/font/google` cannot reach fonts.googleapis.com (network blocked). Not a code error. The redesign self-hosts its fonts from npm, so builds no longer need Google Fonts. |
 
+## 1a. Architecture summary
+
+- Next.js 16 (App Router, Turbopack), React 19, TypeScript, CSS Modules; Tailwind 4 installed but hardly used.
+- All dashboard pages are client components. `app/dashboard/layout.tsx` is the auth guard (Supabase `getUser` + `onAuthStateChange`), keyed by user id.
+- Data: Supabase (auth, `profiles`, `filings`, saved assets and bills); browser localStorage and IndexedDB (filing drafts per account, IRIS details, Vakil and Amanat chats, Nisaab handover); local Python services over HTTP (`NEXT_PUBLIC_RETURN_URL` :8004, `NEXT_PUBLIC_NISAAB_URL` :8003, planner :8002, `NEXT_PUBLIC_AMANAT_URL` :8005); Next API routes `/api/reader` (Modal document reader), `/api/vakil/chat` (KB + LLM), `/api/vakil/plan-explain`.
+- In-browser processing: pdf.js, Tesseract.js (CNIC check), Whisper / ONNX voice models, TTS.
+- Dependencies today: next, react, react-dom, @supabase/supabase-js, pdfjs-dist, tesseract.js, @tesseract.js-data/eng, @huggingface/transformers, onnxruntime-web, server-only. Planned additions (approved list only): `lucide-react`, `motion`, plus `geist` (Geist and Geist Mono font files from npm, so builds don't need Google Fonts; to be confirmed with Ahmed as it is outside the two-package list).
+
+## 1b. Known constraints
+
+- The Claude sandbox cannot reach Supabase, the Python services, `sahara.db` or Modal, and blocks fonts.googleapis.com. Real-service verification needs Ahmed's machine (`start-all.ps1`).
+- Mobbin requires a paid Mobbin plan; it returned no results. Design references came from Subframe's curated inspiration (Griffin as the main reference).
+- Subframe cannot load Geist Mono (its upload host is blocked from the sandbox), so its designs show IBM Plex Mono in its place. The code uses Geist Mono.
+- Nisaab has no chat on `External_Evaluation` (the brief mentions one); there is nothing to migrate, and none is added.
+
+## 1c. Verification strategy
+
+Each migrated page: build, lint, type-check and the 126 unit tests; screenshots at 375, 768, 1280 and 1440 of every route, using development-only sample data behind a flag that cannot ship; keyboard and reduced-motion pass. Every checklist row says how it was verified: automated test, real service, sample data, or not yet. Ahmed's manual run covers the 25 journeys listed in the brief.
+
 ## 2. Feature inventory and migration checklist
 
 Status: `todo` → `migrated` (new UI built on the same logic) → `verified` (checked rendered; ✱ = needs Ahmed's end-to-end run with the real services).
