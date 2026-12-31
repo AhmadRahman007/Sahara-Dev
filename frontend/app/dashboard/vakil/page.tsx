@@ -16,7 +16,8 @@ import { supabase } from '@/lib/supabaseClient';
 import { chatsKey, newChatId, parseChats, removeChat, saveChats, upsertChat, type Chat } from '@/lib/vakil/chats';
 import VoiceButton from '@/components/VoiceButton';
 import SpeakButton from '@/components/SpeakButton';
-import s from '../chat/sahara.module.css';
+import { MoreHorizontal, Plus } from 'lucide-react';
+import { Button, Callout, CountUp, Menu, Switch, Tabs, TextButton, inputClass, selectClass, page as pg, useConfirm } from '@/components/ui';
 import v from './vakil.module.css';
 
 const TAX_URL = process.env.NEXT_PUBLIC_TAX_URL || 'http://localhost:8002';
@@ -52,20 +53,20 @@ function cite(id: string) {
 /** The provisions an answer rests on: section, PDF pages, Finance Act / SRO changes and the law's own text. */
 function Sources({ res, open }: { res: AskResult; open: boolean }) {
   return (
-    <details open={open} style={{ marginTop: 10 }}>
-      <summary className={s.muted} style={{ cursor: 'pointer' }}>
+    <details open={open} className={v.sources}>
+      <summary>
         {open ? 'The law Vakil found' : `The law this answer comes from (${res.answers.length})`}
       </summary>
       {res.answers.map((a, i) => (
-        <div key={a.prov_id} className={s.card}>
-          <div className={s.h2}>{i === 0 ? 'Best match: ' : ''}{a.heading || a.prov_id}</div>
-          <div className={v.cite}>{cite(a.prov_id)} · PDF page {a.pages[0]}{a.pages[1] !== a.pages[0] ? `–${a.pages[1]}` : ''}
+        <article key={a.prov_id} className={v.prov}>
+          <h3 className={v.provTitle}>{i === 0 ? 'Best match: ' : ''}{a.heading || a.prov_id}</h3>
+          <div className={v.cite}><span className="mono">{cite(a.prov_id)}</span> · PDF page <span className="num">{a.pages[0]}{a.pages[1] !== a.pages[0] ? `–${a.pages[1]}` : ''}</span>
             {a.needs_verification && <span className={v.tag}>to verify</span>}</div>
           {a.amendments.filter((m) => m.status_for_tax_year !== 'future').map((m) => (
             <div key={m.amend_id} className={`${v.amend} ${v.inForce}`}>
               <b>In force for tax year {res.tax_year}:</b> {m.action}
               {m.old_words ? <> “{m.old_words}”</> : null}{m.new_text ? <> → “{m.new_text}”</> : null}
-              <span className={s.muted}> ({m.amend_id}{m.needs_verification ? ', to verify' : ''})</span>
+              <span className={v.muted}> ({m.amend_id}{m.needs_verification ? ', to verify' : ''})</span>
             </div>
           ))}
           <div className={v.law}>{a.text || '(no text)'}</div>
@@ -73,10 +74,10 @@ function Sources({ res, open }: { res: AskResult; open: boolean }) {
             <div key={m.amend_id} className={v.amend}>
               <b>Changes in a later tax year:</b> {m.action}
               {m.old_words ? <> “{m.old_words}”</> : null}{m.new_text ? <> → “{m.new_text}”</> : null}
-              <span className={s.muted}> ({m.amend_id})</span>
+              <span className={v.muted}> ({m.amend_id})</span>
             </div>
           ))}
-        </div>
+        </article>
       ))}
     </details>
   );
@@ -94,7 +95,7 @@ function AskLaw() {
   const [userId, setUserId] = useState<string | null>(null);
   const [chats, setChats] = useState<Chat<Msg>[]>([]);
   const [current, setCurrent] = useState<string | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [confirm, confirmDialog] = useConfirm();
 
   useEffect(() => {
     fetch('/api/vakil/chat').then((r) => r.json()).then(setStatus).catch(() => setStatus(null));
@@ -119,20 +120,23 @@ function AskLaw() {
 
   function newChat() {
     if (busy) return;
-    setCurrent(null); setMsgs([]); setQ(''); setConfirmDelete(null);
+    setCurrent(null); setMsgs([]); setQ('');
     box.current?.focus();
   }
 
   function openChat(c: Chat<Msg>) {
     if (busy) return;
-    setCurrent(c.id); setMsgs(c.msgs); setTy(c.taxYear); setConfirmDelete(null);
+    setCurrent(c.id); setMsgs(c.msgs); setTy(c.taxYear);
+  }
+
+  async function askToDelete(c: Chat<Msg>, origin: HTMLElement) {
+    if (await confirm({ title: 'Delete this chat?', body: `“${c.title}” and Vakil's answers in it are removed from this browser.`, confirm: 'Delete', cancel: 'Keep', origin })) deleteChat(c.id);
   }
 
   function deleteChat(id: string) {
     let store: Storage | null = null;
     try { store = userId ? localStorage : null; } catch { /* storage blocked */ }
     setChats(saveChats(store, userId ? chatsKey(userId) : '', removeChat(chats, id)));
-    setConfirmDelete(null);
     if (current === id) { setCurrent(null); setMsgs([]); }
   }
   useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [msgs, busy]);
@@ -167,52 +171,45 @@ function AskLaw() {
 
   return (
     <div className={v.layout}>
+      {confirmDialog}
       <aside className={v.side} aria-label="Your chats">
-        <button className={s.primary} onClick={newChat} disabled={busy}>New chat</button>
-        <div className={v.sideHead}>Your chats</div>
-        {chats.length === 0 && <p className={s.muted}>Your questions and Vakil&apos;s answers are kept here.</p>}
+        <Button variant="secondary" block onClick={newChat} disabled={busy}><Plus size={16} aria-hidden />New chat</Button>
+        <h2 className={v.sideHead}>Your chats</h2>
+        {chats.length === 0 && <p className={v.muted}>Your questions and Vakil&apos;s answers are kept here.</p>}
         <ul className={v.chatList}>
           {chats.map((c) => (
-            <li key={c.id} className={`${v.chatItem} ${c.id === current ? v.chatOn : ''} ${confirmDelete === c.id ? v.chatAsking : ''}`}>
-              <div className={v.chatRow}>
-                <button className={v.chatOpen} onClick={() => openChat(c)} disabled={busy}>
-                  <span className={v.chatTitle} dir="auto">{c.title}</span>
-                  <span className={v.chatDate} dir="ltr">{new Date(c.updated).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
-                    {' · '}{Math.ceil(c.msgs.length / 2)} {c.msgs.length > 2 ? 'questions' : 'question'}</span>
-                </button>
-                {confirmDelete !== c.id && (
-                  <button className={v.chatDelete} onClick={() => setConfirmDelete(c.id)} disabled={busy}
-                    aria-label={`Delete the chat "${c.title}"`}>Delete</button>
-                )}
-              </div>
-              {confirmDelete === c.id && (
-                <div className={v.chatConfirm} role="group" aria-label="Confirm delete">
-                  <span>Delete this chat?</span>
-                  <div className={v.chatConfirmButtons}>
-                    <button className={v.chatConfirmYes} onClick={() => deleteChat(c.id)}>Delete</button>
-                    <button className={v.chatConfirmNo} onClick={() => setConfirmDelete(null)} autoFocus>Keep</button>
-                  </div>
-                </div>
+            <li key={c.id} className={`${v.chatItem} ${c.id === current ? v.chatOn : ''}`}>
+              <button className={v.chatOpen} onClick={() => openChat(c)} disabled={busy} aria-current={c.id === current ? 'true' : undefined}>
+                <span className={v.chatTitle} dir="auto">{c.title}</span>
+                <span className={v.chatDate} dir="ltr">{new Date(c.updated).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+                  {' · '}{Math.ceil(c.msgs.length / 2)} {c.msgs.length > 2 ? 'questions' : 'question'}</span>
+              </button>
+              {!busy && (
+                <Menu label={`Options for the chat "${c.title}"`} triggerClass={v.chatMore} trigger={<MoreHorizontal size={16} aria-hidden />}
+                  items={[{ label: 'Delete chat', danger: true, onSelect: (t) => askToDelete(c, t) }]} />
               )}
             </li>
           ))}
         </ul>
-        <p className={s.muted}>{userId ? 'Saved in this browser only, for your account.' : 'Log in to keep your chats.'}</p>
+        <p className={v.muted}>{userId ? 'Saved in this browser only, for your account.' : 'Log in to keep your chats.'}</p>
       </aside>
       <div className={v.chatMain}>
-      <p className={s.note}>Vakil answers from the Income Tax Ordinance 2001, the Income Tax Rules 2002 and the SROs
+      <p className={v.intro}>Vakil answers from the Income Tax Ordinance 2001, the Income Tax Rules 2002 and the SROs
         of 2026, with the Finance Act 2026 changes marked, and shows you the law each answer comes from.
         This is information, not formal tax advice.</p>
       {status && (!status.kb || !status.llm) && (
-        <p className={s.muted}>
+        <Callout kind={status.kb ? 'info' : 'warning'} className={v.gap}>
           {!status.kb && <>The law knowledge base is not running ({status.kb_error}). Start it with <code>python kb_api.py --port 8010</code> in DRAG/sqlite_build. </>}
           {status.kb && !status.llm && <>No language model is set up, so Vakil shows the law itself without a written answer (see frontend/lib/llm.ts).</>}
-        </p>
+        </Callout>
       )}
 
       {msgs.length === 0 && (
-        <div className={v.examples}>
-          {EXAMPLES.map((x) => <button key={x} className={v.chip} onClick={() => ask(x)}>{x}</button>)}
+        <div className={v.empty}>
+          <p className={v.emptyTitle}>Ask about the income tax law</p>
+          <div className={`${v.examples} rise`}>
+            {EXAMPLES.map((x) => <button key={x} className={v.chip} onClick={() => ask(x)}>{x}</button>)}
+          </div>
         </div>
       )}
 
@@ -221,40 +218,43 @@ function AskLaw() {
           <div key={i} className={v.you} dir="auto">{m.text}</div>
         ) : (
           <div key={i} className={v.vakil}>
-            {m.error ? <p className={s.error}>{m.error}</p> : (
+            <span className={v.by} aria-hidden>V</span>
+            <div className={v.vakilBody}>
+            {m.error ? <Callout kind="danger" role="alert" title="Vakil couldn't answer">{m.error}</Callout> : (
               <>
                 <div className={v.answer} dir="auto">{m.text.replace(/\*\*/g, '')}</div>
-                {m.res?.answer && <SpeakButton text={m.res.answer} />}
-                {m.res?.searched_as && <p className={s.muted}>Searched the law in English as: {m.res.searched_as}</p>}
-                {m.res?.translate_error && <p className={s.muted}>The question could not be translated for the search ({m.res.translate_error}), so it was searched as asked.</p>}
-                {m.res?.llm_error && <p className={s.muted}>{m.res.llm_error}</p>}
-                {m.res && m.res.answer && !m.res.grounded && <p className={s.muted}>Vakil is not sure these are the right provisions; check them below.</p>}
+                {m.res?.answer && <div className={v.speak}><SpeakButton text={m.res.answer} /></div>}
+                {m.res?.searched_as && <p className={v.muted}>Searched the law in English as: {m.res.searched_as}</p>}
+                {m.res?.translate_error && <p className={v.muted}>The question could not be translated for the search ({m.res.translate_error}), so it was searched as asked.</p>}
+                {m.res?.llm_error && <p className={v.muted}>{m.res.llm_error}</p>}
+                {m.res && m.res.answer && !m.res.grounded && <p className={v.warnLine}>Vakil is not sure these are the right provisions; check them below.</p>}
                 {m.res && m.res.answers.length > 0 && <Sources res={m.res} open={!m.res.answer} />}
                 {m.res && m.res.more.length > 0 && (
-                  <p className={s.note}>Also related: {m.res.more.map((x) => (
-                    <button key={x.prov_id} className={s.link} style={{ marginRight: 10 }} onClick={() => ask(x.heading || x.prov_id)}>
+                  <p className={v.related}>Also related: {m.res.more.map((x) => (
+                    <button key={x.prov_id} className={v.chip} onClick={() => ask(x.heading || x.prov_id)}>
                       {x.heading || x.prov_id}</button>))}
                   </p>
                 )}
               </>
             )}
+            </div>
           </div>
         ))}
-        {busy && <div className={v.vakil}><span className={s.muted}>Vakil is looking in the law…</span></div>}
+        {busy && <div className={v.vakil}><span className={v.by} aria-hidden>V</span><div className={v.thinking} role="status"><i /><i /><i /><span>Vakil is looking in the law…</span></div></div>}
         <div ref={end} />
       </div>
 
       <form className={v.ask} onSubmit={(e) => { e.preventDefault(); ask(q); }}>
-        <input ref={box} className={v.input} dir="auto" value={q} onChange={(e) => setQ(e.target.value)} disabled={busy}
-          placeholder="Ask in English, Urdu or Roman Urdu, or type a section number" />
-        <select className={v.input} style={{ flex: '0 0 auto' }} value={ty} onChange={(e) => setTy(Number(e.target.value))}>
+        <input ref={box} className={`${inputClass} ${v.askInput}`} dir="auto" value={q} onChange={(e) => setQ(e.target.value)} disabled={busy}
+          aria-label="Your question" placeholder="Ask in English, Urdu or Roman Urdu, or type a section number" />
+        <select className={`${selectClass} ${v.year}`} aria-label="Tax year" value={ty} onChange={(e) => setTy(Number(e.target.value))}>
           <option value={2027}>Tax year 2027</option>
           <option value={2026}>Tax year 2026</option>
         </select>
         {/* Speak a question: the words are shown to check and correct, and nothing is sent until "Ask Vakil this".
             The audio stays in the browser; an Urdu question is translated to English for the search on the server. */}
         <VoiceButton assistant="vakil" onAsk={(text) => ask(text)} onTypeInstead={() => box.current?.focus()} disabled={busy} />
-        <button className={s.primary} disabled={busy || q.trim().length < 2}>{busy ? 'Asking…' : 'Ask'}</button>
+        <Button type="submit" disabled={q.trim().length < 2} busy={busy} busyLabel="Asking…">Ask</Button>
       </form>
       </div>
     </div>
@@ -326,22 +326,22 @@ function PlanTaxes() {
   }
 
   const money = (k: string, label: string, req = false) => (
-    <label>{label}<input inputMode="numeric" value={f[k]} onChange={set(k)} required={req} placeholder="Rs" /></label>);
+    <label className={v.label}>{label}<span className={v.money}><span aria-hidden>Rs</span><input className="num" inputMode="numeric" value={f[k]} onChange={set(k)} required={req} placeholder="0" /></span></label>);
   const day = (k: string, label: string, req = false) => (
-    <label>{label}<input type="date" value={f[k]} onChange={set(k)} required={req} /></label>);
+    <label className={v.label}>{label}<input className={inputClass} type="date" value={f[k]} onChange={set(k)} required={req} /></label>);
   const toggle = (k: keyof typeof has, label: string) => (
-    <label className={v.check}><input type="checkbox" checked={has[k]} onChange={(e) => setHas({ ...has, [k]: e.target.checked })} />{label}</label>);
+    <div className={v.check}><Switch id={`has-${k}`} checked={has[k]} onChange={(on) => setHas({ ...has, [k]: on })} /><label htmlFor={`has-${k}`}>{label}</label></div>);
 
   return (
     <>
-      <p className={s.note}>Tell Vakil about your money. It plans, month by month up to June 2031, when to pay into a
+      <p className={v.intro}>Tell Vakil about your money. It plans, month by month up to June 2031, when to pay into a
         pension fund, donate, pay Zakat and sell shares or a plot, so you pay less tax without running short of cash.
         The plan comes from a planner trained for this, refined by a search over whole plans; every tax figure in it comes from the tax calculator.</p>
-      <form onSubmit={makeFiveYearPlan} className={s.card}>
-        <div className={s.h2}>You</div>
+      <form onSubmit={makeFiveYearPlan} className={v.form}>
+        <h2 className={v.formH}>You</h2>
         <div className={v.grid}>
-          <label>I am
-            <select value={f.kind} onChange={set('kind')}>
+          <label className={v.label}>I am
+            <select className={selectClass} value={f.kind} onChange={set('kind')}>
               <option value="salaried">Salaried</option>
               <option value="business">A business owner (sole proprietor)</option>
             </select>
@@ -349,46 +349,47 @@ function PlanTaxes() {
           {money('income', f.kind === 'salaried' ? 'Yearly salary (this tax year)' : 'Expected yearly profit (this tax year)', true)}
           {money('cash', 'Cash and bank balance today', true)}
           {money('monthly_expense', 'Ordinary spending per month', true)}
-          <label>Expected yearly raise / growth (%)<input inputMode="decimal" value={f.raise_percent} onChange={set('raise_percent')} /></label>
+          <label className={v.label}>Expected yearly raise / growth (%)<input className={`${inputClass} num`} inputMode="decimal" value={f.raise_percent} onChange={set('raise_percent')} /></label>
           {money('vps_so_far', 'Already paid into a pension fund this tax year')}
         </div>
 
+        <h2 className={v.formH}>What you plan to do</h2>
         <div className={v.section}>
           {toggle('donation', 'I plan to give a donation to an approved charity')}
-          {has.donation && <div className={v.grid}>{money('donation_total', 'Total donation', true)}{day('donation_deadline', 'Must be paid by', true)}</div>}
+          {has.donation && <div className={`${v.grid} ${v.reveal}`}>{money('donation_total', 'Total donation', true)}{day('donation_deadline', 'Must be paid by', true)}</div>}
         </div>
         <div className={v.section}>
           {toggle('zakat', 'I pay Zakat')}
-          {has.zakat && <div className={v.grid}>{money('zakat_amount', 'Zakat each year', true)}{day('zakat_due', 'Next due date', true)}
-            <label>Willing to pay up to this many months early<input inputMode="numeric" value={f.zakat_early_months} onChange={set('zakat_early_months')} /></label></div>}
+          {has.zakat && <div className={`${v.grid} ${v.reveal}`}>{money('zakat_amount', 'Zakat each year', true)}{day('zakat_due', 'Next due date', true)}
+            <label className={v.label}>Willing to pay up to this many months early<input className={`${inputClass} num`} inputMode="numeric" value={f.zakat_early_months} onChange={set('zakat_early_months')} /></label></div>}
         </div>
         <div className={v.section}>
           {toggle('shares', 'I hold listed shares (bought on or after 1 July 2022)')}
-          {has.shares && <div className={v.grid}>{day('shares_acquired', 'Bought on', true)}{money('shares_cost', 'Cost', true)}
+          {has.shares && <div className={`${v.grid} ${v.reveal}`}>{day('shares_acquired', 'Bought on', true)}{money('shares_cost', 'Cost', true)}
             {money('shares_value', 'Worth today', true)}</div>}
         </div>
         <div className={v.section}>
           {toggle('plot', 'I own an open plot (bought by 30 June 2024)')}
-          {has.plot && <div className={v.grid}>{day('plot_acquired', 'Bought on', true)}{money('plot_cost', 'Cost', true)}
+          {has.plot && <div className={`${v.grid} ${v.reveal}`}>{day('plot_acquired', 'Bought on', true)}{money('plot_cost', 'Cost', true)}
             {money('plot_value', 'Worth today', true)}{day('plot_sell_by', 'Must be sold by (optional)')}</div>}
         </div>
         <div className={v.section}>
-          <div className={s.why}>Big bills you know are coming (school fees, a wedding, a car)</div>
+          <p className={v.billsH}>Big bills you know are coming (school fees, a wedding, a car)</p>
           {bills.map((b, i) => (
-            <div key={i} className={v.row}>
-              <label>Date<input type="date" value={b.date} onChange={(e) => setBills(bills.map((x, j) => j === i ? { ...x, date: e.target.value } : x))} /></label>
-              <label>Amount<input inputMode="numeric" value={b.amount} placeholder="Rs" onChange={(e) => setBills(bills.map((x, j) => j === i ? { ...x, amount: e.target.value } : x))} /></label>
-              <button type="button" className={s.link} onClick={() => setBills(bills.filter((_, j) => j !== i))}>Remove</button>
+            <div key={i} className={`${v.row} ${v.reveal}`}>
+              <label className={v.label}>Date<input className={inputClass} type="date" value={b.date} onChange={(e) => setBills(bills.map((x, j) => j === i ? { ...x, date: e.target.value } : x))} /></label>
+              <label className={v.label}>Amount<span className={v.money}><span aria-hidden>Rs</span><input className="num" inputMode="numeric" value={b.amount} placeholder="0" onChange={(e) => setBills(bills.map((x, j) => j === i ? { ...x, amount: e.target.value } : x))} /></span></label>
+              <TextButton tone="danger" onClick={() => setBills(bills.filter((_, j) => j !== i))}>Remove</TextButton>
             </div>
           ))}
-          <button type="button" className={s.link} style={{ marginTop: 8 }} onClick={() => setBills([...bills, { date: '', amount: '' }])}>+ Add a bill</button>
+          <Button variant="quiet" size="sm" onClick={() => setBills([...bills, { date: '', amount: '' }])}><Plus size={15} aria-hidden />Add a bill</Button>
         </div>
-        <div className={s.actions}>
-          <button className={s.primary} disabled={busy}>{busy ? 'Planning… (about 20 seconds)' : 'Make my plan'}</button>
+        <div className={v.formFoot}>
+          <Button type="submit" size="lg" busy={busy} busyLabel="Planning… (about 20 seconds)">Make my plan</Button>
         </div>
       </form>
-      {error && <p className={s.error}>{error}</p>}
-      {plan && <div style={{ scrollMarginTop: 'calc(var(--shell-h, 64px) + 16px)' }} ref={(el) => { if (el && !el.dataset.seen) { el.dataset.seen = '1'; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }}>
+      {error && <Callout kind="danger" role="alert" title="No plan this time" className={v.gap}>{error}</Callout>}
+      {plan && <div style={{ scrollMarginTop: 'calc(var(--shell-h, 0px) + 16px)' }} ref={(el) => { if (el && !el.dataset.seen) { el.dataset.seen = '1'; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }}>
         <PlanView plan={plan} input={planInput} open={open} setOpen={setOpen} /></div>}
     </>
   );
@@ -412,69 +413,73 @@ function PlanExplain({ plan, input }: { plan: Plan; input: Record<string, unknow
   const points = lines.filter((l) => /^[-•*]\s/.test(l)).map((l) => l.replace(/^[-•*]\s+/, '').replace(/\*\*/g, ''));
   const prose = lines.filter((l) => !/^[-•*]\s/.test(l)).map((l) => l.replace(/\*\*/g, ''));
   return (
-    <div className={`${s.card} ${v.explain}`} aria-live="polite">
-      <div className={s.h2}>What this plan does for you</div>
-      {text === null ? <p className={s.muted}>Explaining your plan…</p> : (
+    <section className={v.explain} aria-live="polite">
+      <h2 className={v.explainH}>What this plan does for you</h2>
+      {text === null ? <div className={v.thinking} role="status"><i /><i /><i /><span>Explaining your plan…</span></div> : (
         <>
-          {prose.slice(0, 1).map((t, i) => <p key={i}>{t}</p>)}
+          {prose.slice(0, 1).map((t, i) => <p key={i} className={v.explainLead}>{t}</p>)}
           {points.length > 0 && <ul>{points.map((t, i) => <li key={i}>{t}</li>)}</ul>}
-          {prose.slice(1).map((t, i) => <p key={i} className={s.muted}>{t}</p>)}
+          {prose.slice(1).map((t, i) => <p key={i} className={v.muted}>{t}</p>)}
         </>
       )}
-    </div>
+    </section>
   );
 }
 
 function PlanView({ plan, input, open, setOpen }: { plan: Plan; input: Record<string, unknown> | null; open: number | null; setOpen: (n: number | null) => void }) {
   return (
     <>
-      <div className={s.card}>
-        <div className={s.why}>Tax from {monthName(plan.starts)} to {monthName(plan.ends)} with this plan</div>
-        <div className={v.big}>{rs(plan.totals.tax)}</div>
-        <div className={v.stats}>
-          <div className={v.stat}><span>If you do nothing</span>{rs(plan.compare.do_nothing.tax)}</div>
-          <div className={v.stat}><span>You save</span>{rs(plan.saving_vs_doing_nothing)}</div>
-          <div className={v.stat}><span>Months short of cash</span>{plan.totals.shortfall_months}</div>
+      <section className={v.planHero}>
+        <div>
+          <p className={v.planLabel}>Tax from {monthName(plan.starts)} to {monthName(plan.ends)} with this plan</p>
+          <p className={v.big}><CountUp value={plan.totals.tax} /></p>
         </div>
-        {plan.left_out.length > 0 && <div className={s.bottom}>Left out of the plan: {plan.left_out.join('; ')}.</div>}
-      </div>
+        <dl className={v.stats}>
+          <div><dt>If you do nothing</dt><dd className="num">{rs(plan.compare.do_nothing.tax)}</dd></div>
+          <div><dt>You save</dt><dd className="num">{rs(plan.saving_vs_doing_nothing)}</dd></div>
+          <div><dt>Months short of cash</dt><dd className="num">{plan.totals.shortfall_months}</dd></div>
+        </dl>
+        {plan.left_out.length > 0 && <p className={v.leftOut}>Left out of the plan: {plan.left_out.join('; ')}.</p>}
+      </section>
 
       <PlanExplain plan={plan} input={input} />
 
-      <div className={s.card}>
-        <div className={s.h2}>What to do, and when</div>
-        {plan.plan.length === 0 && <p className={s.why}>Nothing to do: no step lowers your tax without risking your cash.</p>}
-        <table className={s.table}><tbody>
+      <section className={pg.section}>
+        <div className={pg.sectionHead}><h2 className={pg.h2}>What to do, and when</h2></div>
+        {plan.plan.length === 0 && <p className={v.muted}>Nothing to do: no step lowers your tax without risking your cash.</p>}
+        <ol className={v.timeline}>
           {plan.plan.map((p) => (
-            <tr key={p.month}>
-              <td className={v.month}>{monthName(p.month)}</td>
-              <td>{p.actions.map((a, i) => (
-                <div key={i}>{ACT[a.what] ?? a.what}{a.amount ? `: ${rs(a.amount)}` : ''}<div className={s.muted}>{a.why}</div></div>))}</td>
-              <td className={s.muted}>cash after<br />{rs(p.cash_after)}</td>
-            </tr>
+            <li key={p.month}>
+              <span className={v.month}>{monthName(p.month)}</span>
+              <div className={v.acts}>{p.actions.map((a, i) => (
+                <div key={i} className={v.act}><span className={v.actWhat}>{ACT[a.what] ?? a.what}{a.amount ? <>: <span className="num">{rs(a.amount)}</span></> : ''}</span><span className={v.actWhy}>{a.why}</span></div>))}</div>
+              <span className={v.cashAfter}>cash after<br /><span className="num">{rs(p.cash_after)}</span></span>
+            </li>
           ))}
-        </tbody></table>
-      </div>
+        </ol>
+      </section>
 
-      <div className={s.card}>
-        <div className={s.h2}>Tax each year</div>
-        <table className={s.table}><tbody>
-          {plan.years.map((y) => (
-            <tr key={y.tax_year}>
-              <td>Tax year {y.tax_year}{y.projected && <span className={v.tag}>projected: law assumed unchanged</span>}
-                <div><button className={s.link} onClick={() => setOpen(open === y.tax_year ? null : y.tax_year)}>
-                  {open === y.tax_year ? 'Hide working' : 'Show working'}</button></div>
-                {open === y.tax_year && (
-                  <table className={s.table}><tbody>
-                    {y.lines.map((l, i) => <tr key={i}><td>{l.label} <span className={s.muted}>{l.ref}</span></td><td>{rs(l.amount)}</td></tr>)}
-                  </tbody></table>)}
-              </td>
-              <td>{rs(y.total_tax)}</td>
-            </tr>
-          ))}
-        </tbody></table>
-      </div>
-      <ul className={`${s.list} ${s.note}`}>{plan.notes.map((n) => <li key={n}>{n}</li>)}<li>Planner: {plan.model}.</li></ul>
+      <section className={pg.section}>
+        <div className={pg.sectionHead}><h2 className={pg.h2}>Tax each year</h2></div>
+        <div className={pg.tableWrap}>
+          <table className={pg.ledger}><tbody>
+            {plan.years.map((y) => (
+              <tr key={y.tax_year}>
+                <td>Tax year <span className="num">{y.tax_year}</span>{y.projected && <span className={v.tag}>projected: law assumed unchanged</span>}
+                  <div><TextButton tone="muted" aria-expanded={open === y.tax_year} onClick={() => setOpen(open === y.tax_year ? null : y.tax_year)}>
+                    {open === y.tax_year ? 'Hide working' : 'Show working'}</TextButton></div>
+                  {open === y.tax_year && (
+                    <table className={`${pg.ledger} ${v.working}`}><tbody>
+                      {y.lines.map((l, i) => <tr key={i}><td>{l.label} <span className={`${v.muted} mono`}>{l.ref}</span></td><td className={`${pg.fig} num`}>{rs(l.amount)}</td></tr>)}
+                    </tbody></table>)}
+                </td>
+                <td className={`${pg.fig} num`}>{rs(y.total_tax)}</td>
+              </tr>
+            ))}
+          </tbody></table>
+        </div>
+      </section>
+      <ul className={v.notes}>{plan.notes.map((n) => <li key={n}>{n}</li>)}<li>Planner: {plan.model}.</li></ul>
     </>
   );
 }
@@ -483,15 +488,17 @@ function PlanView({ plan, input, open, setOpen }: { plan: Plan; input: Record<st
 export default function VakilPage() {
   const [tab, setTab] = useState<'law' | 'plan'>('law');
   return (
-    <main className={s.main}>
-      <div className={s.who}>Vakil</div>
-      <h1 className={s.title}>Your tax lawyer</h1>
-      <p className={s.sub}>Ask what the law says, or get a plan to pay less tax legally over the next few years.</p>
-      <div className={v.tabs}>
-        <button className={`${v.tab} ${tab === 'law' ? v.on : ''}`} onClick={() => setTab('law')}>Ask about the law</button>
-        <button className={`${v.tab} ${tab === 'plan' ? v.on : ''}`} onClick={() => setTab('plan')}>Plan my taxes</button>
-      </div>
-      {tab === 'law' ? <AskLaw /> : <PlanTaxes />}
+    <main className={`${pg.page} ${pg.wide}`}>
+      <header className={pg.head}>
+        <div className={pg.headText}>
+          <span className={pg.eyebrow}>Vakil <span className="ur" lang="ur">وکیل</span></span>
+          <h1 className={pg.h1}>Your tax lawyer</h1>
+          <p className={pg.lede}>Ask what the law says, or get a plan to pay less tax legally over the next few years.</p>
+        </div>
+      </header>
+      <Tabs label="Vakil" variant="segmented" value={tab} onChange={setTab}
+        items={[{ key: 'law', label: 'Ask about the law' }, { key: 'plan', label: 'Plan my taxes' }]} />
+      <div key={tab} className={v.tabBody}>{tab === 'law' ? <AskLaw /> : <PlanTaxes />}</div>
     </main>
   );
 }

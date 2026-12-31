@@ -110,15 +110,15 @@ Status: `todo` → `migrated` (new UI built on the same logic) → `verified` (c
 ### Vakil
 | # | Feature | Old location | New location | Backend / API | Status | Verified |
 |---|---|---|---|---|---|---|
-| V1 | Tabs: Ask about the law / Plan my taxes | vakil/page.tsx | same | – | todo | |
-| V2 | Chat history panel: new chat, open, delete with inline confirm | vakil/page.tsx | same | lib/vakil/chats (localStorage) | todo | |
-| V3 | Example question chips; ask form with tax-year select | vakil/page.tsx | same | /api/vakil/chat → KB + LLM | todo | ✱ |
-| V4 | Answers in Markdown with law sections (tap a section to ask about it) | vakil/page.tsx | same | – | todo | ✱ |
-| V5 | Voice input (EN/Urdu, confirm transcript, ask/use/retry/type) | components/VoiceButton | same | local Whisper | todo | ✱ |
-| V6 | Read aloud answers (EN, Urdu, Roman Urdu) | components/SpeakButton | same | lib/voice/speak | todo | ✱ |
-| V7 | Urdu / RTL handling (`dir=auto`) | vakil/page.tsx | same | lib/vakil/language | todo | |
-| V8 | 5-year planner form: income kind, amounts, dates, raise %, has-flags, Zakat early months, bills list | vakil/page.tsx | same | services/planner :8002 | todo | ✱ |
-| V9 | Plan result by year (expand), "What this plan does for you" explanation | vakil/page.tsx | same | /api/vakil/plan-explain | todo | ✱ |
+| V1 | Tabs: Ask about the law / Plan my taxes | vakil/page.tsx | same | – | migrated · gliding segmented tabs; sample-data run | |
+| V2 | Chat history panel: new chat, open, delete with inline confirm | vakil/page.tsx | same | lib/vakil/chats (localStorage) | migrated · ⋯ menu → delete dialog (was inline confirm); tested: chat removed | |
+| V3 | Example question chips; ask form with tax-year select | vakil/page.tsx | same | /api/vakil/chat → KB + LLM | migrated · mocked /api/vakil/chat | ✱ |
+| V4 | Answers in Markdown with law sections (tap a section to ask about it) | vakil/page.tsx | same | – | migrated · mocked answer, sources and related chips | ✱ |
+| V5 | Voice input (EN/Urdu, confirm transcript, ask/use/retry/type) | components/VoiceButton | same | local Whisper | migrated · restyled only; recording not run here | ✱ |
+| V6 | Read aloud answers (EN, Urdu, Roman Urdu) | components/SpeakButton | same | lib/voice/speak | migrated · restyled only; speech not run here | ✱ |
+| V7 | Urdu / RTL handling (`dir=auto`) | vakil/page.tsx | same | lib/vakil/language | migrated · dir=auto kept | |
+| V8 | 5-year planner form: income kind, amounts, dates, raise %, has-flags, Zakat early months, bills list | vakil/page.tsx | same | services/planner :8002 | migrated · switches reveal fields; mocked /plan | ✱ |
+| V9 | Plan result by year (expand), "What this plan does for you" explanation | vakil/page.tsx | same | /api/vakil/plan-explain | migrated · mocked /plan and /plan-explain | ✱ |
 
 ### Amanat
 | # | Feature | Old location | New location | Backend / API | Status | Verified |
@@ -164,3 +164,5 @@ API routes `app/api/reader`, `app/api/vakil/chat`, `app/api/vakil/plan-explain`;
 - **Home** (`dashboard/page.tsx`, new `home.module.css`, old `dashboard.module.css` deleted): this year's return in a ledger-green panel with the rosette and a count-up figure, assistants with monograms, filings ledger (stacks on phones), profile details. Logic unchanged.
 - **Sahara** (`chat/page.tsx`, `sahara.module.css`, `board/Board.tsx`, `board/Field.tsx`, `board/DocUpload.tsx`, `board/board.module.css`): new layout and motion only. Changes beyond markup: the Start-over `window.confirm` became the in-app dialog (same words, same effect); the rail has a sliding highlight; the jump to the top of a section now clears the phone's sticky bar (scroll-margin). spec.ts, draft.ts, readDoc.ts untouched.
 - Verified in the test browser with mocked Supabase and a mocked return service (`localhost:8004/run`, sample figures): all four stages, the issue banner, confirm, the return, approve. 375 and 1440: no horizontal scroll, no console errors.
+- **Vakil** (`vakil/page.tsx`, `vakil.module.css`, `components/VoiceButton.module.css`, `components/SpeakButton.module.css`): history panel with a ⋯ menu per chat; delete now asks in the shared dialog instead of the inline Keep/Delete row (same effect). Thread with Vakil's monogram, sticky composer, collapsible law sources. Planner form with switches that reveal their fields; the plan result as a ledger-green panel, timeline and yearly ledger. Fetches, storage and the planner body are unchanged. Amanat temporarily imports `legacy-sahara.module.css` (the old Sahara styles) until it is migrated.
+- Verified with mocked `/api/vakil/chat`, `/api/vakil/plan-explain` and `localhost:8002/plan` at 375 and 1440: no horizontal scroll, no console errors.

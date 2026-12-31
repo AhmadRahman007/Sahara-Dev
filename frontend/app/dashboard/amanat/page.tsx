@@ -16,7 +16,7 @@ import {
   type Benchmark, type Bucket, type Option, type Plan, type Profile, type Status,
 } from '@/lib/amanat';
 import Markdown from '@/components/Markdown';
-import s from '../chat/sahara.module.css';
+import s from '../legacy-sahara.module.css';
 import v from '../vakil/vakil.module.css';
 import a from './amanat.module.css';
 
