@@ -52,14 +52,14 @@ Status: `todo` → `migrated` (new UI built on the same logic) → `verified` (c
 |---|---|---|---|---|---|---|
 | L1 | Intro animation once per browser (`sahara_intro_seen`) | app/page.tsx | same | localStorage | todo | |
 | L2 | Hero, Log in / Sign up, assistant links, services list, privacy link | app/page.tsx | same | – | todo | |
-| A1 | Login with email + password, `next` redirect, errors, forgot link | auth/login | same | Supabase | todo | ✱ |
-| A2 | Signup: email, password + confirm + rules, names, phone, filer type (salaried), CNIC name/number/photo, Verify CNIC (local OCR), block on mismatch | auth/signup | same | Supabase, lib/cnicCheck | todo | ✱ |
-| A3 | Privacy consent modal before account creation | auth/signup/PrivacyConsentModal | same | – | todo | |
-| A4 | "Check your inbox" state + resend + use another email | auth/signup | same | Supabase | todo | ✱ |
-| A5 | Forgot password (send link) | auth/forgot | same | Supabase | todo | ✱ |
-| A6 | Reset password (from link) | auth/reset | same | Supabase | todo | ✱ |
-| A7 | Auth callback (token from URL) | auth/callback | same | lib/authFromUrl | todo | ✱ |
-| A8 | Privacy policy page | app/privacy | same | lib/privacyPolicy | todo | |
+| A1 | Login with email + password, `next` redirect, errors, forgot link | auth/login | same | Supabase | migrated · rendered signed out; sign-in not run (needs Supabase) | ✱ |
+| A2 | Signup: email, password + confirm + rules, names, phone, filer type (salaried), CNIC name/number/photo, Verify CNIC (local OCR), block on mismatch | auth/signup | same | Supabase, lib/cnicCheck | migrated · rendered; live password rules and mismatch message seen; CNIC OCR not run | ✱ |
+| A3 | Privacy consent modal before account creation | auth/signup/PrivacyConsentModal | same | – | migrated · now a real dialog (role, Esc, focus trap, focus return) + reading-progress line; NOT exercised here (needs a CNIC match first) | |
+| A4 | "Check your inbox" state + resend + use another email | auth/signup | same | Supabase | migrated · not exercised | ✱ |
+| A5 | Forgot password (send link) | auth/forgot | same | Supabase | migrated · rendered | ✱ |
+| A6 | Reset password (from link) | auth/reset | same | Supabase | migrated · rendered | ✱ |
+| A7 | Auth callback (token from URL) | auth/callback | same | lib/authFromUrl | migrated · rendered (no token → error state) | ✱ |
+| A8 | Privacy policy page | app/privacy | same | lib/privacyPolicy | migrated · rendered | |
 
 ### Dashboard home
 | # | Feature | Old location | New location | Backend / API | Status | Verified |
@@ -171,3 +171,5 @@ API routes `app/api/reader`, `app/api/vakil/chat`, `app/api/vakil/plan-explain`;
 - **My assets, My bills, Filing history** (`assets/page.tsx`, `assets/MyBills.tsx`, `history/page.tsx`, `assets/assets.module.css`): page headers, the shared stylesheet rewritten (same class names), and the three `window.confirm` prompts replaced by the in-app dialog with the same words. My bills has an `id="bills"` anchor so the sidebar's "My bills" link lands on it (it scrolls there once the bills have loaded). Verified with mocked Supabase rows at 375 and 1440.
 - **Profile** (`profile/page.tsx`, `profile.module.css`) and the filer-type picker (`components/FilerTypeSelect.tsx` + new `.module.css`, replacing hard-coded old colours): checkbox cards with a worded error. Save button shows progress. Verified with sample profile data.
 - **Landmarks:** pages used to render their own `<main>` inside the shell's `<main>`; the shell keeps `<main id="main">` and pages now use a plain container.
+- **Auth and privacy** (`app/auth/*`, new `app/auth/AuthAside.tsx`, `auth.module.css`, `signup/PrivacyConsentModal.*`, `app/privacy/*`, `components/Notice.module.css`): one ledger-green side panel with the rosette for login, signup, forgot and reset; forms restyled with the same class names; floating notice restyled. The consent modal gained dialog semantics, Escape, a focus trap and a reading-progress line; the scroll-to-the-end rule that enables Agree is unchanged. Login's side note said "Documents are read on your device"; the reader receives the file (readDoc.ts), so it now says "Documents are read once by SAHARA's own reader and never stored."
+- **Copy conflict for Ahmed:** `lib/privacyPolicy.ts` (section 2) says the file never leaves the device and only extracted text goes to the reader, but `readDoc.ts` says the file is sent for one reading. The policy text is in a protected file, so it was not changed.

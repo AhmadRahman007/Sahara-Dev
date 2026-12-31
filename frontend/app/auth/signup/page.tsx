@@ -11,6 +11,8 @@ import Notice, { NoticeData } from '@/components/Notice';
 import SignedInGate from '@/components/SignedInGate';
 import { checkCnic, typedCnicDigits } from '@/lib/cnicCheck';
 import { PASSWORD_RULES, passwordProblems, authCallbackUrl, friendlyAuthError } from '@/lib/authRules';
+import { MailCheck } from 'lucide-react';
+import AuthAside from '../AuthAside';
 import styles from '../auth.module.css';
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5MB
@@ -244,23 +246,13 @@ export default function SignupPage() {
     <div className={styles.page}>
       <Notice notice={notice} onClose={closeNotice} />
 
-      <aside className={styles.side}>
-        <Link href="/" className={styles.brand}>
-          <img src="/sahara-mark.svg" alt="" width={36} height={36} />
-          SAHARA
-        </Link>
-        <div className={styles.sideText}>
-          <h2>Start a return that checks itself.</h2>
-          <p>SAHARA prepares income tax returns for salaried individuals in Pakistan.</p>
-        </div>
-        <span className={styles.sideNote}>Your CNIC photo is checked in your browser and never uploaded.</span>
-      </aside>
+      <AuthAside title="Start a return that checks itself." text="SAHARA prepares income tax returns for salaried individuals in Pakistan." note="Your CNIC photo is checked in your browser and never uploaded." />
 
       <main className={styles.main}>
         <div className={styles.form}>
           {sentTo ? (
             <div className={styles.sentPanel}>
-              <span className={styles.sentMark} aria-hidden>✉</span>
+              <span className={styles.sentMark} aria-hidden><MailCheck size={24} strokeWidth={1.6} /></span>
               <h1 className={styles.heading}>Check your inbox</h1>
               <p className={styles.sentText}>
                 We sent a confirmation link to <strong>{sentTo}</strong>. Click it and you will land

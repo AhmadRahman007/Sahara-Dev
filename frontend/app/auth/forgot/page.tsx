@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabaseClient';
 import Notice, { NoticeData } from '@/components/Notice';
 import { friendlyAuthError } from '@/lib/authRules';
+import { MailCheck } from 'lucide-react';
+import AuthAside from '../AuthAside';
 import styles from '../auth.module.css';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -52,23 +54,13 @@ export default function ForgotPasswordPage() {
     <div className={styles.page}>
       <Notice notice={notice} onClose={closeNotice} />
 
-      <aside className={styles.side}>
-        <Link href="/" className={styles.brand}>
-          <img src="/sahara-mark.svg" alt="" width={36} height={36} />
-          SAHARA
-        </Link>
-        <div className={styles.sideText}>
-          <h2>Locked out? It happens.</h2>
-          <p>We will email you a link to choose a new password. Your return and documents stay exactly where you left them.</p>
-        </div>
-        <span className={styles.sideNote}>Reset links expire after one use.</span>
-      </aside>
+      <AuthAside title="Locked out? It happens." text="We will email you a link to choose a new password. Your return and documents stay exactly where you left them." note="Reset links expire after one use." />
 
       <main className={styles.main}>
         <div className={styles.form}>
           {sentTo ? (
             <div className={styles.sentPanel}>
-              <span className={styles.sentMark} aria-hidden>✉</span>
+              <span className={styles.sentMark} aria-hidden><MailCheck size={24} strokeWidth={1.6} /></span>
               <h1 className={styles.heading}>Check your inbox</h1>
               <p className={styles.sentText}>
                 If an account exists for <strong>{sentTo}</strong>, we have sent it a link to reset your password.

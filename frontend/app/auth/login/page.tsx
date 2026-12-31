@@ -9,6 +9,7 @@ import Notice, { NoticeData } from '@/components/Notice';
 import SignedInGate from '@/components/SignedInGate';
 import { authCallbackUrl, friendlyAuthError } from '@/lib/authRules';
 import { nextPath } from '@/lib/nextPath';
+import AuthAside from '../AuthAside';
 import styles from '../auth.module.css';
 
 export default function LoginPage() {
@@ -62,17 +63,7 @@ export default function LoginPage() {
     <div className={styles.page}>
       <Notice notice={notice} onClose={closeNotice} />
 
-      <aside className={styles.side}>
-        <Link href="/" className={styles.brand}>
-          <img src="/sahara-mark.svg" alt="" width={36} height={36} />
-          SAHARA
-        </Link>
-        <div className={styles.sideText}>
-          <h2>Pick up where your return left off.</h2>
-          <p>Your verified documents and wealth statement are waiting in your dashboard.</p>
-        </div>
-        <span className={styles.sideNote}>Documents are read on your device.</span>
-      </aside>
+      <AuthAside title="Pick up where your return left off." text="Your verified documents and wealth statement are waiting in your dashboard." note="Documents are read once by SAHARA's own reader and never stored." />
 
       <main className={styles.main}>
         <div className={styles.form}>

@@ -28,14 +28,14 @@ export default function AuthCallbackPage() {
   }, [router]);
 
   return (
-    <div className={styles.main} style={{ minHeight: '100vh', alignItems: 'center' }}>
+    <div className={styles.main} style={{ minHeight: '100svh', alignItems: 'center' }}>
       <div className={styles.form}>
         {error ? (
           <div className={styles.sentPanel}>
-            <span className={styles.sentMark} aria-hidden>!</span>
+            <span className={`${styles.sentMark} ${styles.sentMarkBad}`} aria-hidden>!</span>
             <h1 className={styles.heading}>Link did not work</h1>
             <p className={styles.sentText}>{error}</p>
-            <Link href="/auth/login" className={styles.submitBtn} style={{ display: 'block', textAlign: 'center', textDecoration: 'none' }}>
+            <Link href="/auth/login" className={styles.submitBtn} style={{ textDecoration: 'none' }}>
               Go to log in
             </Link>
           </div>

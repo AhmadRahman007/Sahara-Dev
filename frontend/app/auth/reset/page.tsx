@@ -8,6 +8,7 @@ import { supabase } from '@/lib/supabaseClient';
 import Notice, { NoticeData } from '@/components/Notice';
 import { PASSWORD_RULES, passwordProblems, friendlyAuthError } from '@/lib/authRules';
 import { sessionFromEmailLink, clearAuthParamsFromUrl } from '@/lib/authFromUrl';
+import AuthAside from '../AuthAside';
 import styles from '../auth.module.css';
 
 type Stage = 'checking' | 'ready' | 'invalid';
@@ -71,17 +72,7 @@ export default function ResetPasswordPage() {
     <div className={styles.page}>
       <Notice notice={notice} onClose={closeNotice} />
 
-      <aside className={styles.side}>
-        <Link href="/" className={styles.brand}>
-          <img src="/sahara-mark.svg" alt="" width={36} height={36} />
-          SAHARA
-        </Link>
-        <div className={styles.sideText}>
-          <h2>Choose a new password.</h2>
-          <p>Once it is saved you go straight to your dashboard.</p>
-        </div>
-        <span className={styles.sideNote}>Use a password you do not use anywhere else.</span>
-      </aside>
+      <AuthAside title="Choose a new password." text="Once it is saved you go straight to your dashboard." note="Use a password you do not use anywhere else." />
 
       <main className={styles.main}>
         <div className={styles.form}>
